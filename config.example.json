@@ -1,0 +1,11 @@
+{
+    "_comment": "Copy to config.json. Every key is optional.",
+    "timezone": "America/Denver",
+    "location": {"lat": 40.7128, "lon": -74.0060},
+    "scoreboard_config": "/home/pi/mlb-led-scoreboard/config.json",
+    "weather": {"location": "new york,ny,us", "imperial": true},
+    "awake": ["07:00", "21:00"],
+    "lights_out": "22:30",
+    "dark": ["23:00", "06:30"],
+    "panel": {"gpio_mapping": "adafruit-hat", "gpio_slowdown": 4, "brightness": 60}
+}

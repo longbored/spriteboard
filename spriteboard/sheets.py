@@ -1,0 +1,74 @@
+"""Characters cut from sprite sheets, described by sprites/characters.json.
+
+Each entry names a sheet (a PNG in the sprites folder), the frame size, the
+sheet colour to make transparent, and where each frame's top-left corner is:
+
+    "mario": {
+        "sheet": "sheet.png", "size": [16, 16], "transparent": [146, 144, 255],
+        "frames": {"stand": [0, 8], "walk": [[20, 8], [38, 8]], "skid": [76, 8], "jump": [96, 8]}
+    }
+
+Only "stand" is required. "walk" is a list of frames played in a loop; "skid"
+is shown briefly when the character turns around and "jump" during a hop.
+Frames should face right; they're mirrored for walking left.
+"""
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from PIL import Image
+
+from .sprites import Sprite
+
+SPRITES_DIR = Path(__file__).resolve().parent / "sprites"
+MANIFEST = SPRITES_DIR / "characters.json"
+
+
+@dataclass
+class Look:
+    """How a walking character is drawn."""
+    stand: Sprite
+    walk: list = field(default_factory=list)
+    skid: Sprite | None = None
+    jump: Sprite | None = None
+    walk_frame_time: float = 0.15
+    speed: float = 6.0
+    umbrella: bool = False
+
+
+def _cut(sheet, origin, size, key):
+    """A frame at origin [x, y] (frame size from `size`) or [x, y, w, h]."""
+    x, y, w, h = origin if len(origin) == 4 else (*origin, *size)
+    img = sheet.crop((x, y, x + w, y + h)).convert("RGBA")
+    if key:  # one colour, or a list of colours, to make transparent
+        keys = {tuple(k) for k in key} if isinstance(key[0], (list, tuple)) else {tuple(key)}
+        img.putdata([(0, 0, 0, 0) if p[:3] in keys else p for p in img.getdata()])
+    return Sprite.from_image(img)
+
+
+def load_cast(manifest=MANIFEST):
+    """Every character in the manifest, as {name: Look}. Empty if there's no manifest."""
+    if not manifest.exists():
+        return {}
+    cast = {}
+    sheets = {}
+    for name, spec in json.loads(manifest.read_text()).items():
+        if name.startswith("_"):
+            continue
+        path = manifest.parent / spec["sheet"]
+        if path not in sheets:
+            sheets[path] = Image.open(path).convert("RGBA")
+        sheet = sheets[path]
+        size = spec["size"]
+        key = tuple(spec["transparent"]) if spec.get("transparent") else None
+        frames = spec["frames"]
+        cut = lambda o: _cut(sheet, o, size, key)  # noqa: E731
+        cast[name] = Look(
+            stand=cut(frames["stand"]),
+            walk=[cut(o) for o in frames.get("walk", [])],
+            skid=cut(frames["skid"]) if "skid" in frames else None,
+            jump=cut(frames["jump"]) if "jump" in frames else None,
+            walk_frame_time=spec.get("walk_frame_time", 0.1),
+            speed=spec.get("speed", 7.0),
+        )
+    return cast
