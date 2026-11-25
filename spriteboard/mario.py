@@ -4,14 +4,15 @@ A non-interactive loop. Each level's flat sky colour is made transparent so the
 shared sky (day/night, sun, moon, stars, clouds) shows behind it, and the
 weather and clock work as in the cottage scene.
 
-The loop: the hero walks in from the left and wanders. Every so often an enemy
+The loop: the hero walks in from one side and wanders. Every so often an enemy
 walks on from either side. The hero watches it come in a way, then heads for
 it, jumps and lands on it: a Goomba flattens; a Koopa drops into its shell,
 which the hero then kicks off the screen. Instead of a score, the clock pops
 up out of the stomped enemy, floats to the top of the panel and stays there
 until the next stomp. After a few minutes on a piece the
-hero walks off the right edge and the next piece starts: pieces from every
-level are shuffled together (or, with "order": "levels", played level by level). Characters in the cast take turns, one per piece.
+hero walks off one edge (mostly the nearer) and the next piece starts, with him walking on from the other edge: pieces from every
+level are shuffled together (or, with "order": "levels", played level by level). Each piece goes to a
+member of the cast picked at random ("cast_weights": Mario more often than Luigi).
 
 A piece with no sky in it (underground, castle) is "indoors": no weather is
 drawn over it, and enemies use the level's indoor colours ("indoor":
@@ -24,6 +25,7 @@ import json
 import math
 import random
 from datetime import timedelta
+from pathlib import Path
 
 from PIL import Image, ImageOps
 
@@ -58,6 +60,14 @@ BUMP_HEIGHT = 4
 BUMP_TIME = 0.3
 FALL_POP = 25.0       # px/s upward as a flipped fish starts to fall
 BULLET_SPEED = 70.0   # a Bullet Bill flies straight across at ground height
+# A Rocky Wrench pops up out of a hatch in the airship's deck, throws a
+# spinning wrench along at chest height, which the hero hops over, and then
+# just sits there until the hero stomps it back down its hatch.
+POP_TIME = 0.4        # s to come up out of the deck (and to go back down)
+AIM_TIME = 0.7        # s before it throws
+THROW_TIME = 0.35     # s it holds the throwing pose
+WRENCH_SPEED = 40.0
+WRENCH_LIFT = 2       # the wrench cell's bottom edge above the ground (its art sits 4 px up)
 BOO_GAP = 6           # px between a Boo and the hero's back when he turns round
 BOO_FREEZE = 1.5      # s it hides its face before floating off
 BONES_TIME = 4.5      # s a stomped Dry Bones lies in a heap before it gets up
@@ -292,6 +302,10 @@ class Enemy:
         self.flips = behaviour == "leap"                      # stomped fish flip over as they fall
         self.bones = behaviour == "bones"                     # Dry Bones: falls apart, then gets up again
         self.kind_behaviour = behaviour
+        self.still = False                                    # a walker that stays put (Rocky Wrench, once up)
+        self.wrench = None                                    # Rocky Wrench's thrown wrench: [x, direction, age]
+        if behaviour == "wrench":
+            self.state, self.timer, self.lift = "rise", 0.0, -float(self.height)
         self.path_frame = None
         if behaviour == "leap":
             self.state, self.t = "leap", 0.0
@@ -309,6 +323,8 @@ class Enemy:
 
     @property
     def v(self):
+        if self.still:
+            return 0.0
         return {"walk": ENEMY_SPEED, "rebuilt": ENEMY_SPEED, "slide": SHELL_SPEED, "fly": BULLET_SPEED, "item": ITEM_SPEED}.get(self.state, 0.0) * self.dir
 
     @property
@@ -324,6 +340,8 @@ class Enemy:
         self.x += self.v * dt
         if self.state in ("walk", "fly"):
             self.walked += abs(self.v) * dt
+        if self.kind_behaviour == "wrench":
+            self._update_wrench(dt)
         if self.state in ("squished", "crumble"):
             self.timer -= dt
         if self.state == "crumble" and self.timer <= 0:
@@ -340,10 +358,45 @@ class Enemy:
             self.x, self.lift = p[:2]
             self.path_frame = p[2] if len(p) > 2 else None
 
+    def _update_wrench(self, dt):
+        """Rocky Wrench: up out of the hatch, aim, throw, wait to be stomped."""
+        self.timer += dt
+        if self.state == "rise":
+            self.lift = min(-self.height + self.height * self.timer / POP_TIME, 0.0)
+            if self.timer >= POP_TIME:
+                self.state, self.timer = "aim", 0.0
+        elif self.state == "aim" and self.timer >= AIM_TIME:
+            self.state, self.timer = "throw", 0.0
+            hand = self.x + (-4 if self.dir < 0 else 12)
+            self.wrench = [hand, self.dir, 0.0]
+        elif self.state == "throw" and self.timer >= THROW_TIME:
+            self.state, self.timer = "wait", 0.0
+        elif self.state == "wait" and self.wrench is None:
+            self.state, self.still, self.walked = "walk", True, 999.0   # the hero comes for it now
+        elif self.state == "hide":
+            self.lift = -self.height * self.timer / POP_TIME
+        if self.wrench:
+            w = self.wrench
+            w[0] += w[1] * WRENCH_SPEED * dt
+            w[2] += dt
+            if not -8 < w[0] < W:
+                self.wrench = None
+
+    @property
+    def wrench_box(self):
+        """The flying wrench's left edge and its art's (bottom, top) above the ground."""
+        if not self.wrench:
+            return None
+        return self.wrench[0], WRENCH_LIFT + 4, WRENCH_LIFT + 12
+
     @property
     def gone(self):
         if self.state == "squished":
             return self.timer <= 0
+        if self.state == "hide":
+            return self.timer >= POP_TIME
+        if self.kind_behaviour == "wrench" and self.state != "walk":
+            return False
         if self.state == "leap":
             return self.t > 2       # (it always meets the hero's feet well before this)
         if self.state == "fall":
@@ -357,6 +410,8 @@ class Enemy:
             self.state, self.vy = "fall", FALL_POP   # drops away (a fish flips over first)
         elif self.bones:
             self.state, self.timer = "crumble", BONES_TIME
+        elif self.kind_behaviour == "wrench":
+            self.state, self.timer, self.still = "hide", 0.0, False    # back down its hatch
         elif "shell" in self.frames:
             self.state = "shell"
         else:
@@ -371,6 +426,14 @@ class Enemy:
             return self.frames["squished"]
         if self.state in ("shell", "slide"):
             return self.frames["shell"]
+        if self.kind_behaviour == "wrench":
+            if self.state == "hide" or (self.state == "rise" and self.timer < POP_TIME / 2):
+                return self.frames["duck"]
+            if self.state == "aim":
+                return self.frames["aim"]
+            if self.state == "throw":
+                return self.frames["throw"]
+            return self.frames["walk"][0]
         if self.state == "crumble":
             # falling apart, a heap of bones, a shake, and pulling itself together
             t = BONES_TIME - self.timer
@@ -393,16 +456,32 @@ class Enemy:
             im = ImageOps.flip(im)
         # wider frames (a heap of bones) stay centred under where the body was
         dx = (self.frames["walk"][0].w - frame.w) // 2
-        img.paste(im, (int(self.x) + dx, round(self.top_y)), im)
+        if self.kind_behaviour == "wrench" and self.lift < 0:
+            # coming up out of (or going down into) the deck: only what's above it shows
+            keep = im.height - round(-self.lift)
+            if keep <= 0:
+                im = None
+            else:
+                im = im.crop((0, 0, im.width, keep))
+        if im is not None:
+            img.paste(im, (int(self.x) + dx, round(self.top_y)), im)
+        if self.wrench:
+            wx, wd, age = self.wrench
+            spin = self.frames["wrench"]
+            w = spin[int(age / 0.08) % len(spin)]
+            wim = w.get(wd > 0, light)
+            img.paste(wim, (int(wx), GROUND_Y - WRENCH_LIFT - w.h), wim)
 
 
 
 class Hero:
     """Mario (or whoever's in the cast) on the current piece."""
 
-    def __init__(self, look, lo, hi):
+    def __init__(self, look, lo, hi, heading=1):
+        """heading: which way he's walking as he comes on (1: in from the left)."""
         self.look, self.lo, self.hi = look, lo, hi
-        self.x, self.dir = -16.0, 1
+        self.x, self.dir = (-16.0 if heading > 0 else float(W)), heading
+        self.exit_dir = 1
         self.state, self.timer, self.anim = "enter", 0.0, 0.0
         self.enter_to = random.uniform(lo + 6, hi - 6)
         self.skid = 0.0
@@ -445,10 +524,10 @@ class Hero:
 
         if self.state == "enter":
             self.walk(dt, WALK_SPEED)
-            if self.x >= self.enter_to:
+            if (self.x - self.enter_to) * self.dir >= 0:
                 self.state, self.timer = "idle", random.uniform(0.5, 2)
         elif self.state == "exit":
-            self.face(1)
+            self.face(self.exit_dir)
             self.walk(dt, WALK_SPEED)
         elif self.state == "shift":                 # stepping over to make room for a hopper
             gap = self.shift_to - self.x
@@ -485,6 +564,16 @@ class Hero:
                 elif coming and gap <= BULLET_SPEED * jump_time(HURDLE_H) / 2:
                     # Take off so it passes under us at the top of the jump.
                     self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, HURDLE_H, True
+            elif enemy and enemy.state in ("rise", "aim", "throw", "wait"):
+                # A Rocky Wrench up out of its hatch: watch it, and hop its wrench.
+                self.state = "watch"
+                self.face(1 if enemy.x > self.x else -1, skid=False)
+                box = enemy.wrench_box
+                if box:
+                    gap = (self.x + 8) - (box[0] + 4)
+                    coming = gap * enemy.wrench[1] > 0
+                    if coming and abs(gap) <= WRENCH_SPEED * jump_time(HURDLE_H) / 2 + 2:
+                        self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, HURDLE_H, True
             elif enemy and enemy.state == "path":
                 # Something passing by: stand still and watch it go (a Boo
                 # creeping up behind him, only once it's there: he turns round).
@@ -531,7 +620,9 @@ class Hero:
             elif self.state in ("watch", "hunt", "kick"):
                 self.state, self.timer = "idle", random.uniform(0.5, 1.5)
             elif leaving:
-                self.state = "exit"
+                # Off by the nearer side, mostly; the next scene he walks on from the other.
+                near = 1 if self.x + 8 > W / 2 else -1
+                self.state, self.exit_dir = "exit", (near if random.random() < 0.75 else -near)
             elif self.state == "walk":
                 self.walk(dt, WALK_SPEED)
                 if self.x < self.lo or self.x > self.hi:
@@ -587,7 +678,7 @@ class Hero:
 
     @property
     def offstage(self):
-        return self.state == "exit" and self.x > W + 1
+        return self.state == "exit" and (self.x > W + 1 if self.exit_dir > 0 else self.x < -17)
 
     def draw(self, img, light):
         look = self.look
@@ -606,7 +697,9 @@ class Hero:
 class MarioScene(Scene):
     SKY_PALETTE = MARIO_SKY
 
-    def __init__(self, cast, theme_file=THEME_FILE, **kw):
+    def __init__(self, cast, theme_file=THEME_FILE, playlist_file=None, **kw):
+        """playlist_file: where to keep the shuffled run through the scenes, so a
+        restart carries on with it instead of starting a fresh shuffle."""
         super().__init__(cast=cast, **kw)
         theme = json.loads(theme_file.read_text())
         folder = theme_file.parent
@@ -658,7 +751,7 @@ class MarioScene(Scene):
                     img.putdata(data)
                     underwater = sum(p[:3] == WATER for p in data) > W * H // 4
                     indoor = all(p[3] for p in data) and not night
-                pieces.append((Sprite.from_image(img), lo, hi, indoor, underwater))
+                pieces.append((Sprite.from_image(img), lo, hi, indoor, underwater, (level.get("name", ""), x, top)))
             self.levels.append({"name": level.get("name", ""), "pieces": pieces,
                                 "game": level.get("game", "SMB1"),
                                 # a level can keep its own day sky (SMB3's desert levels)
@@ -698,10 +791,14 @@ class MarioScene(Scene):
             self.palettes[game] = dict(SKY, day=(day, day))
         self.looks = cast
         self.shuffle = theme.get("order", "shuffle") == "shuffle"
-        self.playlist = []
+        # how often each member of a cast walks a scene, by place in the cast (Mario first)
+        self.cast_weights = theme.get("cast_weights", [1])
+        self.playlist_file = playlist_file
+        self.playlist, self.seen = self._load_playlist()
         self.is_night = False        # night-sky levels only join the shuffle after dark
         self.auto = True             # False (the demo): no enemies arrive and the hero never leaves
         self.level_i = self.piece_i = self.turn = 0
+        self.heading = 1             # which way the hero walked off the last scene, so on to this one
         if self.shuffle:
             self.level_i, self.piece_i = self._from_playlist()
         self.clock_pos = None       # None: the corner; else [x, y] while it floats up
@@ -739,7 +836,8 @@ class MarioScene(Scene):
         _, lo, hi, *_ = self.level["pieces"][self.piece_i]
         game = self.level["game"]
         looks = self.casts.get(game) or self.looks
-        self.hero = Hero(looks[self.turn % len(looks)], lo, hi)
+        weights = [self.cast_weights[i] if i < len(self.cast_weights) else 1 for i in range(len(looks))]
+        self.hero = Hero(random.choices(looks, weights)[0], lo, hi, self.heading)
         palette = self.level["palette"] or self.palettes.get(game, MARIO_SKY)
         if palette is not self.SKY_PALETTE:            # this game's own day sky
             self.SKY_PALETTE, self._sky_cache = palette, (None, None)
@@ -749,23 +847,67 @@ class MarioScene(Scene):
         self.on_piece = 0.0
         self.pending = None          # a hopper waiting for the hero to make room
 
-    def _from_playlist(self):
-        """The next piece from a shuffled run through every level's pieces.
+    def _scene_keys(self):
+        return {lv["pieces"][pi][5]: (li, pi) for li, lv in enumerate(self.levels)
+                for pi in range(len(lv["pieces"]))}
 
-        Pieces from night-sky levels are passed over in the daytime."""
-        while True:
-            if not self.playlist:
-                every = [(li, pi) for li, lv in enumerate(self.levels) for pi in range(len(lv["pieces"]))]
-                random.shuffle(every)
-                if len(every) > 1 and every[-1] == (self.level_i, self.piece_i):
-                    every[0], every[-1] = every[-1], every[0]   # no repeat across reshuffles
-                self.playlist = every
-            li, pi = self.playlist.pop()
-            if self.is_night or not self.levels[li]["night"]:
-                return li, pi
+    def _load_playlist(self):
+        """The saved run through the scenes, as (level, piece) pairs: those still
+        to come and those seen. Scenes added since are slipped in among those to come."""
+        if not self.playlist_file:
+            return [], set()
+        keys = self._scene_keys()
+        try:
+            saved = json.loads(Path(self.playlist_file).read_text())
+            left = [keys[tuple(k)] for k in saved["left"] if tuple(k) in keys]
+            seen = {keys[tuple(k)] for k in saved["seen"] if tuple(k) in keys}
+        except (OSError, ValueError, KeyError, TypeError):
+            return [], set()
+        for new in set(keys.values()) - set(left) - seen:
+            left.insert(random.randint(0, len(left)), new)
+        return left, seen
+
+    def _save_playlist(self):
+        if not self.playlist_file:
+            return
+        key = lambda lp: self.levels[lp[0]]["pieces"][lp[1]][5]
+        path = Path(self.playlist_file)
+        tmp = path.with_name(path.name + ".tmp")
+        try:
+            tmp.write_text(json.dumps({"left": [key(lp) for lp in self.playlist],
+                                       "seen": [key(lp) for lp in self.seen]}))
+            tmp.replace(path)
+        except OSError:
+            pass                                      # only means a restart reshuffles
+
+    def _from_playlist(self):
+        """The next scene from a shuffled run through every level's scenes: none
+        comes round again until all the others that can be shown now have been.
+
+        Scenes from night-sky levels wait in the run until after dark; if only
+        they are left in the daytime, the rest start their next run."""
+        def ok(lp):
+            return self.is_night or not self.levels[lp[0]]["night"]
+        if not any(ok(lp) for lp in self.playlist):
+            every = [(li, pi) for li, lv in enumerate(self.levels) for pi in range(len(lv["pieces"]))]
+            again = [lp for lp in every if lp not in self.playlist]
+            random.shuffle(again)
+            # no scene twice in a row across runs
+            eligible = [i for i, lp in enumerate(again) if ok(lp)]
+            if len(eligible) > 1 and again[eligible[-1]] == (self.level_i, self.piece_i):
+                i, j = eligible[-1], eligible[0]
+                again[i], again[j] = again[j], again[i]
+            self.playlist = again + self.playlist      # drawn from the end: what was left goes first
+            self.seen = set()                           # a new run (night scenes still to come aren't in it)
+        i = max(i for i, lp in enumerate(self.playlist) if ok(lp))
+        lp = self.playlist.pop(i)
+        self.seen.add(lp)
+        self._save_playlist()
+        return lp
 
     def _next_piece(self):
         self.turn += 1
+        self.heading = self.hero.exit_dir      # off the left, so on from the right (and vice versa)
         if self.shuffle:
             self.level_i, self.piece_i = self._from_playlist()
         else:
@@ -787,6 +929,7 @@ class MarioScene(Scene):
         """Show this piece now, with the hero already on it (for the demo)."""
         self.level_i, self.piece_i = level_i, piece_i
         self._start_piece()
+        self.hero.look = (self.casts.get(self.level["game"]) or self.looks)[0]   # always Mario here
         self.hero.x, self.hero.state, self.hero.timer = self.hero.enter_to, "idle", 2.0
 
     def _spawn_oneup(self, d=None):
@@ -846,6 +989,20 @@ class MarioScene(Scene):
             path, seconds, d = plan
             self.enemy = Enemy(kind, frames, faces_left, 0, d, behaviour)
             self.enemy.follow(path, seconds)
+            return
+        if behaviour == "wrench":
+            # Up out of a hatch in the deck, a little way from the hero, facing him.
+            if self.hero.state != "idle":
+                self.pending = kind
+                return
+            self.pending = None
+            hx = self.hero.x
+            spots = [x for x in (hx - random.uniform(26, 38), hx + random.uniform(26, 38)) if 0 <= x <= W - 16]
+            if not spots:
+                self.enemy_timer = 1.0
+                return
+            x = random.choice(spots)
+            self.enemy = Enemy(kind, frames, faces_left, x, 1 if hx > x else -1, "wrench")
             return
         # Either side, but not right on top of the hero.
         left = random.random() < 0.5

@@ -411,7 +411,8 @@
             ],
             "enemies": {
                 "cannonball": 2,
-                "bullet3": 1
+                "bullet3": 1,
+                "rocky": 1.5
             }
         },
         {
@@ -820,6 +821,31 @@
                     [393, 203]
                 ]
             }
+        },
+        "rocky": {
+            "_comment": "Rocky Wrench: pops up out of a hatch in the airship deck, throws a spinning wrench (cyan once thrown) that the hero hops over, then gets stomped back down",
+            "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "behaviour": "wrench",
+            "frames": {
+                "walk": [
+                    [595, 50]
+                ],
+                "aim": [612, 50, 16, 16],
+                "throw": [578, 50, 16, 16],
+                "duck": [629, 50, 16, 16],
+                "wrench": [
+                    [578, 67, 8, 16],
+                    [595, 67, 8, 16],
+                    [612, 67, 8, 16],
+                    [629, 67, 8, 16]
+                ]
+            }
         }
     },
     "_order": "shuffle: pieces from every level mixed together; levels: each level in turn",
@@ -863,5 +889,7 @@
                 "luigi3"
             ]
         }
-    }
+    },
+    "_cast_weights": "how often each member of a game's cast walks a scene, by place in the cast: Mario 3 to Luigi's 1",
+    "cast_weights": [3, 1]
 }

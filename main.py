@@ -108,7 +108,8 @@ def main():
     log.info("theme: %s", theme)
     scene_cls = MarioScene if theme == "mario" else Scene
     clock_cfg = cfg.get("clock", {})
-    scene = scene_cls(cast=[looks[n] for n in names],
+    extra = {"playlist_file": HERE / ".playlist.json"} if scene_cls is MarioScene else {}
+    scene = scene_cls(cast=[looks[n] for n in names], **extra,
                   clock_size=clock_cfg.get("size", "small"),
                   clock_corner=clock_cfg.get("corner", "top-left"),
                   lat=loc.get("lat", 40.7128), lon=loc.get("lon", -74.0060),

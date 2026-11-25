@@ -41,7 +41,7 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   otherwise). A mostly-black scene counts as indoors even with a few
   sky-coloured pixels in it; `"underwater": true` marks a level whose water is
   its sky colour (SMB3 3-1).
-- **The loop:** the hero walks in from the left and wanders. Every so often an
+- **The loop:** the hero walks in from one side and wanders. Every so often an
   enemy walks on from either side: Goombas mostly, green Koopas now and then,
   and rarer Buzzy Beetles (Goomba-sized, but they leave a shell like a Koopa).
   The hero watches it come part of the way in, then heads for it, jumps and
@@ -62,7 +62,9 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   (the hero steps back from it), shakes, pulls itself together and walks off
   away from him. A Boo creeps up behind the hero; when it gets there he turns
   round, it hides its face and freezes, then floats up and away. The airship
-  has cannonballs and Bullet Bills, and in 3-1's water red Cheep-Cheeps swim
+  has cannonballs and Bullet Bills, and Rocky Wrenches that pop up out of a
+  hatch in the deck, throw a spinning wrench for the hero to hop over, and get
+  stomped back down; and in 3-1's water red Cheep-Cheeps swim
   over his head while Bloopers pulse in, bob in front of him and pulse off up
   and away. Passers-by wait for the hero to stop walking before they come.
 - **The clock as the score:** when an enemy is stomped, the time pops out of it,
@@ -82,11 +84,15 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   Now and then (`oneup.chance`) one slides in at random for him to go and grab.
 - **Underwater**, an air bubble (from the character sheet's tilemap) rises from
   the hero every couple of seconds.
-- **Scenes:** after `piece_minutes` (1) the hero walks off the right edge and
+- **Scenes:** after `piece_minutes` (1) the hero walks off one edge (mostly the nearer one; on the next scene he walks on from the other, as if he kept going) and
   the next scene starts, always well clear of a minute change, so each scene
   gets about a minute and one minute-turnover stomp. Scenes from all levels are shuffled together; each plays
-  once before any repeats (`"order": "levels"` plays them level by level).
-  Mario and Luigi take turns, one scene each.
+  once before any repeats (`"order": "levels"` plays them level by level). The
+  run is saved in `.playlist.json` (on the Pi; not in git, and left out of the
+  deploy), so a restart carries on with it rather than reshuffling; scenes added
+  since slip into what's left of it. Night-sky scenes wait in the run until
+  after dark rather than being skipped. Mario walks about three scenes to
+  Luigi's one (`cast_weights`), picked at random.
 - **The jump goes off the top:** the panel has 7 rows of ground, so to land on a
   16 px Goomba (or a 24 px Koopa) the hero leaves the top edge for a moment.
 - **`mario.json` keys:**
@@ -106,7 +112,8 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
     hero's feet), `arc` (flies past), `hop` (hops over him), `bullet` (flies
     across; stomped or jumped over), `swim` (swims over his head), `flame`
     (Bowser's fire, over his head), `bones` (walks on; stomped, falls apart and
-    gets up again), `float` (a Boo, creeping up behind him) or `blooper`.
+    gets up again), `float` (a Boo, creeping up behind him), `blooper` or `wrench` (Rocky
+    Wrench, with `aim`, `throw`, `duck` and the thrown `wrench`'s spin).
     SMB3's enemy sheet is full of notes and palette swatches: take frames only
     from cells on the plain light-blue background (pink are unused enemies,
     purple are palettes that don't appear), and the palette of the level they're for.
@@ -244,7 +251,7 @@ The Pi needs nothing new installed: the service runs with the scoreboard's
 virtualenv, which already has the `rgbmatrix` driver and Pillow.
 
 ```bash
-rsync -av --exclude .venv --exclude __pycache__ --exclude emulator_config.json --exclude '/*.png' --exclude '*Stages*' --exclude 'SMB3/*Land*' --exclude config.json ./ pi@raspberrypi.local:spriteboard/ -e "ssh -o HostKeyAlias=raspberrypi.local"
+rsync -av --exclude .venv --exclude __pycache__ --exclude emulator_config.json --exclude '/*.png' --exclude '*Stages*' --exclude 'SMB3/*Land*' --exclude config.json --exclude '.playlist.json*' ./ pi@raspberrypi.local:spriteboard/ -e "ssh -o HostKeyAlias=raspberrypi.local"
 ssh -o HostKeyAlias=raspberrypi.local pi@raspberrypi.local
 cp ~/spriteboard/config.example.json ~/spriteboard/config.json      # then edit
 sudo cp ~/spriteboard/deploy/spriteboard.service /etc/systemd/system/
