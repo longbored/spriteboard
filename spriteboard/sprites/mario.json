@@ -339,7 +339,9 @@
                 "goomba3": 3,
                 "koopa3": 1
             },
-            "day_sky": [252, 188, 176]
+            "day_sky": [252, 188, 176],
+      "_erase": "palm trunks whose fronds sit above the window",
+      "erase": [[455, 391, 457, 415], [567, 167, 569, 191], [615, 167, 617, 191]]
         }
     ],
     "enemies": {

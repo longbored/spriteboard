@@ -186,8 +186,14 @@ def main():
             finders[game_name] = (Cells if game["method"] == "cells" else Search)(ts, game)
             print(f"{game_name}: tileset loaded")
         finder = finders[game_name]
-        m_img = rgb(Image.open(SPRITES / level["sheet"]))
+        m_img = rgb(Image.open(SPRITES / level["sheet"])).copy()
         sky = pack(level["sky"])
+        # "erase": map boxes [x0, y0, x1, y1] (inclusive) whose black outline pixels
+        # become sky, for things a 32-row window would cut off (palm trunks without
+        # their fronds read as bare black poles).
+        for x0, y0, x1, y1 in level.get("erase", []):
+            box = m_img[y0:y1 + 1, x0:x1 + 1]
+            box[box.sum(axis=2) == 0] = level["sky"]
         for x, lo, hi, *row in level["pieces"]:
             top = row[0] if row else level["top"]
             band = top // 240 * 240 if game_name == "SMB1" else 0   # SMB1 maps stack 240 px bands

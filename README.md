@@ -82,7 +82,9 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
     row the slice starts at), `pieces` (`[x, walk_from, walk_to]`, with an
     optional 4th number overriding `top`), `enemies` (kind → how often it's
     picked), and optionally `game` (`SMB1` if not given), `night`, `indoor`, and
-    `day_sky` (its own day sky instead of its game's, as for SMB3's desert levels).
+    `day_sky` (its own day sky instead of its game's, as for SMB3's desert levels),
+    and `erase` (map boxes `[x0, y0, x1, y1]` whose black pixels become sky, for
+    things the window cuts off, like palm trunks whose fronds sit above it).
   - `games`: each game's day `sky` colour and `cast` (characters from
     `characters.json`).
   - `enemies` at the top level: where each enemy's frames are (`walk`, then
