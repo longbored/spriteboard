@@ -36,8 +36,11 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   shows through: day/night, sun, moon, stars, clouds and weather. Maps with a
   black night sky drawn in (`"night": true`: 3-1, 3-3, 6-2, 6-3) join the
   shuffle only after sunset. A piece with no sky (underground, castle,
-  underwater) gets no weather, and its enemies use the level's indoor colours
-  (`"indoor": "castle"` for 1-4, underground otherwise).
+  underwater) gets no weather and no dimming at dusk or night, and its enemies
+  use the level's indoor colours (`"indoor": "castle"` for 1-4, underground
+  otherwise). A mostly-black scene counts as indoors even with a few
+  sky-coloured pixels in it; `"underwater": true` marks a level whose water is
+  its sky colour (SMB3 3-1).
 - **The loop:** the hero walks in from the left and wanders. Every so often an
   enemy walks on from either side: Goombas mostly, green Koopas now and then,
   and rarer Buzzy Beetles (Goomba-sized, but they leave a shell like a Koopa).
@@ -71,8 +74,9 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   Now and then (`oneup.chance`) one slides in at random for him to go and grab.
 - **Underwater**, an air bubble (from the character sheet's tilemap) rises from
   the hero every couple of seconds.
-- **Scenes:** after `piece_minutes` the hero walks off the right edge and the
-  next scene starts. Scenes from all levels are shuffled together; each plays
+- **Scenes:** after `piece_minutes` (1) the hero walks off the right edge and
+  the next scene starts, always well clear of a minute change, so each scene
+  gets about a minute and one minute-turnover stomp. Scenes from all levels are shuffled together; each plays
   once before any repeats (`"order": "levels"` plays them level by level).
   Mario and Luigi take turns, one scene each.
 - **The jump goes off the top:** the panel has 7 rows of ground, so to land on a
@@ -97,6 +101,27 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   - `oneup`: where the 1-up and its "1UP" are on the items sheet, and `chance`.
   - `order`, `piece_minutes` and `enemy_every` (seconds) set the pace.
 
+## Picking scenes: the scene picker
+
+`.venv/bin/python tools/scene_picker.py`, then open http://localhost:8765
+(SMB1 and SMB3: switch with the buttons above the map list).
+
+- Pick a map on the left. Its scenes from `mario.json` show as boxes; the
+  preview on the right is the scene as the panel draws it, with Mario
+  standing on the red ground line.
+- Add scene (or double-click an empty spot on the map) adds another scene;
+  drag a box to move it. Boxes sit on the map's 16 px tile grid across. Snap
+  to surface drops a box onto the nearest thing Mario can stand on (hold Alt
+  to place it freely). Left/right arrows move a tile, up/down nudge 1 px
+  (Shift: 8), Delete removes, Tab steps through.
+- Walk from / to set where Mario may wander in the window (0–48).
+- For a new map, check the map sky (the colour made see-through: pick the
+  open sky, not water) and whether the panel keeps that sky or uses the
+  game's usual one.
+- Save writes the level's `pieces`, `top`, `sky` and `day_sky` into
+  `mario.json` (new levels get goombas and koopas); Build scenes runs
+  `tools/build_scenes.py`. Then deploy as usual.
+
 ## Demo: checking every scene and enemy
 
 `demo.py` is a separate test program:
@@ -106,8 +131,9 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   to by number. Numbers follow the order in `mario.json`.
 - `demo.py characters` runs each enemy, in each of its colourings, through
   being dealt with.
-- While it runs, type Enter for next, `b` for back, a number to jump, `p` to
-  pause, `q` to quit. `--seconds N` sets the time per scene, `--start N` where
+- While it runs, type (each followed by Enter): nothing for next, `b` for
+  back, a number to jump, `p` to pause, `n` for night (again for day), `d` for
+  dusk, then dawn, then day, and `q` to quit. `--seconds N` sets the time per scene, `--start N` where
   to begin, and `--sheet out.png` draws every scene into one numbered image
   instead.
 
@@ -157,6 +183,7 @@ A cottage under snow-capped mountains, with pixel-art characters:
 | `spriteboard/weather.py` | OpenWeatherMap polling (every 10 min) |
 | `spriteboard/font.py` | Clock digits: 3×5 (small) and 5×7 (large) |
 | `tools/build_scenes.py` | Rebuilds `scenes.json` (scenes as tileset tiles) from the level maps |
+| `tools/scene_picker.py` | Local web tool for choosing scenes by dragging boxes over a map |
 | `deploy/spriteboard.service` | systemd unit for the Pi |
 | `deploy/season.sh` | Switches the Pi between the scoreboard and the sprite board |
 

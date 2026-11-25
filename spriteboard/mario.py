@@ -924,6 +924,8 @@ class MarioScene(Scene):
         self._update_snow_cover(sim_dt, weather)
 
         piece, indoor = self.level["pieces"][self.piece_i][0], self.indoor
+        if indoor:
+            light = 1.0            # underground, castles and underwater look the same at any hour
         im = piece.get(False, light)
         img.paste(im, (0, 0), im)
         if self.snow_cover > 0.3 and not indoor:

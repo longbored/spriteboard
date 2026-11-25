@@ -200,8 +200,15 @@ def main():
             window = codes(m_img[top:top + H, x:x + W])
             # The background: sky if any shows; black if that's what fills the scene
             # (underground, castle, night); otherwise it's just covered up (a big hill).
+            # Black wins over a sprinkling of sky-coloured pixels (SMB3 1-5's cave has
+            # sky-coloured dots and floor), and an "underwater" level is drawn whole
+            # (its water is opaque, not sky the time of day can change).
             values, counts = np.unique(window, return_counts=True)
-            bg = sky if (window == sky).any() or values[counts.argmax()] != 0 else 0
+            n_sky, n_black = int((window == sky).sum()), int((window == 0).sum())
+            mostly_black = values[counts.argmax()] == 0 and n_sky * 4 < n_black
+            bg = sky if (n_sky or values[counts.argmax()] != 0) and not mostly_black else 0
+            if level.get("underwater"):
+                bg = 0
             gx0, gy0 = x // 16 * 16, band + (top - band) // 16 * 16
             grid = []
             for ty in range(gy0, top + H, 16):
@@ -220,7 +227,8 @@ def main():
                     missing += not cache[key] and "extra" not in game
                     line.append(key if cache[key] or "extra" in game else None)
                 grid.append(line)
-            underwater = bool((window == pack(WATER)).sum() > W * H // 4)
+            # (a level whose sky is that same blue, like the SMB3 2 airship, is just sky)
+            underwater = level.get("underwater", sky != pack(WATER) and bool((window == pack(WATER)).sum() > W * H // 4))
             tiles.append((game_name, level["name"], x, top, x - gx0, top - gy0, bg, underwater, grid))
 
     # Each game's palette: which tileset colour each map colour is, voted on by

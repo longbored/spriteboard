@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scene picker</title>
+<style>
+  :root { --bg:#1d1f23; --panel:#26292e; --line:#3a3e45; --text:#e6e6e6; --dim:#9aa0a8; --accent:#ffd34d; --sel:#ff5ad1; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--text); background:var(--bg);
+         display:grid; grid-template-columns: 230px 1fr 420px; height:100vh; overflow:hidden; }
+  aside, section { overflow:auto; }
+  #maps { border-right:1px solid var(--line); padding:8px 0; }
+  #maps .games { display:flex; gap:6px; padding:0 12px 4px; }
+  #maps .games button { width:auto; display:inline-block; padding:3px 10px; background:#33373e; border:1px solid var(--line); border-radius:4px; }
+  #maps .games button.on { background:#5a4a12; border-color:#8a7020; color:#ffe9a6; outline:none; }
+  #maps h3 { margin:10px 12px 4px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
+  #maps button { display:flex; justify-content:space-between; width:100%; text-align:left; background:none; border:0; color:var(--text);
+                 padding:5px 12px; cursor:pointer; font:inherit; }
+  #maps button:hover { background:#2e3238; }
+  #maps button.on { background:#3a3420; color:var(--accent); }
+  #maps .n { color:var(--dim); font-variant-numeric: tabular-nums; }
+  #maps .n.has { color:#8fd18f; }
+  #main { display:flex; flex-direction:column; min-width:0; min-height:0; height:100vh; }
+  #bar { display:flex; gap:10px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
+  #bar .title { font-weight:600; margin-right:auto; }
+  #wrap { flex:1; min-height:0; overflow:auto; position:relative; background:#111; }
+  #map { display:block; image-rendering: pixelated; cursor:crosshair; }
+  #side { border-left:1px solid var(--line); padding:12px; background:var(--panel); }
+  #side h4 { margin:14px 0 6px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
+  #preview { width:384px; height:192px; image-rendering: pixelated; background:#000; display:block; border:1px solid var(--line); }
+  label { color:var(--dim); }
+  input[type=number] { width:58px; background:#1b1d21; color:var(--text); border:1px solid var(--line); border-radius:3px; padding:2px 4px; font:inherit; }
+  input[type=text] { background:#1b1d21; color:var(--text); border:1px solid var(--line); border-radius:3px; padding:2px 6px; font:inherit; width:160px; }
+  button.b { background:#33373e; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px 10px; cursor:pointer; font:inherit; }
+  button.b:hover { background:#3d424a; }
+  button.b.primary { background:#5a4a12; border-color:#8a7020; color:#ffe9a6; }
+  button.b.on { outline:2px solid var(--accent); }
+  button.b:disabled { opacity:.45; cursor:default; }
+  table { border-collapse:collapse; width:100%; }
+  td, th { padding:3px 4px; text-align:left; font-variant-numeric: tabular-nums; }
+  th { color:var(--dim); font-weight:normal; font-size:11px; }
+  tr.on td { background:#3b2638; }
+  tr { cursor:pointer; }
+  .swatch { display:inline-block; width:16px; height:16px; border:1px solid #000; vertical-align:middle; border-radius:2px; }
+  .row { display:flex; gap:8px; align-items:center; margin:6px 0; flex-wrap:wrap; }
+  #status { color:var(--dim); white-space:pre-wrap; font:11px/1.35 ui-monospace, Menlo, monospace; max-height:220px; overflow:auto; margin-top:8px; }
+  .dirty { color:#ff9a6b; }
+  .help { color:var(--dim); font-size:12px; }
+  #all { flex:1; min-height:0; overflow:auto; padding:10px 14px; display:none; }
+  #all.on { display:block; }
+  #all .lvl { margin:14px 0 6px; font-weight:600; color:var(--accent); }
+  #all .lvl span { color:var(--dim); font-weight:normal; margin-left:6px; }
+  #all .cells { display:flex; flex-wrap:wrap; gap:10px; }
+  #all figure { margin:0; cursor:pointer; }
+  #all figure img { width:192px; height:96px; image-rendering:pixelated; display:block; border:2px solid transparent; }
+  #all figure:hover img { border-color:var(--sel); }
+  #all figcaption { color:var(--dim); font-size:11px; margin-top:2px; }
+  #all figure.off { cursor:default; opacity:.8; }
+  #all figure.off:hover img { border-color:transparent; }
+  kbd { background:#33373e; border:1px solid var(--line); border-radius:3px; padding:0 4px; font:11px ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+<aside id="maps"></aside>
+
+<div id="main">
+  <div id="bar">
+    <span class="title" id="title">Pick a map</span>
+    <label>Zoom <select id="zoom"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+    <label><input type="checkbox" id="snap" checked> Snap to surface</label>
+    <label><input type="checkbox" id="others" checked> Show other scenes</label>
+    <span id="dirty"></span>
+    <button class="b primary" id="save" disabled>Save</button>
+    <button class="b" id="allBtn">All scenes</button>
+    <button class="b" id="add" disabled>Add scene</button>
+    <button class="b" id="build">Build scenes</button>
+  </div>
+  <div id="wrap"><canvas id="map"></canvas></div>
+  <div id="all">
+    <div class="row">
+      <label><input type="checkbox" id="onlySmb3" checked> This game only</label>
+      <button class="b" id="allRefresh">Refresh</button>
+      <span class="help">Every built scene as the panel draws it, in shuffle order (numbers match the demo). Shows the last build: Save and Build scenes first to see changes. Click a scene to edit it.</span>
+    </div>
+    <div id="allBody"></div>
+  </div>
+</div>
+
+<aside id="side">
+  <canvas id="preview" width="64" height="32"></canvas>
+  <div class="row">
+    <label>Hero at</label><input type="range" id="heroX" min="0" max="48" value="8" style="flex:1">
+  </div>
+  <p class="help">
+    <b>Add scene</b> (or <b>double-click</b> an empty spot on the map) for another scene. <b>Drag</b> a box to move it; the red line is where Mario stands.
+    Boxes sit on the 16 px tile grid across: <kbd>←</kbd><kbd>→</kbd> move one tile, <kbd>↑</kbd><kbd>↓</kbd> nudge 1 px (<kbd>Shift</kbd> 8), <kbd>Delete</kbd> removes, <kbd>Tab</kbd> next scene.
+    Hold <kbd>Alt</kbd> while dropping to skip snapping.
+  </p>
+
+  <h4>Level</h4>
+  <div class="row"><label>Name</label><input type="text" id="name"></div>
+  <div class="row">
+    <label>Map sky</label><span class="swatch" id="skySw"></span><span id="skyTxt"></span>
+    <button class="b" id="pickSky">Pick from map</button>
+  </div>
+  <div class="row"><label><input type="checkbox" id="ownSky"> Keep this sky on the panel (else <span id="skyNote">SMB3</span>'s usual sky)</label></div>
+  <div class="row"><label><input type="checkbox" id="underwater"> Underwater (the water is drawn as it is: no sky, sun or time-of-day colours)</label></div>
+
+  <h4>Scenes</h4>
+  <table>
+    <thead><tr><th>#</th><th>x</th><th>top</th><th>walk from</th><th>to</th><th></th></tr></thead>
+    <tbody id="list"></tbody>
+  </table>
+  <div id="status"></div>
+</aside>
+
+<script>
+const W = 64, H = 32, GROUND = 25;
+let GAME = localStorage.getItem("pickerGame") || "SMB3";
+let S = null;              // /api/state
+let cur = null;            // the open map entry
+let img = null, px = null; // its image and pixels
+let pieces = [];           // [{x, top, lo, hi}]
+let sel = -1, dirty = false, pickingSky = false;
+let sky = [0, 0, 0], ownSky = false;
+let hero = null;           // mirrored stand frame canvas
+
+const $ = id => document.getElementById(id);
+const map = $("map"), ctx = map.getContext("2d");
+const pv = $("preview"), pctx = pv.getContext("2d");
+const zoom = () => +$("zoom").value;
+
+function status(t) { $("status").textContent = t; }
+function setDirty(d) { dirty = d; $("dirty").textContent = d ? "unsaved" : ""; $("dirty").className = d ? "dirty" : ""; $("save").disabled = !d; }
+
+async function load() {
+  S = await (await fetch("/api/state")).json();
+  const g = S.games[GAME];
+  const groups = {};
+  // SMB3 maps are grouped by land; SMB1's by world
+  for (const m of g.maps) (groups[GAME === "SMB1" ? "World " + m.name[0] : m.title.split(" - ")[0]] ||= []).push(m);
+  const el = $("maps"); el.innerHTML = "";
+  const tabs = document.createElement("div"); tabs.className = "games";
+  for (const name of Object.keys(S.games)) {
+    const b = document.createElement("button"); b.textContent = name; b.className = "b" + (name === GAME ? " on" : "");
+    b.onclick = () => switchGame(name);
+    tabs.appendChild(b);
+  }
+  el.appendChild(tabs);
+  for (const [grp, ms] of Object.entries(groups)) {
+    const h = document.createElement("h3"); h.textContent = grp; el.appendChild(h);
+    for (const m of ms) {
+      const b = document.createElement("button");
+      const n = m.level ? m.level.pieces.length : 0;
+      b.innerHTML = `<span>${m.name.replace(GAME + " ", "")}</span><span class="n ${n ? "has" : ""}">${n || "–"}</span>`;
+      b.onclick = () => { hideAll(); open(m); };
+      if (cur && cur.sheet === m.sheet) b.classList.add("on");
+      m.button = b; el.appendChild(b);
+    }
+  }
+  // the hero's stand frame, keyed and turned to face right
+  const c = S.characters[g.hero];
+  const sheet = await image("/sprites/" + c.sheet);
+  const [w, h] = c.size, [fx, fy] = c.frames.stand;
+  const t = document.createElement("canvas"); t.width = w; t.height = h;
+  const tc = t.getContext("2d");
+  if (c.faces === "left") { tc.translate(w, 0); tc.scale(-1, 1); }
+  tc.drawImage(sheet, fx, fy, w, h, 0, 0, w, h);
+  const d = tc.getImageData(0, 0, w, h), k = c.transparent;
+  for (let i = 0; i < d.data.length; i += 4)
+    if (d.data[i] === k[0] && d.data[i + 1] === k[1] && d.data[i + 2] === k[2]) d.data[i + 3] = 0;
+  tc.putImageData(d, 0, 0);
+  hero = t;
+}
+
+async function switchGame(name, then) {
+  if (name === GAME && !then) return;
+  if (name !== GAME) {
+    if (dirty && !confirm("Discard unsaved changes to " + cur.name + "?")) return;
+    setDirty(false);
+    GAME = name; localStorage.setItem("pickerGame", name);
+    cur = null; img = null; pieces = []; sel = -1;
+    ctx.clearRect(0, 0, map.width, map.height); map.width = map.height = 0;
+    $("title").textContent = "Pick a map"; $("add").disabled = true; list(); preview();
+    await load();
+    $("skyNote").textContent = GAME;
+    if ($("all").classList.contains("on")) showAll(false);
+  }
+}
+
+function image(src) {
+  return new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
+}
+
+async function open(m) {
+  if (dirty && !confirm("Discard unsaved changes to " + cur.name + "?")) return;
+  cur = m;
+  for (const x of S.games[GAME].maps) x.button.classList.toggle("on", x === m);
+  img = await image("/sprites/" + m.sheet);
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const cc = c.getContext("2d"); cc.drawImage(img, 0, 0);
+  px = cc.getImageData(0, 0, img.width, img.height).data;
+  const L = m.level;
+  pieces = L ? L.pieces.map(([x, lo, hi, top]) => ({ x, lo, hi, top: top ?? L.top })) : [];
+  sky = L ? L.sky.slice() : guessSky();
+  ownSky = !!(L && L.day_sky);
+  $("name").value = L ? L.name : m.name;
+  $("name").disabled = !!L;
+  $("ownSky").checked = ownSky;
+  $("underwater").checked = !!(L && L.underwater);
+  $("title").textContent = m.title;
+  $("add").disabled = false;
+  sel = pieces.length ? 0 : -1;
+  setDirty(false);
+  showSky(); resize(); draw(); list();
+  if (sel >= 0) scrollTo(sel);
+  status(L ? `${pieces.length} scenes from mario.json` : "No scenes yet: double-click the map to add one.");
+}
+
+function guessSky() {
+  const counts = new Map();
+  for (let i = 0; i < px.length; i += 4 * 7) {
+    const k = (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  let best = 0, n = -1;
+  for (const [k, v] of counts) if (v > n) { best = k; n = v; }
+  return [best >> 16 & 255, best >> 8 & 255, best & 255];
+}
+function showSky() {
+  $("skySw").style.background = `rgb(${sky})`;
+  $("skyTxt").textContent = sky.join(", ");
+}
+function at(x, y) { const i = (y * img.width + x) * 4; return [px[i], px[i + 1], px[i + 2]]; }
+function isSky(x, y) { const i = (y * img.width + x) * 4; return px[i] === sky[0] && px[i + 1] === sky[1] && px[i + 2] === sky[2]; }
+
+function resize() {
+  const z = zoom();
+  map.width = img.width * z; map.height = img.height * z;
+}
+
+function draw() {
+  if (!img) return;
+  const z = zoom();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0, img.width * z, img.height * z);
+  // other levels' scenes on the same map don't exist; "others" means the rest of this level's
+  pieces.forEach((p, i) => {
+    if (i !== sel && !$("others").checked) return;
+    const on = i === sel;
+    const X = p.x * z, Y = p.top * z;
+    ctx.fillStyle = on ? "rgba(255,90,209,0.10)" : "rgba(255,211,77,0.06)";
+    ctx.fillRect(X, Y, W * z, H * z);
+    // the hero's walk band
+    ctx.fillStyle = on ? "rgba(255,90,209,0.18)" : "rgba(255,211,77,0.10)";
+    ctx.fillRect(X + p.lo * z, Y + (GROUND - 16) * z, (p.hi - p.lo + 16) * z, 16 * z);
+    // ground line
+    ctx.strokeStyle = "#ff3b3b"; ctx.lineWidth = Math.max(1, z / 2); ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(X, Y + GROUND * z); ctx.lineTo(X + W * z, Y + GROUND * z); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = on ? "#ff5ad1" : "#ffd34d"; ctx.lineWidth = on ? 2 : 1;
+    ctx.strokeRect(X + 0.5, Y + 0.5, W * z - 1, H * z - 1);
+    ctx.fillStyle = on ? "#ff5ad1" : "#ffd34d";
+    ctx.font = `bold ${10 + 2 * z}px sans-serif`;
+    ctx.fillText(String(i + 1), X + 3, Y - 4);
+  });
+  preview();
+}
+
+function preview() {
+  pctx.imageSmoothingEnabled = false;
+  pctx.clearRect(0, 0, W, H);
+  const p = pieces[sel];
+  if (!p) { pctx.fillStyle = "#000"; pctx.fillRect(0, 0, W, H); return; }
+  const d = pctx.createImageData(W, H);
+  const panelSky = ownSky ? sky : S.games[GAME].sky;
+  // the builder's rule: sky shows through if any sky is in the window, else the background is black
+  let nSky = 0, nBlack = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const X = p.x + x, Y = p.top + y;
+    if (X < 0 || Y < 0 || X >= img.width || Y >= img.height) continue;
+    if (isSky(X, Y)) nSky++;
+    else { const c = at(X, Y); if (!(c[0] | c[1] | c[2])) nBlack++; }
+  }
+  // as the builder decides: underwater levels and mostly-black windows show the map as it is
+  const asIs = $("underwater").checked || (nBlack > W * H / 2 && nSky * 4 < nBlack);
+  const anySky = nSky > 0 && !asIs;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const X = p.x + x, Y = p.top + y, o = (y * W + x) * 4;
+    let c = [0, 0, 0];
+    if (X >= 0 && Y >= 0 && X < img.width && Y < img.height) c = isSky(X, Y) && !asIs ? panelSky : at(X, Y);
+    else if (anySky) c = panelSky;
+    d.data[o] = c[0]; d.data[o + 1] = c[1]; d.data[o + 2] = c[2]; d.data[o + 3] = 255;
+  }
+  pctx.putImageData(d, 0, 0);
+  const hx = Math.max(p.lo, Math.min(p.hi, +$("heroX").value));
+  if (hero) pctx.drawImage(hero, hx, GROUND - hero.height);
+}
+
+function list() {
+  const tb = $("list"); tb.innerHTML = "";
+  pieces.forEach((p, i) => {
+    const tr = document.createElement("tr"); if (i === sel) tr.className = "on";
+    tr.innerHTML = `<td>${i + 1}</td>` +
+      ["x", "top", "lo", "hi"].map(k => `<td><input type="number" data-k="${k}" value="${p[k]}"></td>`).join("") +
+      `<td><button class="b" title="Remove">✕</button></td>`;
+    tr.onclick = e => { if (e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { select(i); scrollTo(i); } };
+    tr.querySelectorAll("input").forEach(inp => {
+      inp.onfocus = () => select(i, false);
+      inp.onchange = () => {
+        p[inp.dataset.k] = Math.round(+inp.value);
+        if (inp.dataset.k === "x") p.x = tileX(p.x);
+        p.lo = Math.max(0, Math.min(48, p.lo)); p.hi = Math.max(p.lo, Math.min(48, p.hi));
+        setDirty(true); draw(); list();
+      };
+    });
+    tr.querySelector("button").onclick = () => remove(i);
+    tb.appendChild(tr);
+  });
+  $("heroX").min = pieces[sel]?.lo ?? 0; $("heroX").max = pieces[sel]?.hi ?? 48;
+}
+
+function select(i, redrawList = true) { sel = i; draw(); if (redrawList) list(); }
+function remove(i) { pieces.splice(i, 1); sel = Math.min(sel, pieces.length - 1); setDirty(true); draw(); list(); }
+function scrollTo(i) {
+  const p = pieces[i], z = zoom(), w = $("wrap");
+  w.scrollTo({ left: p.x * z - w.clientWidth / 2 + W * z / 2, top: p.top * z - w.clientHeight / 2 + H * z / 2, behavior: "smooth" });
+}
+
+// Snap: the nearest row within 10 px where the hero's walk band stands on something,
+// with open sky (or open black) above it.
+function snap(p) {
+  const open = (x, y) => isSky(x, y) || (px[(y * img.width + x) * 4] | px[(y * img.width + x) * 4 + 1] | px[(y * img.width + x) * 4 + 2]) === 0;
+  const x0 = p.x + p.lo + 2, x1 = p.x + p.hi + 14;
+  const surface = g => {
+    if (g < 1 || g >= img.height) return false;
+    let solid = 0, above = 0, n = 0;
+    for (let x = Math.max(0, x0); x <= Math.min(img.width - 1, x1); x++, n++) {
+      if (!open(x, g)) solid++;
+      if (open(x, g - 1)) above++;
+    }
+    return n && solid >= n * 0.7 && above >= n * 0.9;
+  };
+  const g0 = p.top + GROUND;
+  // nearest within 10 px either way; failing that, fall onto whatever is below
+  const tries = [0];
+  for (let d = 1; d <= 10; d++) tries.push(d, -d);
+  for (let d = 11; d <= 120; d++) tries.push(d);
+  const d = tries.find(d => surface(g0 + d));
+  if (d !== undefined) p.top = Math.max(0, Math.min(img.height - H, g0 + d - GROUND));
+}
+
+let drag = null;
+map.addEventListener("mousedown", e => {
+  if (!img) return;
+  const z = zoom(), r = map.getBoundingClientRect();
+  const mx = (e.clientX - r.left) / z, my = (e.clientY - r.top) / z;
+  if (pickingSky) {
+    sky = at(Math.floor(mx), Math.floor(my)); pickingSky = false; $("pickSky").classList.remove("on");
+    showSky(); setDirty(true); draw(); return;
+  }
+  // topmost box under the cursor, the selected one first
+  const order = [sel, ...pieces.map((_, i) => i).reverse()].filter(i => i >= 0);
+  const hit = order.find(i => { const p = pieces[i]; return mx >= p.x && mx < p.x + W && my >= p.top && my < p.top + H; });
+  if (hit === undefined) return;
+  select(hit);
+  drag = { i: hit, dx: mx - pieces[hit].x, dy: my - pieces[hit].top, moved: false };
+});
+window.addEventListener("mousemove", e => {
+  if (!drag) return;
+  const z = zoom(), r = map.getBoundingClientRect(), p = pieces[drag.i];
+  const nx = Math.round((e.clientX - r.left) / z - drag.dx), ny = Math.round((e.clientY - r.top) / z - drag.dy);
+  p.x = tileX(nx); p.top = Math.max(0, Math.min(img.height - H, ny));
+  drag.moved = true; draw();
+});
+window.addEventListener("mouseup", e => {
+  if (!drag) return;
+  const p = pieces[drag.i];
+  if (drag.moved) { if ($("snap").checked && !e.altKey) snap(p); setDirty(true); }
+  drag = null; draw(); list();
+});
+// Scenes line up with the map's 16 px tiles across (the builder cuts them on that grid).
+function tileX(x) { return Math.max(0, Math.min(Math.floor((img.width - W) / 16) * 16, Math.round(x / 16) * 16)); }
+
+function addAt(mx, my, free) {
+  const p = { x: tileX(mx - W / 2), top: Math.max(0, Math.min(img.height - H, Math.round(my - GROUND))), lo: 0, hi: 48 };
+  if ($("snap").checked && !free) snap(p);
+  pieces.push(p); sel = pieces.length - 1; setDirty(true); draw(); list();
+}
+map.addEventListener("dblclick", e => {
+  if (!img) return;
+  const z = zoom(), r = map.getBoundingClientRect();
+  const mx = (e.clientX - r.left) / z, my = (e.clientY - r.top) / z;
+  if (pieces.some(p => mx >= p.x && mx < p.x + W && my >= p.top && my < p.top + H)) return;
+  addAt(mx, my, e.altKey);
+});
+$("add").onclick = () => {
+  // in the middle of what's on screen
+  const w = $("wrap"), z = zoom();
+  addAt((w.scrollLeft + w.clientWidth / 2) / z, (w.scrollTop + w.clientHeight / 2) / z, false);
+};
+window.addEventListener("keydown", e => {
+  if (!img || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  const p = pieces[sel];
+  const step = e.shiftKey ? 8 : 1;
+  const moves = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+  if (p && moves[e.key]) {
+    p.x = tileX(p.x + moves[e.key][0]);
+    p.top = Math.max(0, Math.min(img.height - H, p.top + moves[e.key][1]));
+    setDirty(true); draw(); list(); e.preventDefault();
+  } else if (p && (e.key === "Delete" || e.key === "Backspace")) {
+    remove(sel); e.preventDefault();
+  } else if (e.key === "Tab" && pieces.length) {
+    select((sel + (e.shiftKey ? pieces.length - 1 : 1)) % pieces.length); scrollTo(sel); e.preventDefault();
+  } else if ((e.metaKey || e.ctrlKey) && e.key === "s") {
+    e.preventDefault(); if (dirty) save();
+  }
+});
+
+$("zoom").onchange = () => { if (img) { resize(); draw(); } };
+$("others").onchange = draw;
+$("heroX").oninput = preview;
+$("ownSky").onchange = () => { ownSky = $("ownSky").checked; setDirty(true); preview(); };
+$("underwater").onchange = () => { setDirty(true); preview(); };
+$("pickSky").onclick = () => { pickingSky = !pickingSky; $("pickSky").classList.toggle("on", pickingSky); status(pickingSky ? "Click a sky pixel on the map." : ""); };
+$("save").onclick = save;
+$("build").onclick = async () => {
+  if (dirty && !confirm("Build without saving your changes first?")) return;
+  $("build").disabled = true; status("Building scenes…");
+  try {
+    const r = await (await fetch("/api/build", { method: "POST", body: "{}" })).json();
+    status((r.ok ? "Built.\n" : "Build failed.\n") + (r.output || r.error || ""));
+  } finally { $("build").disabled = false; }
+};
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+async function save() {
+  if (!cur) return;
+  if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
+  const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky, own_sky: ownSky,
+                 underwater: $("underwater").checked,
+                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top]) };
+  const r = await (await fetch("/api/save", { method: "POST", body: JSON.stringify(body) })).json();
+  if (!r.ok) { status("Save failed: " + r.error); return; }
+  setDirty(false);
+  const keep = cur.sheet;
+  await load();
+  cur = S.games[GAME].maps.find(m => m.sheet === keep);
+  for (const x of S.games[GAME].maps) x.button.classList.toggle("on", x === cur);
+  $("name").disabled = !!cur.level;
+  status(r.removed ? "Removed from mario.json." : `Saved ${pieces.length} scenes to mario.json. Build scenes to make them.`);
+}
+
+// All scenes: the built shuffle, grouped by level
+let allData = null;
+async function showAll(refresh) {
+  $("wrap").style.display = "none"; $("all").classList.add("on"); $("allBtn").classList.add("on");
+  if (!allData || refresh) {
+    $("allBody").textContent = "Rendering every scene…";
+    const r = await (await fetch("/api/scenes")).json();
+    if (!r.ok) { $("allBody").textContent = "Couldn't render: " + r.error; return; }
+    allData = r.scenes;
+  }
+  const only = $("onlySmb3").checked, body = $("allBody"); body.innerHTML = "";
+  const groups = [];
+  for (const c of allData) {
+    if (only && c.game !== GAME) continue;
+    let g = groups.find(g => g.level === c.level);
+    if (!g) groups.push(g = { level: c.level, game: c.game, cells: [] });
+    g.cells.push(c);
+  }
+  const total = groups.reduce((n, g) => n + g.cells.length, 0);
+  for (const g of groups) {
+    const h = document.createElement("div"); h.className = "lvl";
+    h.innerHTML = `${g.level}<span>${g.cells.length} scene${g.cells.length > 1 ? "s" : ""}</span>`;
+    body.appendChild(h);
+    const row = document.createElement("div"); row.className = "cells";
+    for (const c of g.cells) {
+      const f = document.createElement("figure");
+      f.innerHTML = `<img src="${c.png}"><figcaption>#${c.n} · ${c.label.replace(c.level + ", ", "")}</figcaption>`;
+      f.onclick = () => editFrom(c);
+      row.appendChild(f);
+    }
+    body.appendChild(row);
+  }
+  status(`${total} scenes shown${only ? ` (${GAME})` : ""} of ${allData.length} in the shuffle.`);
+}
+function hideAll() { $("all").classList.remove("on"); $("wrap").style.display = ""; $("allBtn").classList.remove("on"); }
+async function editFrom(c) {
+  if (c.game !== GAME) {
+    if (dirty && !confirm("Discard unsaved changes to " + cur.name + "?")) return;
+    setDirty(false); await switchGame(c.game);
+  }
+  const m = S.games[GAME].maps.find(m => m.sheet === c.sheet);
+  if (!m) return;
+  hideAll();
+  if (cur !== m) await open(m);
+  if (cur !== m) return;               // stayed on unsaved work
+  if (c.piece < pieces.length) { select(c.piece); scrollTo(c.piece); }
+}
+$("allBtn").onclick = () => $("all").classList.contains("on") ? hideAll() : showAll(false);
+$("allRefresh").onclick = () => showAll(true);
+$("onlySmb3").onchange = () => showAll(false);
+
+load().then(() => { $("skyNote").textContent = GAME; });
+</script>
+</body>
+</html>

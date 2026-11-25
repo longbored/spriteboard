@@ -6,11 +6,12 @@
 
 Scene numbers follow the order of the levels and pieces in mario.json, and are
 printed as they come up (number, level, x on the map), so "scene 37" can be
-found again later. While it runs, type into the terminal:
+found again later. While it runs, type into the terminal (each followed by Enter):
 
-  Enter      next              b   back
-  a number   jump to it        p   pause / resume auto-advance
-  q          quit
+  (just Enter)  next              b   back
+  a number      jump to it        p   pause / resume auto-advance
+  n             night / day       d   dusk, then dawn, then day again
+  q             quit
 
 Paused in the characters demo, the same enemy keeps arriving the way it does
 in the everyday loop: a new one every enemy_every seconds (from mario.json)
@@ -30,19 +31,20 @@ import random
 import sys
 import threading
 import time
-from datetime import datetime, time as dtime
+from datetime import datetime, time as dtime, timedelta
 from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw
 
 from main import HERE, load_config, make_matrix
-from spriteboard import font
+from spriteboard import astro, font
 from spriteboard.mario import MarioScene
 from spriteboard.scene import W, H
 from spriteboard.sheets import load_cast
 from spriteboard.weather import Weather
 
 FPS = 20
+LAT, LON = 40.7128, -74.0060
 
 
 def label(img, text, colour=(255, 255, 255)):
@@ -96,6 +98,7 @@ def main():
     ap.add_argument("--seconds", type=float, default=8, help="time on each scene (scenes mode)")
     ap.add_argument("--start", type=int, default=1, help="scene or test number to start at")
     ap.add_argument("--sheet", help="write all scenes into this PNG instead of showing them")
+    ap.add_argument("--index", help="with --sheet: also write which level and piece each cell is, as JSON")
     ap.add_argument("--config", default=str(HERE / "config.json"))
     args = ap.parse_args()
 
@@ -105,7 +108,7 @@ def main():
     tz = ZoneInfo(cfg.get("timezone", "America/Denver"))
     cast = load_cast()
     scene = MarioScene(cast=[cast[n] for n in ("mario", "luigi") if n in cast],
-                       lat=40.7128, lon=-74.0060, awake=(dtime(7), dtime(21)),
+                       lat=LAT, lon=LON, awake=(dtime(7), dtime(21)),
                        lights_out=dtime(22, 30))
     scene.auto = False
     theme_levels = json.loads((HERE / "spriteboard/sprites/mario.json").read_text())["levels"]
@@ -134,6 +137,13 @@ def main():
             text = describe(scene, n, li, pi, theme_levels).split(": ", 1)[1]
             d.text((X, Y + 1), f"{n}: {text}"[:32], fill=(255, 255, 0))
         sheet.save(args.sheet)
+        if args.index and args.mode == "scenes":
+            cells = [{"n": n, "level": theme_levels[li]["name"], "sheet": theme_levels[li]["sheet"],
+                      "game": theme_levels[li].get("game", "SMB1"), "piece": pi,
+                      "label": describe(scene, n, li, pi, theme_levels).split(": ", 1)[1],
+                      "box": [((n - 1) % cols) * 200, ((n - 1) // cols) * 112 + 14, 192, 96]}
+                     for n, (li, pi) in enumerate(items, 1)]
+            Path(args.index).write_text(json.dumps(cells))
         print(f"wrote {args.sheet} ({len(items)} {args.mode})")
         return
 
@@ -156,6 +166,16 @@ def main():
             scene._spawn_oneup() if kind == "oneup" else scene._spawn(kind)
         return time.monotonic()
 
+    # Lighting: the scene is drawn at a time of day that gives it (today's sun times here).
+    lighting = "day"
+
+    def lit_time():
+        now = datetime.now(tz)
+        _, rise, set_, _ = astro.day_window(now, LAT, LON)
+        at = {"day": now.replace(hour=12, minute=0), "dusk": set_ + timedelta(minutes=10),
+              "dawn": rise - timedelta(minutes=15), "night": set_ + timedelta(minutes=90)}[lighting]
+        return at.replace(second=now.second, microsecond=now.microsecond)
+
     started = show(i)
     while True:
         frame_start = time.monotonic()
@@ -170,6 +190,12 @@ def main():
             paused = not paused
             next_enemy = None
             print("paused" if paused else "resumed", flush=True)
+        elif key in ("n", "d"):
+            if key == "n":
+                lighting = "day" if lighting == "night" else "night"
+            else:
+                lighting = {"dusk": "dawn", "dawn": "day"}.get(lighting, "dusk")
+            print(f"lighting: {lighting}", flush=True)
         elif key == "b":
             jump = (i - 1) % len(items)
         elif key == "":
@@ -199,7 +225,7 @@ def main():
                 if scene.enemy:            # (a Cheep-Cheep waits until the hero stands still)
                     next_enemy = None
 
-        img = scene.render(datetime.now(tz).replace(hour=12), weather, step)
+        img = scene.render(lit_time(), weather, step)
         label(img, str(i + 1))
         canvas.SetImage(img)
         canvas = matrix.SwapOnVSync(canvas)
