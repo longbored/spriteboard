@@ -17,14 +17,17 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   few tiles it only shows with coloured frames over their edges are redrawn
   from the map in its palette, into `SMB3/scene-tiles.png`); the maps
   and tileset use different emulator palettes, so colours come out in the
-  tileset's palette (the same one the sprites use). There are 26
+  tileset's palette (the same one the sprites use). There are 36
   scenes. From Super Mario Bros., 20 from 13 levels: World 1 (hills,
   underground, treetops, the castle and Bowser's bridge), plus 2-1 (cloud floor,
   trees), 2-2 (seabed), 2-3 (bridge), 3-1 (night trees and bridge), 3-3 (night
   treetop), 4-3 (mushroom top), 5-1 (white trees), 6-2 (night hill) and 6-3
-  (night ground and snowy treetop). From Super Mario Bros. 3, 6 from Grass Land
-  1-1 (the raised wooden ground, bushes, and on top of the white/pink blocks,
-  the floating pink block, the brick stack and the cloud row), walked by SMB3's small Mario
+  (night ground and snowy treetop). From Super Mario Bros. 3, 16 from 8 levels:
+  Grass Land 1-1 (the raised wooden ground, bushes, and on top of the
+  white/pink blocks, the floating pink block, the brick stack and the cloud
+  row), 1-2 (a big hill, round bushes), 1-3 (pastel blocks, a tree hill), 1-4,
+  1-5 and 1-6 (hills and bushes), and Desert Land 2-1 (pyramids) and 2-4
+  (desert ground, and on top of the block wall between palms), walked by SMB3's small Mario
   and Luigi among SMB3 Goombas and Koopas, under SMB3's pale cyan sky. All the
   scenes are shuffled together. Scenes only use flat ground with
   nothing solid, no coins and no blocks to bump into, since the hero can't
@@ -78,7 +81,8 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   - each level: `sheet`, `sky` (the colour made transparent), `top` (the map
     row the slice starts at), `pieces` (`[x, walk_from, walk_to]`, with an
     optional 4th number overriding `top`), `enemies` (kind → how often it's
-    picked), and optionally `game` (`SMB1` if not given), `night` and `indoor`.
+    picked), and optionally `game` (`SMB1` if not given), `night`, `indoor`, and
+    `day_sky` (its own day sky instead of its game's, as for SMB3's desert levels).
   - `games`: each game's day `sky` colour and `cast` (characters from
     `characters.json`).
   - `enemies` at the top level: where each enemy's frames are (`walk`, then

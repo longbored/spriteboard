@@ -230,6 +230,116 @@
                 "goomba3": 3,
                 "koopa3": 1
             }
+        },
+        {
+            "name": "SMB3 1-2",
+            "game": "SMB3",
+            "sheet": "SMB3/NES - Super Mario Bros. 3 - Grass Land - Stage 1-2.png",
+            "sky": [156, 252, 240],
+            "top": 375,
+            "_pieces": "a big hill on grass; a row of round bushes",
+            "pieces": [
+                [0, 0, 48, 375],
+                [1960, 0, 48, 375]
+            ],
+            "enemies": {
+                "goomba3": 3,
+                "koopa3": 1
+            }
+        },
+        {
+            "name": "SMB3 1-3",
+            "game": "SMB3",
+            "sheet": "SMB3/NES - Super Mario Bros. 3 - Grass Land - Stage 1-3.png",
+            "sky": [156, 252, 240],
+            "top": 391,
+            "_pieces": "pastel blocks; a tree hill",
+            "pieces": [
+                [150, 0, 48, 391],
+                [300, 0, 48, 391]
+            ],
+            "enemies": {
+                "goomba3": 3,
+                "koopa3": 1
+            }
+        },
+        {
+            "name": "SMB3 1-4",
+            "game": "SMB3",
+            "sheet": "SMB3/NES - Super Mario Bros. 3 - Grass Land - Stage 1-4.png",
+            "sky": [189, 246, 240],
+            "top": 391,
+            "_pieces": "bushes and a hill, at the end",
+            "pieces": [
+                [2090, 0, 48, 391]
+            ],
+            "enemies": {
+                "goomba3": 3,
+                "koopa3": 1
+            }
+        },
+        {
+            "name": "SMB3 1-5",
+            "game": "SMB3",
+            "sheet": "SMB3/NES - Super Mario Bros. 3 - Grass Land - Stage 1-5.png",
+            "sky": [156, 252, 240],
+            "top": 392,
+            "_pieces": "a hill and bushes, at the end",
+            "pieces": [
+                [2275, 0, 48, 392]
+            ],
+            "enemies": {
+                "goomba3": 3,
+                "koopa3": 1
+            }
+        },
+        {
+            "name": "SMB3 1-6",
+            "game": "SMB3",
+            "sheet": "SMB3/NES - Super Mario Bros. 3 - Grass Land - Stage 1-6.png",
+            "sky": [156, 252, 240],
+            "top": 391,
+            "_pieces": "bushes on wooden ground, at the end",
+            "pieces": [
+                [2120, 0, 48, 391]
+            ],
+            "enemies": {
+                "goomba3": 3,
+                "koopa3": 1
+            }
+        },
+        {
+            "name": "SMB3 2-1",
+            "game": "SMB3",
+            "sheet": "SMB3/NES - Super Mario Bros. 3 - Desert Land - Stage 2-1.png",
+            "sky": [92, 148, 252],
+            "top": 391,
+            "_pieces": "pyramids",
+            "pieces": [
+                [20, 0, 48, 391]
+            ],
+            "enemies": {
+                "goomba3": 3,
+                "koopa3": 1
+            },
+            "day_sky": [92, 148, 252]
+        },
+        {
+            "name": "SMB3 2-4",
+            "game": "SMB3",
+            "sheet": "SMB3/NES - Super Mario Bros. 3 - Desert Land - World 2-4.png",
+            "sky": [252, 188, 176],
+            "top": 391,
+            "_pieces": "desert ground by a palm; on top of the block wall between palms",
+            "pieces": [
+                [440, 0, 48, 391],
+                [560, 0, 48, 167]
+            ],
+            "enemies": {
+                "goomba3": 3,
+                "koopa3": 1
+            },
+            "day_sky": [252, 188, 176]
         }
     ],
     "enemies": {

@@ -556,6 +556,9 @@ class MarioScene(Scene):
                 pieces.append((Sprite.from_image(img), lo, hi, indoor, underwater))
             self.levels.append({"name": level.get("name", ""), "pieces": pieces,
                                 "game": level.get("game", "SMB1"),
+                                # a level can keep its own day sky (SMB3's desert levels)
+                                "palette": (dict(SKY, day=(tuple(level["day_sky"]),) * 2)
+                                            if "day_sky" in level else None),
                                 "enemies": level.get("enemies", {"goomba": 1}),
                                 "indoor": level.get("indoor", "underground"),
                                 "night": level.get("night", False)})
@@ -631,7 +634,7 @@ class MarioScene(Scene):
         game = self.level["game"]
         looks = self.casts.get(game) or self.looks
         self.hero = Hero(looks[self.turn % len(looks)], lo, hi)
-        palette = self.palettes.get(game, MARIO_SKY)
+        palette = self.level["palette"] or self.palettes.get(game, MARIO_SKY)
         if palette is not self.SKY_PALETTE:            # this game's own day sky
             self.SKY_PALETTE, self._sky_cache = palette, (None, None)
         self.enemy = None
