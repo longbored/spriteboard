@@ -58,6 +58,9 @@ BUMP_HEIGHT = 4
 BUMP_TIME = 0.3
 FALL_POP = 25.0       # px/s upward as a flipped fish starts to fall
 BULLET_SPEED = 70.0   # a Bullet Bill flies straight across at ground height
+BOO_GAP = 6           # px between a Boo and the hero's back when he turns round
+BOO_FREEZE = 1.5      # s it hides its face before floating off
+BONES_TIME = 4.5      # s a stomped Dry Bones lies in a heap before it gets up
 HURDLE_H = 30         # how high (plus CLEARANCE) the hero jumps to clear one
 
 # The clock only turns over to a new minute when the hero lands on something
@@ -68,6 +71,7 @@ SYNC_HOLD = 7         # s before: the hero stops wandering and waits
 SYNC_GAP = 14         # px between him and it when he jumps
 SYNC_LATE = 6         # s after the minute: show it anyway if nothing was stomped
 SYNC_MARGIN = 0.1     # aim this far after the change, so it never lands early
+BULLET_SYNC_LATE = 0.3  # ...and further for a bullet, as the hero times that jump himself
 
 ITEM_SPEED = 30.0     # a 1-up mushroom sliding along the ground
 CATCH = 10            # px apart when the hero has it
@@ -111,7 +115,7 @@ def _check(path, h, hx, t_max=6.0, step=0.02, clear=CLEAR, w=16):
     and come back), or None if it touches the hero or never shows."""
     t, last_seen = 0.0, None
     while t < t_max:
-        x, lift = path(t)
+        x, lift = path(t)[:2]
         if _touches(x, lift, h, hx, clear, w):
             return None
         if _visible(x, lift, h, w):
@@ -172,6 +176,73 @@ def plan_flame(hx, h, w):
     return (path, end, -1) if end else None
 
 
+def plan_boo(hx, hero_dir):
+    """A Boo creeping up behind the hero, as in the game: it drifts in from the
+    side he has his back to until it's right behind him; he turns round, it
+    covers its face and freezes, then floats up and away off the top.
+    Returns (path, seconds, direction) or None if there's no room behind him;
+    the path also gives the frame (0 chasing, 1 hiding)."""
+    behind = -hero_dir
+    x0 = -16.0 if behind < 0 else float(W)
+    stop = hx + behind * (16 + BOO_GAP)              # where it ends up, just behind him
+    if abs(stop - x0) < 12:
+        return None
+    speed = random.uniform(9, 12)
+    arrive = abs(stop - x0) / speed
+    d = 1 if stop > x0 else -1
+    lift0 = random.uniform(4, 8)
+
+    def path(t):
+        bob = 1.5 * math.sin(t * 2.5)
+        if t < arrive:
+            return x0 + d * speed * t, lift0 + bob, 0
+        t2 = t - arrive
+        if t2 < BOO_FREEZE:
+            return stop, lift0 + bob, 1
+        t3 = t2 - BOO_FREEZE                            # away up, still hiding its face
+        return stop - d * 6 * t3, lift0 + 1.5 * math.sin(t * 2.5) + 14 * t3 + 6 * t3 * t3, 1
+    end = _check(path, 16, hx, t_max=arrive + BOO_FREEZE + 6)
+    return (path, end, d) if end else None
+
+
+def plan_blooper(hx, h):
+    """A Blooper pulsing in from a side as in the game, each pulse a quick push
+    with its tentacles out and a slow sink all bunched up. It comes up to the
+    hero, bobs in front of him a few times, then pulses up and away off the top.
+    Returns (path, seconds, direction) or None; the path also gives the frame
+    (0 out, 1 bunched)."""
+    push, sink = 0.3, 0.8
+    cycle = push + sink
+    for _ in range(40):
+        d = random.choice((-1, 1))
+        x0 = -16.0 if d > 0 else float(W)
+        stop = hx - d * (16 + 6)                     # just in front of him
+        if (stop - x0) * d < 8:
+            continue
+        lift0 = random.uniform(2, 6)
+        moves = []                                    # (along, up, down) for each pulse
+        n_in = math.ceil((stop - x0) * d / 9)
+        moves += [((stop - x0) * d / n_in, 5, 5)] * n_in
+        moves += [(0, 5, 5)] * random.randint(2, 3)
+        moves += [(-6, 10, 3)] * 6
+
+        def path(t, x0=x0, d=d, lift0=lift0, moves=moves):
+            n, f = divmod(t, cycle)
+            n = int(n)
+            x, lift = x0, lift0
+            for along, up, down in moves[:n]:
+                x, lift = x + d * along, lift + up - down
+            along, up, down = moves[min(n, len(moves) - 1)]
+            if f < push:                              # ease out: fast, then slowing
+                g = math.sin(f / push * math.pi / 2)
+                return x + d * along * g, lift + up * g, 0
+            return x + d * along, lift + up - down * (f - push) / sink, 1
+        end = _check(path, h, hx, t_max=len(moves) * cycle)
+        if end:
+            return path, end, d
+    return None
+
+
 def hop_side(hx):
     """Which way a Paratroopa should travel past a hero at hx."""
     return random.choice((-1, 1))
@@ -219,6 +290,9 @@ class Enemy:
         self.popped = False
         self.lift0 = -(H - GROUND_Y) - self.height            # just below the panel
         self.flips = behaviour == "leap"                      # stomped fish flip over as they fall
+        self.bones = behaviour == "bones"                     # Dry Bones: falls apart, then gets up again
+        self.kind_behaviour = behaviour
+        self.path_frame = None
         if behaviour == "leap":
             self.state, self.t = "leap", 0.0
             self.lift = self.lift0
@@ -231,11 +305,11 @@ class Enemy:
     def follow(self, path, seconds):
         """Pass by along a planned path (x, lift) = path(t) for `seconds`."""
         self.state, self.t, self.path, self.path_end = "path", 0.0, path, seconds
-        self.x, self.lift = path(0.0)
+        self.x, self.lift = path(0.0)[:2]
 
     @property
     def v(self):
-        return {"walk": ENEMY_SPEED, "slide": SHELL_SPEED, "fly": BULLET_SPEED, "item": ITEM_SPEED}.get(self.state, 0.0) * self.dir
+        return {"walk": ENEMY_SPEED, "rebuilt": ENEMY_SPEED, "slide": SHELL_SPEED, "fly": BULLET_SPEED, "item": ITEM_SPEED}.get(self.state, 0.0) * self.dir
 
     @property
     def top_y(self):
@@ -250,8 +324,10 @@ class Enemy:
         self.x += self.v * dt
         if self.state in ("walk", "fly"):
             self.walked += abs(self.v) * dt
-        if self.state == "squished":
+        if self.state in ("squished", "crumble"):
             self.timer -= dt
+        if self.state == "crumble" and self.timer <= 0:
+            self.state = "rebuilt"            # back on its feet, and off it goes
         if self.state == "leap":
             self.t += dt
             self.lift = self.lift0 + LEAP_SPEED * self.t
@@ -260,7 +336,9 @@ class Enemy:
             self.lift += self.vy * dt
         if self.state == "path":
             self.t += dt
-            self.x, self.lift = self.path(self.t)
+            p = self.path(self.t)
+            self.x, self.lift = p[:2]
+            self.path_frame = p[2] if len(p) > 2 else None
 
     @property
     def gone(self):
@@ -277,6 +355,8 @@ class Enemy:
     def stomp(self):
         if self.state in ("leap", "fly"):
             self.state, self.vy = "fall", FALL_POP   # drops away (a fish flips over first)
+        elif self.bones:
+            self.state, self.timer = "crumble", BONES_TIME
         elif "shell" in self.frames:
             self.state = "shell"
         else:
@@ -291,7 +371,18 @@ class Enemy:
             return self.frames["squished"]
         if self.state in ("shell", "slide"):
             return self.frames["shell"]
+        if self.state == "crumble":
+            # falling apart, a heap of bones, a shake, and pulling itself together
+            t = BONES_TIME - self.timer
+            if t < 0.25 or self.timer < 0.25:
+                return self.frames["collapse"]
+            if self.timer < 1.25:
+                shake = self.frames["shake"]
+                return shake[int(self.timer / 0.12) % len(shake)]
+            return self.frames["pile"]
         walk = self.frames["walk"]
+        if self.path_frame is not None:
+            return walk[self.path_frame % len(walk)]
         return walk[int(self.anim / 0.2) % len(walk)]
 
     def draw(self, img, light):
@@ -300,7 +391,9 @@ class Enemy:
         im = frame.get(flip, light)
         if self.state == "fall" and self.flips:
             im = ImageOps.flip(im)
-        img.paste(im, (int(self.x), round(self.top_y)), im)
+        # wider frames (a heap of bones) stay centred under where the body was
+        dx = (self.frames["walk"][0].w - frame.w) // 2
+        img.paste(im, (int(self.x) + dx, round(self.top_y)), im)
 
 
 
@@ -393,9 +486,21 @@ class Hero:
                     # Take off so it passes under us at the top of the jump.
                     self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, HURDLE_H, True
             elif enemy and enemy.state == "path":
-                # Something passing by: stand still and watch it go.
+                # Something passing by: stand still and watch it go (a Boo
+                # creeping up behind him, only once it's there: he turns round).
                 self.state = "watch"
-                self.face(1 if enemy.x > self.x else -1)
+                if enemy.kind_behaviour != "float" or enemy.path_frame == 1:
+                    self.face(1 if enemy.x > self.x else -1)
+            elif enemy and enemy.state == "crumble":
+                # Step back from the heap of bones so it can get up and go.
+                gap = enemy.x - self.x
+                if abs(gap) < 24 and -4 < self.x - (1 if gap > 0 else -1) < W - 12:
+                    self.state = "hunt"
+                    self.face(-1 if gap > 0 else 1, skid=False)
+                    self.walk(dt, WALK_SPEED)
+                else:
+                    self.state = "watch"
+                    self.face(1 if gap > 0 else -1, skid=False)
             elif leaping:
                 # Stand still; it comes up into the soles of our feet and that's that.
                 self.state = "watch"
@@ -517,8 +622,8 @@ class MarioScene(Scene):
             src, size, key = sheet(spec["sheet"]), spec["size"], spec.get("transparent")
 
             def cut_frames(origins_by_name):
-                return {name: ([_cut(src, o, size, key) for o in origins] if name == "walk"
-                               else _cut(src, origins, size, key))
+                return {name: ([_cut(src, o, size, key) for o in origins]
+                               if isinstance(origins[0], list) else _cut(src, origins, size, key))
                         for name, origins in origins_by_name.items()}
             frames = cut_frames(spec["frames"])
             variants = {v: cut_frames(spec[v]) for v in ("underground", "castle") if v in spec}
@@ -571,6 +676,7 @@ class MarioScene(Scene):
                           "label": _cut(src, spec["label"], None, key),
                           "chance": spec.get("chance", 0.05)}
         self.popups = []             # "1UP"s floating up: [sprite, x, y, seconds left]
+        self.walking_off = []            # Dry Bones back on their feet, walking off (harmless now)
         self.bubbles = []            # underwater: air from the hero, [x, y, age]
         self.bubble_timer = 1.0
         self.bubble = None
@@ -638,6 +744,7 @@ class MarioScene(Scene):
         if palette is not self.SKY_PALETTE:            # this game's own day sky
             self.SKY_PALETTE, self._sky_cache = palette, (None, None)
         self.enemy = None
+        self.walking_off = []
         self.enemy_timer = random.uniform(5, 10)
         self.on_piece = 0.0
         self.pending = None          # a hopper waiting for the hero to make room
@@ -701,11 +808,12 @@ class MarioScene(Scene):
         frames, variants, faces_left, behaviour = self.enemy_kinds[kind]
         if self.indoor:
             frames = variants.get(self.level["indoor"], variants.get("underground", frames))
-        if behaviour in ("leap", "arc", "hop", "swim", "flame"):
+        if behaviour in ("leap", "arc", "hop", "swim", "flame", "float", "blooper"):
             # These all happen around the hero, so only while he's standing still.
             if self.hero.state != "idle":
-                self.enemy_timer = 0.5
+                self.pending = kind               # it comes once he stops
                 return
+            self.pending = None
             if behaviour == "leap":
                 self.enemy = Enemy(kind, frames, faces_left, self.hero.x, random.choice((-1, 1)), "leap")
                 return
@@ -723,13 +831,20 @@ class MarioScene(Scene):
                 plan = plan_swim(self.hero.x, h)
             elif behaviour == "flame":
                 plan = plan_flame(self.hero.x, h, frames["walk"][0].w)
+            elif behaviour == "float":
+                plan = plan_boo(self.hero.x, self.hero.dir)
+                if plan is None:                       # his back's to a wall: turn round first
+                    self.hero.face(-self.hero.dir, skid=False)
+                    plan = plan_boo(self.hero.x, self.hero.dir)
+            elif behaviour == "blooper":
+                plan = plan_blooper(self.hero.x, h)
             else:
                 plan = plan_arc(self.hero.x, h)
             if plan is None:
                 self.enemy_timer = 1.0
                 return
             path, seconds, d = plan
-            self.enemy = Enemy(kind, frames, faces_left, 0, d)
+            self.enemy = Enemy(kind, frames, faces_left, 0, d, behaviour)
             self.enemy.follow(path, seconds)
             return
         # Either side, but not right on top of the hero.
@@ -763,10 +878,12 @@ class MarioScene(Scene):
 
     def _sync_kind(self):
         """What to send in for the minute change: a walker if the level has any,
-        else its leaping Cheep-Cheeps, else (the seabed) a swimmer."""
+        else its leaping Cheep-Cheeps, else (an airship) a cannonball or Bullet
+        Bill, else (the seabed) a swimmer."""
         weights = self.level["enemies"]
-        for wanted in ("walk", "leap", "swim"):
-            kinds = {k: w for k, w in weights.items() if self.enemy_kinds[k][3] == wanted}
+        for wanted in ("walk", "leap", "bullet", "swim"):
+            kinds = {k: w for k, w in weights.items()
+                     if self.enemy_kinds[k][3] in ((wanted, "bones") if wanted == "walk" else (wanted,))}
             if kinds:
                 return random.choices(list(kinds), list(kinds.values()))[0], wanted
         return None, None
@@ -788,7 +905,7 @@ class MarioScene(Scene):
         kind, behaviour = self._sync_kind()
         if kind is None:
             return True
-        frames, variants, faces_left, _ = self.enemy_kinds[kind]
+        frames, variants, faces_left, real = self.enemy_kinds[kind]
         if self.indoor:
             frames = variants.get(self.level["indoor"], variants.get("underground", frames))
         hx, h = self.hero.x, frames["walk"][0].h
@@ -802,7 +919,17 @@ class MarioScene(Scene):
             if left > lead:
                 return False
             x, d = (-16, 1) if side < 0 else (W, -1)
-            self.enemy = Enemy(kind, frames, faces_left, x, d)
+            self.enemy = Enemy(kind, frames, faces_left, x, d, real)
+        elif behaviour == "bullet":
+            # The hero stomps it as it reaches him: it comes from the far side so
+            # he has time to turn, and lands a little after the change.
+            side = -1 if hx > W / 2 else 1
+            dist = hx + 16 if side < 0 else W - hx
+            if left + BULLET_SYNC_LATE > dist / BULLET_SPEED or self.hero.state != "idle":
+                return False
+            x, d = (-16, 1) if side < 0 else (W, -1)
+            self.enemy = Enemy(kind, frames, faces_left, x, d, "bullet")
+            self.enemy.plan = "stomp"
         elif behaviour == "leap":
             # Send it a little early, from further below, so it still reaches his
             # feet right on the minute: it covers (H - GROUND_Y) px on screen.
@@ -842,12 +969,20 @@ class MarioScene(Scene):
             or (self.enemy is not None and self.enemy.sync_at is not None and not self.enemy.popped))
         # Walk off to the next scene only well clear of a minute change.
         leaving = self.auto and self.on_piece > self.piece_seconds and to_change > 30
+        for e in self.walking_off:
+            e.update(dt)
+        self.walking_off = [e for e in self.walking_off if not e.gone]
+        if self.enemy and self.enemy.state == "rebuilt":
+            # Walks off away from the hero, and no longer holds up the next enemy.
+            self.enemy.dir = 1 if self.enemy.x > self.hero.x else -1
+            self.walking_off.append(self.enemy)
+            self.enemy, self.enemy_timer = None, random.uniform(*self.enemy_every)
         if self.enemy:
             self.enemy.update(dt)
             if self.enemy.gone:
                 self.enemy = None
                 self.enemy_timer = random.uniform(*self.enemy_every)
-        elif self.pending and self.hero.state == "idle":
+        elif self.pending and self.hero.state == "idle" and not syncing:
             self._spawn(self.pending)
         elif syncing:
             if not self.hero.busy and self._send_for_minute(now, change):
@@ -932,6 +1067,8 @@ class MarioScene(Scene):
             self._frost(img, 0, 0, im, light)
 
         self._update_cast(dt, now)
+        for e in self.walking_off:
+            e.draw(img, light)
         if self.enemy:
             self.enemy.draw(img, light)
         self.hero.draw(img, light)

@@ -58,6 +58,13 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   then swims straight across just over the hero's head (its lower half shows). In
   the castle (1-4), one of Bowser's flames now and then roars in from the right,
   just over his head.
+  SMB3's fortresses have Dry Bones: stomped, one falls into a heap of bones
+  (the hero steps back from it), shakes, pulls itself together and walks off
+  away from him. A Boo creeps up behind the hero; when it gets there he turns
+  round, it hides its face and freezes, then floats up and away. The airship
+  has cannonballs and Bullet Bills, and in 3-1's water red Cheep-Cheeps swim
+  over his head while Bloopers pulse in, bob in front of him and pulse off up
+  and away. Passers-by wait for the hero to stop walking before they come.
 - **The clock as the score:** when an enemy is stomped, the time pops out of it,
   floats to the top and stays there until the next stomp (before the first
   stomp it sits in its configured corner).
@@ -66,6 +73,7 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   15 s of each minute no new enemies come; then the hero stops, one is sent in
   from the side that gives the right timing, and he jumps so he lands on it
   0.1 s after the minute. On 2-3 it's a Cheep-Cheep up into his feet; on the
+  airship, a cannonball or Bullet Bill he stomps (about half a second late); on the
   seabed, the fish passing over his head drops the new time. If that ever fails,
   the clock catches up 6 s late rather than stay wrong. The hero only walks off
   to the next scene well clear of a minute change.
@@ -92,12 +100,16 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   - `games`: each game's day `sky` colour and `cast` (characters from
     `characters.json`).
   - `enemies` at the top level: where each enemy's frames are (`walk`, then
-    `squished` or `shell`), `faces: left` if the sheet draws it facing left,
+    `squished` or `shell`; Dry Bones' `collapse`, `pile` and `shake`), `faces: left` if the sheet draws it facing left,
     `underground` / `castle` for the same frames in those colours, and
     `behaviour` for the ones that don't walk on: `leap` (up into the
     hero's feet), `arc` (flies past), `hop` (hops over him), `bullet` (flies
-    across; stomped or jumped over), `swim` (swims over his head) or `flame`
-    (Bowser's fire, over his head).
+    across; stomped or jumped over), `swim` (swims over his head), `flame`
+    (Bowser's fire, over his head), `bones` (walks on; stomped, falls apart and
+    gets up again), `float` (a Boo, creeping up behind him) or `blooper`.
+    SMB3's enemy sheet is full of notes and palette swatches: take frames only
+    from cells on the plain light-blue background (pink are unused enemies,
+    purple are palettes that don't appear), and the palette of the level they're for.
   - `oneup`: where the 1-up and its "1UP" are on the items sheet, and `chance`.
   - `order`, `piece_minutes` and `enemy_every` (seconds) set the pace.
 
