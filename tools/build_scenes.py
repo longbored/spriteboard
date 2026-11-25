@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
 """Rebuild spriteboard/sprites/scenes.json: every Mario-theme scene as a grid of
-tiles from the tileset sheet, so the board needs no level maps.
+tiles from its game's tileset sheet, so the board needs no level maps.
 
 Run on the Mac after changing the scenes in mario.json (the level maps must be in
-spriteboard/sprites/ for this; the Pi doesn't need them):
+spriteboard/sprites/SMB1/ and SMB3/ for this; the Pi doesn't need them):
 
     .venv/bin/python tools/build_scenes.py
 
 Each scene is cut from its level map, split along the level's 16 px tile grid,
-and each tile is matched to a cell of the tileset by its pattern (which pixels
-share a colour). The maps and the tileset come from different emulator
-palettes, so colours aren't compared exactly; when a pattern appears in several
-palettes (overworld, underground, castle...), the closest colours win.
+and each tile is found on its game's tileset by its pattern (which pixels share
+a colour). The maps and the tilesets come from different emulator palettes, so
+colours aren't compared exactly; when a pattern appears in several palettes
+(overworld, underground, castle...), the closest colours win.
+
+The two tilesets are laid out differently:
+- SMB1's has tidy 16x16 cells on a plain background, so the tool lists the cells.
+- SMB3's packs tiles into columns with notes between them, so the tool searches
+  the whole sheet: it compares, for every pixel, whether it matches the pixel to
+  its right and the one below (that doesn't change with the palette), using an
+  FFT to try every position at once, then checks each hit properly.
 """
 import json
 import sys
@@ -22,182 +29,261 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent.parent
 SPRITES = HERE / "spriteboard" / "sprites"
-TILESET = "NES - Super Mario Bros. - Miscellaneous - Tileset.png"
-SHEET_BGS = [(0, 41, 140), (12, 69, 176)]   # the sheet's own backgrounds, between cells
-                                            # (the Mushrooms and Snow sections use the second)
-CLEAR = (148, 148, 255)        # see-through pixels in the tileset's cells
-SKY = (92, 148, 252)           # the level maps' daytime sky
-WATER = (32, 56, 236)          # and their underwater blue
 W, H = 64, 32
+WATER = (32, 56, 236)          # SMB1 maps' underwater blue
+
+GAMES = {
+    "SMB1": {
+        "tileset": "SMB1/NES - Super Mario Bros. - Miscellaneous - Tileset.png",
+        "method": "cells",
+        # the sheet's own backgrounds, between cells (Mushrooms and Snow use the second)
+        "sheet": [(0, 41, 140), (12, 69, 176)],
+        "clear": (148, 148, 255),          # see-through pixels in its cells
+    },
+    "SMB3": {
+        "tileset": "SMB3/NES - Super Mario Bros. 3 - Tilesets - Stage Tiles.png",
+        "method": "search",
+        "sheet": [(153, 153, 153), (196, 196, 196)],   # the sheet's greys, around the tile columns
+        # Tiles the sheet can't give exactly (it draws coloured frames over some of
+        # its tiles' edges) are redrawn from the map in the sheet's palette, here:
+        "extra": "SMB3/scene-tiles.png",
+    },
+}
 
 
 def rgb(img):
-    return np.asarray(img.convert("RGB"), dtype=np.int32)
+    return np.asarray(img.convert("RGB"), dtype=np.int64)
 
 
-def cells(ts):
-    """Top-left corners of the tileset's 16x16 cells: blocks with no sheet
-    background inside, and sheet background just above and to the left."""
-    bg = np.zeros(ts.shape[:2], dtype=bool)
-    for colour in SHEET_BGS:
-        bg |= np.all(ts == colour, axis=2)
-    bg = np.pad(bg, 1, constant_values=True)                  # the edge counts as background
-    h, w = bg.shape
-    found = []
-    for y in range(1, h - 16):
-        for x in range(1, w - 16):
-            if bg[y - 1, x:x + 16].all() and bg[y:y + 16, x - 1].all() and not bg[y:y + 16, x:x + 16].any():
-                found.append((x - 1, y - 1))
-    return found
-
-
-def codes(tile):
-    """Colours as small integers (24-bit packed)."""
-    return (tile[..., 0] << 16) | (tile[..., 1] << 8) | tile[..., 2]
+def codes(a):
+    """Colours as integers (24-bit packed)."""
+    return (a[..., 0] << 16) | (a[..., 1] << 8) | a[..., 2]
 
 
 def pack(c):
     return (c[0] << 16) | (c[1] << 8) | c[2]
 
 
-def match(mtile, bg, cands):
-    """Tileset cells drawing this map tile: every tileset colour must stand for
-    one map colour (and its see-through colour for the map's background).
-    Returns [((x, y), cost, {tileset colour: map colour})], cheapest first."""
-    m = codes(mtile)
-    hits = []
-    for (x, y), c, cc in cands:
-        ok, cost, mapping = True, 0, {}
-        for col in np.unique(cc):
-            vals = np.unique(m[cc == col])
-            if len(vals) != 1:
-                ok = False
-                break
-            v = int(vals[0])
-            mapping[int(col)] = v
-            if col == pack(CLEAR):
-                if v != pack(bg):
+def unpack(v):
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255]
+
+
+def distance(a, b):
+    return sum(abs(x - y) for x, y in zip(unpack(a), unpack(b)))
+
+
+class Cells:
+    """SMB1: the tileset's 16x16 cells, each with sheet background above and left."""
+
+    def __init__(self, ts, game):
+        bg = np.zeros(ts.shape[:2], dtype=bool)
+        for colour in game["sheet"]:
+            bg |= np.all(ts == colour, axis=2)
+        bg = np.pad(bg, 1, constant_values=True)              # the edge counts as background
+        h, w = bg.shape
+        self.cands = []
+        for y in range(1, h - 16):
+            for x in range(1, w - 16):
+                if bg[y - 1, x:x + 16].all() and bg[y:y + 16, x - 1].all() and not bg[y:y + 16, x:x + 16].any():
+                    self.cands.append(((x - 1, y - 1), codes(ts[y - 1:y + 15, x - 1:x + 15])))
+        self.clear = pack(game["clear"])
+
+    def find(self, m, bg):
+        """[((x, y), {tileset colour: map colour})] for cells that draw this tile."""
+        hits = []
+        for xy, cc in self.cands:
+            mapping, ok = {}, True
+            for col in np.unique(cc):
+                vals = np.unique(m[cc == col])
+                if len(vals) != 1 or (col == self.clear and vals[0] != bg):
                     ok = False
                     break
-                continue
-            a = np.array([(col >> 16) & 255, (col >> 8) & 255, col & 255])
-            b = np.array([(v >> 16) & 255, (v >> 8) & 255, v & 255])
-            cost += int(np.abs(a - b).sum()) * int((cc == col).sum())
-        if ok:
-            hits.append(((x, y), cost, mapping))
-    return sorted(hits, key=lambda h: h[1])
+                mapping[int(col)] = int(vals[0])
+            if ok:
+                hits.append((xy, mapping))
+        if not hits and (m == bg).mean() < 0.75:
+            near = self.nearest(m, bg)
+            if near:
+                print(f"    (a map tile off by {near[2]} px from the nearest cell; using it)", file=sys.stderr)
+                hits = [near[:2]]
+        return hits
+
+    def nearest(self, m, bg, limit=16):
+        """For a tile with no exact match (a glitch on the map): the cell it differs
+        from in the fewest pixels, if that's at most `limit`."""
+        best = None
+        for xy, cc in self.cands:
+            errors, mapping = 0, {}
+            for col in np.unique(cc):
+                vals = m[cc == col]
+                if col == self.clear:
+                    errors += int((vals != bg).sum())
+                    mapping[int(col)] = int(bg)
+                else:
+                    uniq, counts = np.unique(vals, return_counts=True)
+                    errors += int(len(vals) - counts.max())
+                    mapping[int(col)] = int(uniq[counts.argmax()])
+            if best is None or errors < best[2]:
+                best = (xy, mapping, errors)
+        return best if best and best[2] <= limit else None
 
 
-def nearest(mtile, bg, cands, limit=16):
-    """For a tile with no exact match (a glitch or a label drawn on the map): the
-    cell it differs from in the fewest pixels, if that's at most `limit`."""
-    m = codes(mtile)
-    best = None
-    for (x, y), c, cc in cands:
-        errors, mapping = 0, {}
-        for col in np.unique(cc):
-            vals = m[cc == col]
-            if col == pack(CLEAR):
-                errors += int((vals != pack(bg)).sum())
-            else:
-                uniq, counts = np.unique(vals, return_counts=True)
-                errors += int(len(vals) - counts.max())
-                mapping[int(col)] = int(uniq[counts.argmax()])
-        if best is None or errors < best[1]:
-            best = ((x, y), errors, mapping)
-    return best if best and best[1] <= limit else None
+class Search:
+    """SMB3: any 16x16 spot on the sheet whose pattern matches (see the docstring)."""
+
+    def __init__(self, ts, game):
+        self.T = codes(ts)
+        self.Hs, self.Ws = self.T.shape
+        th, tv = self._edges(self.T)
+        self.FH = np.fft.rfft2(th, s=self.T.shape)
+        self.FV = np.fft.rfft2(tv, s=self.T.shape)
+        sheet = np.zeros(self.T.shape, dtype=bool)
+        for colour in game["sheet"]:
+            sheet |= self.T == pack(colour)
+        self.sheet = np.cumsum(np.cumsum(np.pad(sheet, ((1, 0), (1, 0))), 0), 1)   # for counting quickly
+
+    @staticmethod
+    def _edges(a):
+        return (np.where(a[:, :-1] == a[:, 1:], 1.0, -1.0),
+                np.where(a[:-1, :] == a[1:, :], 1.0, -1.0))
+
+    def _sheet_in(self, x, y):
+        s = self.sheet
+        return s[y + 16, x + 16] - s[y, x + 16] - s[y + 16, x] + s[y, x]
+
+    def find(self, m, bg):
+        H, W_ = self.Hs, self.Ws
+        th, tv = self._edges(m)
+        kh = np.zeros((H, W_)); kh[:16, :15] = th[::-1, ::-1]
+        kv = np.zeros((H, W_)); kv[:15, :16] = tv[::-1, ::-1]
+        ch = np.fft.irfft2(self.FH * np.fft.rfft2(kh), s=(H, W_))
+        cv = np.fft.irfft2(self.FV * np.fft.rfft2(kv), s=(H, W_))
+        # a window with top-left (y, x) ends at (y+15, x+14) across and (y+14, x+15) down
+        total = ch[15:H, 14:W_ - 1] + cv[14:H - 1, 15:W_]
+        hits = []
+        for y, x in zip(*np.nonzero(total > th.size + tv.size - 0.5)):
+            y, x = int(y), int(x)
+            if y + 16 > H or x + 16 > W_ or self._sheet_in(x, y):
+                continue                                       # off the edge, or on the sheet's greys
+            w = self.T[y:y + 16, x:x + 16]
+            pairs = set(zip(w.ravel().tolist(), m.ravel().tolist()))
+            if len({a for a, _ in pairs}) == len(pairs) == len({b for _, b in pairs}):
+                hits.append(((x, y), dict(pairs)))
+        return hits
 
 
 def main():
     theme = json.loads((SPRITES / "mario.json").read_text())
-    ts = rgb(Image.open(SPRITES / TILESET))
-    cand = []
-    for x, y in cells(ts):
-        c = ts[y:y + 16, x:x + 16]
-        cand.append(((x, y), c, codes(c)))
-    print(f"{len(cand)} tileset cells")
-    palette = {tuple(p) for _, c, _ in cand for p in c.reshape(-1, 3).tolist()} - {CLEAR}
-    palette = np.array(sorted(palette))
-
-    def in_palette(v):
-        """The tileset colour nearest a map colour."""
-        rgbv = np.array([(v >> 16) & 255, (v >> 8) & 255, v & 255])
-        return [int(c) for c in palette[np.abs(palette - rgbv).sum(axis=1).argmin()]]
-
-
-    # Pass 1: every scene tile and the cells that could draw it.
+    finders = {}
     tiles, cache, missing = [], {}, 0
+
+    # Pass 1: every scene tile and the tileset spots that could draw it.
     for level in theme["levels"]:
-        m = rgb(Image.open(SPRITES / level["sheet"]))
+        game_name = level.get("game", "SMB1")
+        game = GAMES[game_name]
+        if game_name not in finders:
+            ts = rgb(Image.open(SPRITES / game["tileset"]))
+            finders[game_name] = (Cells if game["method"] == "cells" else Search)(ts, game)
+            print(f"{game_name}: tileset loaded")
+        finder = finders[game_name]
+        m_img = rgb(Image.open(SPRITES / level["sheet"]))
+        sky = pack(level["sky"])
         for x, lo, hi, *row in level["pieces"]:
             top = row[0] if row else level["top"]
-            band = top // 240 * 240
-            window = m[top:top + H, x:x + W]
-            bg = SKY if np.all(window == SKY, axis=2).any() else (0, 0, 0)
+            band = top // 240 * 240 if game_name == "SMB1" else 0   # SMB1 maps stack 240 px bands
+            window = codes(m_img[top:top + H, x:x + W])
+            # The background: sky if any shows; black if that's what fills the scene
+            # (underground, castle, night); otherwise it's just covered up (a big hill).
+            values, counts = np.unique(window, return_counts=True)
+            bg = sky if (window == sky).any() or values[counts.argmax()] != 0 else 0
             gx0, gy0 = x // 16 * 16, band + (top - band) // 16 * 16
             grid = []
             for ty in range(gy0, top + H, 16):
                 line = []
                 for tx in range(gx0, x + W, 16):
-                    mt = m[ty:ty + 16, tx:tx + 16]
-                    if np.all(mt == bg, axis=2).all():
+                    mt = codes(m_img[ty:ty + 16, tx:tx + 16])
+                    if (mt == bg).all():
                         line.append(None)
                         continue
-                    key = (codes(mt).tobytes(), bg)
+                    key = (game_name, mt.tobytes(), bg)
                     if key not in cache:
-                        hits = match(mt, bg, cand)
-                        if not hits and np.all(mt == bg, axis=2).mean() < 0.75:
-                            near = nearest(mt, bg, cand)
-                            if near:
-                                hits = [near]
-                                print(f"  {level['name']} x={x}: map tile ({tx},{ty}) is off by "
-                                      f"{near[1]} px from the nearest tile; using it", file=sys.stderr)
-                        if not hits:
+                        cache[key] = finder.find(mt, bg)
+                        if not cache[key] and "extra" not in game:
                             print(f"  {level['name']} x={x}: map tile ({tx},{ty}) left empty "
-                                  f"(nothing on the tileset; likely a label drawn on the map)", file=sys.stderr)
-                        cache[key] = hits
-                    line.append(key if cache[key] else None)
-                    missing += not cache[key]
+                                  f"(not on the tileset; likely a label drawn on the map)", file=sys.stderr)
+                    missing += not cache[key] and "extra" not in game
+                    line.append(key if cache[key] or "extra" in game else None)
                 grid.append(line)
-            underwater = bool(np.all(window == WATER, axis=2).sum() > W * H // 4)
-            tiles.append((level["name"], x, top, x - gx0, top - gy0, bg, underwater, grid))
+            underwater = bool((window == pack(WATER)).sum() > W * H // 4)
+            tiles.append((game_name, level["name"], x, top, x - gx0, top - gy0, bg, underwater, grid))
 
-    # Which tileset colour each map colour is, voted on by the cheapest matches.
-    votes = {}
-    for hits in cache.values():
-        if hits:
-            for col, v in hits[0][2].items():
-                close = sum(abs(((col >> k) & 255) - ((v >> k) & 255)) for k in (16, 8, 0)) < 120
-                if col != pack(CLEAR) and close:       # only trust it if the colours are alike
-                    votes.setdefault(v, {}).setdefault(col, 0)
-                    votes[v][col] += 1
-    learned = {v: max(cols, key=cols.get) for v, cols in votes.items()}
+    # Each game's palette: which tileset colour each map colour is, voted on by
+    # the closest matches (only trusted where the two colours are alike).
+    learned = {}
+    for (game_name, _, bg), hits in cache.items():
+        if not hits:
+            continue
+        best = min(hits, key=lambda h: sum(distance(c, v) for c, v in h[1].items() if v != bg))
+        for c, v in best[1].items():
+            if v != bg and distance(c, v) < 120:
+                learned.setdefault(game_name, {}).setdefault(v, {}).setdefault(c, 0)
+                learned[game_name][v][c] += 1
+    learned = {g: {v: max(cs, key=cs.get) for v, cs in vs.items()} for g, vs in learned.items()}
 
-    def want(v):
-        if v in learned:
-            rgbv = learned[v]
-            return [(rgbv >> 16) & 255, (rgbv >> 8) & 255, rgbv & 255]
-        return in_palette(v)
+    # Tiles the sheet couldn't give: redrawn from the map in the sheet's colours.
+    extras = {}
+    for key, hits in cache.items():
+        game_name, raw, bg = key
+        if hits or "extra" not in GAMES[game_name]:
+            continue
+        known = learned.get(game_name, {})
+        m = np.frombuffer(raw, dtype=np.int64).reshape(16, 16)
+        pixels = [(0, 0, 0, 0) if v == bg else (*unpack(known.get(int(v), int(v))), 255) for v in m.ravel()]
+        extras.setdefault(game_name, []).append((key, pixels))
+    extra_at = {}
+    for game_name, items in extras.items():
+        sheet = Image.new("RGBA", (16 * len(items), 16))
+        for i, (key, pixels) in enumerate(items):
+            tile = Image.new("RGBA", (16, 16))
+            tile.putdata(pixels)
+            sheet.paste(tile, (16 * i, 0))
+            extra_at[key] = [16 * i, 0, {"sheet": GAMES[game_name]["extra"]}]
+        sheet.save(SPRITES / GAMES[game_name]["extra"])
+        print(f"{game_name}: {len(items)} tiles redrawn from the map into {GAMES[game_name]['extra']}")
 
-    def cell(hits):
-        """The cell needing the fewest colours changed (the right palette, if the
-        tileset has it): [x, y], plus {tileset colour: colour to draw} if any."""
+    def cell(key):
+        """The spot needing the fewest colours changed (the right palette, if the
+        sheet has it): [x, y], plus {"swap": {...}, "clear": "r,g,b"} if needed."""
+        game_name, _, bg = key
+        if key in extra_at:
+            return extra_at[key]
+        known = learned.get(game_name, {})
+
         def changes(h):
-            return {"%d,%d,%d" % ((c >> 16) & 255, (c >> 8) & 255, c & 255): want(v)
-                    for c, v in h[2].items() if c != pack(CLEAR)
-                    and want(v) != [(c >> 16) & 255, (c >> 8) & 255, c & 255]}
-        best = min(hits, key=lambda h: (len(changes(h)), h[1]))
-        swap = changes(best)
-        return [*best[0], swap] if swap else list(best[0])
+            return {c: known[v] for c, v in h[1].items() if v != bg and v in known and known[v] != c}
+
+        def cost(h):
+            return sum(distance(c, v) for c, v in h[1].items() if v != bg)
+        (x, y), mapping = min(cache[key], key=lambda h: (len(changes(h)), cost(h)))
+        extra = {}
+        swap = changes(((x, y), mapping))
+        if swap:
+            extra["swap"] = {"%d,%d,%d" % tuple(unpack(c)): unpack(v) for c, v in swap.items()}
+        if GAMES[game_name]["method"] == "search":
+            clear = [c for c, v in mapping.items() if v == bg]
+            if clear:
+                extra["clear"] = "%d,%d,%d" % tuple(unpack(clear[0]))
+        return [x, y, extra] if extra else [x, y]
 
     # Pass 2: write them out.
     scenes = []
-    for name, x, top, dx, dy, bg, underwater, grid in tiles:
-        scenes.append({"level": name, "x": x, "top": top, "dx": dx, "dy": dy,
-                       "background": "sky" if bg == SKY else "black", "underwater": underwater,
-                       "grid": [[cell(cache[k]) if k else None for k in line] for line in grid]})
+    for game_name, name, x, top, dx, dy, bg, underwater, grid in tiles:
+        scenes.append({"level": name, "tileset": GAMES[game_name]["tileset"],
+                       "x": x, "top": top, "dx": dx, "dy": dy,
+                       "background": "black" if bg == 0 else "sky", "underwater": underwater,
+                       "grid": [[cell(k) if k else None for k in line] for line in grid]})
     out = {"_comment": "Generated by tools/build_scenes.py from the level maps; don't edit by hand.",
-           "tileset": TILESET, "scenes": scenes}
+           "scenes": scenes}
     (SPRITES / "scenes.json").write_text(json.dumps(out, separators=(",", ":")) + "\n")
     print(f"{len(scenes)} scenes, {len(cache)} distinct tiles, {missing} tiles without a match")
 

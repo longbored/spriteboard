@@ -10,7 +10,8 @@ sheet colour to make transparent, and where each frame's top-left corner is:
 
 Only "stand" is required. "walk" is a list of frames played in a loop; "skid"
 is shown briefly when the character turns around and "jump" during a hop.
-Frames should face right; they're mirrored for walking left.
+Frames should face right ("faces": "left" if the sheet draws them the other
+way); they're mirrored for walking left.
 """
 import json
 from dataclasses import dataclass, field
@@ -62,7 +63,11 @@ def load_cast(manifest=MANIFEST):
         size = spec["size"]
         key = tuple(spec["transparent"]) if spec.get("transparent") else None
         frames = spec["frames"]
-        cut = lambda o: _cut(sheet, o, size, key)  # noqa: E731
+        mirror = spec.get("faces") == "left"            # (the SMB3 sheet draws them facing left)
+
+        def cut(o):
+            sprite = _cut(sheet, o, size, key)
+            return Sprite.from_image(sprite.image.transpose(Image.FLIP_LEFT_RIGHT)) if mirror else sprite
         cast[name] = Look(
             stand=cut(frames["stand"]),
             walk=[cut(o) for o in frames.get("walk", [])],

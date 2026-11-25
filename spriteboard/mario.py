@@ -28,7 +28,7 @@ from datetime import timedelta
 from PIL import Image, ImageOps
 
 from .scene import GROUND_Y, SKY, Scene, W, H, clamp
-from .sheets import SPRITES_DIR, _cut
+from .sheets import SPRITES_DIR, _cut, load_cast
 from .sprites import Sprite
 
 THEME_FILE = SPRITES_DIR / "mario.json"
@@ -529,9 +529,10 @@ class MarioScene(Scene):
         scenes_file = theme_file.parent / SCENES_FILE.name
         if scenes_file.exists():                     # scenes built from the tileset
             data = json.loads(scenes_file.read_text())
-            tiles = sheet(data["tileset"])
             for sc in data["scenes"]:
-                built[(sc["level"], sc["x"], sc["top"])] = (self._from_tiles(tiles, sc), sc["underwater"])
+                tiles = sheet(sc.get("tileset") or data["tileset"])
+                built[(sc["level"], sc["x"], sc["top"])] = (self._from_tiles(tiles, sc, sheet), sc["underwater"],
+                                                             sc["background"] == "black")
 
         self.levels = []
         for level in theme["levels"]:
@@ -540,17 +541,21 @@ class MarioScene(Scene):
             for x, lo, hi, *row in level["pieces"]:
                 top = row[0] if row else level["top"]
                 if (level["name"], x, top) in built:
-                    img, underwater = built[(level["name"], x, top)]
+                    # indoors = a black background (underground, castle), not just no sky
+                    # in view (a big hill can fill a scene)
+                    img, underwater, dark = built[(level["name"], x, top)]
                     data = list(img.getdata())
+                    indoor = (dark or underwater) and not night
                 else:                                   # no tiles for it: cut from the level map
                     src, sky = sheet(level["sheet"]), tuple(level["sky"])
                     img = src.crop((x, top, x + W, top + H))
                     data = [(0, 0, 0, 0) if p[:3] == sky else p for p in img.getdata()]
                     img.putdata(data)
                     underwater = sum(p[:3] == WATER for p in data) > W * H // 4
-                indoor = all(p[3] for p in data) and not night
+                    indoor = all(p[3] for p in data) and not night
                 pieces.append((Sprite.from_image(img), lo, hi, indoor, underwater))
             self.levels.append({"name": level.get("name", ""), "pieces": pieces,
+                                "game": level.get("game", "SMB1"),
                                 "enemies": level.get("enemies", {"goomba": 1}),
                                 "indoor": level.get("indoor", "underground"),
                                 "night": level.get("night", False)})
@@ -571,6 +576,17 @@ class MarioScene(Scene):
             self.bubble = _cut(sheet(spec["sheet"]), spec["frame"], None, spec.get("transparent"))
         self.piece_seconds = theme.get("piece_minutes", 3) * 60
         self.enemy_every = theme.get("enemy_every", [15, 45])
+        # Each game (SMB1, SMB3...) has its own day sky and its own Mario and Luigi.
+        # SMB1's cast is the one passed in (the config's "cast"); others are named
+        # in "games" and come from characters.json.
+        games = theme.get("games", {"SMB1": {}})
+        all_looks = load_cast(theme_file.parent / "characters.json")
+        self.casts, self.palettes = {}, {}
+        for game, spec in games.items():
+            names = spec.get("cast")
+            self.casts[game] = [all_looks[n] for n in names if n in all_looks] if names else cast
+            day = tuple(spec["sky"]) if "sky" in spec else MARIO_SKY["day"][0]
+            self.palettes[game] = dict(SKY, day=(day, day))
         self.looks = cast
         self.shuffle = theme.get("order", "shuffle") == "shuffle"
         self.playlist = []
@@ -585,7 +601,7 @@ class MarioScene(Scene):
         self._start_piece()
 
     @staticmethod
-    def _from_tiles(tiles, sc):
+    def _from_tiles(tiles, sc, sheet):
         """A 64x32 scene put together from tileset cells (see tools/build_scenes.py)."""
         rows, cols = len(sc["grid"]), len(sc["grid"][0])
         black = sc["background"] == "black"
@@ -594,10 +610,13 @@ class MarioScene(Scene):
             for c, cell in enumerate(line):
                 if cell:
                     x, y = cell[:2]
+                    extra = cell[2] if len(cell) > 2 else {}
                     swap = {tuple(map(int, k.split(","))): tuple(v)
-                            for k, v in (cell[2] if len(cell) > 2 else {}).items()}
-                    tile = tiles.crop((x, y, x + 16, y + 16))
-                    clear = [(0, 0, 0, 255 if black else 0) if p[:3] == TILE_CLEAR
+                            for k, v in extra.get("swap", {}).items()}
+                    see_through = tuple(map(int, extra["clear"].split(","))) if "clear" in extra else TILE_CLEAR
+                    source = sheet(extra["sheet"]) if "sheet" in extra else tiles     # (a redrawn tile)
+                    tile = source.crop((x, y, x + 16, y + 16))
+                    clear = [(0, 0, 0, 255 if black else 0) if p[:3] == see_through
                              else (*swap.get(p[:3], p[:3]), p[3]) for p in tile.getdata()]
                     tile.putdata(clear)
                     big.paste(tile, (c * 16, r * 16))
@@ -609,7 +628,12 @@ class MarioScene(Scene):
 
     def _start_piece(self):
         _, lo, hi, *_ = self.level["pieces"][self.piece_i]
-        self.hero = Hero(self.looks[self.turn % len(self.looks)], lo, hi)
+        game = self.level["game"]
+        looks = self.casts.get(game) or self.looks
+        self.hero = Hero(looks[self.turn % len(looks)], lo, hi)
+        palette = self.palettes.get(game, MARIO_SKY)
+        if palette is not self.SKY_PALETTE:            # this game's own day sky
+            self.SKY_PALETTE, self._sky_cache = palette, (None, None)
         self.enemy = None
         self.enemy_timer = random.uniform(5, 10)
         self.on_piece = 0.0

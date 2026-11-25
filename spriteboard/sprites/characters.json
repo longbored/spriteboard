@@ -1,25 +1,63 @@
 {
     "_comment": "Frame origins (top-left x, y) on the sheet; see spriteboard/sheets.py.",
     "mario": {
-        "sheet": "NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
+        "sheet": "SMB1/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
         "size": [16, 16],
         "transparent": [146, 144, 255],
         "frames": {
             "stand": [0, 8],
-            "walk": [[20, 8], [38, 8], [56, 8]],
+            "walk": [
+                [20, 8],
+                [38, 8],
+                [56, 8]
+            ],
             "skid": [76, 8],
             "jump": [96, 8]
         }
     },
     "luigi": {
-        "sheet": "NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
+        "sheet": "SMB1/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
         "size": [16, 16],
         "transparent": [146, 144, 255],
         "frames": {
             "stand": [288, 8],
-            "walk": [[308, 8], [326, 8], [344, 8]],
+            "walk": [
+                [308, 8],
+                [326, 8],
+                [344, 8]
+            ],
             "skid": [364, 8],
             "jump": [384, 8]
         }
+    },
+    "mario3": {
+        "sheet": "SMB3/NES - Super Mario Bros. 3 - Playable Characters - Mario & Luigi.png",
+        "size": [16, 16],
+        "transparent": [68, 145, 190],
+        "frames": {
+            "stand": [1, 16],
+            "walk": [
+                [1, 16],
+                [19, 16]
+            ],
+            "skid": [109, 16],
+            "jump": [37, 16]
+        },
+        "faces": "left"
+    },
+    "luigi3": {
+        "sheet": "SMB3/NES - Super Mario Bros. 3 - Playable Characters - Mario & Luigi.png",
+        "size": [16, 16],
+        "transparent": [68, 145, 190],
+        "frames": {
+            "stand": [1, 52],
+            "walk": [
+                [1, 52],
+                [19, 52]
+            ],
+            "skid": [109, 52],
+            "jump": [37, 52]
+        },
+        "faces": "left"
     }
 }

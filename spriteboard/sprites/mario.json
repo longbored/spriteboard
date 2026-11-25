@@ -3,7 +3,7 @@
     "levels": [
         {
             "name": "1-1",
-            "sheet": "NES - Super Mario Bros. - Stages - World 1-1.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 1-1.png",
             "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "[x, walk_from, walk_to]: each 64px window's left edge on the map, and where the hero may wander in it",
@@ -22,7 +22,7 @@
         },
         {
             "name": "1-2",
-            "sheet": "NES - Super Mario Bros. - Stages - World 1-2.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 1-2.png",
             "sky": [92, 148, 252],
             "top": 423,
             "_pieces": "a 4th number overrides top: the outdoor start and end sit higher on this map, and 2572 stands on a ledge of bricks",
@@ -38,7 +38,7 @@
         },
         {
             "name": "1-3",
-            "sheet": "NES - Super Mario Bros. - Stages - World 1-3.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 1-3.png",
             "sky": [92, 148, 252],
             "top": 39,
             "_pieces": "ground at the start and end; in between, on top of the three treetops wider than the panel",
@@ -53,7 +53,7 @@
         },
         {
             "name": "1-4",
-            "sheet": "NES - Super Mario Bros. - Stages - World 1-4.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 1-4.png",
             "sky": [92, 148, 252],
             "top": 119,
             "indoor": "castle",
@@ -70,7 +70,7 @@
         },
         {
             "name": "2-1",
-            "sheet": "NES - Super Mario Bros. - Stages - World 2-1.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 2-1.png",
             "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "the cloud floor up the beanstalk, a fence, trees",
@@ -87,7 +87,7 @@
         },
         {
             "name": "2-2",
-            "sheet": "NES - Super Mario Bros. - Stages - World 2-2.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 2-2.png",
             "sky": [92, 148, 252],
             "top": 423,
             "_pieces": "the seabed: a Cheep-Cheep swims past now and then, rising over the hero's head",
@@ -100,7 +100,7 @@
         },
         {
             "name": "2-3",
-            "sheet": "NES - Super Mario Bros. - Stages - World 2-3.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 2-3.png",
             "sky": [92, 148, 252],
             "top": 137,
             "_pieces": "long bridges with open sky below; Cheep-Cheeps leap up under the hero",
@@ -114,7 +114,7 @@
         },
         {
             "name": "3-1",
-            "sheet": "NES - Super Mario Bros. - Stages - World 3-1.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 3-1.png",
             "sky": [92, 148, 252],
             "top": 423,
             "night": true,
@@ -132,7 +132,7 @@
         },
         {
             "name": "3-3",
-            "sheet": "NES - Super Mario Bros. - Stages - World 3-3.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 3-3.png",
             "sky": [92, 148, 252],
             "top": 136,
             "night": true,
@@ -147,7 +147,7 @@
         },
         {
             "name": "4-3",
-            "sheet": "NES - Super Mario Bros. - Stages - World 4-3.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 4-3.png",
             "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "mushroom tops",
@@ -162,7 +162,7 @@
         },
         {
             "name": "5-1",
-            "sheet": "NES - Super Mario Bros. - Stages - World 5-1.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 5-1.png",
             "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "white trees and a fence",
@@ -179,7 +179,7 @@
         },
         {
             "name": "6-2",
-            "sheet": "NES - Super Mario Bros. - Stages - World 6-2.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 6-2.png",
             "sky": [92, 148, 252],
             "top": 423,
             "night": true,
@@ -196,7 +196,7 @@
         },
         {
             "name": "6-3",
-            "sheet": "NES - Super Mario Bros. - Stages - World 6-3.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Stages - World 6-3.png",
             "sky": [92, 148, 252],
             "top": 183,
             "night": true,
@@ -210,11 +210,31 @@
                 "beetle": 1,
                 "bullet": 1.5
             }
+        },
+        {
+            "name": "SMB3 1-1",
+            "game": "SMB3",
+            "sheet": "SMB3/NES - Super Mario Bros. 3 - Grass Land - Stage 1-1.png",
+            "sky": [175, 249, 240],
+            "top": 391,
+            "_pieces": "Grass Land 1-1: the raised wooden ground, bushes, and on top of the white/pink blocks, the floating pink block, the brick stack and the cloud row (pipes, ? blocks and wood blocks are solid; the big coloured blocks are background)",
+            "pieces": [
+                [960, 0, 48, 375],
+                [1720, 0, 48],
+                [512, 0, 48, 279],
+                [1312, 0, 48, 119],
+                [1984, 0, 48, 343],
+                [1408, 0, 48, 167]
+            ],
+            "enemies": {
+                "goomba3": 3,
+                "koopa3": 1
+            }
         }
     ],
     "enemies": {
         "goomba": {
-            "sheet": "NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "transparent": [
                 [146, 144, 255],
@@ -244,7 +264,7 @@
         },
         "beetle": {
             "_comment": "Buzzy Beetle: Goomba-sized, but a stomp leaves a shell to kick, like a Koopa",
-            "sheet": "NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -274,7 +294,7 @@
             }
         },
         "koopa": {
-            "sheet": "NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 24],
             "faces": "left",
             "transparent": [
@@ -305,7 +325,7 @@
         },
         "cheep": {
             "_comment": "red Cheep-Cheep: leaps up from below (2-3's bridges); a stomp flips it and it drops away",
-            "sheet": "NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -322,7 +342,7 @@
         },
         "cheep_flyby": {
             "_comment": "a red Cheep-Cheep flying past, up and away or down and in; never touches the hero",
-            "sheet": "NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -339,7 +359,7 @@
         },
         "paratroopa": {
             "_comment": "green Koopa Paratroopa: hops in, over the hero in one long hop, and off the other side",
-            "sheet": "NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 24],
             "faces": "left",
             "transparent": [
@@ -356,7 +376,7 @@
         },
         "bullet": {
             "_comment": "Bullet Bill: flies straight across at ground height; the hero stomps it (it drops away) or jumps clean over it",
-            "sheet": "NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -372,7 +392,7 @@
         },
         "cheep_swim": {
             "_comment": "a red Cheep-Cheep swimming past on the seabed, rising over the hero's head; never touches him",
-            "sheet": "NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -389,7 +409,7 @@
         },
         "flame": {
             "_comment": "one of Bowser's flames: roars in from the right just over the hero's head; never touches him",
-            "sheet": "NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [24, 8],
             "transparent": [
                 [146, 144, 255],
@@ -403,6 +423,39 @@
                 ]
             },
             "faces": "left"
+        },
+        "goomba3": {
+            "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "size": [16, 16],
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "frames": {
+                "walk": [
+                    [1, 1],
+                    [18, 1]
+                ],
+                "squished": [35, 1, 16, 16]
+            }
+        },
+        "koopa3": {
+            "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "size": [16, 30],
+            "faces": "left",
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190],
+                [253, 114, 203]
+            ],
+            "frames": {
+                "walk": [
+                    [1, 60],
+                    [18, 60]
+                ],
+                "shell": [36, 56, 16, 16]
+            },
+            "_comment": "the pink is a sparkle drawn next to it on the sheet that pokes into its cell"
         }
     },
     "_order": "shuffle: pieces from every level mixed together; levels: each level in turn",
@@ -412,7 +465,7 @@
     "_night": "night: true marks maps with a black sky drawn in; they join the shuffle only after sunset",
     "_oneup": "the 1-up mushroom: slides in now and then (chance: of any arrival) for the hero to catch, and always on the hour, caught right as the hour changes",
     "oneup": {
-        "sheet": "NES - Super Mario Bros. - Miscellaneous - Items, Objects and NPCs.png",
+        "sheet": "SMB1/NES - Super Mario Bros. - Miscellaneous - Items, Objects and NPCs.png",
         "size": [16, 16],
         "transparent": [
             [146, 144, 255],
@@ -424,10 +477,27 @@
     },
     "bubble": {
         "_comment": "the air bubble that rises from the hero underwater (in the character sheet's tilemap)",
-        "sheet": "NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
+        "sheet": "SMB1/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
         "frame": [168, 280, 8, 8],
         "transparent": [
             [108, 106, 255]
         ]
+    },
+    "_games": "each level's game: its day sky colour, and (for any but SMB1) which characters walk its scenes",
+    "games": {
+        "SMB1": {
+            "sky": [92, 148, 252],
+            "cast": [
+                "mario",
+                "luigi"
+            ]
+        },
+        "SMB3": {
+            "sky": [175, 249, 240],
+            "cast": [
+                "mario3",
+                "luigi3"
+            ]
+        }
     }
 }

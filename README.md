@@ -12,13 +12,21 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   needs only four sheets: characters, enemies, items and tileset. The level maps
   are only needed on the Mac, to cut a new scene: after changing `pieces`, run
   `.venv/bin/python tools/build_scenes.py`. It splits each scene into the
-  level's 16 px tiles and finds each one on the tileset by its pattern; the maps
+  level's 16 px tiles and finds each one on its game's tileset by its pattern
+  (SMB1's tileset is in tidy cells; SMB3's is searched as a whole, and the
+  few tiles it only shows with coloured frames over their edges are redrawn
+  from the map in its palette, into `SMB3/scene-tiles.png`); the maps
   and tileset use different emulator palettes, so colours come out in the
-  tileset's palette (the same one the sprites use). There are 20
-  scenes from 13 levels: World 1 (hills, underground, treetops, the castle and
-  Bowser's bridge), plus 2-1 (cloud floor, trees), 2-2 (seabed), 2-3 (bridge),
-  3-1 (night trees and bridge), 3-3 (night treetop), 4-3 (mushroom top), 5-1
-  (white trees), 6-2 (night hill) and 6-3 (night ground and snowy treetop). Scenes only use flat ground with
+  tileset's palette (the same one the sprites use). There are 26
+  scenes. From Super Mario Bros., 20 from 13 levels: World 1 (hills,
+  underground, treetops, the castle and Bowser's bridge), plus 2-1 (cloud floor,
+  trees), 2-2 (seabed), 2-3 (bridge), 3-1 (night trees and bridge), 3-3 (night
+  treetop), 4-3 (mushroom top), 5-1 (white trees), 6-2 (night hill) and 6-3
+  (night ground and snowy treetop). From Super Mario Bros. 3, 6 from Grass Land
+  1-1 (the raised wooden ground, bushes, and on top of the white/pink blocks,
+  the floating pink block, the brick stack and the cloud row), walked by SMB3's small Mario
+  and Luigi among SMB3 Goombas and Koopas, under SMB3's pale cyan sky. All the
+  scenes are shuffled together. Scenes only use flat ground with
   nothing solid, no coins and no blocks to bump into, since the hero can't
   interact with those.
 - **Sky:** each map's flat sky colour is made transparent, so the shared sky
@@ -70,7 +78,9 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   - each level: `sheet`, `sky` (the colour made transparent), `top` (the map
     row the slice starts at), `pieces` (`[x, walk_from, walk_to]`, with an
     optional 4th number overriding `top`), `enemies` (kind → how often it's
-    picked), and optionally `night` and `indoor`.
+    picked), and optionally `game` (`SMB1` if not given), `night` and `indoor`.
+  - `games`: each game's day `sky` colour and `cast` (characters from
+    `characters.json`).
   - `enemies` at the top level: where each enemy's frames are (`walk`, then
     `squished` or `shell`), `faces: left` if the sheet draws it facing left,
     `underground` / `castle` for the same frames in those colours, and
@@ -132,7 +142,9 @@ A cottage under snow-capped mountains, with pixel-art characters:
 | `demo.py` | Test program: every scene numbered, every enemy's defeat |
 | `spriteboard/sprites.py` | The built-in sprites, drawn as text grids |
 | `spriteboard/sheets.py` | Cuts characters out of sprite sheets |
-| `spriteboard/sprites/` | Sprite sheets and `characters.json`, which says where each frame is |
+| `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
+| `spriteboard/sprites/SMB1/` | Super Mario Bros. sheets: characters, enemies, items, tileset, and the level maps (Mac only) |
+| `spriteboard/sprites/SMB3/` | Super Mario Bros. 3 sheets |
 | `spriteboard/scene.py` | The cottage scene, plus the shared sky, weather and clock |
 | `spriteboard/mario.py` | The Mario theme: level pieces, hero, enemies |
 | `spriteboard/astro.py` | Sunrise/sunset and moon phase (no network) |
@@ -159,7 +171,8 @@ writes a single frame, scaled up 10×.
 
 ## Adding characters from a sprite sheet
 
-Put the PNG in `spriteboard/sprites/` and add an entry to `characters.json`:
+Put the PNG in a folder under `spriteboard/sprites/` (e.g. `SMB1/`) and add an
+entry to `characters.json`, with the sheet's path relative to that file:
 the frame size, the sheet's background colour (made transparent), and the
 top-left corner of each frame. `stand` is required; `walk` (a list, played in a
 loop), `skid` and `jump` are optional. Frames should face right. Sprites up to
@@ -186,7 +199,7 @@ The Pi needs nothing new installed: the service runs with the scoreboard's
 virtualenv, which already has the `rgbmatrix` driver and Pillow.
 
 ```bash
-rsync -av --exclude .venv --exclude __pycache__ --exclude emulator_config.json --exclude '/*.png' --exclude '*Stages*' --exclude config.json ./ pi@raspberrypi.local:spriteboard/ -e "ssh -o HostKeyAlias=raspberrypi.local"
+rsync -av --exclude .venv --exclude __pycache__ --exclude emulator_config.json --exclude '/*.png' --exclude '*Stages*' --exclude 'SMB3/*Land*' --exclude config.json ./ pi@raspberrypi.local:spriteboard/ -e "ssh -o HostKeyAlias=raspberrypi.local"
 ssh -o HostKeyAlias=raspberrypi.local pi@raspberrypi.local
 cp ~/spriteboard/config.example.json ~/spriteboard/config.json      # then edit
 sudo cp ~/spriteboard/deploy/spriteboard.service /etc/systemd/system/
