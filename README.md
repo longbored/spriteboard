@@ -343,6 +343,13 @@ and the picker share:
   hero's own tile clear, burn a couple of seconds and vanish in their own puff
   (`vanish`, the sheet's "vanish sfx"). He stands still and looks up while
   they come down.
+- **Effects** (bottom left of SMW's Mario sheet, in `characters.json`): a
+  little puff of `dust` at his feet as he skids round, the `kick_fx` burst
+  where his foot meets a shell or Galoomba (the one for the way he's
+  kicking), and SMW's own air bubble under water (`bubble` under `games` →
+  `SMW` in `mario.json`), rising from his mouth at his height.
+- **Making room:** a Cheep-Cheep's bubble, a Thwimp and a Rip Van Fish need
+  room to one side of him; standing mid-panel, he steps over first.
 - **Looking up:** SMW's Mario and Luigi have a look-up pose (`look_up` in
   `characters.json`), for Bowser's fireballs coming down and for anything
   hopping or flying well clear over his head (a Paratroopa's hop).

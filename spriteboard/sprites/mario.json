@@ -1410,9 +1410,11 @@
                 [1200, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1
+                "cheep_smw_swim": 2,
+                "blurp_smw": 2,
+                "rip_van_fish_smw": 1
             },
+            "underwater": true,
             "background": "A0"
         },
         {
@@ -3122,6 +3124,16 @@
                     [80, 568]
                 ],
                 "chance": 0.05
+            },
+            "bubble": {
+                "_comment": "SMW's own air bubble (bottom left of the Mario sheet)",
+                "sheet": "SMW/Playable Characters/SNES - Super Mario World - Playable Characters - Mario.png",
+                "frame": [448, 1724, 8, 8],
+                "transparent": [
+                    [0, 164, 164],
+                    [0, 132, 132],
+                    [0, 100, 100]
+                ]
             }
         }
     },

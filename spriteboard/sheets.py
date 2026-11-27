@@ -36,6 +36,8 @@ class Look:
     kick: Sprite | None = None                 # kicking a shell (SMW)
     duck: Sprite | None = None                 # crouching, for something passing over his head (SMW)
     look_up: Sprite | None = None              # watching something well over his head (SMW)
+    dust: list = field(default_factory=list)   # the puff of dust at his feet as he skids (SMW)
+    kick_fx: list = field(default_factory=list)  # the burst where his foot meets what he kicks (SMW)
     walk_frame_time: float = 0.15
     speed: float = 6.0
     umbrella: bool = False
@@ -81,6 +83,8 @@ def load_cast(manifest=MANIFEST):
             kick=cut(frames["kick"]) if "kick" in frames else None,
             duck=cut(frames["duck"]) if "duck" in frames else None,
             look_up=cut(frames["look_up"]) if "look_up" in frames else None,
+            dust=[cut(o) for o in frames.get("dust", [])],
+            kick_fx=[cut(o) for o in frames.get("kick_fx", [])],
             walk_frame_time=spec.get("walk_frame_time", 0.1),
             speed=spec.get("speed", 7.0),
         )

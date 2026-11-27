@@ -82,6 +82,9 @@ SAFE_GAP = 14         # px the hero keeps between himself and an enemy he'd be h
 JUMP_VX = 80.0        # px/s at most he steers across in a jump (he goes up first, then over:
                       # only once his feet are past its middle does he move in over it)
 KICK_POSE = 0.25      # s he holds his kick pose (SMW)
+KICK_FX = 0.15        # s the burst shows where his foot meets it (SMW)
+DUST_EVERY = 0.1      # s between puffs of dust as he skids (SMW)
+DUST_FRAME = 0.07     # s per frame of each puff, shrinking away
 # A Galoomba (SMW) stomped flips upside down and kicks its feet in place; the
 # hero kicks it and it flies off in an arc (not sliding, like a shell). Or he
 # spin-jumps on it and it's gone in a puff of smoke.
@@ -1216,6 +1219,8 @@ class Hero:
         self.spin_drop = False     # dropping through what a spin jump just killed
         self.ground_x = 0.0        # where he took off from, in a jump
         self.star = 0.0            # s of star power left
+        self.dust = []             # puffs of dust from a skid: [x, age]
+        self.dust_t = 0.0
         self.prey = None           # what he's just run into with it
         self.extra_clear = 0       # px higher this jump goes (onto a Grinder)
         self.others = []           # enemies still about but done with (a Dry Bones walking off): keep clear
@@ -1280,6 +1285,14 @@ class Hero:
         self.timer -= dt
         self.kick_t = max(0.0, self.kick_t - dt)
         self.star = max(0.0, self.star - dt)
+        # puffs of dust kicked up from his feet as he skids round (SMW)
+        for d in self.dust:
+            d[1] += dt
+        self.dust = [d for d in self.dust if d[1] < DUST_FRAME * max(len(self.look.dust), 1)]
+        self.dust_t -= dt
+        if self.skid > 0 and not self.airborne and self.look.dust and self.dust_t <= 0:
+            self.dust.append([self.x + 8 - self.dir * 5, 0.0])
+            self.dust_t = DUST_EVERY
         self.ducking = self._overhead(enemy)        # (even mid-skid)
         self.looking = not self.ducking and self._look_up(enemy)
         if enemy and enemy.state == "fly":
@@ -1647,12 +1660,21 @@ class Hero:
         else:
             frame = look.stand
         im = frame.get(self.dir < 0, light)
+        for dx, age in self.dust:
+            d = look.dust[min(int(age / DUST_FRAME), len(look.dust) - 1)]
+            dim = d.get(False, light)
+            img.paste(dim, (round(dx - d.w / 2), GROUND_Y - 2 - d.h // 2), dim)
         if self.star > 0:
             # flashing through the colours with the star (more slowly as it runs out)
             k = int(self.anim / (STAR_FLASH if self.star > STAR_TAIL else STAR_FLASH * 3)) % 4
             if k:
                 im = _hue_shift(im, k * 64)
         img.paste(im, (int(self.x), GROUND_Y - frame.h - round(self.lift)), im)
+        if look.kick_fx and self.kick_t > KICK_POSE - KICK_FX and not self.airborne:
+            # the burst where his foot meets it, on the side he's kicking
+            fx = look.kick_fx[0 if self.dir > 0 else -1]
+            fim = fx.get(False, light)
+            img.paste(fim, (round(self.x + 8 + self.dir * 11 - fx.w / 2), GROUND_Y - 6 - fx.h // 2), fim)
 
 
 class MarioScene(Scene):
@@ -1784,9 +1806,14 @@ class MarioScene(Scene):
         self.bubbles = []            # underwater: air from the hero, [x, y, age]
         self.bubble_timer = 1.0
         self.bubble = None
+        self.game_bubbles = {}       # a game's own bubble ("games": {"SMW": {"bubble": ...}})
         if "bubble" in theme:
             spec = theme["bubble"]
             self.bubble = _cut(sheet(spec["sheet"]), spec["frame"], None, spec.get("transparent"))
+        for game, gspec in theme.get("games", {}).items():
+            if "bubble" in gspec:
+                spec = gspec["bubble"]
+                self.game_bubbles[game] = _cut(sheet(spec["sheet"]), spec["frame"], None, spec.get("transparent"))
         self.piece_seconds = theme.get("piece_minutes", 3) * 60
         self.enemy_every = theme.get("enemy_every", [15, 45])
         # Each game (SMB1, SMB3...) has its own day sky and its own Mario and Luigi.
@@ -2043,6 +2070,14 @@ class MarioScene(Scene):
                 plan = plan_thwimp(self.hero.x, h, self.hero.low)
             else:
                 plan = plan_arc(self.hero.x, h)
+            if plan is None and behaviour in ("bubble", "thwimp", "doze"):
+                # These need room to one side of him (to land, settle or pop short of him):
+                # standing mid-panel, he steps over towards the nearer side first.
+                spot = 38.0 if self.hero.x + 8 > W / 2 else 10.0
+                if abs(self.hero.x - spot) > 0.5:
+                    self.hero.state, self.hero.shift_to = "shift", spot
+                    self.pending = kind
+                    return
             if plan is None:
                 self.enemy_timer = 1.0
                 return
@@ -2458,8 +2493,9 @@ class MarioScene(Scene):
             self.bubble_timer -= dt
             if self.bubble_timer <= 0:
                 hero = self.hero
+                tall = art_height(hero.look.stand)
                 mouth_x = hero.x + (12 if hero.dir > 0 else 3)
-                mouth_y = GROUND_Y - 16 - round(hero.lift) + 6
+                mouth_y = GROUND_Y - tall - round(hero.lift) + round(tall * 0.4)
                 self.bubbles.append([mouth_x, float(mouth_y), 0.0])
                 self.bubble_timer = random.uniform(1.8, 3.2)
         for b in self.bubbles:
@@ -2513,8 +2549,9 @@ class MarioScene(Scene):
         for label, x, y, _ in self.popups:
             im = label.get(False, light)
             img.paste(im, (int(x), int(y)), im)
-        if self.bubble:
-            im = self.bubble.get(False, light)
+        bubble = self.game_bubbles.get(self.level.get("game", "SMB1"), self.bubble)
+        if bubble:
+            im = bubble.get(False, light)
             for bx, by, age in self.bubbles:
                 x = round(bx + 0.8 * math.sin(age * 5) - im.width / 2)
                 img.paste(im, (x, round(by - im.height / 2)), im)
