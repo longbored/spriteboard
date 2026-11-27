@@ -365,7 +365,11 @@ and the picker share:
   top two rows of SMW's Mario sheet):
   - He runs off the panel at the end of a scene (`RUN_SPEED`) and after
     enemies with the star.
-  - Under water he swims instead of walking, more slowly.
+  - Under water he swims instead of walking, more slowly. Each stroke lifts
+    him a few px off the seabed (`SWIM_KICK`, easing off by `SWIM_DRAG`) and
+    he sinks back (`SWIM_SINK`), the same shape as the game's swim at a
+    fraction of its height. He strokes again only once he's back down, and
+    stays down while anything passes over him.
   - On an ice level (`"slippery": true`: Donut Secret 2 and Awesome; the
     picker marks new ones from the game's own level table, `smw.SLIPPERY`), he
     picks up speed slowly with his feet going twice as fast as he's moving,

@@ -90,7 +90,14 @@ RUN_SPEED = 25.0      # px/s (SMW: 135 against his walk's 75)
 RUN_FRAME = 0.6       # times his walk's frame time
 # Swimming (SMW, under water): strokes instead of steps, and slower
 SWIM_SLOW = 0.6       # times his speed (SMW: in water he tops out well short of his walk)
-SWIM_FRAME = 0.18     # s per stroke
+SWIM_FRAME = 0.18     # s per frame of a stroke (3 frames)
+# Each stroke lifts him off the seabed and he sinks back (SMW: a stroke sets his speed to
+# 24/16 px a frame up, water slows it by 1/32 px a frame each frame, and he sinks at up to
+# 16/16): a quick rise that eases off, then a steady sink. Here only a few px of it.
+SWIM_KICK = 12.0      # px/s up off a stroke
+SWIM_DRAG = 24.0      # px/s/s it eases off by (so a stroke lifts him SWIM_KICK**2 / 2 / SWIM_DRAG: 3 px)
+SWIM_SINK = 8.0       # px/s at most as he sinks back
+SWIM_TREAD = 2.5      # times slower his strokes treading water
 # Ice (SMW's slippery levels): he picks up speed slowly, his feet going twice as fast
 # as his progress, and slides on when he stops
 ICE_SLOW = 0.75
@@ -1380,6 +1387,8 @@ class Hero:
         self.slippery = False      # on ice (SMW): slow to get going, slides to a stop
         self.vx = 0.0              # px/s across (on ice, where it carries over)
         self.moved = False         # walked this frame
+        self.stroke = 0.0          # how far through a swimming stroke (0-1)
+        self.bob, self.bob_v = 0.0, 0.0   # px off the seabed as he swims, and px/s up
         self.rebound = False       # bounce straight back onto it (a Rex, squashed by the first stomp)
         self.kick_t = 0.0          # s left of his kick pose
         self.away = None           # where he bounces back to, off a Dry Bones' heap
@@ -1464,6 +1473,28 @@ class Hero:
     def sliding(self):
         """On ice, carried on after he's stopped walking."""
         return self.slippery and not self.moved and abs(self.vx) > 1 and not self.airborne
+
+    def _swim(self, dt, enemy):
+        """Under water: a stroke at the start of each swim cycle lifts him a few px off the
+        seabed, and he sinks back; not while something's passing over (he stays down)."""
+        if not self.swimming or self.airborne:
+            self.bob = self.bob_v = 0.0
+            return
+        moving = self.moved or self.state in ("enter", "exit", "shift")
+        before = self.stroke
+        self.stroke = (self.stroke + dt / (3 * SWIM_FRAME * (1 if moving else SWIM_TREAD))) % 1.0
+        overhead = self.ducking or (enemy is not None and (
+            (enemy.state == "path" and enemy.lift < 32 and edge_gap(self.x, enemy.x, enemy.frame.w) < 24)
+            or enemy.shots))
+        if self.stroke < before and not overhead and self.bob < 0.5:
+            self.bob_v = SWIM_KICK                  # a stroke (back near the seabed): up off it
+        self.bob_v = max(self.bob_v - SWIM_DRAG * dt, -SWIM_SINK)
+        if overhead:
+            self.bob_v = min(self.bob_v, -SWIM_SINK)    # (straight back down)
+        self.bob = max(0.0, self.bob + self.bob_v * dt)
+        if self.bob == 0.0:
+            self.bob_v = max(self.bob_v, 0.0)
+        self.lift = self.bob
 
     def _slide(self, dt, enemy):
         """On ice, when he isn't walking he slides on, slowing (but not into anything)."""
@@ -1799,6 +1830,7 @@ class Hero:
                 self.state, self.lift, self.timer, self.away = "idle", 0.0, random.uniform(0.8, 2), None
                 self.high_bounce = False
         self._slide(dt, enemy)
+        self._swim(dt, enemy)
         if self.state not in ("enter", "exit"):
             self.x = clamp(self.x, -4, W - 12)
         self.ducking = self._overhead(enemy)
@@ -1863,8 +1895,8 @@ class Hero:
             frame = look.skid
         elif self.swimming and look.swim:
             # strokes, faster as he goes along, slower treading water
-            moving = self.state in ("walk", "hunt", "kick", "enter", "exit", "shift")
-            frame = look.swim[int(self.anim / (SWIM_FRAME if moving else SWIM_FRAME * 2.5)) % len(look.swim)]
+            # the stroke's frames, in step with the lift each stroke gives him
+            frame = look.swim[min(int(self.stroke * len(look.swim)), len(look.swim) - 1)]
         elif look.run and (self.state == "exit" or (self.state == "hunt" and self.star > 0)):
             frame = look.run[int(self.anim / (look.walk_frame_time * RUN_FRAME)) % len(look.run)]
         elif self.sliding:
