@@ -902,7 +902,8 @@
                 "masked_koopa_red_smw": 0.3,
                 "chuck_smw": 0.5
             },
-            "background": "A2"
+            "background": "A2",
+            "slippery": true
         },
         {
             "name": "SMW Donut Secret House (1/3)",
@@ -1126,7 +1127,8 @@
                 "paratroopa_smw": 2,
                 "paratroopa_red_smw": 1
             },
-            "background": "S23"
+            "background": "S23",
+            "slippery": true
         },
         {
             "name": "SMW Funky",

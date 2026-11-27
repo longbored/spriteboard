@@ -361,6 +361,18 @@ and the picker share:
   2 px strokes, the same height as the small clock), with a colon that sits
   within the digits rather than the sheet's taller one.
 - **Ducking**, he stays facing as he was till it's past.
+- **Running, swimming, ice** (`run` and `swim` in `characters.json`, from the
+  top two rows of SMW's Mario sheet):
+  - He runs off the panel at the end of a scene (`RUN_SPEED`) and after
+    enemies with the star.
+  - Under water he swims instead of walking, more slowly.
+  - On an ice level (`"slippery": true`: Donut Secret 2 and Awesome; the
+    picker marks new ones from the game's own level table, `smw.SLIPPERY`), he
+    picks up speed slowly with his feet going twice as fast as he's moving,
+    and slides on when he stops (not with an enemy close).
+- **The star** carries on into the next scene with whatever time is left.
+- **Red Paratroopas** can be the enemy timed to the minute: one flies in to
+  hover short of him in time for the first stomp to land on it.
 - **Red Paratroopas** (`wingless`: what it is without its wings) fly in low
   and hover SAFE_GAP short of the hero, all in view. Three stomps see one
   off: the first takes its wings and it drops as a red Koopa that walks at him

@@ -38,6 +38,8 @@ class Look:
     look_up: Sprite | None = None              # watching something well over his head (SMW)
     dust: list = field(default_factory=list)   # the puff of dust at his feet as he skids (SMW)
     kick_fx: list = field(default_factory=list)  # the burst where his foot meets what he kicks (SMW)
+    run: list = field(default_factory=list)    # running, arms out (SMW)
+    swim: list = field(default_factory=list)   # swimming strokes, under water (SMW)
     walk_frame_time: float = 0.15
     speed: float = 6.0
     umbrella: bool = False
@@ -85,6 +87,8 @@ def load_cast(manifest=MANIFEST):
             look_up=cut(frames["look_up"]) if "look_up" in frames else None,
             dust=[cut(o) for o in frames.get("dust", [])],
             kick_fx=[cut(o) for o in frames.get("kick_fx", [])],
+            run=[cut(o) for o in frames.get("run", [])],
+            swim=[cut(o) for o in frames.get("swim", [])],
             walk_frame_time=spec.get("walk_frame_time", 0.1),
             speed=spec.get("speed", 7.0),
         )

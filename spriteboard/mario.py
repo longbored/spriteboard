@@ -85,6 +85,18 @@ KICK_POSE = 0.25      # s he holds his kick pose (SMW)
 KICK_FX = 0.15        # s the burst shows where his foot meets it (SMW)
 DUST_EVERY = 0.1      # s between puffs of dust as he skids (SMW)
 DUST_FRAME = 0.07     # s per frame of each puff, shrinking away
+# Running (SMW): off the panel at the end of a scene, and after enemies with the star
+RUN_SPEED = 25.0      # px/s (SMW: 135 against his walk's 75)
+RUN_FRAME = 0.6       # times his walk's frame time
+# Swimming (SMW, under water): strokes instead of steps, and slower
+SWIM_SLOW = 0.6       # times his speed (SMW: in water he tops out well short of his walk)
+SWIM_FRAME = 0.18     # s per stroke
+# Ice (SMW's slippery levels): he picks up speed slowly, his feet going twice as fast
+# as his progress, and slides on when he stops
+ICE_SLOW = 0.75
+ICE_ACCEL = 10.0      # px/s/s as he gets going
+ICE_FRICTION = 9.0    # px/s/s as he slides to a stop
+ICE_STEPS = 0.55      # times his walk's frame time
 # A Galoomba (SMW) stomped flips upside down and kicks its feet in place; the
 # hero kicks it and it flies off in an arc (not sliding, like a shell). Or he
 # spin-jumps on it and it's gone in a puff of smoke.
@@ -774,7 +786,7 @@ class Enemy:
                 self.walked = 999.0                           # (and he comes for it)
             if self.still:
                 self.hover[2] += dt
-                if self.hover[2] > PARA_HOVER:                # (not jumped on: off it flies again)
+                if self.hover[2] > PARA_HOVER and not self.sync_at:   # (not jumped on: off it flies again)
                     self.still, self.dir, self.hover = False, -self.dir, None
             if self.hover:
                 self.lift = base + math.sin(self.anim * 3) * (0.5 if self.still else 1.5)
@@ -1364,6 +1376,10 @@ class Hero:
         self.hurdle = False        # jumping over something rather than onto it
         self.hold = False          # stand and wait (for the enemy timed to the minute)
         self.spin = False          # this jump is a spin jump (SMW, onto a Galoomba)
+        self.swimming = False      # under water (SMW): strokes, not steps
+        self.slippery = False      # on ice (SMW): slow to get going, slides to a stop
+        self.vx = 0.0              # px/s across (on ice, where it carries over)
+        self.moved = False         # walked this frame
         self.rebound = False       # bounce straight back onto it (a Rex, squashed by the first stomp)
         self.kick_t = 0.0          # s left of his kick pose
         self.away = None           # where he bounces back to, off a Dry Bones' heap
@@ -1432,12 +1448,43 @@ class Hero:
                 self.skid = SKID_TIME
 
     def walk(self, dt, speed):
-        self.x += self.dir * speed * dt
+        if self.swimming:
+            speed *= SWIM_SLOW
+        if self.slippery:
+            # slow to pick up speed (and to turn round), however hard his feet are going
+            speed *= ICE_SLOW
+            target = self.dir * speed
+            self.vx += clamp(target - self.vx, -ICE_ACCEL * dt, ICE_ACCEL * dt)
+        else:
+            self.vx = self.dir * speed
+        self.x += self.vx * dt
+        self.moved = True
+
+    @property
+    def sliding(self):
+        """On ice, carried on after he's stopped walking."""
+        return self.slippery and not self.moved and abs(self.vx) > 1 and not self.airborne
+
+    def _slide(self, dt, enemy):
+        """On ice, when he isn't walking he slides on, slowing (but not into anything)."""
+        if not self.slippery or self.airborne:
+            self.vx = 0.0 if not self.moved else self.vx
+            return
+        if self.moved:
+            return
+        near = enemy is not None and enemy.on_screen and edge_gap(self.x, enemy.x, enemy.frame.w) < SAFE_GAP + 10
+        if near:
+            self.vx = 0.0                   # (he digs his heels in with something close)
+            return
+        step = ICE_FRICTION * dt
+        self.vx = 0.0 if abs(self.vx) <= step else self.vx - math.copysign(step, self.vx)
+        self.x += self.vx * dt
 
     def update(self, dt, enemy, leaving):
         """Advance; returns 'stomp' or 'kick' when the hero does that to the enemy."""
         if self.state != "jump":
             self.ground_x = self.x      # (so, in a jump, where he took off)
+        self.moved = False
         self.anim += dt
         self.timer -= dt
         self.kick_t = max(0.0, self.kick_t - dt)
@@ -1469,7 +1516,7 @@ class Hero:
         elif self.state == "exit":
             self.face(self.exit_dir)
             if not self._blocked():
-                self.walk(dt, WALK_SPEED)
+                self.walk(dt, RUN_SPEED if self.look.run else WALK_SPEED)    # off at a run
         elif self.state == "shift":                 # stepping over to make room for a hopper
             gap = self.shift_to - self.x
             if abs(gap) <= 0.5:
@@ -1751,6 +1798,7 @@ class Hero:
             if f >= 1:
                 self.state, self.lift, self.timer, self.away = "idle", 0.0, random.uniform(0.8, 2), None
                 self.high_bounce = False
+        self._slide(dt, enemy)
         if self.state not in ("enter", "exit"):
             self.x = clamp(self.x, -4, W - 12)
         self.ducking = self._overhead(enemy)
@@ -1813,8 +1861,17 @@ class Hero:
             frame = look.jump
         elif self.skid > 0 and look.skid:
             frame = look.skid
+        elif self.swimming and look.swim:
+            # strokes, faster as he goes along, slower treading water
+            moving = self.state in ("walk", "hunt", "kick", "enter", "exit", "shift")
+            frame = look.swim[int(self.anim / (SWIM_FRAME if moving else SWIM_FRAME * 2.5)) % len(look.swim)]
+        elif look.run and (self.state == "exit" or (self.state == "hunt" and self.star > 0)):
+            frame = look.run[int(self.anim / (look.walk_frame_time * RUN_FRAME)) % len(look.run)]
+        elif self.sliding:
+            frame = look.skid if (self.vx > 0) != (self.dir > 0) and look.skid else look.stand
         elif self.state in ("walk", "hunt", "kick", "enter", "exit", "shift") and look.walk:
-            frame = look.walk[int(self.anim / look.walk_frame_time) % len(look.walk)]
+            ft = look.walk_frame_time * (ICE_STEPS if self.slippery else 1)
+            frame = look.walk[int(self.anim / ft) % len(look.walk)]
         else:
             frame = look.stand
         im = frame.get(self.dir < 0, light)
@@ -1937,6 +1994,7 @@ class MarioScene(Scene):
                                 "pipes": level.get("pipes", []),          # Wendy's castle
                                 "grinder_line": level.get("grinder_line"),
                                 "one_of": level.get("one_of"),
+                                "slippery": level.get("slippery", False),   # ice (SMW)
                                 "indoor": level.get("indoor", "underground"),
                                 "night": level.get("night", False)})
 
@@ -2034,7 +2092,11 @@ class MarioScene(Scene):
         game = self.level["game"]
         looks = self.casts.get(game) or self.looks
         weights = [self.cast_weights[i] if i < len(self.cast_weights) else 1 for i in range(len(looks))]
+        star = getattr(getattr(self, "hero", None), "star", 0.0)    # what's left of a star carries on
         self.hero = Hero(random.choices(looks, weights)[0], lo, hi, self.heading)
+        self.hero.star = star
+        self.hero.swimming = bool(self.level["pieces"][self.piece_i][4] and self.hero.look.swim)
+        self.hero.slippery = bool(self.level.get("slippery"))
         palette = self.level["palette"] or self.palettes.get(game, MARIO_SKY)
         if palette is not self.SKY_PALETTE:            # this game's own day sky
             self.SKY_PALETTE, self._sky_cache = palette, (None, None)
@@ -2147,6 +2209,25 @@ class MarioScene(Scene):
             d = 1 if self.hero.x > W / 2 else -1 if self.hero.x < 20 else random.choice((-1, 1))
         x = -16 if d > 0 else W
         self.enemy = Enemy("oneup", self.oneup["frames"], False, x, d, "item")
+
+    def _paratroopa_plan(self, frames):
+        """Where a red Paratroopa comes in from and hovers: (direction, stop) with all of it
+        in view, SAFE_GAP short of him; None if neither side has room."""
+        hx, w = self.hero.x, frames["walk"][0].w
+        sides = [(d, hx - SAFE_GAP - w + 1 if d > 0 else hx + 16 + SAFE_GAP - 1) for d in (1, -1)]
+        sides = [(d, stop) for d, stop in sides if 0 <= stop <= W - w]
+        return random.choice(sides) if sides else None
+
+    def _paratroopa(self, kind, frames, faces_left, d, stop):
+        """A red Paratroopa flying in from the d side to hover at stop."""
+        w = frames["walk"][0].w
+        e = Enemy(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "fly")
+        e.state, e.speed = "walk", PARA_SPEED
+        e.hover = [stop, random.uniform(3, 5), 0.0]
+        e.lift = e.hover[1]
+        wf, _, wl, _ = self.enemy_kinds[frames["_spec"]["wingless"]]
+        e.wingless = (wf, wl)
+        return e
 
     @property
     def _clearing(self):
@@ -2266,21 +2347,12 @@ class MarioScene(Scene):
                 self.pending = kind
                 return
             self.pending = None
-            hx, w = self.hero.x, frames["walk"][0].w
-            sides = [(d, hx - SAFE_GAP - w + 1 if d > 0 else hx + 16 + SAFE_GAP - 1) for d in (1, -1)]
-            sides = [(d, stop) for d, stop in sides if 0 <= stop <= W - w]     # (all of it in view)
-            if not sides:                                # step over towards a side first
-                self.hero.state, self.hero.shift_to = "shift", (38.0 if hx + 8 > W / 2 else 10.0)
+            plan = self._paratroopa_plan(frames)
+            if plan is None:                             # step over towards a side first
+                self.hero.state, self.hero.shift_to = "shift", (38.0 if self.hero.x + 8 > W / 2 else 10.0)
                 self.pending = kind
                 return
-            d, stop = random.choice(sides)
-            e = Enemy(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "fly")
-            e.state, e.speed = "walk", PARA_SPEED
-            e.hover = [stop, random.uniform(3, 5), 0.0]
-            e.lift = e.hover[1]
-            wf, _, wl, _ = self.enemy_kinds[frames["_spec"]["wingless"]]
-            e.wingless = (wf, wl)
-            self.enemy = e
+            self.enemy = self._paratroopa(kind, frames, faces_left, *plan)
             return
         if behaviour == "superkoopa":
             # Flying in, either just over his head (he ducks) or level with him (he jumps on it).
@@ -2478,9 +2550,11 @@ class MarioScene(Scene):
         else its leaping Cheep-Cheeps, else (an airship) a cannonball or Bullet
         Bill, else (the seabed) a swimmer."""
         weights = self.weights
-        for wanted in ("walk", "pipe", "leap", "bullet", "swim"):
+        for wanted in ("walk", "fly", "pipe", "leap", "bullet", "swim"):
             kinds = {k: w for k, w in weights.items()
                      if self.enemy_kinds[k][3] in ((wanted, "bones") if wanted == "walk" else (wanted,))}
+            if wanted == "fly":                     # a red Paratroopa: stomped as it hovers
+                kinds = {k: w for k, w in kinds.items() if self.enemy_kinds[k][0]["_spec"].get("wingless")}
             if wanted == "walk":
                 # not a Spiny, if there's anything else: timed to the minute, he can't first back
                 # off to make room behind it for coming down off its back
@@ -2541,6 +2615,20 @@ class MarioScene(Scene):
                 return False
             x, d = (-float(ew), 1) if side < 0 else (float(W), -1)     # (all of it off the side)
             self.enemy = Enemy(kind, frames, faces_left, x, d, real)
+        elif behaviour == "fly":
+            # A red Paratroopa flying in to hover short of him, there in time for him to come
+            # down on it on the minute (that first stomp, taking its wings, turns the clock).
+            if self.hero.state != "idle":
+                return False
+            plan = self._paratroopa_plan(frames)
+            if plan is None:
+                self.hero.state, self.hero.shift_to = "shift", (38.0 if hx + 8 > W / 2 else 10.0)
+                return False
+            d, stop = plan
+            x0 = -float(ew) if d > 0 else float(W)
+            if left > abs(stop - x0) / PARA_SPEED + 1.5:
+                return False
+            self.enemy = self._paratroopa(kind, frames, faces_left, d, stop)
         elif behaviour == "pipe":
             # Up out of a pipe a jump away from him, in time to be stomped on the minute.
             pipes = self._free_pipes(near=(4, SAFE_GAP + 6))
@@ -2641,9 +2729,10 @@ class MarioScene(Scene):
         e = self.enemy
         if e and e.sync_at and not e.popped:
             until = (e.sync_at - now).total_seconds()
-            if e.state == "walk" and self.hero.state == "watch" and until <= contact_time(e.height, self.hero.clearance):
+            if (e.state == "walk" and self.hero.state == "watch" and (e.still or not e.hover)
+                    and until <= contact_time(e.lift + e.height, self.hero.clearance)):
                 self.hero.state, self.hero.air_t = "jump", 0.0       # timed to land on the minute
-                self.hero.jump_h, self.hero.hurdle = e.height, False
+                self.hero.jump_h, self.hero.hurdle = e.lift + e.height, False
                 self.hero.pick_spin(e)
             elif e.state == "path" and until <= 0:
                 e.popped = True                                     # the seabed: it drops the time

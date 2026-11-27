@@ -125,6 +125,8 @@ def save(req):
         level["underwater"] = True
     else:
         level.pop("underwater", None)
+    if game == "SMW" and smw.slippery(sheet):
+        level["slippery"] = True             # an ice level: Mario slides
     if game == "SMW":
         level["background"] = req["background"]
         shift = [int(v) for v in req.get("bg_shift", [0, 0])]

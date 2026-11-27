@@ -237,6 +237,15 @@ def fallback_enemies(title):
     return dict(FALLBACK_ENEMIES)
 
 
+# Levels whose ground is ice, by level number: the game makes them slippery with an
+# entrance type of 5 (SMWDisX DATA_05F200 bits 3-5).
+SLIPPERY = {"10B", "12D", "1BF", "1C2", "1C3"}
+
+
+def slippery(sheet):
+    return (LEVELS.get(sheet, {}).get("level") or "").upper() in SLIPPERY
+
+
 REX_LEVELS = ("Chocolate Island 1", "Chocolate Island 2", "Chocolate Island 4", "Chocolate Island 5")
 SWIMMERS = {"cheep_smw_swim", "torpedo_ted_smw", "blurp_smw", "rip_van_fish_smw"}     # only for scenes under water
 # Under water (out of a ghost house or castle) only the swimmers: Mario can't
