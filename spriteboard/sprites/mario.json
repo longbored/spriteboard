@@ -2195,7 +2195,7 @@
             "spin": true
         },
         "koopa_blue_smw": {
-            "_comment": "SMW blue Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
+            "_comment": "SMW blue Koopa: as the others, but quicker, and out of its shell it comes to sooner; a shell kicked at it it catches under its foot and kicks back at the hero, who stomps it to a stop (as in the game, where it's the blue shell-less Koopa that does this)",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [16, 27],
             "faces": "left",
@@ -2217,11 +2217,13 @@
                     [320, 432, 16, 16],
                     [336, 432, 16, 16]
                 ],
-                "naked_skid": [320, 448, 24, 16]
+                "naked_skid": [320, 448, 24, 16],
+                "naked_kick": [320, 416, 16, 16]
             },
             "spin": true,
             "speed": 10.5,
-            "daze": 0.25
+            "daze": 0.25,
+            "catches": true
         },
         "koopa_yellow_smw": {
             "_comment": "SMW yellow Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
@@ -2749,7 +2751,7 @@
             }
         },
         "torpedo_ted_smw": {
-            "_comment": "SMW Torpedo Ted: zooms by just over the hero's head underwater, trailing bubbles (he ducks)",
+            "_comment": "SMW Torpedo Ted: zooms by just over the hero's head underwater, picking up speed as it goes (as in the game) and trailing bubbles, which follow it off (he ducks)",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
             "size": [32, 16],
             "faces": "left",
@@ -2758,7 +2760,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "overhead",
-            "speed": 28,
+            "speed": 14,
             "bob": 0,
             "frames": {
                 "walk": [
@@ -2769,7 +2771,8 @@
                     [8, 270, 19, 12],
                     [30, 270, 19, 12]
                 ]
-            }
+            },
+            "accel": 22
         },
         "boo_buddies_smw": {
             "_comment": "SMW Boo Buddies: three Boos in a line floating by over the hero's head (he ducks)",
@@ -2800,7 +2803,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "overhead",
-            "speed": 7,
+            "speed": 13,
             "bob": 2,
             "frames": {
                 "walk": [
@@ -2820,7 +2823,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "overhead",
-            "speed": 7,
+            "speed": 13,
             "bob": 2,
             "frames": {
                 "walk": [
@@ -2840,7 +2843,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "bubble",
-            "speed": 7,
+            "speed": 13,
             "bob": 2,
             "frames": {
                 "walk": [

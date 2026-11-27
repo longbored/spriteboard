@@ -87,6 +87,7 @@ KICK_POSE = 0.25      # s he holds his kick pose (SMW)
 # spin-jumps on it and it's gone in a puff of smoke.
 SPIN_CHANCE = 0.4     # how often he spin-jumps one rather than stomping it
 SPIN_FRAME = 0.045    # s per quarter turn of a spin jump (the game: 2 frames)
+HEAP_GAP = 3          # px clear of a Dry Bones' heap he comes down off it
 BACK_BOUNCE = 12      # px up as he bounces off a Spiny's back (or a heap of bones) to behind it
 SPIN_DROP = 0.25      # s to drop to the ground through something he's spin-jumped
 THROW_V = (60.0, 70.0)  # px/s across and up as a kicked Galoomba flies off
@@ -113,6 +114,8 @@ WINDUP_HOLD = 0.25    # s a Chuck winds up
 NAKED_SLIDE = 0.9     # s a shell-less Koopa slides out of its shell, slowing to a stop
 NAKED_SLIDE_SPEED = 60.0  # (out from under the hero, clear of him) px/s at first
 NAKED_DAZE = 1.4      # s it then sits dazed (SMW: 127 frames; a blue one only 32)
+CATCH_HOLD = 0.5      # s a blue shell-less Koopa holds a shell it's caught under its foot (SMW: 32 frames)
+KICK_BACK = 0.35      # s it shows its kick as it sends the shell back
 NAKED_HOP = (0.35, 5)  # s and px high: its hop as it comes round (and into its shell)
 NAKED_BACK = 0.7      # how often it walks back to its shell (else off)
 BOOM_FRAME = 0.04     # s per frame of a Bob-omb's explosion
@@ -395,17 +398,24 @@ def plan_zigzag(hx, h, hh):
     return None
 
 
-def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0):
+def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0, accel=0.0, tail=0):
     """Something floating or zooming straight across just over the hero's head
     (low: his height ducked), bobbing bob px. after: s more for ones following
-    it along the same path. Returns (path, seconds, direction) or None."""
+    it along the same path. accel: px/s/s it picks up speed by (Torpedo Ted,
+    from speed at first). tail: px of something trailing behind it (Torpedo
+    Ted's bubbles), still to go by once it's off. Returns (path, seconds,
+    direction) or None."""
     d = random.choice((1, -1))
     x0 = -float(w) if d > 0 else float(W)
     lift0, phase = low + 2 + bob, random.uniform(0, 6.3)
 
     def path(t):
-        return x0 + d * speed * t, lift0 + bob * math.sin(phase + t * 2.2)
-    end = _check(path, h, hx, t_max=(W + w + 8) / speed, clear=1, w=w, hh=low)
+        return x0 + d * (speed * t + accel * t * t / 2), lift0 + bob * math.sin(phase + t * 2.2)
+    span = W + w + 8 + tail
+    t_max = span / speed if not accel else (-speed + math.sqrt(speed * speed + 2 * accel * span)) / accel
+    end = _check(path, h, hx, t_max=t_max + 0.05, clear=1, w=w, hh=low)
+    if end and tail:
+        end = t_max              # (it's past, but its trail is still going by)
     return (path, end + after, d) if end else None
 
 
@@ -725,6 +735,7 @@ class Enemy:
             # (SMW: out at 4 px a frame, slowing by 1/8 px a frame each frame to a stop)
             f = min(n["t"] / NAKED_SLIDE, 1.0)
             n["x"] += n["dir"] * NAKED_SLIDE_SPEED * (1 - f) * dt
+            n["x"] = clamp(n["x"], -4.0, W - 12.0)    # (it stops short of the edge, in view)
             if f >= 1:
                 n["state"], n["t"] = "dazed", 0.0
         elif n["state"] == "dazed":
@@ -747,8 +758,9 @@ class Enemy:
             n["x"] = n["from"] + (self.x - n["from"]) * f
             n["lift"] = NAKED_HOP[1] * arc(f)
             if f >= 1:
-                # in it, and off it goes again as a whole Koopa
-                self.state, self.dir, self.naked, self.reentered = "walk", n["dir"], None, True
+                # in it, and off it goes again as a whole Koopa, facing him (as in the game)
+                toward = n["dir"] if self.hero_x is None else (1 if self.hero_x > self.x else -1)
+                self.state, self.dir, self.naked, self.reentered = "walk", toward, None, True
                 return
         elif n["state"] == "away":
             n["x"] += n["dir"] * speed * dt
@@ -764,7 +776,20 @@ class Enemy:
             if n["lift"] < -(H - GROUND_Y) - 16:
                 self.naked = None
                 return
-        if self.state == "slide" and n["state"] != "dead" and abs(n["x"] - self.x) < 14:
+        if (self.spec.get("catches") and self.state == "slide" and not n.get("caught")
+                and n["state"] in ("dazed", "back", "away") and (n["x"] - self.x) * self.dir > 0
+                and abs(n["x"] - self.x) < 18):
+            # A blue one stops the shell coming at it under its foot, then kicks it back
+            n["state"], n["t"], n["caught"], n["lift"], n["hop"] = "catch", 0.0, True, 0.0, False
+            n["dir"] = -self.dir
+            self.state, self.x = "shell", n["x"] - self.dir * 14
+            return
+        if n["state"] == "catch" and n["t"] >= CATCH_HOLD:
+            n["state"], n["t"] = "kick", 0.0
+            self.state, self.dir = "slide", n["dir"]       # back the way it came, at him
+        elif n["state"] == "kick" and n["t"] >= KICK_BACK:
+            n["state"], n["t"], n["dir"] = "away", 0.0, -n["dir"]   # and off it goes the other way
+        if self.state == "slide" and n["state"] not in ("dead", "catch", "kick") and abs(n["x"] - self.x) < 14:
             # knocked out by its own shell: flipped over, up and off the bottom, carried along the shell's way
             n["state"], n["vy"], n["lift"], n["dir"] = "dead", FALL_POP + 20, 0.0, self.dir
         if n["state"] in ("away", "back") and not -18 < n["x"] < W + 2:
@@ -886,7 +911,7 @@ class Enemy:
             return
         if "naked_walk" in self.frames and self.state == "walk":
             # out of its shell it slides, away from the hero
-            away = -self.hero_dir                    # behind him: he's landed right over it
+            away = self.hero_dir                     # on, away from him (he bounces back the way he came)
             self.state = "shell"
             self.naked = {"x": self.x, "dir": away, "state": "slide", "t": 0.0, "lift": 0.0, "vy": 0.0}
             self.kick_plan = random.random() < 0.5         # does the hero kick its shell at it?
@@ -1036,6 +1061,8 @@ class Enemy:
             n = self.naked
             if n["state"] == "slide" and "naked_skid" in self.frames:
                 seq = [self.frames["naked_skid"]]     # lying flat as it slides out
+            elif n["state"] in ("catch", "kick") and "naked_kick" in self.frames:
+                seq = [self.frames["naked_kick"]] if n["state"] == "kick" else self.frames["naked_walk"][:1]
             elif n["state"] in ("slide", "dazed", "dead"):
                 seq = self.frames["naked_slide"]      # sitting, dazed
             else:
@@ -1095,6 +1122,7 @@ class Hero:
         self.looking = False       # looking up at something well over his head
         self.high_bounce = False   # bouncing off a Grinder
         self.spin_drop = False     # dropping through what a spin jump just killed
+        self.ground_x = 0.0        # where he took off from, in a jump
         self.extra_clear = 0       # px higher this jump goes (onto a Grinder)
         self.others = []           # enemies still about but done with (a Dry Bones walking off): keep clear
 
@@ -1139,6 +1167,8 @@ class Hero:
 
     def update(self, dt, enemy, leaving):
         """Advance; returns 'stomp' or 'kick' when the hero does that to the enemy."""
+        if self.state != "jump":
+            self.ground_x = self.x      # (so, in a jump, where he took off)
         self.anim += dt
         self.timer -= dt
         self.kick_t = max(0.0, self.kick_t - dt)
@@ -1182,6 +1212,14 @@ class Hero:
                 # Timed to the minute: wait for it; the scene says when to jump.
                 self.state = "watch"
                 self.face(1 if enemy.x > self.x else -1)
+            elif enemy and enemy.state == "slide" and (enemy.x + 8 - (self.x + 8)) * enemy.dir < 0:
+                # A shell kicked back at him (by a blue Koopa): time a stomp onto it, which stops it.
+                gap = abs(enemy.x - self.x)
+                self.face(1 if enemy.x > self.x else -1, skid=False)
+                self.state = "watch"
+                if gap <= abs(enemy.v) * contact_time(enemy.height, self.clearance) + 10:
+                    self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, enemy.height, False
+                    self.spin = False
             elif enemy and enemy.state == "fly":
                 # A Bullet Bill: stand and time a jump onto it, or clean over it.
                 # (Or a Grinder rolling along its line: spin-bounce off it, or jump clean over.)
@@ -1225,7 +1263,9 @@ class Hero:
                 # Something passing by: stand still and watch it go (a Boo
                 # creeping up behind him, only once it's there: he turns round).
                 self.state = "watch"
-                if enemy.kind_behaviour != "float" or enemy.path_frame == 1:
+                if enemy.kind_behaviour == "hop":
+                    pass                    # a Paratroopa bouncing over: he just looks up at it
+                elif enemy.kind_behaviour != "float" or enemy.path_frame == 1:
                     self.face(1 if enemy.x > self.x else -1)
             elif enemy and enemy.state == "crumble":
                 # Step back from the heap of bones so it can get up and go.
@@ -1261,9 +1301,13 @@ class Hero:
                 else:
                     self.state = "hunt"
                     self.walk(dt, HUNT_SPEED)
+            elif shell and shell.naked and shell.naked["state"] in ("catch", "kick"):
+                self.state = "watch"                    # a blue Koopa's got it under its foot
+                self.face(1 if shell.x > self.x else -1, skid=False)
             elif shell and shell.naked and shell.naked["state"] != "dead" and (
                     not shell.kick_plan
-                    or (abs(shell.x - self.x) > 15 and edge_gap(self.x, shell.naked["x"], 16) < SAFE_GAP)):
+                    or (abs(shell.x - self.x) > 17 and edge_gap(self.x, shell.naked["x"], 16) < SAFE_GAP
+                        and (shell.naked["x"] - shell.x) * (self.x - shell.x) > 0)):   # (on his side of it)
                 # The Koopa that came out of it: let it get back in (or, if it's near, keep clear of it).
                 n = shell.naked
                 self.face(1 if n["x"] > self.x else -1, skid=False)
@@ -1286,7 +1330,7 @@ class Hero:
                 gap = shell.x - self.x
                 self.state = "kick"
                 self.face(1 if gap > 0 else -1)
-                if abs(gap) <= 15:
+                if abs(gap) <= 17:
                     event = "kick"
                     self.state, self.timer = "idle", random.uniform(1.5, 3)
                     self.kick_t = KICK_POSE
@@ -1325,7 +1369,7 @@ class Hero:
             # Steer so we come down on its head.
             land_f = contact_f(h, peak)
             t_left = max(land_f * total - self.air_t, 0.05)
-            target = walking or (enemy if enemy and enemy.state == "fly" and not self.hurdle else None)
+            target = walking or (enemy if enemy and enemy.state in ("fly", "slide") and not self.hurdle else None)
             if self.hurdle:
                 vx = 0.0                            # straight up and down; it goes under us
             elif target and f < 0.5 and self.lift < target.lift + target.height / 2:
@@ -1381,9 +1425,10 @@ class Hero:
                 rise = BACK_BOUNCE if self.away is not None else self.clearance + 1
                 self.lift = (1 - f) * self.jump_h + rise * arc(f)
             if enemy and enemy.state == "crumble" and self.away is None:
-                # Off a Dry Bones' heap and back, to the roomier side, clear of it for when it gets up.
-                left = enemy.x - SAFE_GAP - 16
-                right = enemy.x + enemy.frame.w + SAFE_GAP
+                # Off a Dry Bones' heap and down just beside it, on the roomier side (as close as
+                # off anything else); he steps back clear of it while it lies there.
+                left = enemy.x - HEAP_GAP - 16
+                right = enemy.x + enemy.frame.w + HEAP_GAP
                 self.away = left if left + 4 > W - 12 - right else right
             if self.away is not None:               # (or off a Spiny's back, to behind it)
                 to = clamp(self.away, -4, W - 12)
@@ -1409,6 +1454,8 @@ class Hero:
             return enemy.falling
         if enemy.state != "path":
             return False
+        if enemy.kind_behaviour == "hop":            # a Paratroopa: all the while it's coming over him
+            return edge_gap(self.x, enemy.x, enemy.frame.w) < 10 and enemy.lift >= art_height(self.look.stand) + 2
         return (edge_gap(self.x, enemy.x, enemy.frame.w) < 6
                 and art_height(self.look.stand) + 2 <= enemy.lift < art_height(self.look.stand) + 30)
 
@@ -1427,7 +1474,7 @@ class Hero:
         for sx, slift, sd, age in enemy.shots:      # a bone, magic or a baseball coming over
             if edge_gap(self.x, sx - 6, 12) < 4 and low <= slift < high:
                 return True
-        if enemy.state != "path":
+        if enemy.state != "path" or enemy.kind_behaviour == "hop":   # (its hops clear him standing)
             return False
         if enemy.spec.get("followers"):            # Boo Buddies: any of them
             lifts = [enemy.path(enemy.t - k * enemy.spec["lag"])[:2] for k in range(enemy.spec["followers"] + 1)]
@@ -1501,7 +1548,7 @@ class MarioScene(Scene):
                 frames["puff"] = smoke          # what a spin jump leaves of it
             # the rest of its entry the enemy itself needs
             frames["_spec"] = {k: v for k, v in spec.items()
-                               if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze")}
+                               if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "catches")}
             variants = {v: cut_frames(spec[v]) for v in ("underground", "castle") if v in spec}
             self.enemy_kinds[kind] = (frames, variants, spec.get("faces") == "left",
                                       spec.get("behaviour", "walk"))
@@ -1793,14 +1840,9 @@ class MarioScene(Scene):
                 return
             h = frames["walk"][0].h
             if behaviour == "hop":
+                # A bounce clean over him standing, wherever he is: he just looks up as it goes over.
                 d = hop_side(self.hero.x)
-                spot = hop_spot(d)
-                if abs(self.hero.x - spot) > 0.5:      # step over first, then it comes
-                    self.hero.state, self.hero.shift_to = "shift", spot
-                    self.pending = kind
-                    return
-                self.pending = None
-                plan = plan_hops(self.hero.x, h, d, frames["walk"][0].w, self.hero.low)
+                plan = plan_hops(self.hero.x, h, d, frames["walk"][0].w, art_height(self.hero.look.stand))
             elif behaviour == "swim":
                 plan = plan_swim(self.hero.x, h)
             elif behaviour == "flame":
@@ -1818,8 +1860,10 @@ class MarioScene(Scene):
                 plan = plan_zigzag(self.hero.x, h, self.hero.low)
             elif behaviour == "overhead":
                 sp = frames["_spec"]
+                trail = frames.get("trail")
                 plan = plan_overhead(self.hero.x, h, frames["walk"][0].w, self.hero.low, sp.get("speed", 12),
-                                     sp.get("bob", 0), sp.get("followers", 0) * sp.get("lag", 0))
+                                     sp.get("bob", 0), sp.get("followers", 0) * sp.get("lag", 0),
+                                     sp.get("accel", 0), 2 * trail[0].w + 2 if trail else 0)
             elif behaviour == "bubble":
                 sp = frames["_spec"]
                 plan = plan_bubble(self.hero.x, h, frames["walk"][0].w, sp.get("speed", 9), sp.get("bob", 0))
@@ -2185,6 +2229,13 @@ class MarioScene(Scene):
             else:
                 self.enemy.stomp()
                 self.hero.rebound = self.enemy.state == "shrink"   # a Rex: down again on its small self
+                n = e.naked
+                if n and n["state"] == "slide":
+                    # Out of its shell it slides on, away from him; he bounces back the way he
+                    # came, clear of the shell for when the Koopa comes back to it.
+                    side = 1 if self.hero.ground_x > e.x else -1
+                    n["dir"] = -side
+                    self.hero.away = e.x + 16 + SAFE_GAP if side > 0 else e.x - 16 - SAFE_GAP
                 if first:
                     self._clock_pop(now)
         elif event == "kick":

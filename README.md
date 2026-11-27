@@ -198,7 +198,10 @@ and the picker share:
   (`SMW/Miscellaneous/... Foreground Tiles (Animated).png`) has every frame, so
   `smw.find_tiles` finds those tiles on a stage by an exact match on any frame
   (`smw.TILE_ANIMS`: berries in the bushes, ?-blocks, coins, blue coins, Yoshi coins,
-  note blocks, munchers, escalators, water surface). A scene with any in view
+  note blocks, munchers, escalators, water surface). A tile's see-through
+  pixels (a ?-block's rounded corners) match anything, so blocks against a
+  solid backdrop (Bonus Game) are found too, and what's behind those corners
+  stays put as they animate. A scene with any in view
   is cut as 8 stage frames (`fg_steps` in `scenes.json`), played at the game's
   7.5 fps; the picker's preview cycles them too.
 - SMW scenes star SMW's small Mario and Luigi (`mario_smw`, `luigi_smw` in
@@ -231,8 +234,9 @@ and the picker share:
 - **Keeping clear:** the hero keeps `SAFE_GAP` (14 px) between himself and an
   enemy he'd be hurt by touching: he takes off for a stomp from there (also
   when the jump is timed to the minute), goes straight up until his feet are
-  past its middle, then steers in over it. Off a Dry Bones' heap he bounces
-  back to the roomier side, and he won't walk into one walking off.
+  past its middle, then steers in over it. Off a Dry Bones' heap he comes
+  down just beside it (`HEAP_GAP`, on the roomier side) and steps back clear
+  while it lies there, and he won't walk into one walking off.
 - **Which levels get what:** Rexes only in Chocolate Island 1, 2, 4 and 5
   (`smw.REX_LEVELS`), swimming Cheep-Cheeps and Torpedo Ted only in scenes
   marked underwater, and the bubbles only in Chocolate Island 2, the Forest
@@ -264,16 +268,21 @@ and the picker share:
   `shot.chance`), Magikoopa's magic (he fades in, casts, then is stomped or
   fades out) and a Chuck's baseballs (he steps in at the far edge, throws
   `shot.count`, steps back out; the sheet has him both ways, so `_r` frames
-  face right). Torpedo Ted (underwater, trailing bubbles), the Boo Buddies and
-  bubbles with a Goomba or Bob-omb float straight over him; a Cheep-Cheep's
+  face right). Torpedo Ted (underwater, picking up speed as it goes, `accel`, as in the
+  game, and staying till its trail of bubbles is off too), the Boo Buddies and
+  bubbles with a Goomba or Bob-omb go straight over him; a Cheep-Cheep's
   bubble pops short of him and he kicks the fish away. A Thwimp hops in,
   lands short of him and mostly hops back. A Grinder rolls along a line guide
   (`grinder_line: [x0, x1, y]` on the stage, in Wendy's Castle 1/3's first
   scene): he jumps clean over it or spin-bounces off it. A Spiny (`spiky`)
   can't be stomped: he backs off till there's room behind it, spin-jumps off
   its back and lands behind it. A stomped Koopa with `naked_` frames slides
-  out of its shell behind him; it mostly walks back and hops in (a whole
-  Koopa again) unless he kicks the shell at it, or walks off. Masked Koopas
+  on out of its shell, away from him, while he bounces back the way he came,
+  SAFE_GAP clear of the shell. It mostly walks back and hops in (a whole Koopa
+  again, facing him, and he stomps it again) unless he kicks the shell at it,
+  or walks off. A blue one (`catches`) stops a shell kicked at it under its
+  foot and kicks it back at him (`naked_kick`), and he stomps it to a stop. In
+  the game it's the blue shell-less Koopa that does this. Masked Koopas
   spin away (`spin`) when kicked. A Bob-omb (`explodes`) is stomped like a
   Galoomba; kicked, it lands at the far end of the panel and explodes there
   (`boom`, the sheet's star patterns, colour-cycling).
@@ -321,8 +330,9 @@ and the picker share:
   down (`duck` in `characters.json`: 14 px tall instead of 20). Whenever
   something passing by is over him and low enough to touch his head standing,
   he ducks till it's past: the swimming Cheep-Cheep (17 px up, planned for
-  SMB's 16 px Mario) and the ends of a Paratroopa's hop over him. A
-  Paratroopa's hops are long enough to clear him crouched, for its width. None of the ripped
+  SMB's 16 px Mario) and the shots thrown over him. A Paratroopa's
+  hops are long enough to clear him standing: he doesn't turn or duck, just
+  looks up as it bounces over. None of the ripped
   sheets have the puff, so `tools/smw_smoke.py` draws it from the game's own
   sprite graphics (Lunar Magic's `GFX00.bin`, tiles 0x60-0x67). On the enemy sheets each frame sits in a teal
   (0, 192, 192) box on green (0, 158, 0); both are see-through. Darker teals

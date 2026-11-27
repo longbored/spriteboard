@@ -308,6 +308,8 @@ def find_tiles(stage, tiles):
             for py, px in np.ndindex(h, w):
                 if not len(cy):
                     break
+                if T[py, px] == -1:
+                    continue        # see-through on the tile (a ?-block's corners): whatever's behind it
                 keep = P[cy + py, cx + px] == T[py, px]
                 cy, cx = cy[keep], cx[keep]
             hits.update(zip(cx.tolist(), cy.tolist()))
@@ -319,6 +321,7 @@ def animate(window, at, found, tiles):
     """TILE_STEPS frames of a stage window (RGBA array) whose top-left is `at` on
     the stage, with the animated tiles in it (found: find_tiles) cycling; None if
     it has none. tiles: RGB array of TILES."""
+    import numpy as np
     X, Y = at
     H, W = window.shape[:2]
     mine = []
@@ -336,8 +339,12 @@ def animate(window, at, found, tiles):
             t = tiles[fy:fy + h, fx:fx + w]
             x0, y0, x1, y1 = max(0, -x), max(0, -y), min(w, W - x), min(h, H - y)
             m = ~(t[y0:y1, x0:x1] == TILE_KEY).all(2)
+            # where no frame of it is ever drawn (a ?-block's corners), what's behind it stays
+            ever = np.zeros((h, w), bool)
+            for gx, gy, _, _ in TILE_ANIMS[name]:
+                ever |= ~(tiles[gy:gy + h, gx:gx + w] == TILE_KEY).all(2)
             dst = im[y + y0:y + y1, x + x0:x + x1]
-            dst[...] = 0                    # the tile fills its cell: clear the still frame first
+            dst[ever[y0:y1, x0:x1]] = 0     # clear the still frame first, then draw this one
             dst[..., :3][m] = t[y0:y1, x0:x1][m]
             dst[..., 3][m] = 255
         out.append(im)
