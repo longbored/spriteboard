@@ -277,6 +277,38 @@ and the picker share:
   spin away (`spin`) when kicked. A Bob-omb (`explodes`) is stomped like a
   Galoomba; kicked, it lands at the far end of the panel and explodes there
   (`boom`, the sheet's star patterns, colour-cycling).
+- **Tuned to the game:** speeds and timings follow the SMW disassembly
+  (SMWDisX, a sister repo). All horizontal speeds are slowed by one shared
+  factor of about 4.3, so a walker's 30 px/s in the game is 7 here, and the
+  rest keep their ratios to that:
+  - Mario walks at 14 px/s (2.5 times a walker, in the game 75 px/s).
+  - Blue and yellow Koopas and Bob-ombs go 1.5 times as fast (`speed` in
+    `mario.json`), and a squashed Rex twice as fast.
+  - Shells go 40 px/s, Zigzag Lava Bubbles 14, bones and baseballs 21,
+    magic 28, and Super Koopas and Torpedo Ted 21–28.
+
+  Short timings stay close to the game's own seconds. Things that differ from
+  the game for the panel's sake:
+  - Bullet Bills and the Grinder stay fast, so he can jump clean over them.
+  - Wendy and Lemmy each go down with one stomp.
+  - A kicked Galoomba or Bob-omb arcs away rather than skidding a few pixels
+    and lying there.
+
+  What follows the game:
+  - **Arcs:** jumps and bounces are parabolas.
+  - **Spin jumps:** a spin-jump kill goes straight through with no bounce,
+    and every stompable walker can be spin-jumped into a puff (`"spin": true`).
+    A spin jump off a Spiny's back bounces him up and over it.
+  - **Shell-less Koopas:** one slides out of its shell lying flat
+    (`naked_skid`), slowing to a stop, then sits dazed for a while (a blue
+    one only briefly, `daze`). It hops as it comes round, and hops back into
+    its shell.
+  - **Chucks:** one throws 2 or 4 baseballs a volley.
+  - **Wendy and Lemmy:** they sink back down their pipes twice as fast as
+    they rise.
+  - **Magikoopa:** he fades out in half the time he takes to fade in.
+  - **Bowser's fireballs:** they zigzag as they fall, one about every third
+    of a second.
 - **Bowser's room:** in the boss room his fireballs (`bowser_fire_smw`,
   behaviour `flames`) fall one after another on every other tile, leaving the
   hero's own tile clear, burn a couple of seconds and vanish in their own puff

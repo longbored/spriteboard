@@ -2162,8 +2162,10 @@
                 "naked_slide": [
                     [128, 432, 16, 16],
                     [144, 432, 16, 16]
-                ]
-            }
+                ],
+                "naked_skid": [128, 448, 24, 16]
+            },
+            "spin": true
         },
         "koopa_red_smw": {
             "_comment": "SMW red Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
@@ -2187,8 +2189,10 @@
                 "naked_slide": [
                     [32, 432, 16, 16],
                     [48, 432, 16, 16]
-                ]
-            }
+                ],
+                "naked_skid": [32, 448, 24, 16]
+            },
+            "spin": true
         },
         "koopa_blue_smw": {
             "_comment": "SMW blue Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
@@ -2212,8 +2216,12 @@
                 "naked_slide": [
                     [320, 432, 16, 16],
                     [336, 432, 16, 16]
-                ]
-            }
+                ],
+                "naked_skid": [320, 448, 24, 16]
+            },
+            "spin": true,
+            "speed": 10.5,
+            "daze": 0.25
         },
         "koopa_yellow_smw": {
             "_comment": "SMW yellow Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
@@ -2237,8 +2245,11 @@
                 "naked_slide": [
                     [224, 432, 16, 16],
                     [240, 432, 16, 16]
-                ]
-            }
+                ],
+                "naked_skid": [224, 448, 24, 16]
+            },
+            "spin": true,
+            "speed": 10.5
         },
         "paratroopa_smw": {
             "_comment": "SMW green Paratroopa: hops in, over the hero in one long hop, and off the other side",
@@ -2328,7 +2339,8 @@
                     [32, 280]
                 ],
                 "shell": [56, 280, 16, 16]
-            }
+            },
+            "spin": true
         },
         "boo_smw": {
             "_comment": "SMW Boo: creeps up behind the hero, hides its face when he turns round, then floats away",
@@ -2378,7 +2390,7 @@
             },
             "shot": {
                 "frames": "bone",
-                "speed": 30,
+                "speed": 21,
                 "lift": 16,
                 "chance": 0.5
             }
@@ -2584,7 +2596,8 @@
                     [64, 320, 16, 16],
                     [80, 320, 16, 16]
                 ]
-            }
+            },
+            "spin": true
         },
         "masked_koopa_green_smw": {
             "_comment": "SMW green masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
@@ -2607,7 +2620,8 @@
                     [160, 320, 16, 16],
                     [176, 320, 16, 16]
                 ]
-            }
+            },
+            "spin": true
         },
         "masked_koopa_yellow_smw": {
             "_comment": "SMW yellow masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
@@ -2630,7 +2644,8 @@
                     [256, 320, 16, 16],
                     [272, 320, 16, 16]
                 ]
-            }
+            },
+            "spin": true
         },
         "masked_koopa_blue_smw": {
             "_comment": "SMW blue masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
@@ -2653,7 +2668,8 @@
                     [352, 320, 16, 16],
                     [368, 320, 16, 16]
                 ]
-            }
+            },
+            "spin": true
         },
         "bobomb_smw": {
             "_comment": "SMW Bob-omb: stomped, it's on its back kicking its feet like a Galoomba; kicked, it arcs off to the far end of the panel and explodes there",
@@ -2681,7 +2697,9 @@
                     [449, 350, 71, 72],
                     [522, 424, 71, 72]
                 ]
-            }
+            },
+            "speed": 10.5,
+            "spin": true
         },
         "spiny_smw": {
             "_comment": "SMW Spiny: can't be stomped; the hero spin-jumps off its back and lands behind it, and it walks on",
@@ -2740,7 +2758,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "overhead",
-            "speed": 45,
+            "speed": 28,
             "bob": 0,
             "frames": {
                 "walk": [
@@ -2782,7 +2800,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "overhead",
-            "speed": 9,
+            "speed": 7,
             "bob": 2,
             "frames": {
                 "walk": [
@@ -2802,7 +2820,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "overhead",
-            "speed": 9,
+            "speed": 7,
             "bob": 2,
             "frames": {
                 "walk": [
@@ -2822,7 +2840,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "bubble",
-            "speed": 9,
+            "speed": 7,
             "bob": 2,
             "frames": {
                 "walk": [
@@ -2847,7 +2865,7 @@
             "behaviour": "magikoopa",
             "shot": {
                 "frames": "magic",
-                "speed": 32,
+                "speed": 28,
                 "lift": 16
             },
             "frames": {
@@ -2889,9 +2907,9 @@
             "behaviour": "chuck",
             "shot": {
                 "frames": "ball",
-                "speed": 36,
+                "speed": 21,
                 "lift": 16,
-                "count": 3
+                "count": [2, 4]
             },
             "frames": {
                 "walk": [
@@ -2956,7 +2974,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "superkoopa",
-            "speed": 34,
+            "speed": 21,
             "bob": 1,
             "frames": {
                 "walk": [
