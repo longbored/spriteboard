@@ -2276,7 +2276,7 @@
             }
         },
         "paratroopa_red_smw": {
-            "_comment": "SMW red Paratroopa: flies in low, bobbing, turns back short of the hero and flies off; never touches him",
+            "_comment": "SMW red Paratroopa: flies in low and hovers short of the hero; stomped, it loses its wings and drops as a red Koopa (wingless), which the next stomp knocks out of its shell, and he kicks the shell after it; or he runs into it with the star",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [22, 28],
             "faces": "left",
@@ -2290,7 +2290,8 @@
                     [32, 488, 22, 28],
                     [57, 488, 22, 28]
                 ]
-            }
+            },
+            "wingless": "koopa_red_smw"
         },
         "goomba_smw": {
             "_comment": "SMW's round Goomba (a Galoomba): stomped, it flips upside down and kicks its feet in place till the hero kicks it away in an arc; spin-jumped, it goes up in a puff of smoke",

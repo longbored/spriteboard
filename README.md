@@ -347,6 +347,12 @@ and the picker share:
   it's knocked flat with its key turning (`knocked`) till he kicks it away.
 - **Chucks** charge in from the far edge (`run`), then pitch, or now and then
   just hop about a few times (`jump`), then charge back off.
+- **Red Paratroopas** (`wingless`: what it is without its wings) fly in low
+  and hover SAFE_GAP short of the hero, all in view. Three stomps see one
+  off: the first takes its wings and it drops as a red Koopa that walks at him
+  (he bounces back clear), the second knocks it out of its shell, and he
+  always kicks the shell after it. Or he runs into it with the star. None
+  come in just before the quiet spell ahead of the minute.
 - **The star** comes at most once a scene, and while he has it only enemies
   on foot come in.
 - **Effects** (bottom left of SMW's Mario sheet, in `characters.json`): a

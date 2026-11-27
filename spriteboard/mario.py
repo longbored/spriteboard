@@ -155,6 +155,10 @@ FLAME_PUFF = 31 / 60 / 4  # s per frame of its puff (SMW: $1F frames for the 4 o
 SHRINK_TIME = 0.25
 SMALL_SPEED = 2.0     # times ENEMY_SPEED, for a squashed Rex (SMW: 60 px/s against 30)
 PUFF_FRAME = 0.1      # s per frame of the puff of smoke
+# A red Paratroopa (SMW) flies in low and hovers short of the hero: three stomps
+# (wings off, out of its shell, the shell kicked after it), or the star.
+PARA_SPEED = 14.0     # px/s (SMW: up to 60, slowing and speeding as it turns)
+PARA_HOVER = 6.0      # s it hovers before flying off again, if he doesn't come for it
 
 # The clock only turns over to a new minute when the hero lands on something
 # right as the minute changes. Before each minute no new enemies come for a
@@ -638,6 +642,9 @@ class Enemy:
         if behaviour == "star":
             self.state, self.t = "star", 0.0                  # the star, bouncing in: caught
         self.fall_vx = 0.0                                    # px/s across as it falls away (hit by a star)
+        self.wingless = None                                  # a red Paratroopa: (frames, faces_left) of it without wings
+        self.hover = None                                     # ...hovering: [where it stops, height, time there]
+        self.always_kick = False                              # ...once it's lost its wings: shell kicked at it
         if behaviour == "bullet":
             self.state = "fly"
             self.plan = random.choice(("stomp", "over"))      # what the hero will do about it
@@ -713,6 +720,17 @@ class Enemy:
             self.vy -= GRAVITY * dt
             self.lift += self.vy * dt
             self.x += self.fall_vx * dt
+        if self.hover and self.state == "walk":
+            stop, base, held = self.hover
+            if not self.still and (self.x - stop) * self.dir >= 0:
+                self.x, self.still = stop, True               # there: it hovers, bobbing, short of him
+                self.walked = 999.0                           # (and he comes for it)
+            if self.still:
+                self.hover[2] += dt
+                if self.hover[2] > PARA_HOVER:                # (not jumped on: off it flies again)
+                    self.still, self.dir, self.hover = False, -self.dir, None
+            if self.hover:
+                self.lift = base + math.sin(self.anim * 3) * (0.5 if self.still else 1.5)
         if self.state == "star":
             self.t += dt
             self.x += self.dir * STAR_VX * dt
@@ -815,7 +833,11 @@ class Enemy:
             # (SMW: out at 4 px a frame, slowing by 1/8 px a frame each frame to a stop)
             f = min(n["t"] / NAKED_SLIDE, 1.0)
             n["x"] += n["dir"] * NAKED_SLIDE_SPEED * (1 - f) * dt
-            n["x"] = clamp(n["x"], -4.0, W - 12.0)    # (it stops short of the edge, in view)
+            # (it stops short of the edge, in view; never pulled back past where it started)
+            if n["dir"] > 0:
+                n["x"] = min(n["x"], max(W - 12.0, n.setdefault("x0", self.x)))
+            else:
+                n["x"] = max(n["x"], min(-4.0, n.setdefault("x0", self.x)))
             if f >= 1:
                 n["state"], n["t"] = "dazed", 0.0
         elif n["state"] == "dazed":
@@ -998,6 +1020,9 @@ class Enemy:
         return self.x < -self.frame.w - 1 or self.x > W + 1
 
     def stomp(self):
+        if self.wingless:
+            self.lose_wings()
+            return
         if self.kind_behaviour == "grinder" or self.spec.get("spiky"):
             return                                   # it rolls (walks) on regardless
         if self.kind_behaviour in ("magikoopa", "superkoopa"):
@@ -1008,7 +1033,7 @@ class Enemy:
             away = self.hero_dir                     # on, away from him (he bounces back the way he came)
             self.state = "shell"
             self.naked = {"x": self.x, "dir": away, "state": "slide", "t": 0.0, "lift": 0.0, "vy": 0.0}
-            self.kick_plan = random.random() < 0.5         # does the hero kick its shell at it?
+            self.kick_plan = self.always_kick or random.random() < 0.5   # does the hero kick its shell at it?
             return
         if self.state in ("leap", "fly"):
             self.state, self.vy = "fall", FALL_POP   # drops away (a fish flips over first)
@@ -1028,6 +1053,18 @@ class Enemy:
             self.state = "shell"
         else:
             self.state, self.timer = "squished", SQUISH_TIME
+
+    def lose_wings(self):
+        """A red Paratroopa stomped: its wings gone, it drops to the ground a red Koopa,
+        and walks on at him (the next stomp knocks it out of its shell, which he kicks after it)."""
+        frames, faces_left = self.wingless
+        self.frames, self.faces_left, self.wingless, self.hover = frames, faces_left, None, None
+        self.kind_behaviour, self.speed, self.still, self.lift = "walk", None, False, 0.0
+        self.height = frames["walk"][0].h
+        self.walked = 999.0
+        self.always_kick = True
+        if self.hero_x is not None:
+            self.dir = 1 if self.hero_x > self.x else -1
 
     def star_hit(self, direction):
         """Run into by the hero with the star: flipped over, up and away off the bottom."""
@@ -1254,7 +1291,8 @@ class Hero:
     def pick_spin(self, enemy):
         """Whether to spin-jump onto this one (a Galoomba or Rex, now and then)."""
         self.spin = bool(self.look.spin) and (
-            enemy.spec.get("spiky") or ("puff" in enemy.frames and random.random() < SPIN_CHANCE))
+            enemy.spec.get("spiky") or ("puff" in enemy.frames and not enemy.always_kick and not enemy.wingless
+                                        and random.random() < SPIN_CHANCE))
 
     @property
     def clearance(self):
@@ -1742,7 +1780,7 @@ class MarioScene(Scene):
                 frames["puff"] = smoke          # what a spin jump leaves of it
             # the rest of its entry the enemy itself needs
             frames["_spec"] = {k: v for k, v in spec.items()
-                               if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "catches")}
+                               if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "catches", "wingless")}
             variants = {v: cut_frames(spec[v]) for v in ("underground", "castle") if v in spec}
             self.enemy_kinds[kind] = (frames, variants, spec.get("faces") == "left",
                                       spec.get("behaviour", "walk"))
@@ -2031,9 +2069,16 @@ class MarioScene(Scene):
             self._spawn_oneup()
             return
         star = self.starmen.get(self.level.get("game", "SMB1"))
+        if kind is None and self.to_change < SYNC_QUIET + 10:
+            # nothing that takes a while to see off (a red Paratroopa's three stomps) just before
+            # the quiet spell ahead of the minute
+            weights = {k: wt for k, wt in weights.items()
+                       if not self.enemy_kinds[k][0]["_spec"].get("wingless")} or weights
         if kind is None and self.hero.star > 0:
             # with the star: only things on foot, for him to run into
-            walkers = {k: wt for k, wt in weights.items() if self.enemy_kinds[k][3] in ("walk", "bones")}
+            walkers = {k: wt for k, wt in weights.items()
+                       if self.enemy_kinds[k][3] in ("walk", "bones")
+                       or self.enemy_kinds[k][0]["_spec"].get("wingless")}
             weights = walkers or weights
         if (kind is None and star and not self.underwater and not self.star_given and self.hero.star <= 0
                 and random.random() < star["chance"]
@@ -2059,7 +2104,7 @@ class MarioScene(Scene):
             kind = random.choices(list(others), list(others.values()))[0]
             frames, variants, faces_left, behaviour = self.enemy_kinds[kind]
         if behaviour in ("leap", "arc", "hop", "swim", "doze", "flame", "float", "blooper", "fly", "zigzag",
-                         "overhead", "bubble", "thwimp"):
+                         "overhead", "bubble", "thwimp") and not frames["_spec"].get("wingless"):
             # These all happen around the hero, so only while he's standing still.
             if self.hero.state != "idle":
                 self.pending = kind               # it comes once he stops
@@ -2117,6 +2162,28 @@ class MarioScene(Scene):
             path, seconds, d = plan
             self.enemy = Enemy(kind, frames, faces_left, 0, d, behaviour)
             self.enemy.follow(path, seconds)
+            return
+        if behaviour == "fly" and frames["_spec"].get("wingless") in self.enemy_kinds:
+            # A red Paratroopa: flies in low from the side with room and hovers SAFE_GAP short of him.
+            if self.hero.state != "idle":
+                self.pending = kind
+                return
+            self.pending = None
+            hx, w = self.hero.x, frames["walk"][0].w
+            sides = [(d, hx - SAFE_GAP - w + 1 if d > 0 else hx + 16 + SAFE_GAP - 1) for d in (1, -1)]
+            sides = [(d, stop) for d, stop in sides if 0 <= stop <= W - w]     # (all of it in view)
+            if not sides:                                # step over towards a side first
+                self.hero.state, self.hero.shift_to = "shift", (38.0 if hx + 8 > W / 2 else 10.0)
+                self.pending = kind
+                return
+            d, stop = random.choice(sides)
+            e = Enemy(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "fly")
+            e.state, e.speed = "walk", PARA_SPEED
+            e.hover = [stop, random.uniform(3, 5), 0.0]
+            e.lift = e.hover[1]
+            wf, _, wl, _ = self.enemy_kinds[frames["_spec"]["wingless"]]
+            e.wingless = (wf, wl)
+            self.enemy = e
             return
         if behaviour == "superkoopa":
             # Flying in, either just over his head (he ducks) or level with him (he jumps on it).
@@ -2501,8 +2568,14 @@ class MarioScene(Scene):
                 else:
                     self.enemy.clock_after = first
             else:
+                had_wings = self.enemy.wingless is not None
                 self.enemy.stomp()
                 self.hero.rebound = self.enemy.state == "shrink"   # a Rex: down again on its small self
+                if had_wings:
+                    # its wings off, it drops and walks on at him: he bounces back the way he came
+                    side = 1 if self.hero.ground_x > e.x else -1
+                    e.dir = side
+                    self.hero.away = e.x + e.frame.w + SAFE_GAP if side > 0 else e.x - 16 - SAFE_GAP
                 n = e.naked
                 if n and n["state"] == "slide":
                     # Out of its shell it slides on, away from him; he bounces back the way he
