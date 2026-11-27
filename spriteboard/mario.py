@@ -113,8 +113,20 @@ THROW_HOLD = 0.3      # s it holds the throwing pose
 APPEAR_TIME = 0.8     # s Magikoopa takes to fade in (and out)
 MAGI_WAIT = 3.0       # s he waits to be stomped before fading away
 CHUCK_STEP = 0.5      # s a Chuck takes to step in from the edge
-CHUCK_RUN = 24.0      # px/s as he charges in and back off (SMW: a charging Chuck's 90-120)
-CHUCK_HOP = (0.5, 6)   # s and px high per hop of a Chuck that hops about instead (low: he fills the panel)
+CHUCK_RUN = 21.0      # px/s as he charges in and back off (SMW: a charging Chuck's 90)
+# Clappin' Chuck: little hops (SMW: up at 1/16 px a frame x16, one every 32 frames), and
+# now and then a high one, clapping at the top (SMW: x64, when Mario's well above him)
+CLAP_HOP = (0.5, 3)
+CLAP_JUMP = (0.8, 8)  # (only so high: he all but fills the panel)
+CLAP_ROUNDS = (2, 3)  # hops then a clap, this many times
+# Puntin' Chuck: kicks a football (SMW: one every 128 frames) that bounces clean over the hero
+PUNT_EVERY = 1.6      # s between kicks
+PUNT_KICK = 0.35      # s in his kick pose
+PUNT_COUNT = (1, 2)
+BALL_SPEED = 30.0     # px/s across (SMW: 90, a third more than a charging Chuck)
+# Lookout Chuck: stands looking round (SMW: his head sweeps across in 44 frames, for 64-127)
+LOOK_SWEEP = 0.9      # s for his head to go across
+LOOK_TIME = (1.8, 3.0)
 WINDUP_HOLD = 0.25    # s a Chuck winds up
 NAKED_SLIDE = 0.9     # s a shell-less Koopa slides out of its shell, slowing to a stop
 NAKED_SLIDE_SPEED = 60.0  # (out from under the hero, clear of him) px/s at first
@@ -325,6 +337,35 @@ def plan_doze(hx, h, w, hh):
         t_out += 0.1
     end = t_in + doze + t_out
     return (path, end, d) if _check(path, h, hx, t_max=end + 0.1, w=w, hh=hh) else None
+
+
+def plan_football(x0, d, hx, hh):
+    """A football kicked from x0 (its left edge) going d-wards: one big bounce centred
+    over the hero (at hx, hh tall), its bottom clear of his head all the while it's
+    over him, then low bounces on off the panel. Returns (path, seconds); path(t) = (x, lift)."""
+    hx = W / 2 - 8 if hx is None else hx
+    a, b = x0, 2 * hx - x0                            # symmetric about him
+    half = abs(b - a) / 2
+    f = max(0.08, 0.5 - (16 + CLEAR) / (2 * half))    # where over it the ball first reaches him
+    hops = [(a, b, (hh + CLEAR) / (4 * f * (1 - f)))]
+    x = b
+    while -16 < x < W:
+        nxt = x + d * random.uniform(14, 22)
+        hops.append((x, nxt, random.uniform(4, 8)))
+        x = nxt
+    times, t = [], 0.0
+    for p, q, _ in hops:
+        dur = abs(q - p) / BALL_SPEED
+        times.append((t, t + dur))
+        t += dur
+
+    def path(t, hops=hops, times=times):
+        for (p, q, hgt), (t0, t1) in zip(hops, times):
+            if t <= t1:
+                g = (t - t0) / (t1 - t0)
+                return p + (q - p) * g, hgt * 4 * g * (1 - g)
+        return hops[-1][1], 0.0
+    return path, t
 
 
 def plan_flame(hx, h, w):
@@ -612,6 +653,9 @@ class Enemy:
             self.plan = random.choice(("stomp", "wait"))      # what the hero does about her
         self.spec = frames.get("_spec", {})                   # the rest of its entry in the theme
         self.shots = []                                       # thrown things in flight: [x, lift, dir, age]
+        self.balls = []                                       # a Puntin' Chuck's footballs: [age, path]
+        self.hero_h = 20                                      # how tall the hero is (the scene keeps it up to date)
+        self.clapping = False
         self.thrown_shot = False                              # a Dry Bones that's thrown its bone
         self.count = 0                                        # shots thrown so far
         self.hero_x = None                                    # where the hero is (the scene keeps it up to date)
@@ -693,6 +737,9 @@ class Enemy:
         for sh in self.shots:
             sh[0] += sh[2] * self.spec["shot"]["speed"] * dt
             sh[3] += dt
+        for b in self.balls:
+            b[0] += dt
+        self.balls = [b for b in self.balls if b[0] < b[1][1]]
         self.shots = [sh for sh in self.shots if -12 < sh[0] < W + 12]
         if self.naked:
             self._update_naked(dt)
@@ -756,6 +803,13 @@ class Enemy:
             if len(p) > 3:
                 self.dir = p[3]                     # it turns round on the way
 
+    def _punt(self):
+        """A Puntin' Chuck's football: off his foot, bouncing (higher over the hero, to clear
+        him) and on off the far side."""
+        w = self.frames["walk"][0].w
+        x0 = self.x + (w - 4 if self.dir > 0 else -12)
+        self.balls.append([0.0, plan_football(x0, self.dir, self.hero_x, self.hero_h)])
+
     def _throw(self):
         """Let fly one shot from its hand, towards the hero."""
         w = self.frames["walk"][0].w
@@ -773,15 +827,34 @@ class Enemy:
         self.timer += dt
         chuck = self.kind_behaviour == "chuck"
         if chuck and self.state == "appear":
-            if (self.x - self.target_x) * self.dir >= 0:     # in: he stops, and pitches or hops about
+            if (self.x - self.target_x) * self.dir >= 0:     # in: he stops, and does his thing
                 self.x, self.timer = self.target_x, 0.0
-                self.state = "hop" if self.plan == "hop" else "aim"
-                self.hops = random.randint(2, 3)
-        elif chuck and self.state == "hop":
-            f = self.timer / CHUCK_HOP[0]
-            self.lift = CHUCK_HOP[1] * arc(f % 1.0)
-            if f >= self.hops:
+                self.state = {"clap": "clap", "pass": "punt", "lookout": "look"}.get(self.plan, "aim")
+                self.rounds = random.randint(*CLAP_ROUNDS)
+                self.punts = random.randint(*PUNT_COUNT)
+                self.look_for = random.uniform(*LOOK_TIME)
+        elif chuck and self.state == "clap":
+            # a round: two little hops, then a high one with a clap at the top
+            rnd = 2 * CLAP_HOP[0] + CLAP_JUMP[0]
+            k, u = divmod(self.timer, rnd)
+            if u < 2 * CLAP_HOP[0]:
+                self.lift, self.clapping = CLAP_HOP[1] * arc((u % CLAP_HOP[0]) / CLAP_HOP[0]), False
+            else:
+                f = (u - 2 * CLAP_HOP[0]) / CLAP_JUMP[0]
+                self.lift, self.clapping = CLAP_JUMP[1] * arc(f), f > 0.4
+            if k >= self.rounds:
                 self.state, self.timer, self.lift = "leave", 0.0, 0.0
+        elif chuck and self.state == "punt":
+            if self.timer >= PUNT_EVERY:
+                self.state, self.timer = "kick", 0.0
+                self._punt()
+        elif chuck and self.state == "kick":
+            if self.timer >= PUNT_KICK:
+                self.punts -= 1
+                self.state, self.timer = ("punt" if self.punts > 0 else "leave"), 0.0
+        elif chuck and self.state == "look":
+            if self.timer >= self.look_for:
+                self.state, self.timer = "leave", 0.0
         elif self.state == "appear" and self.timer >= APPEAR_TIME:
             self.state, self.timer = "aim", 0.0
         elif self.state == "aim" and self.timer >= AIM_HOLD:
@@ -984,7 +1057,7 @@ class Enemy:
     def gone(self):
         if self.state == "flames":
             return all(self.flame_at(d) is None for _, d in self.flames)
-        if self.shots or self.naked:
+        if self.shots or self.naked or self.balls:
             return False
         if self.state == "boom":
             return self.timer >= BOOM_FRAME * len(self.frames["boom"]) * BOOM_LOOPS
@@ -1115,8 +1188,15 @@ class Enemy:
             if self.state in ("appear", "leave") and "run" in self.frames:
                 run = self.frames["run"]
                 return run[int(self.anim / 0.1) % len(run)]
-            if self.state == "hop" and "jump" in self.frames:
-                return self.frames["jump"][0] if self.lift > 1 else self.frames["walk"][0]
+            if self.state == "clap" and "clap" in self.frames:
+                return self.frames["clap"][2 if self.clapping else 1 if self.lift > 0.5 else 0]
+            if self.state in ("punt", "kick") and "punt" in self.frames:
+                return self.frames["punt"][1 if self.state == "kick" else 0]
+            if self.state == "look" and "look" in self.frames:
+                look = self.frames["look"]                  # his head sweeping one way and back
+                f = (self.timer / LOOK_SWEEP) % 2
+                f = f if f < 1 else 2 - f
+                return look[min(int(f * len(look)), len(look) - 1)]
             side = "_r" if self.dir > 0 else ""
             pose = {"windup": "windup", "throw": "throw"}.get(self.state, "hold")
             return self.frames[pose + side][0]
@@ -1206,6 +1286,17 @@ class Enemy:
                 tx = self.x + (self.frames["walk"][0].w + k * t.w if self.dir < 0 else -(k + 1) * t.w)
                 im = t.get(self.dir > 0, light)
                 img.paste(im, (int(tx), round(self.top_y + (self.frame.h - t.h) / 2)), im)
+        for age, (path, _) in self.balls:
+            # a football, tumbling end over end as it bounces along
+            ball = self.frames["football"]
+            bx, blift = path(age)
+            bim = ball.get(int(age / 0.15) % 2 == 1, light)
+            img.paste(bim, (round(bx), round(GROUND_Y - blift - ball.h)), bim)
+        if self.state == "kick" and self.timer < 0.15 and "kick_star" in self.frames:
+            ks = self.frames["kick_star"]
+            kim = ks.get(False, light)
+            fx = self.x + (self.frames["walk"][0].w - 6 if self.dir > 0 else -10)
+            img.paste(kim, (round(fx), GROUND_Y - ks.h - 2), kim)
         for sx, slift, sd, age in self.shots:
             spin = self.frames[self.spec["shot"]["frames"]]
             f = spin[int(age / SHOT_FRAME) % len(spin)]
@@ -1232,8 +1323,8 @@ class Enemy:
             flip = False                             # the sheet has him both ways...
             if self.state == "leave" and "run" in self.frames:
                 flip = -self.dir > 0                 # ...but not running (facing left), off the way he came
-            elif self.state in ("appear", "hop") and "run" in self.frames:
-                flip = self.dir > 0                  # (charging in, or hopping about, facing him)
+            elif self.state in ("appear", "punt", "kick") and "run" in self.frames:
+                flip = self.dir > 0                  # (charging in, or punting, facing him: those face left)
         im = frame.get(flip, light)
         if self.state == "fall" and self.flips:
             im = ImageOps.flip(im)
@@ -1333,6 +1424,8 @@ class Hero:
         return self.state not in ("walk", "idle")
 
     def face(self, d, skid=True):
+        if self.ducking and not self.airborne:
+            return                          # ducked, he stays as he is till it's past
         if d != self.dir:
             self.dir = d
             if skid and self.look.skid:
@@ -1454,7 +1547,8 @@ class Hero:
                 # Wendy coming up out of her pipe, taunting him, hit or going back down: watch.
                 self.state = "watch"
                 self.face(1 if enemy.x + enemy.frame.w / 2 > self.x + 8 else -1, skid=False)
-            elif enemy and enemy.state in ("rise", "aim", "throw", "wait", "appear", "vanish", "windup", "leave", "drop", "hop"):
+            elif enemy and enemy.state in ("rise", "aim", "throw", "wait", "appear", "vanish", "windup", "leave", "drop",
+                                           "clap", "punt", "kick", "look"):
                 # A Rocky Wrench up out of its hatch: watch it, and hop its wrench.
                 self.state = "watch"
                 self.face(1 if enemy.x > self.x else -1, skid=False)
@@ -1501,7 +1595,7 @@ class Hero:
                 gap = walking.x - self.x
                 away = -1 if gap > 0 else 1
                 if (edge_gap(self.x, walking.x, walking.frame.w) < SAFE_GAP - 2 and not walking.still
-                        and -4 < self.x + away < W - 12):
+                        and not self.ducking and -4 < self.x + away < W - 12):
                     self.state = "hunt"
                     self.face(away, skid=False)
                     self.walk(dt, WALK_SPEED)
@@ -1749,6 +1843,7 @@ class MarioScene(Scene):
         restart carries on with it instead of starting a fresh shuffle.
         games: only these games' levels (["SMW"]); all of them if None."""
         super().__init__(cast=cast, **kw)
+        self.base_clock_size = self.clock_size
         theme = json.loads(theme_file.read_text())
         if games:
             theme["levels"] = [lv for lv in theme["levels"] if lv.get("game", "SMB1") in games] or theme["levels"]
@@ -1946,6 +2041,8 @@ class MarioScene(Scene):
         self.enemy = None
         self.walking_off = []
         self.star_given = False
+        # SMW's own HUD digits for the clock in an SMW scene
+        self.clock_size = "smw" if self.level.get("game") == "SMW" else self.base_clock_size
         # A level can have groups that never meet: one is picked for the scene (Wendy or Lemmy)
         groups = self.level.get("one_of") or []
         mine = random.choice(groups) if groups else []
@@ -2253,7 +2350,14 @@ class MarioScene(Scene):
                 x, d = (-float(w), 1) if left else (float(W), -1)
                 self.enemy = Enemy(kind, frames, False, x, d, "chuck")
                 self.enemy.target_x = 0.0 if left else float(W - w)
-                self.enemy.plan = random.choice(("pitch", "pitch", "hop"))   # or he just hops about
+                # pitching, hopping and clapping, punting footballs, or just looking round;
+                # punting only with the hero over at the far edge, for the ball to clear him
+                self.enemy.plan = getattr(self, "chuck_plan", None) or random.choice(("pitch", "clap", "pass", "lookout"))
+                self.chuck_plan = None
+                far = W - 16 if left else 0
+                if self.enemy.plan == "pass" and abs(hx - far) > 1:
+                    self.enemy, self.chuck_plan, self.pending = None, "pass", kind
+                    self.hero.state, self.hero.shift_to = "shift", float(far)
             else:                                    # a Grinder along its line, in from a side
                 # (starting well off the side, so he has time to see it coming and time his jump)
                 d = random.choice((1, -1))
@@ -2412,8 +2516,13 @@ class MarioScene(Scene):
             # SAFE_GAP px short of it (left edge to left edge: that plus its width,
             # or his).
             takeoff = lambda side: SAFE_GAP + (ew if side < 0 else 16)
-            sides = [(-1, hx + 16), (1, W - hx)]               # (side, left edges apart at spawn)
-            ok = [sd for sd in sides if sd[1] >= takeoff(sd[0]) + 10] or sides
+            sides = [(-1, hx + ew), (1, W - hx)]               # (side, left edges apart at spawn)
+            # (and where he can get over its middle to come down on it: a wide one, a Mechakoopa,
+            # coming from near him would be stomped half off the panel)
+            reach = lambda side: (hx + 16 + SAFE_GAP + (ew - 16) / 2 <= W - 12 if side > 0
+                                  else hx - SAFE_GAP - ew / 2 - 8 >= -4)
+            ok = [sd for sd in sides if sd[1] >= takeoff(sd[0]) + 10 and reach(sd[0])] or \
+                 [sd for sd in sides if sd[1] >= takeoff(sd[0]) + 10] or sides
             # not in by the side something's still walking off at
             leaving_by = {o.dir for o in self.walking_off if -o.frame.w < o.x < W}
             ok = [sd for sd in ok if sd[0] not in leaving_by] or ok
@@ -2426,11 +2535,11 @@ class MarioScene(Scene):
                     if self.hero.state == "idle":
                         self.hero.state, self.hero.shift_to = "shift", edge
                     return False
-                side, dist = (1, W - hx) if edge < 0 else (-1, hx + 16)
+                side, dist = (1, W - hx) if edge < 0 else (-1, hx + ew)
             lead = contact_time(h, self.hero.clearance) + (dist - takeoff(side)) / frames["_spec"].get("speed", ENEMY_SPEED)
             if left > lead:
                 return False
-            x, d = (-16, 1) if side < 0 else (W, -1)
+            x, d = (-float(ew), 1) if side < 0 else (float(W), -1)     # (all of it off the side)
             self.enemy = Enemy(kind, frames, faces_left, x, d, real)
         elif behaviour == "pipe":
             # Up out of a pipe a jump away from him, in time to be stomped on the minute.
@@ -2507,6 +2616,7 @@ class MarioScene(Scene):
             self.enemy, self.enemy_timer = None, random.uniform(*self.enemy_every)
         if self.enemy:
             self.enemy.hero_x, self.enemy.hero_dir = self.hero.x, self.hero.dir
+            self.enemy.hero_h = art_height(self.hero.look.stand)
             self.enemy.update(dt)
             if self.enemy.gone:
                 if self.enemy.state == "puff" and self.enemy.clock_after:
@@ -2514,7 +2624,11 @@ class MarioScene(Scene):
                 self.enemy = None
                 self.enemy_timer = random.uniform(*self.enemy_every)
         elif self.pending and self.hero.state == "idle" and not syncing and not self._clearing:
-            self._spawn(self.pending)
+            if (to_change < SYNC_QUIET + 10 and self.pending in self.enemy_kinds
+                    and self.enemy_kinds[self.pending][0]["_spec"].get("wingless")):
+                self.pending = None              # (too near the minute now for its three stomps)
+            else:
+                self._spawn(self.pending)
         elif syncing:
             if not self.hero.busy and self._send_for_minute(now, change):
                 self.synced = change

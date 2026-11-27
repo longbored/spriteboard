@@ -64,6 +64,24 @@ TINY = {  # 3x5 digits: the small clock and score pop-ups
 }
 TINY_HEIGHT = 5
 
+SMW = {  # SMW's HUD digits (the white row of SMW/Miscellaneous/...Fonts.png), filled part only
+    "0": [".####.", "##..##", "##..##", "##..##", ".####."],
+    "1": ["###", ".##", ".##", ".##", ".##"],
+    "2": [".####.", "##..##", "..###.", ".##...", "######"],
+    "3": ["#####.", "....##", "..###.", "....##", "#####."],
+    "4": ["..###.", ".#.##.", "#..##.", "######", "...##."],
+    "5": ["#####.", "##....", "#####.", "....##", "#####."],
+    "6": [".####.", "##....", "#####.", "##..##", ".####."],
+    "7": ["######", "##..##", "...##.", "..##..", "..##.."],
+    "8": [".####.", "##..##", ".####.", "##..##", ".####."],
+    "9": [".####.", "##..##", ".#####", "....##", ".####."],
+    # the sheet's colon reaches a row above and below the digits; this one sits within them
+    ":": ["..", "##", "..", "##", ".."],
+    " ": ["..", "..", "..", "..", ".."],
+    "-": ["...", "...", "###", "...", "..."],
+}
+SMW_HEIGHT = 5
+
 
 def _pixels(glyphs, text, x, y):
     on, cx = [], x
@@ -79,6 +97,15 @@ def _pixels(glyphs, text, x, y):
 
 def tiny_width(text):
     return sum(len(TINY[c][0]) for c in text) + len(text) - 1
+
+
+def smw_width(text):
+    return sum(len(SMW[c][0]) for c in text) + len(text) - 1
+
+
+def draw_smw(img, text, x, y, colour, outline=None):
+    """SMW's HUD digits (5 px tall, 2 px strokes), top-left at (x, y)."""
+    _plot(img, _pixels(SMW, text, x, y), colour, outline)
 
 
 def draw_tiny(img, text, x, y, colour, outline=None):

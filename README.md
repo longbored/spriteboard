@@ -345,8 +345,22 @@ and the picker share:
   share one 32 px spacing, so the hero steps into the 16 px gap between two
   first. A Mechakoopa (`mechakoopa_smw`) walks at a walker's pace; stomped,
   it's knocked flat with its key turning (`knocked`) till he kicks it away.
-- **Chucks** charge in from the far edge (`run`), then pitch, or now and then
-  just hop about a few times (`jump`), then charge back off.
+- **Chucks** charge in from the far edge (`run`), then one of:
+  - pitch baseballs over the hero's head (he ducks);
+  - as a Clappin' Chuck, two little hops and a higher one with a clap at the
+    top, a few times (`clap`; the game's high hop is only when Mario's well
+    above him, and too tall for the panel);
+  - as a Puntin' Chuck, punt a football or two (`punt`, `kick_star`,
+    `football`) in one big bounce clean over the hero and on off the far side
+    (the hero waits at the far edge first, for room);
+  - as a Lookout Chuck, stand looking round (`look`, his head sweeping
+    across).
+
+  Then he charges back off.
+- **The clock** in an SMW scene uses SMW's HUD digits (`font.SMW`: 5 px tall,
+  2 px strokes, the same height as the small clock), with a colon that sits
+  within the digits rather than the sheet's taller one.
+- **Ducking**, he stays facing as he was till it's past.
 - **Red Paratroopas** (`wingless`: what it is without its wings) fly in low
   and hover SAFE_GAP short of the hero, all in view. Three stomps see one
   off: the first takes its wings and it drops as a red Koopa that walks at him

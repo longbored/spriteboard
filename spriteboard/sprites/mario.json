@@ -2951,7 +2951,7 @@
             }
         },
         "chuck_smw": {
-            "_comment": "SMW Confused (pitching) Chuck: charges in from the far edge (run) and throws baseballs over the hero's head (he ducks), or now and then just hops about a few times (jump), then turns round and charges back off the way he came; the sheet has him both ways throwing (the ball's drawn differently), so those aren't mirrored",
+            "_comment": "SMW Chucks: charge in from the far edge (run), then one of: pitch baseballs over the hero's head (he ducks); hop about, clapping at the top of the high hops (Clappin' Chuck: clap); punt a football or two that bounce clean over him and off (Puntin' Chuck: punt, football, kick_star; he waits at the far edge for those); or stand looking round (Lookout Chuck: look) - then charge back off the way he came",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Chargin' Chucks.png",
             "size": [24, 28],
             "transparent": [
@@ -2996,8 +2996,30 @@
                     [11, 155, 26, 28],
                     [43, 155, 26, 28]
                 ],
-                "jump": [
-                    [186, 288, 24, 28]
+                "clap": [
+                    [150, 34, 24, 19],
+                    [180, 26, 28, 27],
+                    [214, 24, 30, 29]
+                ],
+                "punt": [
+                    [14, 30, 24, 23],
+                    [45, 28, 24, 25]
+                ],
+                "kick_star": [81, 33, 16, 16],
+                "football": [103, 34, 16, 16],
+                "look": [
+                    [203, 160, 24, 23],
+                    [231, 160, 24, 23],
+                    [261, 160, 24, 23],
+                    [291, 160, 24, 23],
+                    [322, 160, 24, 23],
+                    [352, 160, 24, 23],
+                    [382, 160, 24, 23],
+                    [412, 160, 24, 23],
+                    [442, 160, 24, 23],
+                    [472, 160, 24, 23],
+                    [501, 160, 24, 23],
+                    [529, 160, 24, 23]
                 ]
             }
         },
