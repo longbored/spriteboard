@@ -1960,6 +1960,12 @@ class MarioScene(Scene):
         self.enemy = Enemy("oneup", self.oneup["frames"], False, x, d, "item")
 
     @property
+    def _clearing(self):
+        """Something done with is still walking off (a Dry Bones back on its feet, a
+        Spiny): nothing new comes in till it's gone (with the star, he's after it)."""
+        return self.hero.star <= 0 and any(-o.frame.w < o.x < W for o in self.walking_off)
+
+    @property
     def weights(self):
         """This scene's enemy mix: the level's, less any group left out of it."""
         return {k: w for k, w in self.level["enemies"].items() if k not in getattr(self, "left_out", ())}
@@ -2257,6 +2263,9 @@ class MarioScene(Scene):
             takeoff = lambda side: SAFE_GAP + (ew if side < 0 else 16)
             sides = [(-1, hx + 16), (1, W - hx)]               # (side, left edges apart at spawn)
             ok = [sd for sd in sides if sd[1] >= takeoff(sd[0]) + 10] or sides
+            # not in by the side something's still walking off at
+            leaving_by = {o.dir for o in self.walking_off if -o.frame.w < o.x < W}
+            ok = [sd for sd in ok if sd[0] not in leaving_by] or ok
             side, dist = min(ok, key=lambda sd: sd[1])
             if frames["_spec"].get("spiky"):
                 # A Spiny (a level with nothing else): he comes down off its back behind it, so it
@@ -2353,12 +2362,12 @@ class MarioScene(Scene):
                     self._clock_pop(now)
                 self.enemy = None
                 self.enemy_timer = random.uniform(*self.enemy_every)
-        elif self.pending and self.hero.state == "idle" and not syncing:
+        elif self.pending and self.hero.state == "idle" and not syncing and not self._clearing:
             self._spawn(self.pending)
         elif syncing:
             if not self.hero.busy and self._send_for_minute(now, change):
                 self.synced = change
-        elif self.auto and not leaving and not self.hero.busy:
+        elif self.auto and not leaving and not self.hero.busy and not self._clearing:
             self.enemy_timer -= dt
             if self.hero.star > 0:
                 self.enemy_timer = min(self.enemy_timer, 1.5)    # the star's no fun with nothing to run into

@@ -238,7 +238,9 @@ and the picker share:
   it for him to come down. The hero keeps `SAFE_GAP` (14 px) between himself and an
   enemy he'd be hurt by touching: he takes off for a stomp from there (also
   when the jump is timed to the minute), goes straight up until his feet are
-  past its middle, then steers in over it. Off a Dry Bones' heap he comes
+  past its middle, then steers in over it. While something he's done with is still walking off (a Dry Bones back on
+  its feet, a Spiny), nothing new comes in till it's gone, and one timed to
+  the minute comes from the other side. Off a Dry Bones' heap he comes
   down just beside it (`HEAP_GAP`, on the roomier side) and steps back clear
   while it lies there, and he won't walk into one walking off.
 - **Which levels get what:** Rexes only in Chocolate Island 1, 2, 4 and 5
