@@ -877,7 +877,8 @@
             ],
             "enemies": {
                 "cheep_smw_swim": 6,
-                "torpedo_ted_smw": 2
+                "torpedo_ted_smw": 2,
+                "rip_van_fish_smw": 1
             },
             "background": "A0",
             "underwater": true
@@ -1058,7 +1059,8 @@
             ],
             "enemies": {
                 "cheep_smw_swim": 2,
-                "blurp_smw": 2
+                "blurp_smw": 2,
+                "rip_van_fish_smw": 1
             },
             "underwater": true,
             "background": "A0"
@@ -1267,7 +1269,8 @@
             ],
             "enemies": {
                 "cheep_smw_swim": 2,
-                "blurp_smw": 2
+                "blurp_smw": 2,
+                "rip_van_fish_smw": 1
             },
             "underwater": true,
             "background": "A3",
@@ -2433,6 +2436,31 @@
                 ]
             }
         },
+        "rip_van_fish_smw": {
+            "_comment": "SMW Rip Van Fish: swims in, settles on the seabed a way off from the hero, dozes (its Z's rising) and swims back off (walk: two asleep, two swimming)",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [248, 0, 248],
+                [0, 158, 0]
+            ],
+            "behaviour": "doze",
+            "frames": {
+                "walk": [
+                    [8, 64],
+                    [32, 64],
+                    [120, 64],
+                    [144, 64]
+                ],
+                "zs": [
+                    [56, 64, 8, 8],
+                    [72, 64, 8, 8],
+                    [88, 64, 8, 8],
+                    [104, 64, 8, 8]
+                ]
+            }
+        },
         "cheep_smw": {
             "_comment": "SMW Cheep-Cheep leaping up from below; a stomp flips it and it drops away",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
@@ -3078,6 +3106,22 @@
                 ],
                 "frame": [160, 224],
                 "label": [240, 272, 16, 8]
+            },
+            "star": {
+                "_comment": "the star: bounces in; the hero catches it and, flashing, runs into whatever's about for STAR_TIME s",
+                "sheet": "SMW/Miscellaneous/SNES - Super Mario World - Miscellaneous - Objects (Animated).png",
+                "size": [16, 16],
+                "transparent": [
+                    [248, 0, 248],
+                    [0, 158, 0]
+                ],
+                "frames": [
+                    [8, 568],
+                    [32, 568],
+                    [56, 568],
+                    [80, 568]
+                ],
+                "chance": 0.05
             }
         }
     },

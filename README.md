@@ -324,6 +324,18 @@ and the picker share:
   - **Magikoopa:** he fades out in half the time he takes to fade in.
   - **Bowser's fireballs:** they zigzag as they fall, one about every third
     of a second.
+- **Rip Van Fish** (`rip_van_fish_smw`, behaviour `doze`, open water): swims
+  in, slowing, and settles on the seabed SAFE_GAP from the hero, dozes a few
+  seconds with its Z's (`zs`) rising over its head, then turns round and swims
+  back off.
+- **The star** (`star` under `games` → `SMW` in `mario.json`, `chance` of an
+  ordinary enemy's turn): it bounces in from the side the hero isn't at, and
+  he goes to meet it. With it he flashes through the colours (`STAR_FLASH`,
+  more slowly near the end) and for `STAR_TIME` s runs straight into anything
+  about on foot (shells and enemies walking off included), which flips over
+  and falls away. Enemies come thick and fast meanwhile. It only comes when
+  there's time for all of it before the next minute's enemy, and not under
+  water.
 - **Bowser's room:** in the boss room his fireballs (`bowser_fire_smw`,
   behaviour `flames`) fall one after another on every other tile, leaving the
   hero's own tile clear, burn a couple of seconds and vanish in their own puff

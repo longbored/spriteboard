@@ -124,6 +124,18 @@ BOOM_LOOPS = 2
 GRINDER_SPEED = 95.0  # px/s along its line: quick enough to jump clean over
 THWIMP_HOP = (0.55, 20)  # s and px high, per hop
 SUPER_GLIDE = 18.0    # px/s for a Super Koopa flying in level with the hero (one over his head flies faster)
+# A Rip Van Fish (SMW, under water) swims in, settles on the seabed SAFE_GAP
+# from the hero, dozes a while (its Z's rising) and swims back off.
+DOZE_SPEED = 14.0     # px/s as it swims in (slowing to a stop) (SMW: 60, twice a walker's)
+DOZE_TIME = (3.0, 5.0)
+# The star (SMW): bounces in, and once the hero has it he flashes and runs into
+# whatever's about, which flips over and falls away (SMW: 17 s of it).
+STAR_TIME = 15.0
+STAR_VX = 14.0        # px/s across (SMW: 60)
+STAR_BOUNCE = (0.9, 18)  # s and px high per bounce (SMW: 56/16 px a frame up off each landing)
+STAR_RUN = 24.0       # px/s he runs at enemies with it
+STAR_FLASH = 0.05     # s per colour as he flashes (slower in its last STAR_TAIL s)
+STAR_TAIL = 2.0
 # Bowser's fireballs (his boss room) fall in turn on every other tile, the
 # hero's own clear, burn a while and vanish in a puff; he stands and looks up.
 FLAME_FALL = 50.0     # px/s
@@ -162,6 +174,14 @@ BOUNCE = (48, 1.1, 51)       # a Paratroopa's bounce: length px, seconds, height
 
 def jump_time(height):
     return 0.45 + height * 0.016
+
+
+def _hue_shift(im, by):
+    """An RGBA image with its hues turned by `by` (of 256)."""
+    h, s, v = im.convert("RGB").convert("HSV").split()
+    out = Image.merge("HSV", (h.point(lambda x: (x + by) % 256), s, v)).convert("RGB")
+    out.putalpha(im.getchannel("A"))
+    return out
 
 
 def arc(f):
@@ -261,6 +281,39 @@ def plan_swim(hx, h, speed=None, bob=0.0):
         return x0 + d * speed * t, lift + bob * math.sin(phase + t * 3.5)
     end = _check(path, h, hx, t_max=(W + 32) / speed + 1, clear=1)
     return (path, end, d) if end else None
+
+
+def plan_doze(hx, h, w, hh):
+    """A Rip Van Fish (w wide) swimming in from a side, slowing to a stop on the
+    seabed SAFE_GAP from the hero, dozing, then turning round and swimming back
+    off. The path gives (x, lift, frame, dir): frames 0-1 asleep, 2-3 swimming.
+    Returns (path, seconds, direction) or None."""
+    sides = []
+    for d in (1, -1):
+        spot = hx - SAFE_GAP - w if d > 0 else hx + 16 + SAFE_GAP
+        if -w / 2 <= spot <= W - w / 2:
+            sides.append((d, spot))
+    if not sides:
+        return None
+    d, spot = random.choice(sides)
+    x0 = -float(w) if d > 0 else float(W)
+    t_in = 2 * abs(spot - x0) / DOZE_SPEED
+    doze = random.uniform(*DOZE_TIME)
+    lift0 = 6.0
+
+    def path(t):
+        if t < t_in:                                   # swimming in, slowing, sinking
+            f = t / t_in
+            return x0 + (spot - x0) * (1 - (1 - f) ** 2), lift0 * (1 - f) ** 2, 2 + int(t / 0.2) % 2, d
+        if t < t_in + doze:                            # asleep on the seabed
+            return spot, 0.0, int((t - t_in) / 0.6) % 2, d
+        u = t - t_in - doze                            # awake: round and off, picking up speed
+        return spot - d * (DOZE_SPEED * 0.4 * u + 6 * u * u), min(4.0, 6 * u), 2 + int(u / 0.12) % 2, -d
+    t_out = 0.5
+    while -w < path(t_in + doze + t_out)[0] < W:
+        t_out += 0.1
+    end = t_in + doze + t_out
+    return (path, end, d) if _check(path, h, hx, t_max=end + 0.1, w=w, hh=hh) else None
 
 
 def plan_flame(hx, h, w):
@@ -579,6 +632,9 @@ class Enemy:
             self.lift = self.lift0
         if behaviour == "item":
             self.state = "item"                               # a 1-up: caught, not stomped
+        if behaviour == "star":
+            self.state, self.t = "star", 0.0                  # the star, bouncing in: caught
+        self.fall_vx = 0.0                                    # px/s across as it falls away (hit by a star)
         if behaviour == "bullet":
             self.state = "fly"
             self.plan = random.choice(("stomp", "over"))      # what the hero will do about it
@@ -653,6 +709,12 @@ class Enemy:
         if self.state == "fall":
             self.vy -= GRAVITY * dt
             self.lift += self.vy * dt
+            self.x += self.fall_vx * dt
+        if self.state == "star":
+            self.t += dt
+            self.x += self.dir * STAR_VX * dt
+            period, high = STAR_BOUNCE
+            self.lift = high * arc((self.t % period) / period)
         if self.state == "thrown":                  # a kicked Galoomba, arcing away
             self.x += (self.throw_vx if self.throw_vx is not None else self.dir * THROW_V[0]) * dt
             self.vy -= GRAVITY * dt
@@ -904,6 +966,8 @@ class Enemy:
             return self.timer >= PUFF_FRAME * len(self.frames["puff"])
         if self.state == "path":
             return self.t >= self.path_end
+        if self.state == "star":
+            return self.x < -17 or self.x > W + 1
         if self.state == "fly":                       # gone once past the far side
             return self.x > W + 1 if self.dir > 0 else self.x < -self.frame.w - 1
         return self.x < -self.frame.w - 1 or self.x > W + 1
@@ -940,6 +1004,12 @@ class Enemy:
         else:
             self.state, self.timer = "squished", SQUISH_TIME
 
+    def star_hit(self, direction):
+        """Run into by the hero with the star: flipped over, up and away off the bottom."""
+        self.star_shell = self.state == "shell" and "shell" in self.frames   # (an empty shell falls as one)
+        self.state, self.vy, self.flips, self.still = "fall", FALL_POP + 30, True, False
+        self.fall_vx, self.naked, self.small = direction * ENEMY_SPEED * 2, None, False
+
     def poof(self):
         """Spin-jumped on: gone in a puff of smoke."""
         self.state, self.timer = "puff", 0.0
@@ -974,6 +1044,11 @@ class Enemy:
             if self.state == "throw":
                 return self.frames["throw"][0]
             return self.frames["walk"][0]
+        if self.state == "star":
+            walk = self.frames["walk"]
+            return walk[int(self.anim / 0.06) % len(walk)]
+        if self.state == "fall" and getattr(self, "star_shell", False):
+            return self.frames["shell"]
         if self.kind_behaviour == "chuck":
             if self.state == "leave" and "run" in self.frames:
                 run = self.frames["run"]
@@ -1052,6 +1127,13 @@ class Enemy:
                 f = walk[int((self.anim + k * 0.3) / 0.2) % len(walk)]
                 im = f.get((self.dir > 0) if self.faces_left else (self.dir < 0), light)
                 img.paste(im, (int(x), round(GROUND_Y - lift - f.h)), im)
+        if self.state == "path" and "zs" in self.frames and self.path_frame in (0, 1):
+            # a Rip Van Fish asleep: its Z's, one after another, drifting up
+            zs = self.frames["zs"]
+            ph = (self.t / 0.4) % len(zs)
+            z = zs[int(ph)]
+            zx = self.x + (self.frame.w - 6 if self.dir > 0 else -2) + (ph % 1) * 2 * self.dir   # over its head
+            img.paste(z.get(False, light), (int(zx), round(self.top_y - z.h - 1 - (ph % 1) * 3)), z.get(False, light))
         if self.state == "path" and "trail" in self.frames:
             # bubbles streaming from its tail
             trail = self.frames["trail"]
@@ -1133,6 +1215,8 @@ class Hero:
         self.high_bounce = False   # bouncing off a Grinder
         self.spin_drop = False     # dropping through what a spin jump just killed
         self.ground_x = 0.0        # where he took off from, in a jump
+        self.star = 0.0            # s of star power left
+        self.prey = None           # what he's just run into with it
         self.extra_clear = 0       # px higher this jump goes (onto a Grinder)
         self.others = []           # enemies still about but done with (a Dry Bones walking off): keep clear
 
@@ -1146,6 +1230,14 @@ class Hero:
         """How far over an enemy's head he jumps: less the taller he is (SMW's
         22px Mario), as each extra px of him is a px more off the top."""
         return max(1, CLEARANCE - (self.look.stand.h - 16))
+
+    def _prey(self, enemy):
+        """With the star: the nearest thing about on foot for him to run into."""
+        cands = [o for o in self.others if o.state in ("walk", "rebuilt") and o.on_screen]
+        if (enemy and enemy.state in ("walk", "shell", "crumble", "rebuilt") and enemy.on_screen
+                and enemy.kind_behaviour not in ("pipe", "wrench")):
+            cands.append(enemy)
+        return min(cands, key=lambda e: abs(e.x + e.frame.w / 2 - self.x - 8), default=None)
 
     def _shots_coming(self, e):
         """Something e threw (a bone, magic) is still to pass over him (or just has)."""
@@ -1187,6 +1279,7 @@ class Hero:
         self.anim += dt
         self.timer -= dt
         self.kick_t = max(0.0, self.kick_t - dt)
+        self.star = max(0.0, self.star - dt)
         self.ducking = self._overhead(enemy)        # (even mid-skid)
         self.looking = not self.ducking and self._look_up(enemy)
         if enemy and enemy.state == "fly":
@@ -1223,6 +1316,26 @@ class Hero:
                 else:
                     self.state = "hunt"
                     self.walk(dt, WALK_SPEED)
+            elif enemy and enemy.state == "star":
+                # The star bouncing in: go and meet it (or, coming his way, wait for it).
+                gap = enemy.x - self.x
+                self.face(1 if gap > 0 else -1, skid=False)
+                if abs(gap) < 12 and enemy.lift < art_height(self.look.stand):
+                    event, self.state = "star", "idle"
+                elif gap * enemy.dir < 0 and abs(gap) < 30:
+                    self.state = "watch"
+                else:
+                    self.state = "hunt"
+                    self.walk(dt, WALK_SPEED)
+            elif self.star > 0 and self._prey(enemy):
+                # With the star: run straight into it, and it's done for.
+                prey = self._prey(enemy)
+                self.face(1 if prey.x + prey.frame.w / 2 > self.x + 8 else -1, skid=False)
+                if edge_gap(self.x, prey.x, prey.frame.w) < -2:
+                    event, self.prey, self.state = "starkill", prey, "hunt"
+                else:
+                    self.state = "hunt"
+                    self.walk(dt, STAR_RUN)
             elif enemy and enemy.sync_at and not enemy.popped and enemy.state == "walk":
                 # Timed to the minute: wait for it; the scene says when to jump.
                 self.state = "watch"
@@ -1534,6 +1647,11 @@ class Hero:
         else:
             frame = look.stand
         im = frame.get(self.dir < 0, light)
+        if self.star > 0:
+            # flashing through the colours with the star (more slowly as it runs out)
+            k = int(self.anim / (STAR_FLASH if self.star > STAR_TAIL else STAR_FLASH * 3)) % 4
+            if k:
+                im = _hue_shift(im, k * 64)
         img.paste(im, (int(self.x), GROUND_Y - frame.h - round(self.lift)), im)
 
 
@@ -1651,6 +1769,16 @@ class MarioScene(Scene):
         for game, spec in theme.get("games", {}).items():
             if "oneup" in spec:
                 self.oneups[game] = oneup(dict(theme.get("oneup", {}), **spec["oneup"]))
+        # the star, for a game that has one ("games": {"SMW": {"star": ...}})
+        self.starmen = {}
+        for game, spec in theme.get("games", {}).items():
+            if "star" in spec:
+                st = spec["star"]
+                src = sheet(st["sheet"])
+                self.starmen[game] = {"frames": {"walk": [_cut(src, o, st["size"], st.get("transparent"))
+                                                        for o in st["frames"]]},
+                                    "chance": st.get("chance", 0.05)}
+        self.to_change = 60.0        # s till the next minute change
         self.popups = []             # "1UP"s floating up: [sprite, x, y, seconds left]
         self.walking_off = []            # Dry Bones back on their feet, walking off (harmless now)
         self.bubbles = []            # underwater: air from the hero, [x, y, age]
@@ -1842,6 +1970,14 @@ class MarioScene(Scene):
                 and random.random() < self.oneup["chance"]):
             self._spawn_oneup()
             return
+        star = self.starmen.get(self.level.get("game", "SMB1"))
+        if (kind is None and star and not self.underwater and random.random() < star["chance"]
+                and self.to_change > SYNC_QUIET + STAR_TIME + 10
+                and any(self.enemy_kinds[k][3] in ("walk", "bones") for k in weights)):
+            # the star, bouncing in from the side he's not at
+            d = 1 if self.hero.x > W / 2 else -1
+            self.enemy = Enemy("star", star["frames"], False, -16 if d > 0 else W, d, "star")
+            return
         if not weights:
             return
         kind = kind or random.choices(list(weights), list(weights.values()))[0]
@@ -1856,7 +1992,7 @@ class MarioScene(Scene):
                 return
             kind = random.choices(list(others), list(others.values()))[0]
             frames, variants, faces_left, behaviour = self.enemy_kinds[kind]
-        if behaviour in ("leap", "arc", "hop", "swim", "flame", "float", "blooper", "fly", "zigzag",
+        if behaviour in ("leap", "arc", "hop", "swim", "doze", "flame", "float", "blooper", "fly", "zigzag",
                          "overhead", "bubble", "thwimp"):
             # These all happen around the hero, so only while he's standing still.
             if self.hero.state != "idle":
@@ -1871,6 +2007,8 @@ class MarioScene(Scene):
                 # A bounce clean over him standing, wherever he is: he just looks up as it goes over.
                 d = hop_side(self.hero.x)
                 plan = plan_hops(self.hero.x, h, d, frames["walk"][0].w, art_height(self.hero.look.stand))
+            elif behaviour == "doze":
+                plan = plan_doze(self.hero.x, h, frames["walk"][0].w, art_height(self.hero.look.stand))
             elif behaviour == "swim":
                 plan = plan_swim(self.hero.x, h, frames["_spec"].get("speed"), frames["_spec"].get("bob", 0))
             elif behaviour == "flame":
@@ -2187,7 +2325,7 @@ class MarioScene(Scene):
     def _update_cast(self, dt, now):
         self.on_piece += dt
         change = now.replace(second=0, microsecond=0) + timedelta(minutes=1)
-        to_change = (change - now).total_seconds()
+        to_change = self.to_change = (change - now).total_seconds()
         # The clock turns over when something is stomped on the minute; if that
         # somehow didn't happen, it catches up a few seconds late rather than stay wrong.
         if (self.shown is None or not self.auto
@@ -2222,6 +2360,8 @@ class MarioScene(Scene):
                 self.synced = change
         elif self.auto and not leaving and not self.hero.busy:
             self.enemy_timer -= dt
+            if self.hero.star > 0:
+                self.enemy_timer = min(self.enemy_timer, 1.5)    # the star's no fun with nothing to run into
             if self.enemy_timer <= 0:
                 self._spawn()
         e = self.enemy
@@ -2279,6 +2419,17 @@ class MarioScene(Scene):
                     self.hero.away = e.x + 16 + SAFE_GAP if side > 0 else e.x - 16 - SAFE_GAP
                 if first:
                     self._clock_pop(now)
+        elif event == "star":
+            # his for a while, but over well before the next minute's enemy comes
+            self.hero.star = max(3.0, min(STAR_TIME, self.to_change - SYNC_QUIET - 1))
+            self.enemy, self.enemy_timer = None, 1.0
+        elif event == "starkill":
+            p = self.hero.prey
+            first = not p.hit
+            p.hit = p.popped = True
+            p.star_hit(1 if p.x > self.hero.x else -1)
+            if p is self.enemy and first:
+                self._clock_pop(now)
         elif event == "kick":
             e = self.enemy
             if e.naked and e.naked["state"] != "dead":
