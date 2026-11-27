@@ -349,11 +349,6 @@ and the picker share:
   just hop about a few times (`jump`), then charge back off.
 - **The star** comes at most once a scene, and while he has it only enemies
   on foot come in.
-- **Bowser's room (older notes):** in the boss room his fireballs (`bowser_fire_smw`,
-  behaviour `flames`) fall one after another on every other tile, leaving the
-  hero's own tile clear, burn a couple of seconds and vanish in their own puff
-  (`vanish`, the sheet's "vanish sfx"). He stands still and looks up while
-  they come down.
 - **Effects** (bottom left of SMW's Mario sheet, in `characters.json`): a
   little puff of `dust` at his feet as he skids round, the `kick_fx` burst
   where his foot meets a shell or Galoomba (the one for the way he's
