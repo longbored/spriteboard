@@ -338,7 +338,18 @@ and the picker share:
   and falls away. Enemies come thick and fast meanwhile. It only comes when
   there's time for all of it before the next minute's enemy, and not under
   water.
-- **Bowser's room:** in the boss room his fireballs (`bowser_fire_smw`,
+- **Bowser's room** (its mix: his fireballs and Mechakoopas): the fireballs
+  come down as in the game. The first lands on a floor tile (a multiple of 16
+  across the 256 px room) and each next one 32 px on, wrapping round, one every
+  32 frames, 12 in all. Each burns 128 frames, then puffs away in 31. They all
+  share one 32 px spacing, so the hero steps into the 16 px gap between two
+  first. A Mechakoopa (`mechakoopa_smw`) walks at a walker's pace; stomped,
+  it's knocked flat with its key turning (`knocked`) till he kicks it away.
+- **Chucks** charge in from the far edge (`run`), then pitch, or now and then
+  just hop about a few times (`jump`), then charge back off.
+- **The star** comes at most once a scene, and while he has it only enemies
+  on foot come in.
+- **Bowser's room (older notes):** in the boss room his fireballs (`bowser_fire_smw`,
   behaviour `flames`) fall one after another on every other tile, leaving the
   hero's own tile clear, burn a couple of seconds and vanish in their own puff
   (`vanish`, the sheet's "vanish sfx"). He stands still and looks up while

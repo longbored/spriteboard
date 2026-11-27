@@ -1471,7 +1471,7 @@
             ],
             "enemies": {
                 "bowser_fire_smw": 3,
-                "drybones_smw": 1
+                "mechakoopa_smw": 2
             },
             "background": "A12"
         },
@@ -2950,7 +2950,7 @@
             }
         },
         "chuck_smw": {
-            "_comment": "SMW Confused (pitching) Chuck: steps in at the far edge and throws baseballs over the hero's head (he ducks), then turns round and charges back off the way he came (run); the sheet has him both ways (the ball's drawn differently), so neither is mirrored",
+            "_comment": "SMW Confused (pitching) Chuck: charges in from the far edge (run) and throws baseballs over the hero's head (he ducks), or now and then just hops about a few times (jump), then turns round and charges back off the way he came; the sheet has him both ways throwing (the ball's drawn differently), so those aren't mirrored",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Chargin' Chucks.png",
             "size": [24, 28],
             "transparent": [
@@ -2994,6 +2994,9 @@
                 "run": [
                     [11, 155, 26, 28],
                     [43, 155, 26, 28]
+                ],
+                "jump": [
+                    [186, 288, 24, 28]
                 ]
             }
         },
@@ -3018,6 +3021,30 @@
                     [112, 312],
                     [160, 312],
                     [184, 312]
+                ]
+            }
+        },
+        "mechakoopa_smw": {
+            "_comment": "SMW Mechakoopa (Bowser's): walks at a walker's pace; stomped, it's knocked flat with its key turning (knocked) till the hero kicks it away in an arc; spin-jumped, it's gone in a puff",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Mechakoopa.png",
+            "size": [30, 24],
+            "faces": "left",
+            "transparent": [
+                [0, 158, 0]
+            ],
+            "stomped": "flip",
+            "spin": true,
+            "frames": {
+                "walk": [
+                    [4, 20, 30, 24],
+                    [39, 20, 30, 24],
+                    [74, 20, 30, 24],
+                    [109, 20, 30, 24]
+                ],
+                "knocked": [
+                    [41, 86, 30, 18],
+                    [41, 108, 30, 18],
+                    [41, 131, 30, 18]
                 ]
             }
         },

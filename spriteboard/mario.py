@@ -113,7 +113,8 @@ THROW_HOLD = 0.3      # s it holds the throwing pose
 APPEAR_TIME = 0.8     # s Magikoopa takes to fade in (and out)
 MAGI_WAIT = 3.0       # s he waits to be stomped before fading away
 CHUCK_STEP = 0.5      # s a Chuck takes to step in from the edge
-CHUCK_RUN = 24.0      # px/s as he charges back off the way he came (SMW: a charging Chuck's 90-120)
+CHUCK_RUN = 24.0      # px/s as he charges in and back off (SMW: a charging Chuck's 90-120)
+CHUCK_HOP = (0.5, 6)   # s and px high per hop of a Chuck that hops about instead (low: he fills the panel)
 WINDUP_HOLD = 0.25    # s a Chuck winds up
 NAKED_SLIDE = 0.9     # s a shell-less Koopa slides out of its shell, slowing to a stop
 NAKED_SLIDE_SPEED = 60.0  # (out from under the hero, clear of him) px/s at first
@@ -142,10 +143,13 @@ STAR_TAIL = 2.0
 # Bowser's fireballs (his boss room) fall in turn on every other tile, the
 # hero's own clear, burn a while and vanish in a puff; he stands and looks up.
 FLAME_FALL = 50.0     # px/s
-FLAME_GAP = 0.35      # s between one starting to fall and the next (SMW: one every 32 frames)
+FLAME_GAP = 32 / 60   # s between one starting to fall and the next (SMW: one every 32 frames)
+FLAME_STEP = 32       # px on from one to the next, wrapping round the room (SMW: X + $20)
+FLAME_ROOM = 256      # px wide, the room they sweep across (one screen)
+FLAME_COUNT = 12      # how many he drops (SMW: one every 32 frames for 384 frames)
 FLAME_SWAY = 2        # px it zigzags either side as it falls (SMW: its X speed flips every 4 frames)
-FLAME_BURN = 2.2      # s each burns on the floor
-FLAME_PUFF = 0.1      # s per frame of its puff
+FLAME_BURN = 128 / 60  # s each burns on the floor (SMW: $80 frames)
+FLAME_PUFF = 31 / 60 / 4  # s per frame of its puff (SMW: $1F frames for the 4 of it)
 # A Rex (SMW) takes two stomps: the first squashes it (SHRINK_TIME in between)
 # into a small Rex that walks on faster; the second flattens it.
 SHRINK_TIME = 0.25
@@ -621,11 +625,7 @@ class Enemy:
             self.plan = random.choice(("stomp", "vanish"))    # (Magikoopa) what becomes of him
         self.flames = []                                      # Bowser's fireballs: [x, start delay]
         if behaviour == "flames":
-            self.state, self.timer = "flames", 0.0
-            xs = sorted(x + 16 * k for k in range(-9, 10) if k % 2 and -16 < x + 16 * k < W)
-            if random.random() < 0.5:
-                xs.reverse()                                  # dropped in turn from one side or the other
-            self.flames = [[fx, i * FLAME_GAP] for i, fx in enumerate(xs)]
+            self.state, self.timer = "flames", 0.0          # (where they fall: drop_flames)
         if behaviour == "grinder":
             self.state, self.speed = "fly", GRINDER_SPEED
             self.plan = random.choice(("stomp", "over"))      # spin-bounce off it, or jump clean over
@@ -656,7 +656,7 @@ class Enemy:
         if self.state in ("fly", "walk") and self.speed:
             return self.speed * self.dir
         if self.state == "appear" and self.kind_behaviour == "chuck":
-            return self.dir * self.frames["walk"][0].w * 0.6 / CHUCK_STEP
+            return self.dir * CHUCK_RUN                 # charging in
         if self.state == "leave" and self.kind_behaviour == "chuck":
             return -self.dir * CHUCK_RUN                # turned round, charging off the way he came
         return {"walk": ENEMY_SPEED, "rebuilt": ENEMY_SPEED, "slide": SHELL_SPEED, "fly": BULLET_SPEED, "item": ITEM_SPEED}.get(self.state, 0.0) * self.dir
@@ -754,7 +754,17 @@ class Enemy:
         Chuck: step in from the edge, wind up and throw a few, step back out."""
         self.timer += dt
         chuck = self.kind_behaviour == "chuck"
-        if self.state == "appear" and self.timer >= (CHUCK_STEP if chuck else APPEAR_TIME):
+        if chuck and self.state == "appear":
+            if (self.x - self.target_x) * self.dir >= 0:     # in: he stops, and pitches or hops about
+                self.x, self.timer = self.target_x, 0.0
+                self.state = "hop" if self.plan == "hop" else "aim"
+                self.hops = random.randint(2, 3)
+        elif chuck and self.state == "hop":
+            f = self.timer / CHUCK_HOP[0]
+            self.lift = CHUCK_HOP[1] * arc(f % 1.0)
+            if f >= self.hops:
+                self.state, self.timer, self.lift = "leave", 0.0, 0.0
+        elif self.state == "appear" and self.timer >= APPEAR_TIME:
             self.state, self.timer = "aim", 0.0
         elif self.state == "aim" and self.timer >= AIM_HOLD:
             self.state, self.timer = ("windup" if chuck else "throw"), 0.0
@@ -917,6 +927,18 @@ class Enemy:
             return None
         return self.wrench[0], WRENCH_LIFT + 4, WRENCH_LIFT + 12
 
+    def drop_flames(self, room_x, start):
+        """Bowser's fireballs, as in the game: the first lands on a floor tile `start` px
+        across the room (a multiple of 16), each next one 32 px on, wrapping round the
+        room, one every 32 frames. room_x: where the room's left edge is on the panel."""
+        drops = []
+        for k in range(FLAME_COUNT):
+            fx = room_x + (start + FLAME_STEP * k) % FLAME_ROOM
+            if -16 < fx < W:
+                drops.append([fx, k * FLAME_GAP])
+        first = min(d for _, d in drops)
+        self.flames = [[fx, d - first + 0.3] for fx, d in drops]   # (timed from the first in view)
+
     def flame_at(self, delay):
         """Where one of Bowser's fireballs is: (lift, frame), or None once it's gone."""
         t = self.timer - delay
@@ -1053,9 +1075,11 @@ class Enemy:
         if self.state == "fall" and getattr(self, "star_shell", False):
             return self.frames["shell"]
         if self.kind_behaviour == "chuck":
-            if self.state == "leave" and "run" in self.frames:
+            if self.state in ("appear", "leave") and "run" in self.frames:
                 run = self.frames["run"]
                 return run[int(self.anim / 0.1) % len(run)]
+            if self.state == "hop" and "jump" in self.frames:
+                return self.frames["jump"][0] if self.lift > 1 else self.frames["walk"][0]
             side = "_r" if self.dir > 0 else ""
             pose = {"windup": "windup", "throw": "throw"}.get(self.state, "hold")
             return self.frames[pose + side][0]
@@ -1171,6 +1195,8 @@ class Enemy:
             flip = False                             # the sheet has him both ways...
             if self.state == "leave" and "run" in self.frames:
                 flip = -self.dir > 0                 # ...but not running (facing left), off the way he came
+            elif self.state in ("appear", "hop") and "run" in self.frames:
+                flip = self.dir > 0                  # (charging in, or hopping about, facing him)
         im = frame.get(flip, light)
         if self.state == "fall" and self.flips:
             im = ImageOps.flip(im)
@@ -1316,7 +1342,7 @@ class Hero:
         elif self.state == "shift":                 # stepping over to make room for a hopper
             gap = self.shift_to - self.x
             if abs(gap) <= 0.5:
-                self.state, self.timer = "idle", 0.6
+                self.state, self.timer, self.x = "idle", 0.6, self.shift_to   # right on the spot
             else:
                 self.face(1 if gap > 0 else -1)
                 self.x += clamp(gap, -WALK_SPEED * dt, WALK_SPEED * dt)
@@ -1390,7 +1416,7 @@ class Hero:
                 # Wendy coming up out of her pipe, taunting him, hit or going back down: watch.
                 self.state = "watch"
                 self.face(1 if enemy.x + enemy.frame.w / 2 > self.x + 8 else -1, skid=False)
-            elif enemy and enemy.state in ("rise", "aim", "throw", "wait", "appear", "vanish", "windup", "leave", "drop"):
+            elif enemy and enemy.state in ("rise", "aim", "throw", "wait", "appear", "vanish", "windup", "leave", "drop", "hop"):
                 # A Rocky Wrench up out of its hatch: watch it, and hop its wrench.
                 self.state = "watch"
                 self.face(1 if enemy.x > self.x else -1, skid=False)
@@ -1710,8 +1736,8 @@ class MarioScene(Scene):
                         for name, origins in origins_by_name.items()}
             frames = cut_frames(spec["frames"])
             if spec.get("stomped") == "flip":   # a Galoomba: on its back once stomped
-                frames["flipped"] = [Sprite.from_image(f.image.transpose(Image.FLIP_TOP_BOTTOM))
-                                     for f in frames["walk"]]
+                frames["flipped"] = frames.get("knocked") or [     # (a Mechakoopa: knocked flat, key turning)
+                    Sprite.from_image(f.image.transpose(Image.FLIP_TOP_BOTTOM)) for f in frames["walk"]]
             if (spec.get("stomped") in ("flip", "shrink") or spec.get("spin")) and smoke:
                 frames["puff"] = smoke          # what a spin jump leaves of it
             # the rest of its entry the enemy itself needs
@@ -1881,6 +1907,7 @@ class MarioScene(Scene):
             self.SKY_PALETTE, self._sky_cache = palette, (None, None)
         self.enemy = None
         self.walking_off = []
+        self.star_given = False
         # A level can have groups that never meet: one is picked for the scene (Wendy or Lemmy)
         groups = self.level.get("one_of") or []
         mine = random.choice(groups) if groups else []
@@ -2004,12 +2031,18 @@ class MarioScene(Scene):
             self._spawn_oneup()
             return
         star = self.starmen.get(self.level.get("game", "SMB1"))
-        if (kind is None and star and not self.underwater and random.random() < star["chance"]
+        if kind is None and self.hero.star > 0:
+            # with the star: only things on foot, for him to run into
+            walkers = {k: wt for k, wt in weights.items() if self.enemy_kinds[k][3] in ("walk", "bones")}
+            weights = walkers or weights
+        if (kind is None and star and not self.underwater and not self.star_given and self.hero.star <= 0
+                and random.random() < star["chance"]
                 and self.to_change > SYNC_QUIET + STAR_TIME + 10
                 and any(self.enemy_kinds[k][3] in ("walk", "bones") for k in weights)):
             # the star, bouncing in from the side he's not at
             d = 1 if self.hero.x > W / 2 else -1
             self.enemy = Enemy("star", star["frames"], False, -16 if d > 0 else W, d, "star")
+            self.star_given = True                       # (one a scene at most)
             return
         if not weights:
             return
@@ -2070,7 +2103,7 @@ class MarioScene(Scene):
                 plan = plan_thwimp(self.hero.x, h, self.hero.low)
             else:
                 plan = plan_arc(self.hero.x, h)
-            if plan is None and behaviour in ("bubble", "thwimp", "doze"):
+            if plan is None and behaviour in ("bubble", "thwimp", "doze", "fly"):
                 # These need room to one side of him (to land, settle or pop short of him):
                 # standing mid-panel, he steps over towards the nearer side first.
                 spot = 38.0 if self.hero.x + 8 > W / 2 else 10.0
@@ -2109,8 +2142,21 @@ class MarioScene(Scene):
             if self.hero.state != "idle":
                 self.pending = kind
                 return
+            # They come down 32 px apart on the floor tiles: he stands in a 16 px gap between two.
+            room_x = -self.level["pieces"][self.piece_i][5][1]          # the room's left edge on the panel
+            if getattr(self, "flame_start", None) is None:
+                self.flame_start = 16 * random.randrange(FLAME_ROOM // 16)
+            gap = [px for px in range(-4, W - 11)
+                   if (px - room_x - self.flame_start - 16) % FLAME_STEP == 0]
+            spot = min(gap, key=lambda px: abs(px - self.hero.x))
+            if abs(self.hero.x - spot) > 0.5:
+                self.hero.state, self.hero.shift_to = "shift", float(spot)
+                self.pending = kind
+                return
             self.pending = None
-            self.enemy = Enemy(kind, frames, False, self.hero.x, 1, "flames")
+            self.enemy = Enemy(kind, frames, False, room_x, 1, "flames")
+            self.enemy.drop_flames(room_x, self.flame_start)
+            self.flame_start = None
             return
         if behaviour in ("magikoopa", "chuck", "grinder"):
             if self.hero.state != "idle":
@@ -2136,8 +2182,11 @@ class MarioScene(Scene):
                     self.hero.state, self.hero.shift_to = "shift", (W - 16 if left else 0)
                     self.pending = kind
                     return
-                x, d = (-w * 0.6, 1) if left else (W - w * 0.4, -1)
+                # charging in from off the side, to stop at its edge
+                x, d = (-float(w), 1) if left else (float(W), -1)
                 self.enemy = Enemy(kind, frames, False, x, d, "chuck")
+                self.enemy.target_x = 0.0 if left else float(W - w)
+                self.enemy.plan = random.choice(("pitch", "pitch", "hop"))   # or he just hops about
             else:                                    # a Grinder along its line, in from a side
                 # (starting well off the side, so he has time to see it coming and time his jump)
                 d = random.choice((1, -1))
