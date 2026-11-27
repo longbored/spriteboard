@@ -1,0 +1,12329 @@
+{
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - #6 Wendy's Castle (1_3).png": {
+  "title": "Chocolate Island - #6 Wendy's Castle (1_3)",
+  "level": "01A",
+  "match": 1.0,
+  "bg_match": 0.73,
+  "enemies_at": [
+   [
+    272,
+    368,
+    48
+   ],
+   [
+    720,
+    352,
+    103
+   ],
+   [
+    832,
+    352,
+    103
+   ],
+   [
+    912,
+    352,
+    103
+   ],
+   [
+    1024,
+    352,
+    103
+   ],
+   [
+    1056,
+    256,
+    51
+   ],
+   [
+    1168,
+    240,
+    51
+   ],
+   [
+    1216,
+    352,
+    103
+   ],
+   [
+    1360,
+    304,
+    103
+   ],
+   [
+    1488,
+    320,
+    103
+   ],
+   [
+    1712,
+    336,
+    103
+   ],
+   [
+    1840,
+    320,
+    103
+   ],
+   [
+    1904,
+    368,
+    103
+   ],
+   [
+    2064,
+    256,
+    103
+   ],
+   [
+    2160,
+    272,
+    103
+   ],
+   [
+    2224,
+    288,
+    103
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - #6 Wendy's Castle (2_3).png": {
+  "title": "Chocolate Island - #6 Wendy's Castle (2_3)",
+  "level": "0D4",
+  "match": 1.0,
+  "bg_match": 0.79,
+  "enemies_at": [
+   [
+    352,
+    320,
+    165
+   ],
+   [
+    608,
+    304,
+    166
+   ],
+   [
+    992,
+    304,
+    165
+   ],
+   [
+    1088,
+    304,
+    166
+   ],
+   [
+    1344,
+    272,
+    165
+   ],
+   [
+    1488,
+    304,
+    166
+   ],
+   [
+    1664,
+    192,
+    48
+   ],
+   [
+    1728,
+    224,
+    165
+   ],
+   [
+    1744,
+    368,
+    165
+   ],
+   [
+    1744,
+    304,
+    166
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - #6 Wendy's Castle (3_3).png": {
+  "title": "Chocolate Island - #6 Wendy's Castle (3_3)",
+  "level": "094",
+  "match": 1.0,
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    192,
+    96,
+    41
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Choco-Ghost House (1_2).png": {
+  "title": "Chocolate Island - Choco-Ghost House (1_2)",
+  "level": "021",
+  "match": 1.0,
+  "background": "A10",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    384,
+    368,
+    56
+   ],
+   [
+    400,
+    352,
+    56
+   ],
+   [
+    944,
+    336,
+    222
+   ],
+   [
+    1104,
+    336,
+    57
+   ],
+   [
+    1120,
+    336,
+    57
+   ],
+   [
+    1136,
+    336,
+    57
+   ],
+   [
+    1280,
+    288,
+    56
+   ],
+   [
+    1280,
+    368,
+    56
+   ],
+   [
+    1520,
+    192,
+    174
+   ],
+   [
+    1888,
+    352,
+    57
+   ],
+   [
+    2240,
+    320,
+    56
+   ],
+   [
+    2464,
+    272,
+    222
+   ],
+   [
+    2864,
+    272,
+    57
+   ],
+   [
+    2864,
+    352,
+    57
+   ],
+   [
+    3008,
+    352,
+    56
+   ],
+   [
+    3040,
+    304,
+    56
+   ],
+   [
+    3376,
+    336,
+    57
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Choco-Ghost House (2_2).png": {
+  "title": "Chocolate Island - Choco-Ghost House (2_2)",
+  "level": "0FC",
+  "match": 1.0,
+  "background": "A10",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    256,
+    384,
+    175
+   ],
+   [
+    272,
+    384,
+    175
+   ],
+   [
+    288,
+    384,
+    175
+   ],
+   [
+    512,
+    320,
+    176
+   ],
+   [
+    784,
+    288,
+    176
+   ],
+   [
+    880,
+    272,
+    176
+   ],
+   [
+    1088,
+    320,
+    176
+   ],
+   [
+    1168,
+    208,
+    176
+   ],
+   [
+    1296,
+    352,
+    175
+   ],
+   [
+    1408,
+    352,
+    176
+   ],
+   [
+    1424,
+    224,
+    175
+   ],
+   [
+    1456,
+    304,
+    175
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Fortress (1_2).png": {
+  "title": "Chocolate Island - Chocolate Fortress (1_2)",
+  "level": "01B",
+  "match": 0.99,
+  "background": "S52",
+  "sky": [
+   24,
+   48,
+   72
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    304,
+    368,
+    173
+   ],
+   [
+    304,
+    256,
+    172
+   ],
+   [
+    416,
+    368,
+    50
+   ],
+   [
+    448,
+    240,
+    172
+   ],
+   [
+    448,
+    320,
+    173
+   ],
+   [
+    624,
+    272,
+    172
+   ],
+   [
+    800,
+    224,
+    172
+   ],
+   [
+    928,
+    368,
+    50
+   ],
+   [
+    976,
+    304,
+    172
+   ],
+   [
+    1168,
+    352,
+    173
+   ],
+   [
+    1280,
+    256,
+    172
+   ],
+   [
+    1536,
+    368,
+    50
+   ],
+   [
+    1584,
+    368,
+    173
+   ],
+   [
+    1600,
+    320,
+    173
+   ],
+   [
+    1728,
+    240,
+    172
+   ],
+   [
+    1728,
+    320,
+    173
+   ],
+   [
+    1792,
+    240,
+    172
+   ],
+   [
+    1792,
+    320,
+    173
+   ],
+   [
+    1840,
+    368,
+    173
+   ],
+   [
+    1840,
+    256,
+    172
+   ],
+   [
+    1904,
+    368,
+    173
+   ],
+   [
+    1904,
+    256,
+    172
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Fortress (2_2).png": {
+  "title": "Chocolate Island - Chocolate Fortress (2_2)",
+  "level": "0EF",
+  "match": 1.0,
+  "background": "S52",
+  "sky": [
+   24,
+   48,
+   72
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    192,
+    192,
+    38
+   ],
+   [
+    400,
+    224,
+    38
+   ],
+   [
+    560,
+    224,
+    38
+   ],
+   [
+    592,
+    368,
+    39
+   ],
+   [
+    832,
+    240,
+    38
+   ],
+   [
+    912,
+    240,
+    38
+   ],
+   [
+    1104,
+    368,
+    39
+   ],
+   [
+    1136,
+    224,
+    38
+   ],
+   [
+    1296,
+    224,
+    38
+   ],
+   [
+    1328,
+    368,
+    39
+   ],
+   [
+    1456,
+    224,
+    38
+   ],
+   [
+    1616,
+    352,
+    39
+   ],
+   [
+    1648,
+    352,
+    39
+   ],
+   [
+    1728,
+    352,
+    39
+   ],
+   [
+    1760,
+    352,
+    39
+   ],
+   [
+    1952,
+    224,
+    38
+   ],
+   [
+    2208,
+    224,
+    38
+   ],
+   [
+    2400,
+    208,
+    38
+   ],
+   [
+    2640,
+    208,
+    38
+   ],
+   [
+    2672,
+    368,
+    39
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 1 (Sub Area).png": {
+  "title": "Chocolate Island - Chocolate Island 1 (Sub Area)",
+  "level": "0BE",
+  "match": 0.8,
+  "background": "S23",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 0.95,
+  "enemies_at": [
+   [
+    224,
+    384,
+    195
+   ],
+   [
+    528,
+    384,
+    195
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 1.png": {
+  "title": "Chocolate Island - Chocolate Island 1",
+  "level": "022",
+  "match": 0.99,
+  "bg_match": 0.74,
+  "enemies_at": [
+   [
+    272,
+    368,
+    110
+   ],
+   [
+    432,
+    256,
+    111
+   ],
+   [
+    608,
+    256,
+    111
+   ],
+   [
+    800,
+    352,
+    110
+   ],
+   [
+    992,
+    352,
+    111
+   ],
+   [
+    1040,
+    352,
+    111
+   ],
+   [
+    1088,
+    336,
+    111
+   ],
+   [
+    1152,
+    352,
+    110
+   ],
+   [
+    1312,
+    336,
+    111
+   ],
+   [
+    1376,
+    368,
+    111
+   ],
+   [
+    1488,
+    336,
+    79
+   ],
+   [
+    1552,
+    240,
+    111
+   ],
+   [
+    2080,
+    272,
+    110
+   ],
+   [
+    2752,
+    272,
+    149
+   ],
+   [
+    3184,
+    336,
+    110
+   ],
+   [
+    3248,
+    320,
+    111
+   ],
+   [
+    3328,
+    272,
+    111
+   ],
+   [
+    3440,
+    256,
+    111
+   ],
+   [
+    3664,
+    336,
+    79
+   ],
+   [
+    3744,
+    352,
+    111
+   ],
+   [
+    3872,
+    352,
+    79
+   ],
+   [
+    3920,
+    368,
+    110
+   ],
+   [
+    4048,
+    352,
+    111
+   ],
+   [
+    4064,
+    304,
+    79
+   ],
+   [
+    4128,
+    352,
+    111
+   ],
+   [
+    4528,
+    320,
+    10
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (1_4).png": {
+  "title": "Chocolate Island - Chocolate Island 2 (1_4)",
+  "level": "024",
+  "match": 1.0,
+  "bg_match": 0.81,
+  "enemies_at": [
+   [
+    192,
+    304,
+    111
+   ],
+   [
+    272,
+    368,
+    110
+   ],
+   [
+    432,
+    368,
+    111
+   ],
+   [
+    448,
+    128,
+    110
+   ],
+   [
+    464,
+    240,
+    110
+   ],
+   [
+    496,
+    144,
+    111
+   ],
+   [
+    752,
+    128,
+    111
+   ],
+   [
+    784,
+    320,
+    111
+   ],
+   [
+    816,
+    224,
+    111
+   ],
+   [
+    864,
+    160,
+    110
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (2_4) - Variation (1_3).png": {
+  "title": "Chocolate Island - Chocolate Island 2 (2_4) - Variation (1_3)",
+  "level": "0CF",
+  "match": 0.2
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (2_4) - Variation (2_3).png": {
+  "title": "Chocolate Island - Chocolate Island 2 (2_4) - Variation (2_3)",
+  "level": "0CF",
+  "match": 0.24
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (2_4) - Variation (3_3).png": {
+  "title": "Chocolate Island - Chocolate Island 2 (2_4) - Variation (3_3)",
+  "level": "0CF",
+  "match": 0.93,
+  "background": "S31",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (3_4) - Variation (1_3).png": {
+  "title": "Chocolate Island - Chocolate Island 2 (3_4) - Variation (1_3)",
+  "level": "024",
+  "match": 0.69,
+  "bg_match": 0.78,
+  "enemies_at": [
+   [
+    192,
+    304,
+    111
+   ],
+   [
+    272,
+    368,
+    110
+   ],
+   [
+    432,
+    368,
+    111
+   ],
+   [
+    448,
+    128,
+    110
+   ],
+   [
+    464,
+    240,
+    110
+   ],
+   [
+    496,
+    144,
+    111
+   ],
+   [
+    752,
+    128,
+    111
+   ],
+   [
+    784,
+    320,
+    111
+   ],
+   [
+    816,
+    224,
+    111
+   ],
+   [
+    864,
+    160,
+    110
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (3_4) - Variation (2_3).png": {
+  "title": "Chocolate Island - Chocolate Island 2 (3_4) - Variation (2_3)",
+  "level": "024",
+  "match": 0.74,
+  "bg_match": 0.8,
+  "enemies_at": [
+   [
+    192,
+    304,
+    111
+   ],
+   [
+    272,
+    368,
+    110
+   ],
+   [
+    432,
+    368,
+    111
+   ],
+   [
+    448,
+    128,
+    110
+   ],
+   [
+    464,
+    240,
+    110
+   ],
+   [
+    496,
+    144,
+    111
+   ],
+   [
+    752,
+    128,
+    111
+   ],
+   [
+    784,
+    320,
+    111
+   ],
+   [
+    816,
+    224,
+    111
+   ],
+   [
+    864,
+    160,
+    110
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (3_4) - Variation (3_3).png": {
+  "title": "Chocolate Island - Chocolate Island 2 (3_4) - Variation (3_3)",
+  "level": "0CE",
+  "match": 1.0,
+  "background": "S30",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (4_4) - Variation (1_2).png": {
+  "title": "Chocolate Island - Chocolate Island 2 (4_4) - Variation (1_2)",
+  "level": "0CD",
+  "match": 0.5,
+  "background": "S32",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 0.99,
+  "enemies_at": []
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (4_4) - Variation (2_2).png": {
+  "title": "Chocolate Island - Chocolate Island 2 (4_4) - Variation (2_2)",
+  "level": "0CD",
+  "match": 0.95,
+  "background": "S32",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 3 (Sub Area).png": {
+  "title": "Chocolate Island - Chocolate Island 3 (Sub Area)",
+  "level": "0D7",
+  "match": 0.61,
+  "background": "S43",
+  "sky": [
+   248,
+   224,
+   176
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 3.png": {
+  "title": "Chocolate Island - Chocolate Island 3",
+  "level": "023",
+  "match": 0.99,
+  "background": "S21",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 0.94,
+  "enemies_at": [
+   [
+    560,
+    256,
+    5
+   ],
+   [
+    880,
+    352,
+    6
+   ],
+   [
+    1008,
+    304,
+    5
+   ],
+   [
+    1184,
+    336,
+    6
+   ],
+   [
+    1392,
+    368,
+    5
+   ],
+   [
+    1600,
+    336,
+    6
+   ],
+   [
+    1792,
+    320,
+    5
+   ],
+   [
+    1936,
+    320,
+    6
+   ],
+   [
+    2112,
+    320,
+    6
+   ],
+   [
+    2272,
+    272,
+    5
+   ],
+   [
+    2432,
+    240,
+    6
+   ],
+   [
+    2432,
+    368,
+    6
+   ],
+   [
+    2704,
+    320,
+    6
+   ],
+   [
+    2864,
+    304,
+    5
+   ],
+   [
+    2960,
+    368,
+    6
+   ],
+   [
+    2992,
+    368,
+    6
+   ],
+   [
+    3248,
+    320,
+    165
+   ],
+   [
+    3328,
+    320,
+    10
+   ],
+   [
+    3328,
+    288,
+    10
+   ],
+   [
+    3680,
+    320,
+    165
+   ],
+   [
+    3808,
+    304,
+    165
+   ],
+   [
+    3952,
+    352,
+    165
+   ],
+   [
+    4080,
+    272,
+    165
+   ],
+   [
+    4288,
+    320,
+    10
+   ],
+   [
+    4368,
+    320,
+    165
+   ],
+   [
+    4832,
+    368,
+    6
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 4 (Sub Area).png": {
+  "title": "Chocolate Island - Chocolate Island 4 (Sub Area)",
+  "level": "0EA",
+  "match": 0.99,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 4.png": {
+  "title": "Chocolate Island - Chocolate Island 4",
+  "level": "01D",
+  "match": 0.99,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    2720,
+    336,
+    191
+   ],
+   [
+    2848,
+    80,
+    191
+   ],
+   [
+    3008,
+    336,
+    191
+   ],
+   [
+    3488,
+    336,
+    149
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 5 (Sub Area).png": {
+  "title": "Chocolate Island - Chocolate Island 5 (Sub Area)",
+  "level": "0C0",
+  "match": 0.97,
+  "background": "S33",
+  "sky": [
+   248,
+   224,
+   176
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 5.png": {
+  "title": "Chocolate Island - Chocolate Island 5",
+  "level": "01C",
+  "match": 0.95,
+  "bg_match": 0.75,
+  "enemies_at": [
+   [
+    176,
+    320,
+    19
+   ],
+   [
+    272,
+    256,
+    19
+   ],
+   [
+    272,
+    368,
+    19
+   ],
+   [
+    464,
+    368,
+    19
+   ],
+   [
+    464,
+    256,
+    19
+   ],
+   [
+    656,
+    368,
+    19
+   ],
+   [
+    848,
+    256,
+    19
+   ],
+   [
+    848,
+    368,
+    19
+   ],
+   [
+    944,
+    320,
+    19
+   ],
+   [
+    1136,
+    320,
+    19
+   ],
+   [
+    1264,
+    368,
+    19
+   ],
+   [
+    1472,
+    368,
+    19
+   ],
+   [
+    1472,
+    256,
+    19
+   ],
+   [
+    1824,
+    160,
+    63
+   ],
+   [
+    1888,
+    160,
+    64
+   ],
+   [
+    1952,
+    160,
+    63
+   ],
+   [
+    2016,
+    160,
+    64
+   ],
+   [
+    2352,
+    288,
+    218
+   ],
+   [
+    2400,
+    144,
+    219
+   ],
+   [
+    2432,
+    144,
+    220
+   ],
+   [
+    2464,
+    144,
+    221
+   ],
+   [
+    2496,
+    144,
+    218
+   ],
+   [
+    2528,
+    144,
+    219
+   ],
+   [
+    2560,
+    144,
+    220
+   ],
+   [
+    2592,
+    144,
+    221
+   ],
+   [
+    2624,
+    144,
+    218
+   ],
+   [
+    3696,
+    288,
+    149
+   ],
+   [
+    3920,
+    368,
+    149
+   ],
+   [
+    3968,
+    368,
+    149
+   ],
+   [
+    4016,
+    368,
+    149
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Secret (1_4).png": {
+  "title": "Chocolate Island - Chocolate Secret (1_4)",
+  "level": "117",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    128,
+    400,
+    168
+   ],
+   [
+    448,
+    320,
+    17
+   ],
+   [
+    592,
+    288,
+    17
+   ],
+   [
+    816,
+    272,
+    151
+   ],
+   [
+    848,
+    368,
+    17
+   ],
+   [
+    896,
+    368,
+    17
+   ],
+   [
+    960,
+    240,
+    151
+   ],
+   [
+    1328,
+    256,
+    151
+   ],
+   [
+    1616,
+    336,
+    151
+   ],
+   [
+    1808,
+    320,
+    151
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Secret (2_4).png": {
+  "title": "Chocolate Island - Chocolate Secret (2_4)",
+  "level": "1ED",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    64,
+    416,
+    17
+   ],
+   [
+    80,
+    384,
+    17
+   ],
+   [
+    32,
+    736,
+    17
+   ],
+   [
+    320,
+    544,
+    17
+   ],
+   [
+    336,
+    592,
+    17
+   ],
+   [
+    320,
+    768,
+    17
+   ],
+   [
+    80,
+    992,
+    17
+   ],
+   [
+    96,
+    960,
+    17
+   ],
+   [
+    112,
+    928,
+    17
+   ],
+   [
+    256,
+    1824,
+    17
+   ],
+   [
+    272,
+    1792,
+    17
+   ],
+   [
+    32,
+    2016,
+    17
+   ],
+   [
+    176,
+    2240,
+    17
+   ],
+   [
+    240,
+    2272,
+    17
+   ],
+   [
+    304,
+    2304,
+    17
+   ],
+   [
+    368,
+    2336,
+    17
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Secret (3_4).png": {
+  "title": "Chocolate Island - Chocolate Secret (3_4)",
+  "level": "1EC",
+  "match": 0.99,
+  "bg_match": 0.82,
+  "enemies_at": [
+   [
+    288,
+    336,
+    46
+   ],
+   [
+    336,
+    304,
+    46
+   ],
+   [
+    384,
+    272,
+    46
+   ],
+   [
+    432,
+    240,
+    46
+   ],
+   [
+    752,
+    240,
+    46
+   ],
+   [
+    864,
+    304,
+    46
+   ],
+   [
+    912,
+    240,
+    46
+   ],
+   [
+    976,
+    240,
+    46
+   ],
+   [
+    1072,
+    304,
+    46
+   ],
+   [
+    1104,
+    240,
+    46
+   ],
+   [
+    1216,
+    304,
+    46
+   ],
+   [
+    1344,
+    240,
+    46
+   ],
+   [
+    2384,
+    368,
+    145
+   ],
+   [
+    2528,
+    304,
+    145
+   ],
+   [
+    2640,
+    304,
+    145
+   ],
+   [
+    2784,
+    240,
+    145
+   ],
+   [
+    2960,
+    288,
+    145
+   ],
+   [
+    3088,
+    240,
+    145
+   ]
+  ]
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Secret (4_4).png": {
+  "title": "Chocolate Island - Chocolate Secret (4_4)",
+  "level": "1EE",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Secret (Sub Area).png": {
+  "title": "Chocolate Island - Chocolate Secret (Sub Area)",
+  "level": "1C0",
+  "match": 1.0,
+  "background": "S30",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    368,
+    240,
+    155
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - #2 Morton's Castle (1_3).png": {
+  "title": "Donut Plains - #2 Morton's Castle (1_3)",
+  "level": "007",
+  "match": 1.0,
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    144,
+    176,
+    39
+   ],
+   [
+    256,
+    176,
+    39
+   ],
+   [
+    352,
+    288,
+    158
+   ],
+   [
+    448,
+    192,
+    158
+   ],
+   [
+    544,
+    96,
+    158
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - #2 Morton's Castle (2_3).png": {
+  "title": "Donut Plains - #2 Morton's Castle (2_3)",
+  "level": "0E8",
+  "match": 1.0,
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    32,
+    80,
+    50
+   ],
+   [
+    288,
+    48,
+    38
+   ],
+   [
+    352,
+    128,
+    51
+   ],
+   [
+    448,
+    176,
+    38
+   ],
+   [
+    560,
+    224,
+    38
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - #2 Morton's Castle (3_3).png": {
+  "title": "Donut Plains - #2 Morton's Castle (3_3)",
+  "level": "0E7",
+  "match": 0.99,
+  "bg_match": 0.82,
+  "enemies_at": [
+   [
+    144,
+    176,
+    50
+   ],
+   [
+    128,
+    720,
+    50
+   ],
+   [
+    128,
+    656,
+    50
+   ],
+   [
+    208,
+    720,
+    50
+   ],
+   [
+    80,
+    816,
+    50
+   ],
+   [
+    64,
+    1184,
+    50
+   ],
+   [
+    80,
+    1392,
+    50
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Ghost House (1_3).png": {
+  "title": "Donut Plains - Donut Ghost House (1_3)",
+  "level": "004",
+  "match": 0.99,
+  "bg_match": 0.79,
+  "enemies_at": []
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Ghost House (2_3).png": {
+  "title": "Donut Plains - Donut Ghost House (2_3)",
+  "level": "0DE",
+  "match": 1.0,
+  "background": "A9",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    96,
+    240,
+    55
+   ],
+   [
+    176,
+    384,
+    55
+   ],
+   [
+    368,
+    224,
+    55
+   ],
+   [
+    448,
+    336,
+    55
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Ghost House (3_3).png": {
+  "title": "Donut Plains - Donut Ghost House (3_3)",
+  "level": "0FE",
+  "match": 0.99,
+  "background": "A9",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    96,
+    240,
+    55
+   ],
+   [
+    176,
+    384,
+    55
+   ],
+   [
+    368,
+    224,
+    55
+   ],
+   [
+    448,
+    336,
+    55
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Ghost House (Alternative Exit).png": {
+  "title": "Donut Plains - Donut Ghost House (Alternative Exit)",
+  "level": "0C4",
+  "match": 1.0,
+  "bg_match": 0.72,
+  "enemies_at": []
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 1 (Sub Area).png": {
+  "title": "Donut Plains - Donut Plains 1 (Sub Area)",
+  "level": "0E3",
+  "match": 0.77,
+  "bg_match": 0.7,
+  "enemies_at": []
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 1.png": {
+  "title": "Donut Plains - Donut Plains 1",
+  "level": "017",
+  "match": 0.96,
+  "bg_match": 0.76,
+  "enemies_at": [
+   [
+    448,
+    368,
+    115
+   ],
+   [
+    560,
+    336,
+    115
+   ],
+   [
+    624,
+    304,
+    115
+   ],
+   [
+    816,
+    160,
+    114
+   ],
+   [
+    960,
+    368,
+    152
+   ],
+   [
+    1200,
+    320,
+    115
+   ],
+   [
+    1280,
+    368,
+    115
+   ],
+   [
+    1424,
+    304,
+    153
+   ],
+   [
+    1648,
+    368,
+    9
+   ],
+   [
+    1680,
+    272,
+    115
+   ],
+   [
+    1712,
+    368,
+    9
+   ],
+   [
+    2048,
+    368,
+    115
+   ],
+   [
+    2064,
+    336,
+    79
+   ],
+   [
+    2112,
+    368,
+    152
+   ],
+   [
+    2608,
+    176,
+    114
+   ],
+   [
+    2736,
+    368,
+    115
+   ],
+   [
+    2800,
+    368,
+    115
+   ],
+   [
+    2832,
+    320,
+    115
+   ],
+   [
+    3120,
+    176,
+    114
+   ],
+   [
+    3200,
+    368,
+    115
+   ],
+   [
+    3248,
+    320,
+    153
+   ],
+   [
+    3440,
+    272,
+    115
+   ],
+   [
+    3472,
+    368,
+    152
+   ],
+   [
+    3712,
+    368,
+    152
+   ],
+   [
+    3824,
+    304,
+    153
+   ],
+   [
+    4032,
+    304,
+    152
+   ],
+   [
+    4288,
+    368,
+    115
+   ],
+   [
+    4304,
+    272,
+    115
+   ],
+   [
+    4304,
+    304,
+    115
+   ],
+   [
+    4304,
+    336,
+    115
+   ],
+   [
+    4672,
+    272,
+    153
+   ],
+   [
+    4784,
+    368,
+    152
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 2 (1_2).png": {
+  "title": "Donut Plains - Donut Plains 2 (1_2)",
+  "level": "009",
+  "match": 1.0,
+  "bg_match": 0.8,
+  "enemies_at": [
+   [
+    304,
+    320,
+    17
+   ],
+   [
+    352,
+    256,
+    190
+   ],
+   [
+    432,
+    288,
+    17
+   ],
+   [
+    480,
+    256,
+    190
+   ],
+   [
+    624,
+    288,
+    17
+   ],
+   [
+    752,
+    176,
+    190
+   ],
+   [
+    1120,
+    208,
+    17
+   ],
+   [
+    1168,
+    96,
+    190
+   ],
+   [
+    1216,
+    96,
+    190
+   ],
+   [
+    1312,
+    96,
+    190
+   ],
+   [
+    1392,
+    96,
+    190
+   ],
+   [
+    1424,
+    96,
+    190
+   ],
+   [
+    1456,
+    96,
+    190
+   ],
+   [
+    1552,
+    96,
+    190
+   ],
+   [
+    1728,
+    176,
+    190
+   ],
+   [
+    1808,
+    256,
+    17
+   ],
+   [
+    1856,
+    176,
+    190
+   ],
+   [
+    1888,
+    176,
+    190
+   ],
+   [
+    1904,
+    256,
+    17
+   ],
+   [
+    1968,
+    176,
+    190
+   ],
+   [
+    2112,
+    240,
+    17
+   ],
+   [
+    2176,
+    240,
+    17
+   ],
+   [
+    2240,
+    256,
+    17
+   ],
+   [
+    2944,
+    272,
+    46
+   ],
+   [
+    2976,
+    272,
+    46
+   ],
+   [
+    3040,
+    272,
+    17
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 2 (2_2).png": {
+  "title": "Donut Plains - Donut Plains 2 (2_2)",
+  "level": "0FF",
+  "match": 1.0,
+  "bg_match": 0.7,
+  "enemies_at": []
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 2 (Sub Area).png": {
+  "title": "Donut Plains - Donut Plains 2 (Sub Area)",
+  "level": "0E9",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    336,
+    368,
+    151
+   ],
+   [
+    832,
+    368,
+    220
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 3 - Switch Off.png": {
+  "title": "Donut Plains - Donut Plains 3 - Switch Off",
+  "level": "005",
+  "match": 0.95,
+  "background": "S13",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    944,
+    288,
+    6
+   ],
+   [
+    1072,
+    288,
+    9
+   ],
+   [
+    1168,
+    272,
+    8
+   ],
+   [
+    1216,
+    272,
+    8
+   ],
+   [
+    1360,
+    272,
+    9
+   ],
+   [
+    2080,
+    368,
+    5
+   ],
+   [
+    2320,
+    352,
+    8
+   ],
+   [
+    2544,
+    224,
+    104
+   ],
+   [
+    2576,
+    368,
+    104
+   ],
+   [
+    2576,
+    320,
+    104
+   ],
+   [
+    2704,
+    256,
+    8
+   ],
+   [
+    2864,
+    336,
+    104
+   ],
+   [
+    3360,
+    256,
+    8
+   ],
+   [
+    3552,
+    256,
+    8
+   ],
+   [
+    3648,
+    256,
+    8
+   ],
+   [
+    4464,
+    256,
+    104
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 3 - Switch On.png": {
+  "title": "Donut Plains - Donut Plains 3 - Switch On",
+  "level": "005",
+  "match": 0.95,
+  "background": "S13",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    944,
+    288,
+    6
+   ],
+   [
+    1072,
+    288,
+    9
+   ],
+   [
+    1168,
+    272,
+    8
+   ],
+   [
+    1216,
+    272,
+    8
+   ],
+   [
+    1360,
+    272,
+    9
+   ],
+   [
+    2080,
+    368,
+    5
+   ],
+   [
+    2320,
+    352,
+    8
+   ],
+   [
+    2544,
+    224,
+    104
+   ],
+   [
+    2576,
+    368,
+    104
+   ],
+   [
+    2576,
+    320,
+    104
+   ],
+   [
+    2704,
+    256,
+    8
+   ],
+   [
+    2864,
+    336,
+    104
+   ],
+   [
+    3360,
+    256,
+    8
+   ],
+   [
+    3552,
+    256,
+    8
+   ],
+   [
+    3648,
+    256,
+    8
+   ],
+   [
+    4464,
+    256,
+    104
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 4 (Sub Area A).png": {
+  "title": "Donut Plains - Donut Plains 4 (Sub Area A)",
+  "level": "0C3",
+  "match": 1.0,
+  "bg_match": 0.71,
+  "enemies_at": [
+   [
+    432,
+    336,
+    10
+   ],
+   [
+    560,
+    304,
+    10
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 4 (Sub Area B).png": {
+  "title": "Donut Plains - Donut Plains 4 (Sub Area B)",
+  "level": "0D2",
+  "match": 0.98,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    160,
+    368,
+    10
+   ],
+   [
+    160,
+    336,
+    10
+   ],
+   [
+    256,
+    368,
+    10
+   ],
+   [
+    256,
+    336,
+    10
+   ],
+   [
+    336,
+    352,
+    10
+   ],
+   [
+    352,
+    352,
+    10
+   ],
+   [
+    368,
+    352,
+    10
+   ],
+   [
+    384,
+    352,
+    10
+   ],
+   [
+    400,
+    352,
+    10
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 4.png": {
+  "title": "Donut Plains - Donut Plains 4",
+  "level": "006",
+  "match": 0.99,
+  "bg_match": 0.73,
+  "enemies_at": [
+   [
+    272,
+    368,
+    221
+   ],
+   [
+    320,
+    368,
+    3
+   ],
+   [
+    528,
+    368,
+    15
+   ],
+   [
+    624,
+    368,
+    5
+   ],
+   [
+    640,
+    336,
+    79
+   ],
+   [
+    768,
+    368,
+    6
+   ],
+   [
+    880,
+    368,
+    6
+   ],
+   [
+    896,
+    336,
+    79
+   ],
+   [
+    1168,
+    272,
+    155
+   ],
+   [
+    1488,
+    272,
+    5
+   ],
+   [
+    1552,
+    368,
+    15
+   ],
+   [
+    1584,
+    368,
+    15
+   ],
+   [
+    1600,
+    288,
+    6
+   ],
+   [
+    1616,
+    368,
+    15
+   ],
+   [
+    1648,
+    368,
+    15
+   ],
+   [
+    1680,
+    368,
+    15
+   ],
+   [
+    1712,
+    368,
+    16
+   ],
+   [
+    1840,
+    336,
+    79
+   ],
+   [
+    2176,
+    272,
+    155
+   ],
+   [
+    2816,
+    384,
+    16
+   ],
+   [
+    2896,
+    384,
+    16
+   ],
+   [
+    2944,
+    384,
+    16
+   ],
+   [
+    3072,
+    368,
+    16
+   ],
+   [
+    3264,
+    272,
+    155
+   ],
+   [
+    3328,
+    160,
+    63
+   ],
+   [
+    3504,
+    160,
+    63
+   ],
+   [
+    3600,
+    336,
+    16
+   ],
+   [
+    3824,
+    352,
+    16
+   ],
+   [
+    4032,
+    336,
+    16
+   ],
+   [
+    4144,
+    304,
+    16
+   ],
+   [
+    4288,
+    368,
+    16
+   ],
+   [
+    4416,
+    368,
+    16
+   ],
+   [
+    4560,
+    192,
+    63
+   ],
+   [
+    4592,
+    272,
+    155
+   ],
+   [
+    4624,
+    192,
+    63
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 1 (Sub Area).png": {
+  "title": "Donut Plains - Donut Secret 1 (Sub Area)",
+  "level": "0C2",
+  "match": 0.96,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    496,
+    112,
+    11
+   ],
+   [
+    240,
+    224,
+    11
+   ],
+   [
+    416,
+    464,
+    11
+   ],
+   [
+    416,
+    304,
+    11
+   ],
+   [
+    160,
+    432,
+    11
+   ],
+   [
+    400,
+    624,
+    11
+   ],
+   [
+    144,
+    752,
+    11
+   ],
+   [
+    256,
+    928,
+    11
+   ],
+   [
+    144,
+    944,
+    11
+   ],
+   [
+    272,
+    1168,
+    11
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 1.png": {
+  "title": "Donut Plains - Donut Secret 1",
+  "level": "00A",
+  "match": 1.0,
+  "background": "A0",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    192,
+    368,
+    61
+   ],
+   [
+    400,
+    304,
+    22
+   ],
+   [
+    464,
+    368,
+    194
+   ],
+   [
+    624,
+    352,
+    61
+   ],
+   [
+    752,
+    288,
+    61
+   ],
+   [
+    800,
+    368,
+    194
+   ],
+   [
+    848,
+    368,
+    21
+   ],
+   [
+    976,
+    320,
+    61
+   ],
+   [
+    1088,
+    288,
+    194
+   ],
+   [
+    1136,
+    336,
+    194
+   ],
+   [
+    1216,
+    240,
+    22
+   ],
+   [
+    1296,
+    256,
+    22
+   ],
+   [
+    1376,
+    320,
+    61
+   ],
+   [
+    1472,
+    352,
+    22
+   ],
+   [
+    1504,
+    336,
+    22
+   ],
+   [
+    1584,
+    304,
+    61
+   ],
+   [
+    1744,
+    384,
+    61
+   ],
+   [
+    1792,
+    272,
+    21
+   ],
+   [
+    1824,
+    320,
+    21
+   ],
+   [
+    2016,
+    320,
+    194
+   ],
+   [
+    2064,
+    272,
+    194
+   ],
+   [
+    2176,
+    368,
+    194
+   ],
+   [
+    2224,
+    272,
+    61
+   ],
+   [
+    2416,
+    288,
+    194
+   ],
+   [
+    2608,
+    304,
+    21
+   ],
+   [
+    2656,
+    352,
+    21
+   ],
+   [
+    2752,
+    400,
+    22
+   ],
+   [
+    2816,
+    352,
+    21
+   ],
+   [
+    2928,
+    272,
+    61
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 2 (Sub Area).png": {
+  "title": "Donut Plains - Donut Secret 2 (Sub Area)",
+  "level": "1C6",
+  "match": 0.83,
+  "background": "S42",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    384,
+    384,
+    79
+   ],
+   [
+    608,
+    368,
+    79
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 2.png": {
+  "title": "Donut Plains - Donut Secret 2",
+  "level": "10B",
+  "match": 0.99,
+  "background": "A2",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    304,
+    272,
+    4
+   ],
+   [
+    848,
+    368,
+    46
+   ],
+   [
+    928,
+    368,
+    46
+   ],
+   [
+    1056,
+    256,
+    46
+   ],
+   [
+    1408,
+    256,
+    11
+   ],
+   [
+    1600,
+    368,
+    46
+   ],
+   [
+    1760,
+    368,
+    46
+   ],
+   [
+    2048,
+    320,
+    79
+   ],
+   [
+    2128,
+    336,
+    79
+   ],
+   [
+    2464,
+    224,
+    46
+   ],
+   [
+    2480,
+    368,
+    46
+   ],
+   [
+    2544,
+    224,
+    46
+   ],
+   [
+    2640,
+    320,
+    10
+   ],
+   [
+    2928,
+    368,
+    4
+   ],
+   [
+    2960,
+    368,
+    46
+   ],
+   [
+    2992,
+    368,
+    46
+   ],
+   [
+    3024,
+    368,
+    46
+   ],
+   [
+    3056,
+    368,
+    46
+   ],
+   [
+    3328,
+    256,
+    10
+   ],
+   [
+    3328,
+    272,
+    10
+   ],
+   [
+    3328,
+    288,
+    10
+   ],
+   [
+    3328,
+    304,
+    10
+   ],
+   [
+    3328,
+    320,
+    10
+   ],
+   [
+    3328,
+    336,
+    10
+   ],
+   [
+    3328,
+    352,
+    10
+   ],
+   [
+    3328,
+    368,
+    10
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret House (1_3).png": {
+  "title": "Donut Plains - Donut Secret House (1_3)",
+  "level": "013",
+  "match": 1.0,
+  "background": "A10",
+  "sky": [
+   24,
+   48,
+   72
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    672,
+    352,
+    56
+   ],
+   [
+    816,
+    320,
+    40
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret House (2_3).png": {
+  "title": "Donut Plains - Donut Secret House (2_3)",
+  "level": "0ED",
+  "match": 0.99,
+  "background": "A10",
+  "sky": [
+   24,
+   48,
+   72
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    192,
+    352,
+    55
+   ],
+   [
+    288,
+    336,
+    55
+   ],
+   [
+    592,
+    320,
+    55
+   ],
+   [
+    992,
+    288,
+    55
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret House (3_3).png": {
+  "title": "Donut Plains - Donut Secret House (3_3)",
+  "level": "0E4",
+  "match": 1.0,
+  "background": "A10",
+  "sky": [
+   24,
+   48,
+   72
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    32,
+    240,
+    55
+   ],
+   [
+    176,
+    208,
+    197
+   ],
+   [
+    160,
+    240,
+    55
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Green Switch Palace (1_1).png": {
+  "title": "Donut Plains - Green Switch Palace (1_1)",
+  "level": "008",
+  "match": 1.0,
+  "background": "S61",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    96,
+    240,
+    219
+   ],
+   [
+    128,
+    304,
+    2
+   ],
+   [
+    224,
+    368,
+    5
+   ],
+   [
+    288,
+    368,
+    5
+   ],
+   [
+    352,
+    368,
+    5
+   ],
+   [
+    416,
+    368,
+    5
+   ],
+   [
+    480,
+    368,
+    5
+   ],
+   [
+    544,
+    368,
+    5
+   ],
+   [
+    608,
+    368,
+    5
+   ],
+   [
+    672,
+    368,
+    5
+   ]
+  ]
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Green Switch Palace (2_2).png": {
+  "title": "Donut Plains - Green Switch Palace (2_2)",
+  "level": "0C9",
+  "match": 1.0,
+  "background": "S61",
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Top Secret Area.png": {
+  "title": "Donut Plains - Top Secret Area",
+  "level": "003",
+  "match": 0.97,
+  "background": "S13",
+  "sky": [
+   248,
+   224,
+   176
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - #5 Roy's Castle.png": {
+  "title": "Forest of Illusion - #5 Roy's Castle",
+  "level": "020",
+  "match": 1.0,
+  "background": "S52",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    592,
+    336,
+    51
+   ],
+   [
+    2064,
+    224,
+    178
+   ],
+   [
+    2224,
+    224,
+    178
+   ],
+   [
+    2688,
+    272,
+    178
+   ],
+   [
+    2896,
+    304,
+    51
+   ],
+   [
+    2928,
+    288,
+    51
+   ],
+   [
+    2992,
+    320,
+    51
+   ]
+  ]
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Blue Switch Palace (1_1).png": {
+  "title": "Forest of Illusion - Blue Switch Palace (1_1)",
+  "level": "121",
+  "match": 0.97,
+  "background": "S61",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    112,
+    224,
+    19
+   ],
+   [
+    192,
+    224,
+    19
+   ],
+   [
+    272,
+    224,
+    19
+   ],
+   [
+    352,
+    224,
+    19
+   ],
+   [
+    432,
+    224,
+    19
+   ],
+   [
+    512,
+    224,
+    19
+   ],
+   [
+    592,
+    224,
+    19
+   ],
+   [
+    672,
+    224,
+    19
+   ]
+  ]
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Blue Switch Palace (2_2).png": {
+  "title": "Forest of Illusion - Blue Switch Palace (2_2)",
+  "level": "1D7",
+  "match": 1.0,
+  "background": "S61",
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Fortress (1_2).png": {
+  "title": "Forest of Illusion - Forest Fortress (1_2)",
+  "level": "01F",
+  "match": 1.0,
+  "bg_match": 0.88,
+  "enemies_at": [
+   [
+    400,
+    336,
+    103
+   ],
+   [
+    528,
+    320,
+    103
+   ],
+   [
+    688,
+    336,
+    103
+   ],
+   [
+    816,
+    320,
+    103
+   ],
+   [
+    1072,
+    320,
+    103
+   ],
+   [
+    1232,
+    304,
+    103
+   ],
+   [
+    1296,
+    288,
+    103
+   ]
+  ]
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Fortress (2_2).png": {
+  "title": "Forest of Illusion - Forest Fortress (2_2)",
+  "level": "0D6",
+  "match": 0.99,
+  "background": "S52",
+  "sky": [
+   16,
+   72,
+   56
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    256,
+    224,
+    180
+   ],
+   [
+    336,
+    304,
+    51
+   ],
+   [
+    336,
+    240,
+    51
+   ],
+   [
+    528,
+    368,
+    180
+   ],
+   [
+    576,
+    368,
+    180
+   ],
+   [
+    816,
+    176,
+    51
+   ],
+   [
+    864,
+    176,
+    51
+   ],
+   [
+    1088,
+    224,
+    51
+   ],
+   [
+    1152,
+    352,
+    180
+   ],
+   [
+    1168,
+    208,
+    51
+   ],
+   [
+    1248,
+    224,
+    51
+   ],
+   [
+    1264,
+    352,
+    180
+   ],
+   [
+    1344,
+    224,
+    51
+   ],
+   [
+    1376,
+    352,
+    180
+   ],
+   [
+    1520,
+    224,
+    51
+   ],
+   [
+    1664,
+    304,
+    180
+   ],
+   [
+    1728,
+    368,
+    180
+   ],
+   [
+    1808,
+    304,
+    180
+   ],
+   [
+    1872,
+    368,
+    180
+   ],
+   [
+    1936,
+    304,
+    180
+   ],
+   [
+    2528,
+    288,
+    51
+   ],
+   [
+    2608,
+    288,
+    51
+   ],
+   [
+    2720,
+    272,
+    51
+   ],
+   [
+    2816,
+    304,
+    51
+   ],
+   [
+    2928,
+    288,
+    51
+   ],
+   [
+    3024,
+    272,
+    51
+   ],
+   [
+    3088,
+    304,
+    51
+   ],
+   [
+    3120,
+    272,
+    51
+   ],
+   [
+    3200,
+    272,
+    51
+   ],
+   [
+    3232,
+    256,
+    51
+   ],
+   [
+    3280,
+    304,
+    51
+   ],
+   [
+    3360,
+    288,
+    51
+   ],
+   [
+    3456,
+    272,
+    51
+   ],
+   [
+    3536,
+    288,
+    51
+   ],
+   [
+    3600,
+    304,
+    51
+   ],
+   [
+    3696,
+    288,
+    51
+   ],
+   [
+    3744,
+    272,
+    51
+   ]
+  ]
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Ghost House (1_2).png": {
+  "title": "Forest of Illusion - Forest Ghost House (1_2)",
+  "level": "11D",
+  "match": 1.0,
+  "bg_match": 0.8,
+  "enemies_at": [
+   [
+    272,
+    224,
+    40
+   ],
+   [
+    400,
+    272,
+    55
+   ],
+   [
+    448,
+    384,
+    55
+   ],
+   [
+    592,
+    320,
+    56
+   ],
+   [
+    688,
+    272,
+    40
+   ],
+   [
+    816,
+    256,
+    55
+   ],
+   [
+    960,
+    384,
+    55
+   ],
+   [
+    1056,
+    288,
+    55
+   ],
+   [
+    1184,
+    336,
+    55
+   ],
+   [
+    1184,
+    320,
+    55
+   ],
+   [
+    1184,
+    304,
+    55
+   ],
+   [
+    1184,
+    288,
+    55
+   ],
+   [
+    1184,
+    272,
+    55
+   ],
+   [
+    1328,
+    256,
+    55
+   ],
+   [
+    1392,
+    368,
+    55
+   ],
+   [
+    1552,
+    320,
+    55
+   ],
+   [
+    1568,
+    208,
+    222
+   ],
+   [
+    2048,
+    320,
+    57
+   ],
+   [
+    2128,
+    288,
+    57
+   ],
+   [
+    2128,
+    304,
+    57
+   ],
+   [
+    2128,
+    320,
+    57
+   ],
+   [
+    2480,
+    256,
+    57
+   ],
+   [
+    2560,
+    272,
+    57
+   ],
+   [
+    2624,
+    288,
+    57
+   ]
+  ]
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Ghost House (2_2).png": {
+  "title": "Forest of Illusion - Forest Ghost House (2_2)",
+  "level": "1FA",
+  "match": 0.97,
+  "bg_match": 0.74,
+  "enemies_at": []
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Ghost House (Alternative Exit).png": {
+  "title": "Forest of Illusion - Forest Ghost House (Alternative Exit)",
+  "level": "1E6",
+  "match": 1.0,
+  "bg_match": 0.72,
+  "enemies_at": []
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Secret Area.png": {
+  "title": "Forest of Illusion - Forest Secret Area",
+  "level": "122",
+  "match": 0.88,
+  "background": "S13",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    384,
+    304,
+    10
+   ],
+   [
+    432,
+    176,
+    10
+   ],
+   [
+    608,
+    208,
+    8
+   ],
+   [
+    624,
+    208,
+    8
+   ],
+   [
+    640,
+    208,
+    8
+   ],
+   [
+    752,
+    272,
+    8
+   ],
+   [
+    880,
+    240,
+    10
+   ],
+   [
+    1008,
+    336,
+    8
+   ],
+   [
+    1104,
+    192,
+    11
+   ],
+   [
+    1248,
+    304,
+    8
+   ],
+   [
+    1280,
+    144,
+    10
+   ],
+   [
+    1376,
+    192,
+    8
+   ],
+   [
+    1392,
+    192,
+    8
+   ],
+   [
+    1408,
+    192,
+    8
+   ],
+   [
+    1504,
+    160,
+    8
+   ],
+   [
+    1520,
+    160,
+    8
+   ],
+   [
+    1616,
+    256,
+    8
+   ],
+   [
+    1680,
+    336,
+    10
+   ],
+   [
+    1744,
+    144,
+    8
+   ],
+   [
+    1824,
+    192,
+    8
+   ]
+  ]
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 1.png": {
+  "title": "Forest of Illusion - Forest of Illusion 1",
+  "level": "11E",
+  "match": 1.0,
+  "background": "S13",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    256,
+    384,
+    134
+   ],
+   [
+    480,
+    384,
+    5
+   ],
+   [
+    656,
+    384,
+    5
+   ],
+   [
+    736,
+    384,
+    5
+   ],
+   [
+    928,
+    352,
+    134
+   ],
+   [
+    1008,
+    352,
+    15
+   ],
+   [
+    1040,
+    352,
+    15
+   ],
+   [
+    1104,
+    352,
+    16
+   ],
+   [
+    1264,
+    352,
+    134
+   ],
+   [
+    1552,
+    384,
+    134
+   ],
+   [
+    1888,
+    352,
+    134
+   ],
+   [
+    1984,
+    352,
+    134
+   ],
+   [
+    2080,
+    352,
+    134
+   ],
+   [
+    2592,
+    384,
+    5
+   ],
+   [
+    2976,
+    384,
+    134
+   ],
+   [
+    3152,
+    384,
+    134
+   ],
+   [
+    3552,
+    272,
+    134
+   ],
+   [
+    3648,
+    416,
+    10
+   ],
+   [
+    3696,
+    272,
+    134
+   ],
+   [
+    3888,
+    288,
+    134
+   ],
+   [
+    4256,
+    384,
+    134
+   ],
+   [
+    4336,
+    384,
+    134
+   ],
+   [
+    4480,
+    256,
+    155
+   ],
+   [
+    4592,
+    384,
+    134
+   ]
+  ]
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 2.png": {
+  "title": "Forest of Illusion - Forest of Illusion 2",
+  "level": "120",
+  "match": 1.0,
+  "bg_match": 0.83,
+  "enemies_at": [
+   [
+    256,
+    304,
+    194
+   ],
+   [
+    288,
+    224,
+    59
+   ],
+   [
+    336,
+    256,
+    194
+   ],
+   [
+    368,
+    304,
+    194
+   ],
+   [
+    384,
+    256,
+    59
+   ],
+   [
+    496,
+    160,
+    58
+   ],
+   [
+    528,
+    288,
+    58
+   ],
+   [
+    560,
+    352,
+    194
+   ],
+   [
+    640,
+    288,
+    194
+   ],
+   [
+    656,
+    304,
+    194
+   ],
+   [
+    656,
+    272,
+    194
+   ],
+   [
+    672,
+    256,
+    194
+   ],
+   [
+    672,
+    320,
+    194
+   ],
+   [
+    672,
+    64,
+    59
+   ],
+   [
+    720,
+    144,
+    194
+   ],
+   [
+    832,
+    224,
+    60
+   ],
+   [
+    848,
+    112,
+    60
+   ],
+   [
+    1104,
+    336,
+    194
+   ],
+   [
+    1152,
+    256,
+    194
+   ],
+   [
+    1184,
+    240,
+    21
+   ],
+   [
+    1184,
+    176,
+    21
+   ],
+   [
+    1184,
+    112,
+    21
+   ],
+   [
+    1232,
+    208,
+    194
+   ],
+   [
+    1248,
+    352,
+    61
+   ],
+   [
+    1328,
+    192,
+    58
+   ],
+   [
+    1360,
+    336,
+    58
+   ],
+   [
+    1376,
+    48,
+    194
+   ],
+   [
+    1424,
+    80,
+    194
+   ],
+   [
+    1472,
+    48,
+    59
+   ],
+   [
+    1504,
+    112,
+    59
+   ],
+   [
+    1600,
+    80,
+    61
+   ],
+   [
+    1664,
+    272,
+    61
+   ],
+   [
+    1696,
+    352,
+    194
+   ],
+   [
+    1696,
+    128,
+    59
+   ],
+   [
+    1728,
+    192,
+    59
+   ],
+   [
+    1760,
+    368,
+    61
+   ],
+   [
+    1824,
+    256,
+    194
+   ],
+   [
+    1840,
+    128,
+    194
+   ],
+   [
+    1872,
+    80,
+    60
+   ],
+   [
+    1888,
+    192,
+    60
+   ],
+   [
+    1984,
+    64,
+    60
+   ],
+   [
+    2176,
+    48,
+    59
+   ],
+   [
+    2272,
+    80,
+    59
+   ],
+   [
+    2288,
+    384,
+    61
+   ],
+   [
+    2400,
+    48,
+    59
+   ],
+   [
+    2448,
+    160,
+    59
+   ],
+   [
+    2496,
+    240,
+    60
+   ],
+   [
+    2560,
+    192,
+    61
+   ],
+   [
+    2624,
+    272,
+    194
+   ],
+   [
+    2640,
+    176,
+    61
+   ],
+   [
+    2688,
+    352,
+    194
+   ],
+   [
+    2720,
+    208,
+    61
+   ],
+   [
+    2800,
+    192,
+    61
+   ],
+   [
+    2864,
+    176,
+    61
+   ],
+   [
+    2880,
+    368,
+    61
+   ],
+   [
+    2928,
+    192,
+    61
+   ],
+   [
+    2976,
+    368,
+    148
+   ],
+   [
+    2992,
+    192,
+    61
+   ],
+   [
+    3008,
+    368,
+    61
+   ],
+   [
+    3104,
+    176,
+    61
+   ],
+   [
+    3136,
+    304,
+    194
+   ],
+   [
+    3168,
+    368,
+    61
+   ]
+  ]
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 3 (Sub Area).png": {
+  "title": "Forest of Illusion - Forest of Illusion 3 (Sub Area)",
+  "level": "1F8",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 3.png": {
+  "title": "Forest of Illusion - Forest of Illusion 3",
+  "level": "123",
+  "match": 0.99,
+  "background": "S12",
+  "sky": [
+   248,
+   224,
+   176
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    1520,
+    304,
+    219
+   ],
+   [
+    4448,
+    384,
+    146
+   ]
+  ]
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 4 (Sub Area A).png": {
+  "title": "Forest of Illusion - Forest of Illusion 4 (Sub Area A)",
+  "level": "1C1",
+  "match": 0.99,
+  "background": "A0",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    96,
+    352,
+    194
+   ],
+   [
+    192,
+    304,
+    194
+   ],
+   [
+    288,
+    336,
+    194
+   ],
+   [
+    304,
+    240,
+    194
+   ],
+   [
+    368,
+    368,
+    194
+   ],
+   [
+    464,
+    272,
+    194
+   ],
+   [
+    464,
+    352,
+    194
+   ],
+   [
+    512,
+    224,
+    194
+   ],
+   [
+    576,
+    384,
+    194
+   ],
+   [
+    592,
+    288,
+    194
+   ],
+   [
+    640,
+    320,
+    194
+   ],
+   [
+    688,
+    352,
+    194
+   ]
+  ]
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 4 (Sub Area B).png": {
+  "title": "Forest of Illusion - Forest of Illusion 4 (Sub Area B)",
+  "level": "1DF",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 4.png": {
+  "title": "Forest of Illusion - Forest of Illusion 4",
+  "level": "11F",
+  "match": 0.98,
+  "background": "S10",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    272,
+    208,
+    30
+   ],
+   [
+    288,
+    368,
+    9
+   ],
+   [
+    528,
+    368,
+    219
+   ],
+   [
+    544,
+    368,
+    1
+   ],
+   [
+    848,
+    336,
+    75
+   ],
+   [
+    1424,
+    304,
+    75
+   ],
+   [
+    1664,
+    320,
+    75
+   ],
+   [
+    1904,
+    336,
+    75
+   ],
+   [
+    2240,
+    320,
+    75
+   ],
+   [
+    2656,
+    320,
+    75
+   ],
+   [
+    2976,
+    288,
+    75
+   ],
+   [
+    3296,
+    256,
+    9
+   ],
+   [
+    3520,
+    208,
+    30
+   ],
+   [
+    3744,
+    368,
+    220
+   ],
+   [
+    3952,
+    368,
+    219
+   ],
+   [
+    3968,
+    368,
+    1
+   ],
+   [
+    4528,
+    336,
+    79
+   ],
+   [
+    4640,
+    368,
+    145
+   ],
+   [
+    4688,
+    336,
+    79
+   ]
+  ]
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Bonus Game.png": {
+  "title": "Miscellaneous - Bonus Game",
+  "level": null,
+  "match": 0.0
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Boss Test Room (Unused).png": {
+  "title": "Miscellaneous - Boss Test Room (Unused)",
+  "level": "0DC",
+  "match": 0.1
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Castle & Fortress Entrance (PAL, Revision 1).png": {
+  "title": "Miscellaneous - Castle & Fortress Entrance (PAL, Revision 1)",
+  "level": null,
+  "match": 0.0
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Castle & Fortress Entrance.png": {
+  "title": "Miscellaneous - Castle & Fortress Entrance",
+  "level": null,
+  "match": 0.0
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Fortress Boss Room.png": {
+  "title": "Miscellaneous - Fortress Boss Room",
+  "level": null,
+  "match": 0.0
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Ghost House Entrance.png": {
+  "title": "Miscellaneous - Ghost House Entrance",
+  "level": "0E4",
+  "match": 0.14
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Ghost House Exit.png": {
+  "title": "Miscellaneous - Ghost House Exit",
+  "level": "0EB",
+  "match": 1.0,
+  "bg_match": 0.72,
+  "enemies_at": []
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Goal Bonus Game.png": {
+  "title": "Miscellaneous - Goal Bonus Game",
+  "level": null,
+  "match": 0.0
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Iggy's & Larry's Castle - Boss Room.png": {
+  "title": "Miscellaneous - Iggy's & Larry's Castle - Boss Room",
+  "level": null,
+  "match": 0.0
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Ludwig's Castle - Boss Room.png": {
+  "title": "Miscellaneous - Ludwig's Castle - Boss Room",
+  "level": null,
+  "match": 0.0
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Morton's & Roy's Castle - Boss Room (Assembled).png": {
+  "title": "Miscellaneous - Morton's & Roy's Castle - Boss Room (Assembled)",
+  "level": null,
+  "match": 0.0
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Title Screen Stage.png": {
+  "title": "Miscellaneous - Title Screen Stage",
+  "level": "0C7",
+  "match": 0.99,
+  "background": "S30",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    176,
+    352,
+    5
+   ],
+   [
+    880,
+    272,
+    189
+   ],
+   [
+    1072,
+    368,
+    4
+   ],
+   [
+    1120,
+    368,
+    5
+   ],
+   [
+    1168,
+    368,
+    6
+   ],
+   [
+    1216,
+    368,
+    7
+   ],
+   [
+    1616,
+    304,
+    112
+   ],
+   [
+    1712,
+    352,
+    79
+   ]
+  ]
+ },
+ "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Welcome Screen Stage.png": {
+  "title": "Miscellaneous - Welcome Screen Stage",
+  "level": "1D6",
+  "match": 0.55,
+  "background": "S43",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 0.93,
+  "enemies_at": []
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Awesome.png": {
+  "title": "Special World - Awesome",
+  "level": "12D",
+  "match": 0.98,
+  "background": "S23",
+  "sky": [
+   248,
+   248,
+   248
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    208,
+    320,
+    221
+   ],
+   [
+    240,
+    320,
+    3
+   ],
+   [
+    560,
+    352,
+    171
+   ],
+   [
+    704,
+    272,
+    219
+   ],
+   [
+    720,
+    272,
+    2
+   ],
+   [
+    832,
+    352,
+    171
+   ],
+   [
+    880,
+    352,
+    171
+   ],
+   [
+    1008,
+    272,
+    220
+   ],
+   [
+    1024,
+    272,
+    2
+   ],
+   [
+    1296,
+    272,
+    221
+   ],
+   [
+    1312,
+    272,
+    3
+   ],
+   [
+    1424,
+    336,
+    171
+   ],
+   [
+    1648,
+    272,
+    218
+   ],
+   [
+    1664,
+    272,
+    2
+   ],
+   [
+    1856,
+    384,
+    21
+   ],
+   [
+    2016,
+    256,
+    219
+   ],
+   [
+    2032,
+    256,
+    2
+   ],
+   [
+    2080,
+    288,
+    171
+   ],
+   [
+    2112,
+    304,
+    171
+   ],
+   [
+    2144,
+    320,
+    171
+   ],
+   [
+    2256,
+    320,
+    218
+   ],
+   [
+    2272,
+    320,
+    2
+   ],
+   [
+    2336,
+    320,
+    12
+   ],
+   [
+    2384,
+    320,
+    9
+   ],
+   [
+    2464,
+    320,
+    171
+   ],
+   [
+    2496,
+    320,
+    171
+   ],
+   [
+    2528,
+    320,
+    171
+   ],
+   [
+    2624,
+    336,
+    221
+   ],
+   [
+    2640,
+    336,
+    2
+   ],
+   [
+    3008,
+    352,
+    171
+   ],
+   [
+    3152,
+    272,
+    159
+   ],
+   [
+    3312,
+    352,
+    171
+   ],
+   [
+    3584,
+    272,
+    159
+   ],
+   [
+    3712,
+    352,
+    171
+   ],
+   [
+    3856,
+    304,
+    159
+   ],
+   [
+    4208,
+    304,
+    159
+   ],
+   [
+    4320,
+    368,
+    10
+   ]
+  ]
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Funky.png": {
+  "title": "Special World - Funky",
+  "level": "125",
+  "match": 0.93,
+  "bg_match": 0.7,
+  "enemies_at": [
+   [
+    64,
+    272,
+    154
+   ],
+   [
+    256,
+    352,
+    80
+   ],
+   [
+    464,
+    368,
+    9
+   ],
+   [
+    544,
+    240,
+    154
+   ],
+   [
+    704,
+    368,
+    6
+   ],
+   [
+    784,
+    368,
+    6
+   ],
+   [
+    1072,
+    368,
+    5
+   ],
+   [
+    1136,
+    368,
+    12
+   ],
+   [
+    1216,
+    288,
+    154
+   ],
+   [
+    1424,
+    368,
+    6
+   ],
+   [
+    1504,
+    368,
+    6
+   ],
+   [
+    1728,
+    224,
+    154
+   ],
+   [
+    1856,
+    304,
+    154
+   ],
+   [
+    2336,
+    368,
+    152
+   ],
+   [
+    2480,
+    368,
+    148
+   ],
+   [
+    2992,
+    288,
+    154
+   ],
+   [
+    3568,
+    368,
+    6
+   ],
+   [
+    3856,
+    368,
+    148
+   ],
+   [
+    4064,
+    352,
+    5
+   ],
+   [
+    4224,
+    368,
+    5
+   ],
+   [
+    4400,
+    272,
+    154
+   ],
+   [
+    4528,
+    352,
+    16
+   ],
+   [
+    4560,
+    352,
+    16
+   ],
+   [
+    4912,
+    304,
+    152
+   ],
+   [
+    5088,
+    368,
+    9
+   ],
+   [
+    5280,
+    352,
+    9
+   ],
+   [
+    5760,
+    368,
+    152
+   ],
+   [
+    5776,
+    320,
+    152
+   ],
+   [
+    5792,
+    272,
+    152
+   ]
+  ]
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Gnarly (1_2).png": {
+  "title": "Special World - Gnarly (1_2)",
+  "level": "12A",
+  "match": 0.93,
+  "background": "S43",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    416,
+    144,
+    10
+   ],
+   [
+    224,
+    416,
+    11
+   ],
+   [
+    448,
+    1200,
+    6
+   ]
+  ],
+  "bg_y": 512
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Gnarly (2_2).png": {
+  "title": "Special World - Gnarly (2_2)",
+  "level": "1C4",
+  "match": 0.96,
+  "background": "S43",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    768,
+    224,
+    155
+   ],
+   [
+    1120,
+    224,
+    30
+   ]
+  ]
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Groovy.png": {
+  "title": "Special World - Groovy",
+  "level": "128",
+  "match": 1.0,
+  "background": "S30",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    176,
+    352,
+    5
+   ],
+   [
+    880,
+    272,
+    189
+   ],
+   [
+    1072,
+    368,
+    4
+   ],
+   [
+    1120,
+    368,
+    5
+   ],
+   [
+    1168,
+    368,
+    6
+   ],
+   [
+    1216,
+    368,
+    7
+   ],
+   [
+    1616,
+    304,
+    112
+   ],
+   [
+    1712,
+    368,
+    79
+   ],
+   [
+    1920,
+    224,
+    153
+   ],
+   [
+    2144,
+    320,
+    79
+   ],
+   [
+    2432,
+    304,
+    112
+   ],
+   [
+    2640,
+    304,
+    112
+   ],
+   [
+    2768,
+    288,
+    112
+   ],
+   [
+    2848,
+    224,
+    153
+   ],
+   [
+    2880,
+    304,
+    112
+   ],
+   [
+    2992,
+    288,
+    112
+   ],
+   [
+    3104,
+    304,
+    112
+   ],
+   [
+    3136,
+    224,
+    153
+   ],
+   [
+    3136,
+    352,
+    153
+   ],
+   [
+    3248,
+    304,
+    112
+   ],
+   [
+    3360,
+    288,
+    112
+   ],
+   [
+    3520,
+    384,
+    80
+   ],
+   [
+    3904,
+    160,
+    112
+   ],
+   [
+    3904,
+    208,
+    112
+   ],
+   [
+    3904,
+    256,
+    112
+   ],
+   [
+    3904,
+    304,
+    112
+   ],
+   [
+    4032,
+    256,
+    79
+   ],
+   [
+    4304,
+    272,
+    152
+   ],
+   [
+    4464,
+    304,
+    112
+   ],
+   [
+    4512,
+    368,
+    153
+   ],
+   [
+    4592,
+    304,
+    112
+   ],
+   [
+    4656,
+    320,
+    152
+   ],
+   [
+    4720,
+    288,
+    152
+   ]
+  ]
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Mondo (1_2).png": {
+  "title": "Special World - Mondo (1_2)",
+  "level": "127",
+  "match": 0.52,
+  "bg_match": 0.73,
+  "enemies_at": [
+   [
+    304,
+    368,
+    22
+   ],
+   [
+    384,
+    256,
+    155
+   ],
+   [
+    400,
+    368,
+    22
+   ],
+   [
+    640,
+    288,
+    21
+   ],
+   [
+    704,
+    320,
+    79
+   ],
+   [
+    832,
+    304,
+    21
+   ],
+   [
+    944,
+    288,
+    21
+   ],
+   [
+    1136,
+    256,
+    155
+   ],
+   [
+    1200,
+    336,
+    21
+   ],
+   [
+    1248,
+    272,
+    21
+   ],
+   [
+    1088,
+    352,
+    22
+   ],
+   [
+    1296,
+    368,
+    22
+   ],
+   [
+    1520,
+    336,
+    21
+   ],
+   [
+    1616,
+    352,
+    22
+   ],
+   [
+    1808,
+    304,
+    5
+   ],
+   [
+    1872,
+    368,
+    5
+   ],
+   [
+    1936,
+    304,
+    21
+   ],
+   [
+    2080,
+    352,
+    79
+   ],
+   [
+    2480,
+    336,
+    22
+   ],
+   [
+    2320,
+    352,
+    22
+   ],
+   [
+    2560,
+    352,
+    21
+   ],
+   [
+    2720,
+    352,
+    22
+   ],
+   [
+    2784,
+    320,
+    22
+   ],
+   [
+    3024,
+    336,
+    5
+   ],
+   [
+    3056,
+    336,
+    5
+   ],
+   [
+    3216,
+    320,
+    21
+   ],
+   [
+    3312,
+    288,
+    21
+   ],
+   [
+    3504,
+    288,
+    21
+   ],
+   [
+    3520,
+    352,
+    21
+   ],
+   [
+    3600,
+    288,
+    21
+   ],
+   [
+    3616,
+    352,
+    21
+   ],
+   [
+    3696,
+    288,
+    21
+   ],
+   [
+    3712,
+    352,
+    21
+   ],
+   [
+    3824,
+    240,
+    155
+   ]
+  ]
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Mondo (2_2).png": {
+  "title": "Special World - Mondo (2_2)",
+  "level": "1E1",
+  "match": 1.0,
+  "bg_match": 0.7,
+  "enemies_at": []
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Mondo (Sub Area).png": {
+  "title": "Special World - Mondo (Sub Area)",
+  "level": "1E0",
+  "match": 0.98,
+  "background": "S43",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Outrageous.png": {
+  "title": "Special World - Outrageous",
+  "level": "126",
+  "match": 1.0,
+  "background": "S11",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    288,
+    384,
+    134
+   ],
+   [
+    544,
+    384,
+    29
+   ],
+   [
+    640,
+    384,
+    29
+   ],
+   [
+    720,
+    384,
+    134
+   ],
+   [
+    768,
+    384,
+    29
+   ],
+   [
+    1216,
+    384,
+    29
+   ],
+   [
+    1392,
+    384,
+    134
+   ],
+   [
+    1600,
+    368,
+    79
+   ],
+   [
+    1760,
+    384,
+    29
+   ],
+   [
+    1920,
+    384,
+    134
+   ],
+   [
+    2080,
+    384,
+    134
+   ],
+   [
+    2400,
+    384,
+    134
+   ],
+   [
+    2496,
+    384,
+    134
+   ],
+   [
+    2592,
+    272,
+    155
+   ],
+   [
+    2976,
+    384,
+    29
+   ],
+   [
+    3088,
+    384,
+    29
+   ],
+   [
+    3120,
+    352,
+    80
+   ],
+   [
+    3248,
+    384,
+    134
+   ],
+   [
+    3264,
+    352,
+    80
+   ],
+   [
+    3376,
+    336,
+    80
+   ],
+   [
+    3680,
+    272,
+    155
+   ],
+   [
+    4032,
+    384,
+    29
+   ],
+   [
+    4064,
+    352,
+    80
+   ],
+   [
+    4176,
+    384,
+    134
+   ],
+   [
+    4192,
+    384,
+    29
+   ],
+   [
+    4208,
+    336,
+    80
+   ],
+   [
+    4544,
+    272,
+    155
+   ],
+   [
+    4624,
+    384,
+    134
+   ]
+  ]
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Tubular.png": {
+  "title": "Special World - Tubular",
+  "level": "12B",
+  "match": 0.88,
+  "background": "S41",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    256,
+    320,
+    149
+   ],
+   [
+    384,
+    368,
+    79
+   ],
+   [
+    528,
+    336,
+    149
+   ],
+   [
+    1008,
+    352,
+    152
+   ],
+   [
+    1104,
+    304,
+    152
+   ],
+   [
+    1344,
+    384,
+    10
+   ],
+   [
+    1344,
+    304,
+    10
+   ],
+   [
+    1344,
+    224,
+    10
+   ],
+   [
+    1472,
+    320,
+    153
+   ],
+   [
+    1472,
+    224,
+    153
+   ],
+   [
+    1632,
+    368,
+    11
+   ],
+   [
+    1664,
+    336,
+    11
+   ],
+   [
+    1728,
+    320,
+    79
+   ],
+   [
+    1888,
+    304,
+    151
+   ],
+   [
+    2016,
+    208,
+    151
+   ],
+   [
+    2128,
+    240,
+    153
+   ],
+   [
+    2336,
+    304,
+    153
+   ]
+  ]
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool (Sub Area A).png": {
+  "title": "Special World - Way Cool (Sub Area A)",
+  "level": "1C8",
+  "match": 0.56,
+  "background": "S43",
+  "sky": [
+   248,
+   224,
+   176
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool (Sub Area B).png": {
+  "title": "Special World - Way Cool (Sub Area B)",
+  "level": "1C9",
+  "match": 1.0,
+  "background": "S43",
+  "sky": [
+   248,
+   224,
+   176
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool - Switch Off.png": {
+  "title": "Special World - Way Cool - Switch Off",
+  "level": "12C",
+  "match": 0.93,
+  "background": "S42",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    464,
+    336,
+    104
+   ],
+   [
+    528,
+    240,
+    104
+   ],
+   [
+    560,
+    112,
+    104
+   ],
+   [
+    624,
+    256,
+    104
+   ],
+   [
+    688,
+    400,
+    101
+   ],
+   [
+    944,
+    176,
+    104
+   ],
+   [
+    944,
+    304,
+    104
+   ],
+   [
+    944,
+    256,
+    104
+   ],
+   [
+    1520,
+    176,
+    104
+   ],
+   [
+    1552,
+    336,
+    104
+   ],
+   [
+    1552,
+    224,
+    104
+   ],
+   [
+    1776,
+    256,
+    101
+   ],
+   [
+    1936,
+    192,
+    104
+   ],
+   [
+    1968,
+    336,
+    104
+   ],
+   [
+    2000,
+    320,
+    104
+   ],
+   [
+    2032,
+    160,
+    104
+   ],
+   [
+    2992,
+    288,
+    104
+   ],
+   [
+    3152,
+    288,
+    104
+   ],
+   [
+    3248,
+    272,
+    104
+   ],
+   [
+    3376,
+    336,
+    104
+   ],
+   [
+    3440,
+    288,
+    104
+   ],
+   [
+    3536,
+    336,
+    104
+   ],
+   [
+    3664,
+    288,
+    104
+   ],
+   [
+    3888,
+    320,
+    104
+   ],
+   [
+    3920,
+    336,
+    104
+   ],
+   [
+    4048,
+    288,
+    104
+   ],
+   [
+    4144,
+    272,
+    104
+   ],
+   [
+    4208,
+    320,
+    104
+   ],
+   [
+    4272,
+    272,
+    104
+   ],
+   [
+    4432,
+    320,
+    104
+   ],
+   [
+    4432,
+    256,
+    104
+   ],
+   [
+    4528,
+    272,
+    104
+   ],
+   [
+    4592,
+    272,
+    104
+   ],
+   [
+    4656,
+    272,
+    104
+   ]
+  ]
+ },
+ "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool - Switch On.png": {
+  "title": "Special World - Way Cool - Switch On",
+  "level": "12C",
+  "match": 0.95,
+  "background": "S42",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    464,
+    336,
+    104
+   ],
+   [
+    528,
+    240,
+    104
+   ],
+   [
+    560,
+    112,
+    104
+   ],
+   [
+    624,
+    256,
+    104
+   ],
+   [
+    688,
+    400,
+    101
+   ],
+   [
+    944,
+    176,
+    104
+   ],
+   [
+    944,
+    304,
+    104
+   ],
+   [
+    944,
+    256,
+    104
+   ],
+   [
+    1520,
+    176,
+    104
+   ],
+   [
+    1552,
+    336,
+    104
+   ],
+   [
+    1552,
+    224,
+    104
+   ],
+   [
+    1776,
+    256,
+    101
+   ],
+   [
+    1936,
+    192,
+    104
+   ],
+   [
+    1968,
+    336,
+    104
+   ],
+   [
+    2000,
+    320,
+    104
+   ],
+   [
+    2032,
+    160,
+    104
+   ],
+   [
+    2992,
+    288,
+    104
+   ],
+   [
+    3152,
+    288,
+    104
+   ],
+   [
+    3248,
+    272,
+    104
+   ],
+   [
+    3376,
+    336,
+    104
+   ],
+   [
+    3440,
+    288,
+    104
+   ],
+   [
+    3536,
+    336,
+    104
+   ],
+   [
+    3664,
+    288,
+    104
+   ],
+   [
+    3888,
+    320,
+    104
+   ],
+   [
+    3920,
+    336,
+    104
+   ],
+   [
+    4048,
+    288,
+    104
+   ],
+   [
+    4144,
+    272,
+    104
+   ],
+   [
+    4208,
+    320,
+    104
+   ],
+   [
+    4272,
+    272,
+    104
+   ],
+   [
+    4432,
+    320,
+    104
+   ],
+   [
+    4432,
+    256,
+    104
+   ],
+   [
+    4528,
+    272,
+    104
+   ],
+   [
+    4592,
+    272,
+    104
+   ],
+   [
+    4656,
+    272,
+    104
+   ]
+  ]
+ },
+ "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 1 (1_2).png": {
+  "title": "Star World - Star World 1 (1_2)",
+  "level": "134",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    464,
+    1408,
+    4
+   ],
+   [
+    464,
+    1344,
+    5
+   ],
+   [
+    208,
+    1424,
+    5
+   ],
+   [
+    208,
+    1344,
+    7
+   ],
+   [
+    272,
+    1680,
+    6
+   ],
+   [
+    272,
+    1552,
+    6
+   ],
+   [
+    16,
+    1632,
+    6
+   ],
+   [
+    256,
+    1840,
+    10
+   ],
+   [
+    272,
+    1840,
+    10
+   ],
+   [
+    288,
+    1840,
+    10
+   ],
+   [
+    304,
+    1840,
+    10
+   ],
+   [
+    320,
+    1840,
+    10
+   ],
+   [
+    352,
+    2080,
+    9
+   ],
+   [
+    448,
+    2224,
+    9
+   ],
+   [
+    192,
+    2208,
+    9
+   ],
+   [
+    272,
+    2416,
+    9
+   ],
+   [
+    352,
+    2480,
+    9
+   ],
+   [
+    96,
+    2464,
+    9
+   ],
+   [
+    400,
+    2368,
+    7
+   ],
+   [
+    448,
+    2496,
+    7
+   ]
+  ]
+ },
+ "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 1 (2_2).png": {
+  "title": "Star World - Star World 1 (2_2)",
+  "level": "1D6",
+  "match": 1.0,
+  "background": "S43",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 2 (1_2).png": {
+  "title": "Star World - Star World 2 (1_2)",
+  "level": "130",
+  "match": 1.0,
+  "bg_match": 0.77,
+  "enemies_at": [
+   [
+    240,
+    320,
+    194
+   ],
+   [
+    288,
+    368,
+    194
+   ],
+   [
+    288,
+    272,
+    194
+   ],
+   [
+    416,
+    320,
+    61
+   ],
+   [
+    416,
+    256,
+    61
+   ],
+   [
+    496,
+    368,
+    61
+   ],
+   [
+    496,
+    288,
+    61
+   ],
+   [
+    592,
+    224,
+    61
+   ],
+   [
+    592,
+    304,
+    61
+   ],
+   [
+    784,
+    320,
+    194
+   ],
+   [
+    816,
+    352,
+    194
+   ],
+   [
+    816,
+    288,
+    194
+   ],
+   [
+    848,
+    256,
+    194
+   ],
+   [
+    848,
+    384,
+    194
+   ],
+   [
+    912,
+    336,
+    194
+   ],
+   [
+    912,
+    304,
+    194
+   ],
+   [
+    1216,
+    208,
+    61
+   ],
+   [
+    1216,
+    304,
+    61
+   ],
+   [
+    1248,
+    208,
+    61
+   ],
+   [
+    1248,
+    304,
+    61
+   ],
+   [
+    1296,
+    272,
+    61
+   ],
+   [
+    1296,
+    240,
+    61
+   ],
+   [
+    1536,
+    256,
+    194
+   ],
+   [
+    1568,
+    272,
+    194
+   ],
+   [
+    1600,
+    288,
+    194
+   ],
+   [
+    1680,
+    352,
+    194
+   ],
+   [
+    1712,
+    320,
+    194
+   ],
+   [
+    1744,
+    288,
+    194
+   ],
+   [
+    1968,
+    368,
+    194
+   ],
+   [
+    1968,
+    256,
+    194
+   ],
+   [
+    2000,
+    288,
+    194
+   ],
+   [
+    2000,
+    336,
+    194
+   ],
+   [
+    2096,
+    240,
+    61
+   ],
+   [
+    2128,
+    208,
+    61
+   ],
+   [
+    2160,
+    240,
+    61
+   ],
+   [
+    2192,
+    208,
+    61
+   ],
+   [
+    2224,
+    240,
+    61
+   ]
+  ]
+ },
+ "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 2 (2_2).png": {
+  "title": "Star World - Star World 2 (2_2)",
+  "level": "1D5",
+  "match": 1.0,
+  "background": "S43",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 3.png": {
+  "title": "Star World - Star World 3",
+  "level": "132",
+  "match": 1.0,
+  "bg_match": 0.79,
+  "enemies_at": [
+   [
+    160,
+    224,
+    30
+   ]
+  ]
+ },
+ "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 4.png": {
+  "title": "Star World - Star World 4",
+  "level": "135",
+  "match": 1.0,
+  "bg_match": 0.73,
+  "enemies_at": [
+   [
+    560,
+    160,
+    5
+   ],
+   [
+    656,
+    208,
+    5
+   ],
+   [
+    912,
+    176,
+    6
+   ],
+   [
+    960,
+    176,
+    6
+   ],
+   [
+    1168,
+    160,
+    5
+   ],
+   [
+    1168,
+    288,
+    6
+   ],
+   [
+    1168,
+    224,
+    6
+   ],
+   [
+    1248,
+    64,
+    10
+   ],
+   [
+    1248,
+    96,
+    10
+   ],
+   [
+    1248,
+    128,
+    10
+   ],
+   [
+    1248,
+    160,
+    10
+   ],
+   [
+    1248,
+    192,
+    10
+   ],
+   [
+    1248,
+    224,
+    10
+   ],
+   [
+    1248,
+    256,
+    10
+   ],
+   [
+    1584,
+    160,
+    5
+   ],
+   [
+    1680,
+    160,
+    11
+   ],
+   [
+    1760,
+    176,
+    10
+   ],
+   [
+    2000,
+    272,
+    6
+   ],
+   [
+    2448,
+    320,
+    5
+   ],
+   [
+    2512,
+    240,
+    10
+   ],
+   [
+    2512,
+    272,
+    10
+   ],
+   [
+    2512,
+    304,
+    10
+   ],
+   [
+    2512,
+    336,
+    10
+   ],
+   [
+    2512,
+    368,
+    10
+   ],
+   [
+    3184,
+    240,
+    219
+   ],
+   [
+    3264,
+    240,
+    218
+   ],
+   [
+    3280,
+    240,
+    2
+   ],
+   [
+    3456,
+    240,
+    9
+   ],
+   [
+    3488,
+    240,
+    9
+   ],
+   [
+    3760,
+    192,
+    5
+   ],
+   [
+    3856,
+    144,
+    11
+   ],
+   [
+    4032,
+    144,
+    6
+   ]
+  ]
+ },
+ "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 5.png": {
+  "title": "Star World - Star World 5",
+  "level": "136",
+  "match": 1.0,
+  "bg_match": 0.8,
+  "enemies_at": [
+   [
+    256,
+    320,
+    8
+   ],
+   [
+    480,
+    272,
+    8
+   ],
+   [
+    704,
+    272,
+    8
+   ],
+   [
+    720,
+    336,
+    10
+   ],
+   [
+    880,
+    352,
+    11
+   ],
+   [
+    1008,
+    304,
+    11
+   ],
+   [
+    1120,
+    336,
+    11
+   ],
+   [
+    1552,
+    272,
+    8
+   ],
+   [
+    1696,
+    368,
+    8
+   ],
+   [
+    1824,
+    272,
+    8
+   ],
+   [
+    1840,
+    368,
+    10
+   ],
+   [
+    1872,
+    368,
+    10
+   ],
+   [
+    1904,
+    368,
+    10
+   ],
+   [
+    1952,
+    288,
+    8
+   ],
+   [
+    2128,
+    352,
+    8
+   ],
+   [
+    2224,
+    288,
+    8
+   ],
+   [
+    2320,
+    336,
+    10
+   ],
+   [
+    2384,
+    368,
+    10
+   ],
+   [
+    2448,
+    336,
+    10
+   ],
+   [
+    2640,
+    368,
+    19
+   ],
+   [
+    2672,
+    336,
+    79
+   ],
+   [
+    2752,
+    368,
+    19
+   ],
+   [
+    2784,
+    320,
+    79
+   ],
+   [
+    2864,
+    368,
+    19
+   ],
+   [
+    3632,
+    368,
+    5
+   ],
+   [
+    3680,
+    368,
+    19
+   ],
+   [
+    3712,
+    368,
+    19
+   ],
+   [
+    3776,
+    272,
+    5
+   ],
+   [
+    3840,
+    304,
+    19
+   ],
+   [
+    3872,
+    304,
+    19
+   ],
+   [
+    3904,
+    304,
+    19
+   ]
+  ]
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - #4 Ludwig's Castle (1_3).png": {
+  "title": "Twin Bridges - #4 Ludwig's Castle (1_3)",
+  "level": "00E",
+  "match": 1.0,
+  "bg_match": 0.77,
+  "enemies_at": [
+   [
+    528,
+    384,
+    49
+   ],
+   [
+    592,
+    384,
+    158
+   ],
+   [
+    752,
+    320,
+    49
+   ],
+   [
+    800,
+    256,
+    158
+   ],
+   [
+    864,
+    368,
+    158
+   ],
+   [
+    928,
+    256,
+    158
+   ],
+   [
+    1040,
+    352,
+    158
+   ],
+   [
+    1056,
+    272,
+    158
+   ]
+  ]
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - #4 Ludwig's Castle (2_3).png": {
+  "title": "Twin Bridges - #4 Ludwig's Castle (2_3)",
+  "level": "0DC",
+  "match": 1.0,
+  "bg_match": 0.74,
+  "enemies_at": [
+   [
+    1216,
+    272,
+    51
+   ],
+   [
+    1312,
+    272,
+    51
+   ],
+   [
+    1408,
+    272,
+    51
+   ],
+   [
+    1504,
+    272,
+    51
+   ],
+   [
+    1584,
+    368,
+    49
+   ],
+   [
+    1728,
+    368,
+    49
+   ],
+   [
+    1968,
+    272,
+    51
+   ],
+   [
+    2112,
+    272,
+    51
+   ]
+  ]
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - #4 Ludwig's Castle (3_3).png": {
+  "title": "Twin Bridges - #4 Ludwig's Castle (3_3)",
+  "level": "0DB",
+  "match": 1.0,
+  "background": "S52",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    208,
+    48,
+    36
+   ],
+   [
+    0,
+    400,
+    36
+   ],
+   [
+    48,
+    400,
+    36
+   ],
+   [
+    128,
+    304,
+    37
+   ],
+   [
+    208,
+    368,
+    35
+   ],
+   [
+    208,
+    448,
+    36
+   ],
+   [
+    208,
+    320,
+    34
+   ],
+   [
+    272,
+    672,
+    36
+   ],
+   [
+    272,
+    576,
+    34
+   ],
+   [
+    16,
+    704,
+    36
+   ],
+   [
+    352,
+    576,
+    36
+   ],
+   [
+    352,
+    672,
+    34
+   ],
+   [
+    96,
+    672,
+    34
+   ],
+   [
+    112,
+    624,
+    35
+   ],
+   [
+    432,
+    672,
+    36
+   ],
+   [
+    432,
+    576,
+    34
+   ],
+   [
+    208,
+    608,
+    36
+   ],
+   [
+    224,
+    560,
+    36
+   ],
+   [
+    64,
+    912,
+    35
+   ],
+   [
+    64,
+    864,
+    34
+   ],
+   [
+    192,
+    944,
+    36
+   ]
+  ]
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 1 (1_2).png": {
+  "title": "Twin Bridges - Butter Bridge 1 (1_2)",
+  "level": "00C",
+  "match": 0.97,
+  "background": "S43",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    560,
+    320,
+    10
+   ],
+   [
+    912,
+    256,
+    10
+   ],
+   [
+    1248,
+    160,
+    8
+   ],
+   [
+    1280,
+    160,
+    8
+   ],
+   [
+    1312,
+    160,
+    8
+   ],
+   [
+    1344,
+    160,
+    8
+   ],
+   [
+    1376,
+    160,
+    8
+   ],
+   [
+    1408,
+    160,
+    8
+   ],
+   [
+    1440,
+    160,
+    8
+   ],
+   [
+    1472,
+    160,
+    8
+   ],
+   [
+    1920,
+    160,
+    8
+   ],
+   [
+    1952,
+    192,
+    8
+   ],
+   [
+    1984,
+    224,
+    8
+   ],
+   [
+    2432,
+    144,
+    10
+   ],
+   [
+    2752,
+    224,
+    11
+   ],
+   [
+    2784,
+    240,
+    11
+   ],
+   [
+    2816,
+    256,
+    11
+   ],
+   [
+    2848,
+    272,
+    11
+   ],
+   [
+    2880,
+    288,
+    11
+   ],
+   [
+    2912,
+    304,
+    11
+   ]
+  ]
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 1 (2_2).png": {
+  "title": "Twin Bridges - Butter Bridge 1 (2_2)",
+  "level": "0F3",
+  "match": 1.0,
+  "background": "S43",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 2 (Sub Area).png": {
+  "title": "Twin Bridges - Butter Bridge 2 (Sub Area)",
+  "level": "0DD",
+  "match": 0.73,
+  "background": "S43",
+  "sky": [
+   248,
+   248,
+   248
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 2.png": {
+  "title": "Twin Bridges - Butter Bridge 2",
+  "level": "00D",
+  "match": 0.95,
+  "background": "S43",
+  "sky": [
+   248,
+   248,
+   248
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    272,
+    256,
+    114
+   ],
+   [
+    416,
+    368,
+    115
+   ],
+   [
+    592,
+    352,
+    1
+   ],
+   [
+    720,
+    368,
+    218
+   ],
+   [
+    832,
+    256,
+    114
+   ],
+   [
+    864,
+    224,
+    114
+   ],
+   [
+    1104,
+    256,
+    114
+   ],
+   [
+    1200,
+    256,
+    114
+   ],
+   [
+    1296,
+    256,
+    114
+   ],
+   [
+    1328,
+    192,
+    114
+   ],
+   [
+    1392,
+    208,
+    114
+   ],
+   [
+    1600,
+    272,
+    219
+   ],
+   [
+    1616,
+    272,
+    2
+   ],
+   [
+    1744,
+    272,
+    219
+   ],
+   [
+    1744,
+    256,
+    114
+   ],
+   [
+    1776,
+    272,
+    2
+   ],
+   [
+    1856,
+    368,
+    115
+   ],
+   [
+    1888,
+    240,
+    114
+   ],
+   [
+    1952,
+    240,
+    114
+   ],
+   [
+    1952,
+    256,
+    220
+   ],
+   [
+    1968,
+    256,
+    2
+   ],
+   [
+    2016,
+    240,
+    114
+   ],
+   [
+    2064,
+    368,
+    115
+   ],
+   [
+    2096,
+    256,
+    114
+   ],
+   [
+    2096,
+    288,
+    220
+   ],
+   [
+    2112,
+    256,
+    220
+   ],
+   [
+    2128,
+    288,
+    2
+   ],
+   [
+    2144,
+    256,
+    2
+   ],
+   [
+    2592,
+    336,
+    0
+   ],
+   [
+    2784,
+    336,
+    2
+   ],
+   [
+    2944,
+    336,
+    2
+   ],
+   [
+    3184,
+    224,
+    114
+   ],
+   [
+    3184,
+    208,
+    114
+   ],
+   [
+    3184,
+    192,
+    114
+   ],
+   [
+    3184,
+    176,
+    114
+   ],
+   [
+    3744,
+    144,
+    114
+   ],
+   [
+    3744,
+    224,
+    114
+   ],
+   [
+    3840,
+    160,
+    114
+   ],
+   [
+    3840,
+    208,
+    114
+   ],
+   [
+    3936,
+    128,
+    114
+   ],
+   [
+    3936,
+    208,
+    114
+   ],
+   [
+    4144,
+    256,
+    1
+   ],
+   [
+    4288,
+    256,
+    114
+   ],
+   [
+    4352,
+    320,
+    1
+   ],
+   [
+    4384,
+    240,
+    114
+   ],
+   [
+    4496,
+    240,
+    114
+   ],
+   [
+    4624,
+    288,
+    114
+   ],
+   [
+    4720,
+    208,
+    114
+   ],
+   [
+    4736,
+    192,
+    114
+   ],
+   [
+    4752,
+    176,
+    114
+   ],
+   [
+    4768,
+    160,
+    114
+   ],
+   [
+    4784,
+    144,
+    114
+   ]
+  ]
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cheese Bridge Area (Sub Area A).png": {
+  "title": "Twin Bridges - Cheese Bridge Area (Sub Area A)",
+  "level": "0C8",
+  "match": 0.94,
+  "bg_match": 0.8,
+  "enemies_at": [
+   [
+    368,
+    96,
+    165
+   ],
+   [
+    400,
+    176,
+    165
+   ],
+   [
+    496,
+    112,
+    165
+   ],
+   [
+    576,
+    160,
+    165
+   ],
+   [
+    688,
+    256,
+    165
+   ],
+   [
+    752,
+    256,
+    165
+   ],
+   [
+    816,
+    192,
+    165
+   ],
+   [
+    848,
+    256,
+    165
+   ],
+   [
+    880,
+    80,
+    165
+   ],
+   [
+    912,
+    112,
+    165
+   ],
+   [
+    976,
+    192,
+    165
+   ],
+   [
+    1104,
+    144,
+    165
+   ],
+   [
+    1136,
+    256,
+    165
+   ],
+   [
+    1216,
+    192,
+    165
+   ],
+   [
+    1232,
+    288,
+    165
+   ]
+  ]
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cheese Bridge Area (Sub Area B).png": {
+  "title": "Twin Bridges - Cheese Bridge Area (Sub Area B)",
+  "level": "0BF",
+  "match": 1.0,
+  "background": "S43",
+  "sky": [
+   248,
+   224,
+   176
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cheese Bridge Area.png": {
+  "title": "Twin Bridges - Cheese Bridge Area",
+  "level": "00F",
+  "match": 0.93,
+  "background": "S43",
+  "sky": [
+   248,
+   224,
+   176
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    464,
+    384,
+    101
+   ],
+   [
+    656,
+    336,
+    101
+   ],
+   [
+    944,
+    400,
+    101
+   ],
+   [
+    1088,
+    352,
+    101
+   ],
+   [
+    1104,
+    272,
+    101
+   ],
+   [
+    1232,
+    400,
+    101
+   ],
+   [
+    1248,
+    288,
+    101
+   ],
+   [
+    1296,
+    256,
+    101
+   ],
+   [
+    1360,
+    400,
+    101
+   ],
+   [
+    1376,
+    400,
+    101
+   ],
+   [
+    1616,
+    256,
+    101
+   ],
+   [
+    1696,
+    352,
+    101
+   ],
+   [
+    1872,
+    240,
+    101
+   ],
+   [
+    1936,
+    240,
+    101
+   ],
+   [
+    1984,
+    400,
+    101
+   ],
+   [
+    2000,
+    256,
+    101
+   ],
+   [
+    2080,
+    304,
+    101
+   ],
+   [
+    2096,
+    400,
+    101
+   ],
+   [
+    2144,
+    384,
+    101
+   ],
+   [
+    2160,
+    304,
+    101
+   ],
+   [
+    2192,
+    256,
+    101
+   ],
+   [
+    2288,
+    256,
+    101
+   ],
+   [
+    3984,
+    208,
+    102
+   ],
+   [
+    3984,
+    304,
+    101
+   ],
+   [
+    4080,
+    352,
+    101
+   ],
+   [
+    4176,
+    304,
+    101
+   ],
+   [
+    4240,
+    400,
+    101
+   ],
+   [
+    4336,
+    320,
+    101
+   ],
+   [
+    4432,
+    368,
+    101
+   ],
+   [
+    4528,
+    320,
+    101
+   ],
+   [
+    4528,
+    416,
+    101
+   ]
+  ]
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cookie Mountain (Sub Area).png": {
+  "title": "Twin Bridges - Cookie Mountain (Sub Area)",
+  "level": "0C1",
+  "match": 0.8,
+  "background": "S32",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 0.95,
+  "enemies_at": [
+   [
+    272,
+    384,
+    195
+   ],
+   [
+    544,
+    384,
+    195
+   ]
+  ]
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cookie Mountain.png": {
+  "title": "Twin Bridges - Cookie Mountain",
+  "level": "010",
+  "match": 0.99,
+  "background": "S43",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    192,
+    368,
+    77
+   ],
+   [
+    256,
+    272,
+    189
+   ],
+   [
+    288,
+    368,
+    77
+   ],
+   [
+    528,
+    288,
+    154
+   ],
+   [
+    624,
+    368,
+    77
+   ],
+   [
+    944,
+    240,
+    189
+   ],
+   [
+    1040,
+    272,
+    189
+   ],
+   [
+    1088,
+    288,
+    189
+   ],
+   [
+    1120,
+    368,
+    219
+   ],
+   [
+    1248,
+    272,
+    78
+   ],
+   [
+    1248,
+    336,
+    78
+   ],
+   [
+    1312,
+    368,
+    78
+   ],
+   [
+    1312,
+    272,
+    78
+   ],
+   [
+    1344,
+    368,
+    77
+   ],
+   [
+    1344,
+    240,
+    77
+   ],
+   [
+    1344,
+    304,
+    77
+   ],
+   [
+    1376,
+    336,
+    77
+   ],
+   [
+    1744,
+    368,
+    77
+   ],
+   [
+    1776,
+    320,
+    78
+   ],
+   [
+    1808,
+    352,
+    78
+   ],
+   [
+    1840,
+    352,
+    78
+   ],
+   [
+    1840,
+    304,
+    78
+   ],
+   [
+    1872,
+    368,
+    77
+   ],
+   [
+    1888,
+    336,
+    79
+   ],
+   [
+    2144,
+    240,
+    154
+   ],
+   [
+    2224,
+    400,
+    78
+   ],
+   [
+    2224,
+    240,
+    154
+   ],
+   [
+    2448,
+    352,
+    79
+   ],
+   [
+    2592,
+    240,
+    78
+   ],
+   [
+    2624,
+    400,
+    78
+   ],
+   [
+    2640,
+    288,
+    78
+   ],
+   [
+    2688,
+    240,
+    78
+   ],
+   [
+    2736,
+    336,
+    78
+   ],
+   [
+    3088,
+    368,
+    77
+   ],
+   [
+    3216,
+    368,
+    77
+   ],
+   [
+    3280,
+    352,
+    78
+   ],
+   [
+    3376,
+    304,
+    78
+   ],
+   [
+    3392,
+    336,
+    78
+   ],
+   [
+    3424,
+    368,
+    77
+   ],
+   [
+    3488,
+    352,
+    78
+   ],
+   [
+    4192,
+    352,
+    80
+   ],
+   [
+    4592,
+    304,
+    154
+   ],
+   [
+    4656,
+    240,
+    154
+   ],
+   [
+    4928,
+    368,
+    147
+   ]
+  ]
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Soda Lake (1_2).png": {
+  "title": "Twin Bridges - Soda Lake (1_2)",
+  "level": "011",
+  "match": 0.99,
+  "background": "A0",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    304,
+    272,
+    194
+   ],
+   [
+    352,
+    240,
+    194
+   ],
+   [
+    560,
+    368,
+    194
+   ],
+   [
+    560,
+    320,
+    194
+   ],
+   [
+    672,
+    368,
+    194
+   ],
+   [
+    704,
+    368,
+    194
+   ],
+   [
+    736,
+    368,
+    194
+   ],
+   [
+    1152,
+    336,
+    194
+   ],
+   [
+    1152,
+    272,
+    194
+   ],
+   [
+    1184,
+    368,
+    194
+   ],
+   [
+    1184,
+    304,
+    194
+   ],
+   [
+    1520,
+    400,
+    194
+   ],
+   [
+    1536,
+    368,
+    194
+   ],
+   [
+    1616,
+    256,
+    194
+   ],
+   [
+    1632,
+    320,
+    194
+   ],
+   [
+    1680,
+    240,
+    194
+   ],
+   [
+    1728,
+    256,
+    194
+   ],
+   [
+    1824,
+    384,
+    194
+   ],
+   [
+    2160,
+    368,
+    194
+   ],
+   [
+    2176,
+    288,
+    194
+   ],
+   [
+    2208,
+    336,
+    194
+   ],
+   [
+    2272,
+    304,
+    194
+   ],
+   [
+    2304,
+    288,
+    194
+   ],
+   [
+    2608,
+    384,
+    194
+   ],
+   [
+    2608,
+    352,
+    194
+   ],
+   [
+    2608,
+    320,
+    194
+   ],
+   [
+    2608,
+    288,
+    194
+   ],
+   [
+    2672,
+    400,
+    194
+   ],
+   [
+    2720,
+    336,
+    194
+   ],
+   [
+    2736,
+    368,
+    194
+   ],
+   [
+    3008,
+    368,
+    194
+   ],
+   [
+    3024,
+    336,
+    194
+   ],
+   [
+    3040,
+    256,
+    194
+   ]
+  ]
+ },
+ "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Soda Lake (2_2).png": {
+  "title": "Twin Bridges - Soda Lake (2_2)",
+  "level": "0C6",
+  "match": 1.0,
+  "background": "S40",
+  "sky": [
+   216,
+   248,
+   216
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - #7 Larry's Castle (1_2).png": {
+  "title": "Valley of Bowser - #7 Larry's Castle (1_2)",
+  "level": "110",
+  "match": 0.99,
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    496,
+    288,
+    158
+   ],
+   [
+    592,
+    176,
+    158
+   ],
+   [
+    688,
+    288,
+    158
+   ],
+   [
+    784,
+    176,
+    158
+   ],
+   [
+    880,
+    288,
+    158
+   ],
+   [
+    976,
+    176,
+    158
+   ],
+   [
+    1072,
+    128,
+    158
+   ],
+   [
+    1104,
+    224,
+    158
+   ],
+   [
+    1152,
+    336,
+    158
+   ],
+   [
+    1344,
+    384,
+    158
+   ],
+   [
+    1360,
+    112,
+    158
+   ],
+   [
+    1568,
+    128,
+    158
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - #7 Larry's Castle (2_2).png": {
+  "title": "Valley of Bowser - #7 Larry's Castle (2_2)",
+  "level": "1FE",
+  "match": 1.0,
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    256,
+    320,
+    50
+   ],
+   [
+    464,
+    368,
+    50
+   ],
+   [
+    512,
+    272,
+    172
+   ],
+   [
+    560,
+    272,
+    172
+   ],
+   [
+    624,
+    0,
+    31
+   ],
+   [
+    704,
+    368,
+    50
+   ],
+   [
+    864,
+    304,
+    173
+   ],
+   [
+    928,
+    304,
+    173
+   ],
+   [
+    1056,
+    368,
+    50
+   ],
+   [
+    1088,
+    256,
+    51
+   ],
+   [
+    1264,
+    208,
+    172
+   ],
+   [
+    1264,
+    352,
+    173
+   ],
+   [
+    1328,
+    208,
+    172
+   ],
+   [
+    1328,
+    352,
+    173
+   ],
+   [
+    1424,
+    224,
+    51
+   ],
+   [
+    1696,
+    256,
+    172
+   ],
+   [
+    1760,
+    256,
+    51
+   ],
+   [
+    1808,
+    256,
+    172
+   ],
+   [
+    1856,
+    256,
+    51
+   ],
+   [
+    1920,
+    256,
+    172
+   ],
+   [
+    2112,
+    304,
+    50
+   ],
+   [
+    2384,
+    368,
+    50
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Back Door.png": {
+  "title": "Valley of Bowser - Back Door",
+  "level": "10E",
+  "match": 1.0,
+  "bg_match": 0.76,
+  "enemies_at": [
+   [
+    688,
+    272,
+    81
+   ],
+   [
+    944,
+    368,
+    81
+   ],
+   [
+    1024,
+    336,
+    162
+   ],
+   [
+    1120,
+    368,
+    81
+   ],
+   [
+    1168,
+    368,
+    81
+   ],
+   [
+    1328,
+    368,
+    162
+   ],
+   [
+    1392,
+    368,
+    81
+   ],
+   [
+    1424,
+    368,
+    81
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Bowser Boss Room.png": {
+  "title": "Valley of Bowser - Bowser Boss Room",
+  "level": null,
+  "match": 0.0
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 1).png": {
+  "title": "Valley of Bowser - Front Door (Door 1)",
+  "level": "1D4",
+  "match": 1.0,
+  "bg_match": 0.85,
+  "enemies_at": [
+   [
+    144,
+    240,
+    51
+   ],
+   [
+    224,
+    240,
+    51
+   ],
+   [
+    336,
+    240,
+    51
+   ],
+   [
+    416,
+    304,
+    51
+   ],
+   [
+    416,
+    240,
+    51
+   ],
+   [
+    544,
+    240,
+    51
+   ],
+   [
+    544,
+    304,
+    51
+   ],
+   [
+    640,
+    240,
+    51
+   ],
+   [
+    640,
+    304,
+    51
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 2).png": {
+  "title": "Valley of Bowser - Front Door (Door 2)",
+  "level": "1D3",
+  "match": 1.0,
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    320,
+    352,
+    37
+   ],
+   [
+    320,
+    288,
+    37
+   ],
+   [
+    384,
+    256,
+    37
+   ],
+   [
+    480,
+    304,
+    37
+   ],
+   [
+    480,
+    240,
+    37
+   ],
+   [
+    576,
+    336,
+    37
+   ],
+   [
+    672,
+    240,
+    37
+   ],
+   [
+    704,
+    304,
+    37
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 3).png": {
+  "title": "Valley of Bowser - Front Door (Door 3)",
+  "level": "1D2",
+  "match": 1.0,
+  "background": "S52",
+  "sky": [
+   248,
+   248,
+   248
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    288,
+    320,
+    162
+   ],
+   [
+    288,
+    192,
+    162
+   ],
+   [
+    496,
+    128,
+    162
+   ],
+   [
+    512,
+    320,
+    162
+   ],
+   [
+    672,
+    192,
+    162
+   ],
+   [
+    848,
+    256,
+    162
+   ],
+   [
+    896,
+    320,
+    162
+   ],
+   [
+    912,
+    192,
+    162
+   ],
+   [
+    1168,
+    320,
+    162
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 4).png": {
+  "title": "Valley of Bowser - Front Door (Door 4)",
+  "level": "1D1",
+  "match": 1.0,
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    32,
+    368,
+    165
+   ],
+   [
+    112,
+    368,
+    165
+   ],
+   [
+    192,
+    288,
+    165
+   ],
+   [
+    480,
+    336,
+    165
+   ],
+   [
+    576,
+    304,
+    165
+   ],
+   [
+    640,
+    320,
+    166
+   ],
+   [
+    704,
+    320,
+    165
+   ],
+   [
+    768,
+    288,
+    165
+   ],
+   [
+    832,
+    288,
+    165
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 5).png": {
+  "title": "Valley of Bowser - Front Door (Door 5)",
+  "level": "1CF",
+  "match": 1.0,
+  "bg_match": 0.79,
+  "enemies_at": [
+   [
+    128,
+    224,
+    38
+   ],
+   [
+    192,
+    224,
+    38
+   ],
+   [
+    256,
+    224,
+    38
+   ],
+   [
+    320,
+    224,
+    38
+   ],
+   [
+    384,
+    224,
+    38
+   ],
+   [
+    448,
+    224,
+    38
+   ],
+   [
+    512,
+    224,
+    38
+   ],
+   [
+    576,
+    224,
+    38
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 6).png": {
+  "title": "Valley of Bowser - Front Door (Door 6)",
+  "level": "1CE",
+  "match": 1.0,
+  "bg_match": 0.8,
+  "enemies_at": [
+   [
+    16,
+    416,
+    158
+   ],
+   [
+    80,
+    288,
+    158
+   ],
+   [
+    128,
+    368,
+    158
+   ],
+   [
+    160,
+    464,
+    158
+   ],
+   [
+    224,
+    352,
+    158
+   ],
+   [
+    224,
+    272,
+    158
+   ],
+   [
+    112,
+    608,
+    50
+   ],
+   [
+    320,
+    864,
+    170
+   ],
+   [
+    336,
+    976,
+    170
+   ],
+   [
+    80,
+    1008,
+    170
+   ],
+   [
+    368,
+    832,
+    170
+   ],
+   [
+    128,
+    992,
+    170
+   ],
+   [
+    384,
+    944,
+    170
+   ],
+   [
+    16,
+    1152,
+    50
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 7).png": {
+  "title": "Valley of Bowser - Front Door (Door 7)",
+  "level": "1CD",
+  "match": 1.0,
+  "background": "A15",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    656,
+    240,
+    51
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 8).png": {
+  "title": "Valley of Bowser - Front Door (Door 8)",
+  "level": "1CC",
+  "match": 1.0,
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    224,
+    368,
+    147
+   ],
+   [
+    336,
+    368,
+    147
+   ],
+   [
+    480,
+    368,
+    147
+   ],
+   [
+    528,
+    320,
+    147
+   ],
+   [
+    640,
+    368,
+    147
+   ],
+   [
+    720,
+    368,
+    147
+   ],
+   [
+    816,
+    368,
+    147
+   ],
+   [
+    880,
+    368,
+    147
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door Hub 1-4).png": {
+  "title": "Valley of Bowser - Front Door (Door Hub 1-4)",
+  "level": "10D",
+  "match": 1.0,
+  "background": "A11",
+  "sky": [
+   248,
+   248,
+   248
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door Hub 5-8).png": {
+  "title": "Valley of Bowser - Front Door (Door Hub 5-8)",
+  "level": "1D0",
+  "match": 1.0,
+  "background": "A11",
+  "sky": [
+   248,
+   248,
+   248
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (1_3).png": {
+  "title": "Valley of Bowser - Sunken Ghost Ship (1_3)",
+  "level": "018",
+  "match": 0.77,
+  "bg_match": 0.81,
+  "enemies_at": []
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (2_3).png": {
+  "title": "Valley of Bowser - Sunken Ghost Ship (2_3)",
+  "level": "0F8",
+  "match": 1.0,
+  "bg_match": 0.7,
+  "enemies_at": [
+   [
+    240,
+    368,
+    56
+   ],
+   [
+    288,
+    304,
+    56
+   ],
+   [
+    400,
+    336,
+    56
+   ],
+   [
+    1392,
+    368,
+    57
+   ],
+   [
+    1488,
+    272,
+    57
+   ],
+   [
+    1536,
+    368,
+    57
+   ],
+   [
+    1616,
+    320,
+    55
+   ],
+   [
+    1712,
+    224,
+    55
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (3_3).png": {
+  "title": "Valley of Bowser - Sunken Ghost Ship (3_3)",
+  "level": "0F7",
+  "match": 0.85,
+  "background": "A4",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    160,
+    432,
+    11
+   ],
+   [
+    240,
+    480,
+    11
+   ],
+   [
+    320,
+    560,
+    11
+   ],
+   [
+    112,
+    656,
+    5
+   ],
+   [
+    480,
+    592,
+    11
+   ],
+   [
+    480,
+    560,
+    11
+   ],
+   [
+    480,
+    528,
+    11
+   ],
+   [
+    224,
+    752,
+    11
+   ],
+   [
+    224,
+    720,
+    11
+   ],
+   [
+    224,
+    688,
+    11
+   ],
+   [
+    224,
+    656,
+    11
+   ],
+   [
+    224,
+    624,
+    11
+   ],
+   [
+    112,
+    928,
+    5
+   ],
+   [
+    448,
+    944,
+    11
+   ],
+   [
+    256,
+    1136,
+    11
+   ],
+   [
+    336,
+    1056,
+    11
+   ],
+   [
+    352,
+    1168,
+    4
+   ],
+   [
+    192,
+    1168,
+    164
+   ],
+   [
+    64,
+    1488,
+    6
+   ],
+   [
+    320,
+    1472,
+    5
+   ],
+   [
+    320,
+    1312,
+    7
+   ],
+   [
+    64,
+    1328,
+    5
+   ],
+   [
+    64,
+    1408,
+    4
+   ],
+   [
+    64,
+    1648,
+    11
+   ],
+   [
+    320,
+    1616,
+    11
+   ],
+   [
+    384,
+    1744,
+    11
+   ],
+   [
+    128,
+    1776,
+    11
+   ],
+   [
+    352,
+    1792,
+    6
+   ],
+   [
+    384,
+    1840,
+    5
+   ],
+   [
+    128,
+    2000,
+    5
+   ],
+   [
+    448,
+    1888,
+    7
+   ],
+   [
+    192,
+    1952,
+    7
+   ],
+   [
+    256,
+    2208,
+    4
+   ],
+   [
+    0,
+    2144,
+    4
+   ],
+   [
+    256,
+    2048,
+    4
+   ],
+   [
+    288,
+    2560,
+    164
+   ],
+   [
+    368,
+    2736,
+    11
+   ],
+   [
+    112,
+    2752,
+    11
+   ],
+   [
+    448,
+    2608,
+    11
+   ],
+   [
+    336,
+    2864,
+    11
+   ],
+   [
+    448,
+    2992,
+    11
+   ],
+   [
+    192,
+    3008,
+    11
+   ],
+   [
+    416,
+    3264,
+    164
+   ],
+   [
+    416,
+    3168,
+    164
+   ],
+   [
+    160,
+    3232,
+    164
+   ],
+   [
+    160,
+    3120,
+    164
+   ],
+   [
+    288,
+    5328,
+    164
+   ],
+   [
+    32,
+    5200,
+    164
+   ],
+   [
+    384,
+    5296,
+    164
+   ],
+   [
+    128,
+    5232,
+    164
+   ],
+   [
+    256,
+    5472,
+    164
+   ],
+   [
+    0,
+    5568,
+    164
+   ],
+   [
+    416,
+    5392,
+    164
+   ]
+  ],
+  "bg_y": 4768
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley Fortress.png": {
+  "title": "Valley of Bowser - Valley Fortress",
+  "level": "111",
+  "match": 1.0,
+  "bg_match": 0.77,
+  "enemies_at": [
+   [
+    1024,
+    272,
+    178
+   ],
+   [
+    1104,
+    368,
+    48
+   ],
+   [
+    1248,
+    368,
+    49
+   ],
+   [
+    1248,
+    272,
+    178
+   ],
+   [
+    1312,
+    368,
+    48
+   ],
+   [
+    1312,
+    272,
+    178
+   ],
+   [
+    2304,
+    256,
+    51
+   ],
+   [
+    2400,
+    304,
+    50
+   ],
+   [
+    2448,
+    224,
+    51
+   ],
+   [
+    2544,
+    272,
+    50
+   ],
+   [
+    2592,
+    224,
+    51
+   ],
+   [
+    2624,
+    224,
+    51
+   ],
+   [
+    2704,
+    336,
+    49
+   ],
+   [
+    2752,
+    240,
+    51
+   ],
+   [
+    3072,
+    240,
+    51
+   ],
+   [
+    3456,
+    240,
+    51
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley Ghost House (1_3).png": {
+  "title": "Valley of Bowser - Valley Ghost House (1_3)",
+  "level": "114",
+  "match": 0.99,
+  "bg_match": 0.8,
+  "enemies_at": []
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley Ghost House (2_3).png": {
+  "title": "Valley of Bowser - Valley Ghost House (2_3)",
+  "level": "1DD",
+  "match": 0.91,
+  "background": "A7",
+  "sky": [
+   248,
+   248,
+   248
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    256,
+    352,
+    55
+   ],
+   [
+    384,
+    320,
+    176
+   ],
+   [
+    432,
+    224,
+    176
+   ],
+   [
+    544,
+    368,
+    55
+   ],
+   [
+    624,
+    304,
+    176
+   ],
+   [
+    640,
+    224,
+    176
+   ],
+   [
+    704,
+    368,
+    55
+   ],
+   [
+    1152,
+    304,
+    57
+   ],
+   [
+    1216,
+    336,
+    55
+   ],
+   [
+    1520,
+    384,
+    57
+   ],
+   [
+    1696,
+    256,
+    57
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley Ghost House (3_3).png": {
+  "title": "Valley of Bowser - Valley Ghost House (3_3)",
+  "level": "1DB",
+  "match": 0.99,
+  "background": "A7",
+  "sky": [
+   248,
+   248,
+   248
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    704,
+    320,
+    55
+   ],
+   [
+    864,
+    336,
+    55
+   ],
+   [
+    944,
+    304,
+    55
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 1 (1_2).png": {
+  "title": "Valley of Bowser - Valley of Bowser 1 (1_2)",
+  "level": "116",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    272,
+    352,
+    191
+   ],
+   [
+    416,
+    256,
+    145
+   ],
+   [
+    848,
+    224,
+    191
+   ],
+   [
+    928,
+    368,
+    145
+   ],
+   [
+    1040,
+    288,
+    191
+   ],
+   [
+    1040,
+    112,
+    191
+   ],
+   [
+    1328,
+    96,
+    191
+   ],
+   [
+    1392,
+    176,
+    191
+   ],
+   [
+    1440,
+    272,
+    191
+   ],
+   [
+    1696,
+    304,
+    145
+   ],
+   [
+    1760,
+    336,
+    145
+   ],
+   [
+    1840,
+    368,
+    145
+   ],
+   [
+    1952,
+    144,
+    191
+   ],
+   [
+    2048,
+    240,
+    191
+   ],
+   [
+    2144,
+    352,
+    191
+   ],
+   [
+    2448,
+    48,
+    191
+   ],
+   [
+    2480,
+    352,
+    191
+   ],
+   [
+    2640,
+    368,
+    145
+   ],
+   [
+    2672,
+    64,
+    191
+   ],
+   [
+    2704,
+    240,
+    191
+   ],
+   [
+    2896,
+    240,
+    191
+   ],
+   [
+    3328,
+    368,
+    191
+   ],
+   [
+    3424,
+    80,
+    145
+   ],
+   [
+    3504,
+    160,
+    191
+   ],
+   [
+    3728,
+    208,
+    145
+   ],
+   [
+    3808,
+    240,
+    145
+   ],
+   [
+    4048,
+    336,
+    191
+   ],
+   [
+    4112,
+    160,
+    191
+   ],
+   [
+    4176,
+    352,
+    145
+   ],
+   [
+    4352,
+    144,
+    145
+   ],
+   [
+    4416,
+    176,
+    145
+   ],
+   [
+    4432,
+    224,
+    191
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 1 (2_2).png": {
+  "title": "Valley of Bowser - Valley of Bowser 1 (2_2)",
+  "level": "1E5",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 2 (1_3).png": {
+  "title": "Valley of Bowser - Valley of Bowser 2 (1_3)",
+  "level": "115",
+  "match": 1.0,
+  "bg_match": 0.78,
+  "enemies_at": [
+   [
+    304,
+    112,
+    190
+   ],
+   [
+    432,
+    112,
+    190
+   ],
+   [
+    544,
+    240,
+    4
+   ],
+   [
+    576,
+    112,
+    190
+   ],
+   [
+    816,
+    352,
+    4
+   ],
+   [
+    832,
+    112,
+    190
+   ],
+   [
+    928,
+    240,
+    221
+   ],
+   [
+    960,
+    240,
+    3
+   ],
+   [
+    1120,
+    112,
+    190
+   ],
+   [
+    1280,
+    240,
+    4
+   ],
+   [
+    1328,
+    112,
+    190
+   ],
+   [
+    1568,
+    112,
+    190
+   ],
+   [
+    1568,
+    256,
+    4
+   ],
+   [
+    1632,
+    112,
+    190
+   ],
+   [
+    1696,
+    368,
+    4
+   ],
+   [
+    1792,
+    112,
+    190
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 2 (2_3).png": {
+  "title": "Valley of Bowser - Valley of Bowser 2 (2_3)",
+  "level": "1E3",
+  "match": 1.0,
+  "bg_match": 0.78,
+  "enemies_at": []
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 2 (3_3).png": {
+  "title": "Valley of Bowser - Valley of Bowser 2 (3_3)",
+  "level": "1E2",
+  "match": 1.0,
+  "bg_match": 0.78,
+  "enemies_at": [
+   [
+    912,
+    320,
+    191
+   ],
+   [
+    1136,
+    272,
+    191
+   ],
+   [
+    1840,
+    256,
+    191
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 3.png": {
+  "title": "Valley of Bowser - Valley of Bowser 3",
+  "level": "113",
+  "match": 0.98,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    192,
+    352,
+    9
+   ],
+   [
+    208,
+    368,
+    9
+   ],
+   [
+    224,
+    352,
+    9
+   ],
+   [
+    448,
+    368,
+    9
+   ],
+   [
+    608,
+    368,
+    9
+   ],
+   [
+    784,
+    352,
+    10
+   ],
+   [
+    960,
+    368,
+    10
+   ],
+   [
+    1120,
+    256,
+    11
+   ],
+   [
+    1200,
+    304,
+    10
+   ],
+   [
+    1344,
+    336,
+    10
+   ],
+   [
+    1728,
+    320,
+    5
+   ],
+   [
+    1872,
+    320,
+    10
+   ],
+   [
+    2464,
+    336,
+    9
+   ],
+   [
+    2496,
+    368,
+    9
+   ],
+   [
+    2576,
+    368,
+    9
+   ],
+   [
+    2608,
+    336,
+    9
+   ],
+   [
+    2816,
+    336,
+    10
+   ],
+   [
+    3296,
+    288,
+    10
+   ],
+   [
+    3552,
+    320,
+    159
+   ],
+   [
+    3808,
+    320,
+    10
+   ],
+   [
+    4016,
+    256,
+    159
+   ],
+   [
+    4384,
+    304,
+    159
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 4 (Sub Area).png": {
+  "title": "Valley of Bowser - Valley of Bowser 4 (Sub Area)",
+  "level": "1BF",
+  "match": 1.0,
+  "background": "A2",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    256,
+    288,
+    46
+   ],
+   [
+    288,
+    400,
+    21
+   ],
+   [
+    352,
+    320,
+    46
+   ],
+   [
+    400,
+    400,
+    21
+   ],
+   [
+    464,
+    304,
+    46
+   ],
+   [
+    496,
+    400,
+    21
+   ],
+   [
+    624,
+    288,
+    46
+   ],
+   [
+    640,
+    400,
+    21
+   ],
+   [
+    736,
+    400,
+    21
+   ]
+  ]
+ },
+ "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 4.png": {
+  "title": "Valley of Bowser - Valley of Bowser 4",
+  "level": "10F",
+  "match": 0.99,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    288,
+    240,
+    70
+   ],
+   [
+    448,
+    336,
+    11
+   ],
+   [
+    752,
+    288,
+    70
+   ],
+   [
+    1088,
+    384,
+    10
+   ],
+   [
+    1232,
+    336,
+    11
+   ],
+   [
+    1312,
+    384,
+    10
+   ],
+   [
+    2112,
+    384,
+    10
+   ],
+   [
+    2336,
+    240,
+    70
+   ],
+   [
+    2768,
+    336,
+    70
+   ],
+   [
+    3200,
+    256,
+    70
+   ],
+   [
+    3552,
+    224,
+    70
+   ],
+   [
+    4032,
+    320,
+    70
+   ],
+   [
+    4336,
+    320,
+    11
+   ],
+   [
+    4544,
+    240,
+    70
+   ],
+   [
+    4752,
+    224,
+    70
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - #3 Lemmy's Castle (1_4).png": {
+  "title": "Vanilla Dome - #3 Lemmy's Castle (1_4)",
+  "level": "11C",
+  "match": 0.98,
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    320,
+    304,
+    51
+   ],
+   [
+    352,
+    336,
+    31
+   ],
+   [
+    512,
+    304,
+    51
+   ],
+   [
+    688,
+    304,
+    51
+   ],
+   [
+    1888,
+    272,
+    51
+   ],
+   [
+    2112,
+    224,
+    51
+   ],
+   [
+    2208,
+    288,
+    51
+   ],
+   [
+    2224,
+    224,
+    51
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - #3 Lemmy's Castle (2_4).png": {
+  "title": "Vanilla Dome - #3 Lemmy's Castle (2_4)",
+  "level": "1F4",
+  "match": 1.0,
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - #3 Lemmy's Castle (3_4).png": {
+  "title": "Vanilla Dome - #3 Lemmy's Castle (3_4)",
+  "level": "1F3",
+  "match": 1.0,
+  "bg_match": 0.79,
+  "enemies_at": [
+   [
+    592,
+    304,
+    50
+   ],
+   [
+    784,
+    240,
+    51
+   ],
+   [
+    896,
+    336,
+    50
+   ],
+   [
+    1184,
+    240,
+    51
+   ],
+   [
+    1296,
+    288,
+    50
+   ],
+   [
+    1552,
+    224,
+    51
+   ],
+   [
+    2192,
+    224,
+    51
+   ],
+   [
+    2272,
+    336,
+    50
+   ],
+   [
+    2416,
+    240,
+    50
+   ],
+   [
+    2464,
+    240,
+    50
+   ],
+   [
+    2608,
+    336,
+    50
+   ],
+   [
+    2656,
+    336,
+    50
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - #3 Lemmy's Castle (4_4).png": {
+  "title": "Vanilla Dome - #3 Lemmy's Castle (4_4)",
+  "level": "093",
+  "match": 1.0,
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    192,
+    80,
+    41
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Red Switch Palace (1_1).png": {
+  "title": "Vanilla Dome - Red Switch Palace (1_1)",
+  "level": "11B",
+  "match": 0.98,
+  "background": "S61",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    128,
+    368,
+    221
+   ],
+   [
+    144,
+    368,
+    3
+   ],
+   [
+    208,
+    368,
+    4
+   ],
+   [
+    272,
+    368,
+    5
+   ],
+   [
+    336,
+    368,
+    6
+   ],
+   [
+    400,
+    368,
+    4
+   ],
+   [
+    464,
+    368,
+    5
+   ],
+   [
+    528,
+    368,
+    6
+   ],
+   [
+    592,
+    368,
+    4
+   ],
+   [
+    656,
+    368,
+    5
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Red Switch Palace (2_2).png": {
+  "title": "Vanilla Dome - Red Switch Palace (2_2)",
+  "level": "1D8",
+  "match": 1.0,
+  "background": "S61",
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 1 (Sub Area).png": {
+  "title": "Vanilla Dome - Vanilla Dome 1 (Sub Area)",
+  "level": "1EF",
+  "match": 0.99,
+  "bg_match": 0.79,
+  "enemies_at": [
+   [
+    464,
+    400,
+    168
+   ],
+   [
+    480,
+    224,
+    17
+   ],
+   [
+    528,
+    224,
+    17
+   ],
+   [
+    640,
+    400,
+    168
+   ],
+   [
+    656,
+    224,
+    17
+   ],
+   [
+    736,
+    224,
+    17
+   ],
+   [
+    832,
+    400,
+    168
+   ],
+   [
+    896,
+    256,
+    17
+   ],
+   [
+    992,
+    256,
+    17
+   ],
+   [
+    992,
+    400,
+    168
+   ],
+   [
+    1072,
+    288,
+    17
+   ],
+   [
+    1200,
+    288,
+    9
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 1.png": {
+  "title": "Vanilla Dome - Vanilla Dome 1",
+  "level": "11A",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    304,
+    368,
+    46
+   ],
+   [
+    352,
+    208,
+    190
+   ],
+   [
+    416,
+    208,
+    190
+   ],
+   [
+    560,
+    208,
+    190
+   ],
+   [
+    544,
+    320,
+    17
+   ],
+   [
+    672,
+    208,
+    190
+   ],
+   [
+    720,
+    208,
+    190
+   ],
+   [
+    912,
+    208,
+    219
+   ],
+   [
+    912,
+    272,
+    220
+   ],
+   [
+    976,
+    368,
+    17
+   ],
+   [
+    1104,
+    368,
+    17
+   ],
+   [
+    1184,
+    272,
+    17
+   ],
+   [
+    1264,
+    368,
+    17
+   ],
+   [
+    1280,
+    272,
+    17
+   ],
+   [
+    1440,
+    272,
+    17
+   ],
+   [
+    1696,
+    368,
+    17
+   ],
+   [
+    1872,
+    384,
+    10
+   ],
+   [
+    4096,
+    368,
+    17
+   ],
+   [
+    4288,
+    368,
+    17
+   ],
+   [
+    4432,
+    368,
+    17
+   ],
+   [
+    4672,
+    304,
+    46
+   ],
+   [
+    4704,
+    304,
+    46
+   ],
+   [
+    4816,
+    320,
+    46
+   ],
+   [
+    4848,
+    320,
+    46
+   ],
+   [
+    4880,
+    320,
+    46
+   ],
+   [
+    4912,
+    256,
+    17
+   ],
+   [
+    5264,
+    320,
+    17
+   ],
+   [
+    5328,
+    336,
+    79
+   ],
+   [
+    5392,
+    336,
+    10
+   ],
+   [
+    5616,
+    368,
+    17
+   ],
+   [
+    5792,
+    240,
+    17
+   ],
+   [
+    5984,
+    368,
+    218
+   ],
+   [
+    6208,
+    272,
+    220
+   ],
+   [
+    6448,
+    336,
+    17
+   ],
+   [
+    6560,
+    368,
+    151
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 2 (Sub Area).png": {
+  "title": "Vanilla Dome - Vanilla Dome 2 (Sub Area)",
+  "level": "1C3",
+  "match": 1.0,
+  "background": "A2",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    240,
+    336,
+    17
+   ],
+   [
+    336,
+    320,
+    17
+   ],
+   [
+    448,
+    400,
+    21
+   ],
+   [
+    720,
+    352,
+    17
+   ],
+   [
+    752,
+    352,
+    17
+   ],
+   [
+    832,
+    320,
+    46
+   ],
+   [
+    864,
+    400,
+    21
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 2.png": {
+  "title": "Vanilla Dome - Vanilla Dome 2",
+  "level": "118",
+  "match": 0.99,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    384,
+    320,
+    21
+   ],
+   [
+    544,
+    240,
+    17
+   ],
+   [
+    704,
+    368,
+    22
+   ],
+   [
+    960,
+    320,
+    21
+   ],
+   [
+    1088,
+    384,
+    22
+   ],
+   [
+    1168,
+    128,
+    17
+   ],
+   [
+    1264,
+    384,
+    21
+   ],
+   [
+    1312,
+    48,
+    17
+   ],
+   [
+    1312,
+    352,
+    21
+   ],
+   [
+    1360,
+    320,
+    21
+   ],
+   [
+    1376,
+    144,
+    17
+   ],
+   [
+    1504,
+    384,
+    22
+   ],
+   [
+    1728,
+    304,
+    21
+   ],
+   [
+    1744,
+    368,
+    21
+   ],
+   [
+    1872,
+    336,
+    22
+   ],
+   [
+    1936,
+    336,
+    22
+   ],
+   [
+    2000,
+    96,
+    17
+   ],
+   [
+    2128,
+    112,
+    17
+   ],
+   [
+    2128,
+    304,
+    21
+   ],
+   [
+    2192,
+    336,
+    21
+   ],
+   [
+    2336,
+    368,
+    21
+   ],
+   [
+    2448,
+    336,
+    21
+   ],
+   [
+    2480,
+    64,
+    145
+   ],
+   [
+    2576,
+    96,
+    17
+   ],
+   [
+    2688,
+    240,
+    145
+   ],
+   [
+    2800,
+    80,
+    145
+   ],
+   [
+    2992,
+    96,
+    17
+   ],
+   [
+    3088,
+    352,
+    17
+   ],
+   [
+    3184,
+    352,
+    17
+   ],
+   [
+    3488,
+    368,
+    17
+   ],
+   [
+    3376,
+    288,
+    145
+   ],
+   [
+    3600,
+    368,
+    17
+   ],
+   [
+    3696,
+    272,
+    17
+   ],
+   [
+    3920,
+    224,
+    190
+   ],
+   [
+    4000,
+    224,
+    190
+   ],
+   [
+    4016,
+    368,
+    17
+   ],
+   [
+    3952,
+    304,
+    145
+   ],
+   [
+    4032,
+    224,
+    190
+   ],
+   [
+    4144,
+    224,
+    190
+   ],
+   [
+    4208,
+    224,
+    190
+   ],
+   [
+    4256,
+    224,
+    190
+   ],
+   [
+    4320,
+    224,
+    190
+   ],
+   [
+    4400,
+    224,
+    190
+   ],
+   [
+    4528,
+    304,
+    146
+   ],
+   [
+    4624,
+    320,
+    46
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 3 (Sub Area).png": {
+  "title": "Vanilla Dome - Vanilla Dome 3 (Sub Area)",
+  "level": "1C2",
+  "match": 0.99,
+  "background": "A2",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    224,
+    304,
+    17
+   ],
+   [
+    272,
+    304,
+    17
+   ],
+   [
+    416,
+    352,
+    17
+   ],
+   [
+    560,
+    288,
+    17
+   ],
+   [
+    656,
+    400,
+    21
+   ],
+   [
+    816,
+    352,
+    10
+   ],
+   [
+    848,
+    400,
+    21
+   ],
+   [
+    976,
+    352,
+    17
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 3.png": {
+  "title": "Vanilla Dome - Vanilla Dome 3",
+  "level": "10A",
+  "match": 0.98,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    160,
+    384,
+    97
+   ],
+   [
+    352,
+    400,
+    168
+   ],
+   [
+    576,
+    400,
+    168
+   ],
+   [
+    736,
+    352,
+    79
+   ],
+   [
+    800,
+    288,
+    79
+   ],
+   [
+    848,
+    240,
+    17
+   ],
+   [
+    1008,
+    384,
+    97
+   ],
+   [
+    1520,
+    304,
+    168
+   ],
+   [
+    1584,
+    304,
+    168
+   ],
+   [
+    1696,
+    304,
+    168
+   ],
+   [
+    2320,
+    384,
+    97
+   ],
+   [
+    2464,
+    400,
+    168
+   ],
+   [
+    2816,
+    304,
+    17
+   ],
+   [
+    2976,
+    64,
+    17
+   ],
+   [
+    3008,
+    64,
+    17
+   ],
+   [
+    2992,
+    320,
+    42
+   ],
+   [
+    3040,
+    336,
+    42
+   ],
+   [
+    3136,
+    336,
+    42
+   ],
+   [
+    3264,
+    384,
+    97
+   ],
+   [
+    3504,
+    336,
+    17
+   ],
+   [
+    3520,
+    304,
+    42
+   ],
+   [
+    4272,
+    368,
+    219
+   ],
+   [
+    4288,
+    368,
+    2
+   ],
+   [
+    4576,
+    384,
+    97
+   ],
+   [
+    4912,
+    400,
+    168
+   ],
+   [
+    5216,
+    400,
+    168
+   ],
+   [
+    5568,
+    400,
+    168
+   ],
+   [
+    5728,
+    400,
+    168
+   ],
+   [
+    6016,
+    240,
+    46
+   ],
+   [
+    6048,
+    368,
+    46
+   ],
+   [
+    6096,
+    240,
+    46
+   ],
+   [
+    6144,
+    368,
+    46
+   ],
+   [
+    6192,
+    240,
+    46
+   ],
+   [
+    6240,
+    368,
+    46
+   ],
+   [
+    6384,
+    368,
+    17
+   ],
+   [
+    6512,
+    336,
+    17
+   ],
+   [
+    6784,
+    368,
+    17
+   ],
+   [
+    6928,
+    368,
+    17
+   ],
+   [
+    7008,
+    368,
+    17
+   ],
+   [
+    7152,
+    384,
+    97
+   ],
+   [
+    7280,
+    304,
+    42
+   ],
+   [
+    7344,
+    304,
+    42
+   ],
+   [
+    7392,
+    304,
+    42
+   ],
+   [
+    7456,
+    304,
+    42
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 4 (Sub Area).png": {
+  "title": "Vanilla Dome - Vanilla Dome 4 (Sub Area)",
+  "level": "1F5",
+  "match": 0.97,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    160,
+    384,
+    97
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 4.png": {
+  "title": "Vanilla Dome - Vanilla Dome 4",
+  "level": "119",
+  "match": 0.98,
+  "bg_match": 0.73,
+  "enemies_at": [
+   [
+    496,
+    272,
+    5
+   ],
+   [
+    592,
+    352,
+    10
+   ],
+   [
+    1344,
+    336,
+    8
+   ],
+   [
+    1856,
+    368,
+    5
+   ],
+   [
+    2224,
+    256,
+    11
+   ],
+   [
+    2224,
+    336,
+    11
+   ],
+   [
+    2448,
+    288,
+    10
+   ],
+   [
+    2688,
+    400,
+    79
+   ],
+   [
+    2832,
+    384,
+    79
+   ],
+   [
+    3104,
+    240,
+    4
+   ],
+   [
+    3856,
+    288,
+    5
+   ],
+   [
+    4144,
+    304,
+    4
+   ],
+   [
+    4464,
+    352,
+    10
+   ],
+   [
+    4624,
+    336,
+    10
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Fortress (1_2).png": {
+  "title": "Vanilla Dome - Vanilla Fortress (1_2)",
+  "level": "00B",
+  "match": 1.0,
+  "background": "S50",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    320,
+    304,
+    158
+   ],
+   [
+    400,
+    336,
+    170
+   ],
+   [
+    464,
+    272,
+    170
+   ],
+   [
+    528,
+    272,
+    158
+   ],
+   [
+    704,
+    240,
+    170
+   ],
+   [
+    768,
+    224,
+    158
+   ],
+   [
+    880,
+    368,
+    170
+   ],
+   [
+    1104,
+    240,
+    170
+   ],
+   [
+    1344,
+    336,
+    170
+   ],
+   [
+    1488,
+    288,
+    170
+   ],
+   [
+    1488,
+    256,
+    178
+   ],
+   [
+    1536,
+    368,
+    49
+   ],
+   [
+    1600,
+    256,
+    178
+   ],
+   [
+    1616,
+    256,
+    178
+   ],
+   [
+    1648,
+    368,
+    48
+   ],
+   [
+    1664,
+    320,
+    170
+   ],
+   [
+    1712,
+    256,
+    178
+   ],
+   [
+    1760,
+    256,
+    178
+   ],
+   [
+    1760,
+    368,
+    49
+   ],
+   [
+    1808,
+    368,
+    48
+   ],
+   [
+    1824,
+    320,
+    170
+   ],
+   [
+    1840,
+    256,
+    178
+   ],
+   [
+    1920,
+    304,
+    170
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Fortress (2_2).png": {
+  "title": "Vanilla Dome - Vanilla Fortress (2_2)",
+  "level": "0E0",
+  "match": 1.0,
+  "background": "S50",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    320,
+    368,
+    170
+   ],
+   [
+    368,
+    336,
+    170
+   ],
+   [
+    368,
+    224,
+    38
+   ],
+   [
+    496,
+    336,
+    170
+   ],
+   [
+    544,
+    368,
+    49
+   ],
+   [
+    576,
+    368,
+    49
+   ],
+   [
+    624,
+    288,
+    170
+   ],
+   [
+    640,
+    224,
+    38
+   ],
+   [
+    672,
+    112,
+    170
+   ],
+   [
+    752,
+    80,
+    158
+   ],
+   [
+    784,
+    288,
+    48
+   ],
+   [
+    864,
+    304,
+    158
+   ],
+   [
+    928,
+    80,
+    158
+   ],
+   [
+    976,
+    112,
+    170
+   ],
+   [
+    992,
+    224,
+    38
+   ],
+   [
+    1072,
+    256,
+    170
+   ],
+   [
+    1104,
+    80,
+    158
+   ],
+   [
+    1280,
+    112,
+    170
+   ],
+   [
+    1280,
+    80,
+    158
+   ],
+   [
+    1312,
+    368,
+    48
+   ],
+   [
+    1328,
+    336,
+    170
+   ],
+   [
+    1328,
+    272,
+    170
+   ],
+   [
+    1344,
+    224,
+    38
+   ],
+   [
+    1536,
+    272,
+    170
+   ],
+   [
+    1600,
+    256,
+    158
+   ],
+   [
+    1648,
+    352,
+    158
+   ],
+   [
+    1712,
+    384,
+    48
+   ],
+   [
+    1744,
+    320,
+    170
+   ],
+   [
+    1792,
+    272,
+    170
+   ],
+   [
+    1872,
+    304,
+    49
+   ],
+   [
+    1936,
+    256,
+    170
+   ],
+   [
+    1952,
+    304,
+    49
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Ghost House (1_2).png": {
+  "title": "Vanilla Dome - Vanilla Ghost House (1_2)",
+  "level": "107",
+  "match": 0.98,
+  "background": "A10",
+  "sky": [
+   24,
+   48,
+   72
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    288,
+    352,
+    56
+   ],
+   [
+    288,
+    272,
+    56
+   ],
+   [
+    784,
+    352,
+    55
+   ],
+   [
+    976,
+    368,
+    55
+   ],
+   [
+    1056,
+    192,
+    55
+   ],
+   [
+    1152,
+    352,
+    55
+   ],
+   [
+    1264,
+    336,
+    55
+   ],
+   [
+    1440,
+    256,
+    55
+   ],
+   [
+    1504,
+    368,
+    55
+   ],
+   [
+    1584,
+    320,
+    55
+   ],
+   [
+    1840,
+    288,
+    40
+   ],
+   [
+    2272,
+    320,
+    40
+   ],
+   [
+    2496,
+    64,
+    56
+   ],
+   [
+    2672,
+    288,
+    55
+   ],
+   [
+    2736,
+    64,
+    56
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Ghost House (2_2).png": {
+  "title": "Vanilla Dome - Vanilla Ghost House (2_2)",
+  "level": "1EA",
+  "match": 0.94,
+  "bg_match": 0.77,
+  "enemies_at": []
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 1 (1_3).png": {
+  "title": "Vanilla Dome - Vanilla Secret 1 (1_3)",
+  "level": "109",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    496,
+    640,
+    11
+   ],
+   [
+    496,
+    624,
+    11
+   ],
+   [
+    496,
+    608,
+    11
+   ],
+   [
+    496,
+    560,
+    11
+   ],
+   [
+    496,
+    544,
+    11
+   ],
+   [
+    496,
+    528,
+    11
+   ],
+   [
+    400,
+    1232,
+    11
+   ],
+   [
+    192,
+    1504,
+    11
+   ],
+   [
+    336,
+    1504,
+    5
+   ],
+   [
+    352,
+    1648,
+    5
+   ],
+   [
+    384,
+    1568,
+    9
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 1 (2_3).png": {
+  "title": "Vanilla Dome - Vanilla Secret 1 (2_3)",
+  "level": "1F0",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    368,
+    240,
+    151
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 1 (3_3).png": {
+  "title": "Vanilla Dome - Vanilla Secret 1 (3_3)",
+  "level": "1F1",
+  "match": 1.0,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    352,
+    256,
+    151
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 2 (Sub Area).png": {
+  "title": "Vanilla Dome - Vanilla Secret 2 (Sub Area)",
+  "level": "0D8",
+  "match": 0.97,
+  "background": "A1",
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 2.png": {
+  "title": "Vanilla Dome - Vanilla Secret 2",
+  "level": "001",
+  "match": 0.99,
+  "background": "S43",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    256,
+    368,
+    9
+   ],
+   [
+    272,
+    352,
+    9
+   ],
+   [
+    496,
+    368,
+    9
+   ],
+   [
+    576,
+    352,
+    9
+   ],
+   [
+    640,
+    336,
+    9
+   ],
+   [
+    800,
+    336,
+    9
+   ],
+   [
+    848,
+    336,
+    9
+   ],
+   [
+    896,
+    336,
+    9
+   ],
+   [
+    1040,
+    320,
+    9
+   ],
+   [
+    1104,
+    352,
+    9
+   ],
+   [
+    1168,
+    352,
+    9
+   ],
+   [
+    1296,
+    352,
+    9
+   ],
+   [
+    1328,
+    336,
+    9
+   ],
+   [
+    1440,
+    336,
+    9
+   ],
+   [
+    1472,
+    320,
+    9
+   ],
+   [
+    1520,
+    336,
+    9
+   ],
+   [
+    1552,
+    352,
+    9
+   ],
+   [
+    1600,
+    304,
+    9
+   ],
+   [
+    1648,
+    320,
+    9
+   ],
+   [
+    1712,
+    368,
+    9
+   ],
+   [
+    1744,
+    352,
+    9
+   ],
+   [
+    1808,
+    320,
+    9
+   ],
+   [
+    1840,
+    304,
+    9
+   ],
+   [
+    1920,
+    368,
+    9
+   ],
+   [
+    1952,
+    352,
+    9
+   ],
+   [
+    2096,
+    352,
+    79
+   ],
+   [
+    2224,
+    352,
+    79
+   ],
+   [
+    2720,
+    240,
+    19
+   ],
+   [
+    2912,
+    336,
+    75
+   ],
+   [
+    3312,
+    320,
+    19
+   ],
+   [
+    3376,
+    352,
+    19
+   ],
+   [
+    3728,
+    368,
+    19
+   ],
+   [
+    3744,
+    368,
+    19
+   ],
+   [
+    3760,
+    368,
+    19
+   ],
+   [
+    3776,
+    368,
+    19
+   ],
+   [
+    3792,
+    368,
+    19
+   ],
+   [
+    3808,
+    368,
+    19
+   ],
+   [
+    3824,
+    368,
+    19
+   ],
+   [
+    3840,
+    368,
+    19
+   ],
+   [
+    4384,
+    336,
+    75
+   ],
+   [
+    4528,
+    288,
+    146
+   ],
+   [
+    4720,
+    304,
+    11
+   ],
+   [
+    4736,
+    304,
+    11
+   ],
+   [
+    4752,
+    304,
+    11
+   ],
+   [
+    4768,
+    304,
+    11
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 3 (1_2).png": {
+  "title": "Vanilla Dome - Vanilla Secret 3 (1_2)",
+  "level": "002",
+  "match": 0.63,
+  "background": "S43",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 0.95,
+  "enemies_at": [
+   [
+    288,
+    384,
+    66
+   ],
+   [
+    384,
+    384,
+    66
+   ],
+   [
+    480,
+    384,
+    66
+   ],
+   [
+    576,
+    384,
+    66
+   ],
+   [
+    1584,
+    384,
+    66
+   ],
+   [
+    1648,
+    384,
+    65
+   ],
+   [
+    1696,
+    384,
+    67
+   ],
+   [
+    1760,
+    384,
+    195
+   ],
+   [
+    1840,
+    384,
+    65
+   ],
+   [
+    1920,
+    384,
+    66
+   ],
+   [
+    2224,
+    384,
+    66
+   ],
+   [
+    2272,
+    384,
+    67
+   ],
+   [
+    2368,
+    384,
+    66
+   ],
+   [
+    2464,
+    384,
+    66
+   ],
+   [
+    2544,
+    384,
+    65
+   ],
+   [
+    2592,
+    384,
+    67
+   ],
+   [
+    2720,
+    384,
+    67
+   ],
+   [
+    2784,
+    384,
+    67
+   ]
+  ]
+ },
+ "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 3 (2_2).png": {
+  "title": "Vanilla Dome - Vanilla Secret 3 (2_2)",
+  "level": "0CB",
+  "match": 1.0,
+  "background": "S43",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - #1 Iggy's Castle (1_2).png": {
+  "title": "Yoshi's Island - #1 Iggy's Castle (1_2)",
+  "level": "101",
+  "match": 0.98,
+  "background": "A12",
+  "sky": [
+   0,
+   0,
+   0
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    272,
+    304,
+    36
+   ],
+   [
+    336,
+    288,
+    36
+   ],
+   [
+    400,
+    256,
+    37
+   ],
+   [
+    480,
+    320,
+    34
+   ],
+   [
+    592,
+    256,
+    36
+   ],
+   [
+    672,
+    320,
+    34
+   ],
+   [
+    800,
+    304,
+    37
+   ],
+   [
+    864,
+    320,
+    34
+   ],
+   [
+    944,
+    288,
+    36
+   ],
+   [
+    1056,
+    320,
+    51
+   ],
+   [
+    1088,
+    336,
+    37
+   ],
+   [
+    1248,
+    320,
+    34
+   ],
+   [
+    1296,
+    256,
+    36
+   ],
+   [
+    1440,
+    288,
+    34
+   ],
+   [
+    1472,
+    336,
+    34
+   ],
+   [
+    1472,
+    256,
+    36
+   ],
+   [
+    1600,
+    336,
+    37
+   ],
+   [
+    1632,
+    352,
+    34
+   ]
+  ]
+ },
+ "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - #1 Iggy's Castle (2_2).png": {
+  "title": "Yoshi's Island - #1 Iggy's Castle (2_2)",
+  "level": "1FC",
+  "match": 0.98,
+  "bg_match": 0.9,
+  "enemies_at": []
+ },
+ "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yellow Switch Palace (2_2).png": {
+  "title": "Yoshi's Island - Yellow Switch Palace (2_2)",
+  "level": "0CA",
+  "match": 1.0,
+  "background": "S61",
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's House.png": {
+  "title": "Yoshi's Island - Yoshi's House",
+  "level": "104",
+  "match": 0.98,
+  "background": "S42",
+  "sky": [
+   248,
+   224,
+   176
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ },
+ "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 1.png": {
+  "title": "Yoshi's Island - Yoshi's Island 1",
+  "level": "105",
+  "match": 1.0,
+  "background": "S42",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    208,
+    272,
+    189
+   ],
+   [
+    496,
+    304,
+    159
+   ],
+   [
+    528,
+    368,
+    171
+   ],
+   [
+    752,
+    368,
+    171
+   ],
+   [
+    880,
+    288,
+    171
+   ],
+   [
+    1152,
+    304,
+    171
+   ],
+   [
+    1312,
+    368,
+    171
+   ],
+   [
+    1424,
+    368,
+    171
+   ],
+   [
+    1792,
+    368,
+    171
+   ],
+   [
+    1808,
+    336,
+    79
+   ],
+   [
+    2208,
+    368,
+    171
+   ],
+   [
+    2224,
+    320,
+    79
+   ],
+   [
+    2752,
+    368,
+    171
+   ],
+   [
+    2912,
+    368,
+    171
+   ],
+   [
+    2944,
+    368,
+    171
+   ],
+   [
+    2976,
+    368,
+    171
+   ],
+   [
+    3024,
+    336,
+    171
+   ],
+   [
+    3232,
+    320,
+    159
+   ],
+   [
+    3312,
+    368,
+    171
+   ],
+   [
+    3344,
+    368,
+    219
+   ],
+   [
+    3616,
+    320,
+    159
+   ],
+   [
+    3872,
+    368,
+    171
+   ],
+   [
+    4112,
+    368,
+    171
+   ],
+   [
+    4208,
+    368,
+    171
+   ],
+   [
+    4464,
+    320,
+    159
+   ],
+   [
+    4544,
+    320,
+    79
+   ],
+   [
+    4640,
+    320,
+    171
+   ],
+   [
+    4768,
+    368,
+    149
+   ]
+  ]
+ },
+ "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 2.png": {
+  "title": "Yoshi's Island - Yoshi's Island 2",
+  "level": "106",
+  "match": 0.99,
+  "background": "S13",
+  "sky": [
+   248,
+   224,
+   176
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    272,
+    368,
+    219
+   ],
+   [
+    432,
+    320,
+    5
+   ],
+   [
+    448,
+    320,
+    5
+   ],
+   [
+    464,
+    320,
+    5
+   ],
+   [
+    480,
+    320,
+    5
+   ],
+   [
+    496,
+    320,
+    5
+   ],
+   [
+    512,
+    320,
+    5
+   ],
+   [
+    528,
+    320,
+    5
+   ],
+   [
+    544,
+    320,
+    5
+   ],
+   [
+    1312,
+    368,
+    219
+   ],
+   [
+    1344,
+    368,
+    1
+   ],
+   [
+    1664,
+    368,
+    218
+   ],
+   [
+    1696,
+    368,
+    0
+   ],
+   [
+    2256,
+    304,
+    145
+   ],
+   [
+    3088,
+    304,
+    78
+   ],
+   [
+    3168,
+    352,
+    78
+   ],
+   [
+    3424,
+    320,
+    78
+   ],
+   [
+    3760,
+    368,
+    77
+   ],
+   [
+    3952,
+    368,
+    77
+   ],
+   [
+    4368,
+    336,
+    79
+   ],
+   [
+    4688,
+    368,
+    145
+   ]
+  ]
+ },
+ "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 3.png": {
+  "title": "Yoshi's Island - Yoshi's Island 3",
+  "level": "103",
+  "match": 0.99,
+  "background": "S30",
+  "sky": [
+   0,
+   96,
+   184
+  ],
+  "bg_match": 1.0,
+  "enemies_at": [
+   [
+    1264,
+    80,
+    11
+   ],
+   [
+    1392,
+    128,
+    11
+   ],
+   [
+    1696,
+    128,
+    5
+   ],
+   [
+    2544,
+    368,
+    9
+   ],
+   [
+    2752,
+    304,
+    5
+   ],
+   [
+    4000,
+    48,
+    11
+   ],
+   [
+    4000,
+    224,
+    11
+   ]
+  ]
+ },
+ "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 4 (1_2).png": {
+  "title": "Yoshi's Island - Yoshi's Island 4 (1_2)",
+  "level": "102",
+  "match": 0.87,
+  "background": "S33",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 0.96,
+  "enemies_at": [
+   [
+    80,
+    400,
+    71
+   ],
+   [
+    144,
+    384,
+    71
+   ],
+   [
+    208,
+    400,
+    71
+   ],
+   [
+    912,
+    400,
+    164
+   ],
+   [
+    1104,
+    368,
+    164
+   ],
+   [
+    1216,
+    336,
+    219
+   ],
+   [
+    1328,
+    400,
+    21
+   ],
+   [
+    1344,
+    192,
+    5
+   ],
+   [
+    1408,
+    192,
+    5
+   ],
+   [
+    1472,
+    192,
+    5
+   ],
+   [
+    1488,
+    400,
+    21
+   ],
+   [
+    1808,
+    400,
+    164
+   ],
+   [
+    1888,
+    368,
+    164
+   ],
+   [
+    2128,
+    400,
+    164
+   ],
+   [
+    2224,
+    368,
+    164
+   ],
+   [
+    2320,
+    400,
+    164
+   ],
+   [
+    2448,
+    400,
+    164
+   ],
+   [
+    2544,
+    400,
+    164
+   ],
+   [
+    2672,
+    400,
+    24
+   ]
+  ]
+ },
+ "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 4 (2_2).png": {
+  "title": "Yoshi's Island - Yoshi's Island 4 (2_2)",
+  "level": "1FF",
+  "match": 1.0,
+  "background": "S33",
+  "sky": [
+   152,
+   224,
+   224
+  ],
+  "bg_match": 1.0,
+  "enemies_at": []
+ }
+}

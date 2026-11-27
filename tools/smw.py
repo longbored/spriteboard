@@ -1,0 +1,344 @@
+"""Super Mario World: its stage maps are foreground only (transparent where the
+background shows), so each scene is three layers: the panel's sky, one of the
+game's backgrounds, then the stage. Shared by build_scenes.py and scene_picker.py.
+
+The background sheets (SMW/Backgrounds/) are grids of 512-wide panels, each a
+whole background (it repeats every 512 px across). The animated sheet has one
+background per row, its 4 frames side by side. Every panel's sky is a
+placeholder colour that the sheet's notes say to replace with one of SKIES:
+it's filled with the level's "sky" colour, so every SMW scene looks as the
+game draws it, the same at any hour, with no weather (OWN_SKY; set it False
+for the panel's own day/night sky and weather to show outdoors, through the
+backgrounds that aren't INDOOR).
+"""
+import json
+import re
+from pathlib import Path
+
+
+STAGES = "SMW/Stages"
+PREFIX = "SNES - Super Mario World - "
+# Not stages to pick from: layers drawn over another stage, and Japanese versions.
+SKIP = ("Movable Stage Object", "Scrolling Water Overlay", "JPN", " - Background.png")
+
+STILL = "SMW/Backgrounds/SNES - Super Mario World - Backgrounds - Backgrounds.png"
+ANIMATED = "SMW/Backgrounds/SNES - Super Mario World - Backgrounds - Backgrounds (Animated).png"
+PLACEHOLDER = (0, 132, 132)
+SKIES = [(248, 224, 176), (216, 248, 216), (0, 96, 184), (0, 0, 0),
+         (16, 72, 56), (24, 48, 72), (152, 224, 224), (248, 248, 248)]
+ANIMATED_FPS = 6
+ARCHES = "SMW/Backgrounds/SNES - Super Mario World - Backgrounds - Arches (lit).png"   # tools/smw_arches.py
+OWN_SKY = True        # every SMW scene keeps the game's own background and sky
+INDOOR = {"S50", "S51", "S52", "S53", "S60", "S61", "S62", "S72",
+          "A0", "A1", "A2", "A5", "A6", "A7", "A8", "A9", "A10",
+          "A11", "A12", "A13", "A14", "A15", "A16", "A17"}
+
+_COLS = [8, 522, 1036, 1550]                      # panel left edges (both sheets)
+_STILL_ROWS = [28, 468, 908, 1348, 1788, 2228, 2688, 3148, 3668]
+_STILL_TALL = {3148, 3668}                        # rows whose panels are 512 tall, not 432
+_ANIM_ROWS = [28, 468, 908, 1348, 1788, 2228, 2668, 3108, 3548, 3988, 4428,
+              4868, 5308, 5748, 6188, 6628, 7088, 7528]
+
+_STILL_NAMES = [
+    ["Hills (green)", "Hills (blue)", "Hills (olive)", "Hills and snowy peak"],
+    ["Bushes (green)", "Bushes (grey)", "Bushes (dark)", "Bushes (olive)"],
+    ["Rock spires (green)", "Rock spires (tan)", "Rock spires (grey)", "Rocks and clouds (ice)"],
+    ["Rocks and clouds (tan)", "Rocks and clouds (grey)", "Rocks and clouds (dark)", "Rocks and clouds (green)"],
+    ["Mountains (green)", "Mountains (tan)", "Hills (rounded)", "Cloud banks"],
+    ["Castle wall (blue)", "Castle wall (grey)", "Castle wall (olive)", "Castle windows (dark)"],
+    ["Mesh (light)", "Mesh (blue)", "Floating bricks", None],
+    ["Silhouettes (dark)", "Silhouettes (red)", "Rubble", "Cloud strips (dark)"],
+    ["Cloud strips (purple)", "Water", "Stars", None],
+]
+_ANIM_NAMES = ["Crystals (purple)", "Cave (brown)", "Cave (blue)", "Night sky", "Night sky (black ground)",
+               "Ghost lights (green)", "Ghost lights (blue)", "Ghost lights (tan)", "Ghost lights (navy)",
+               "Ghost lights (dark)", "Ghost lights (black)",
+               "Castle pillars (white)", "Castle pillars (grey)", "Castle pillars (blue)",
+               "Castle pillars (olive)", "Castle pillars (green)", "Sparks", "Arches"]
+
+
+def backgrounds():
+    """{id: {"name", "sheet", "frames": [[x, y, w, h], ...], "fps", "indoor"}}"""
+    return _backgrounds()
+
+
+def _backgrounds():
+    out = {}
+    for r, y in enumerate(_STILL_ROWS):
+        h = 512 if y in _STILL_TALL else 432
+        for c, x in enumerate(_COLS):
+            name = _STILL_NAMES[r][c]
+            if name:
+                out[f"S{r}{c}"] = {"name": name, "sheet": STILL, "frames": [[x, y, 512, h]], "fps": 0,
+                                   "indoor": OWN_SKY or f"S{r}{c}" in INDOOR}
+    for r, y in enumerate(_ANIM_ROWS):
+        out[f"A{r}"] = {"name": _ANIM_NAMES[r], "sheet": ANIMATED,
+                        "frames": [[x, y, 512, 432] for x in _COLS], "fps": ANIMATED_FPS,
+                        "indoor": OWN_SKY or f"A{r}" in INDOOR}
+    # the sheet's Arches row is the arches plus two flame frames, not four frames
+    out["A17"].update(sheet=ARCHES, frames=[[0, 0, 512, 432], [512, 0, 512, 432]])
+    return out
+
+
+def stage_files(sprites):
+    """[(sheet path relative to sprites/, world, title)] for every pickable stage."""
+    out = []
+    for p in sorted((sprites / STAGES).rglob("*.png")):
+        if any(s in p.name for s in SKIP):
+            continue
+        title = p.stem.split(" Stages - ", 1)[-1]
+        out.append((p.relative_to(sprites).as_posix(), p.parent.name, title))
+    return out
+
+
+def level_name(title):
+    """'Yoshi's Island 4 (1_2)' -> 'SMW Yoshi's Island 4 (1/2)'"""
+    return "SMW " + re.sub(r"\((\d)_(\d)", r"(\1/\2", title)
+
+
+# Each stage's background and sky as the game draws them, worked out from a
+# Lunar Magic export by tools/lunar_magic.py: {sheet: {"level", "background", "sky", ...}}.
+_LEVELS = Path(__file__).with_name("smw_levels.json")
+LEVELS = json.loads(_LEVELS.read_text()) if _LEVELS.exists() else {}
+
+# Otherwise a guess, by world and kind of stage. Change any in the scene picker.
+_WORLD = {"Yoshi's Island": "S00", "Donut Plains": "S40", "Vanilla Dome": "A2", "Twin Bridges": "S23",
+          "Forest of Illusion": "A1", "Chocolate Island": "S30", "Valley of Bowser": "A2",
+          "Star World": "A3", "Special World": "S02", "Miscellaneous": "S00"}
+_GHOST = {"Donut Plains": "A8", "Vanilla Dome": "A6", "Forest of Illusion": "A5",
+          "Chocolate Island": "A7", "Valley of Bowser": "A10"}
+_CASTLE = {"Yoshi's Island": "A11", "Donut Plains": "A12", "Vanilla Dome": "A13", "Twin Bridges": "A14",
+           "Forest of Illusion": "A15", "Chocolate Island": "A12", "Valley of Bowser": "A12"}
+
+
+def default_sky(sheet):
+    """The level's own sky colour, if the Lunar Magic table knows it."""
+    return LEVELS.get(sheet, {}).get("sky")
+
+
+def default_background(world, title, sheet=None):
+    if sheet in LEVELS and "background" in LEVELS[sheet]:
+        return LEVELS[sheet]["background"]
+    t = title.lower()
+    if "ghost" in t or "secret house" in t:
+        return _GHOST.get(world, "A9")
+    if any(k in t for k in ("castle", "fortress", "door", "boss room")):
+        return _CASTLE.get(world, "A12")
+    if "switch palace" in t:
+        return "S60"
+    if world == "Twin Bridges" and "cookie" in t:
+        return "S21"
+    if world == "Vanilla Dome" and ("secret 2" in t or "secret 3" in t):
+        return "S03"
+    if world == "Donut Plains" and "secret" in t:
+        return "A2"
+    return _WORLD.get(world, "S00")
+
+
+def window(level, x, top, bg):
+    """Where a scene's 64x32 window sits on its background: [x, y] on the panel.
+    As the game draws it (and Lunar Magic's exports show it): the background
+    lies on the stage pixel for pixel, repeating every panel width across and
+    every panel height down, starting at the top of the stage, or "bg_y" rows
+    down it where the game puts it lower (smw_levels.json; a few tall stages).
+    So a scene shows exactly the background around it on the map. The level's
+    "bg_shift" [dx, dy] moves it from there."""
+    w, h = bg["frames"][0][2:]
+    dx, dy = level.get("bg_shift", [0, 0])
+    y0 = LEVELS.get(level.get("sheet"), {}).get("bg_y", 0)
+    return [(x + dx) % w, (top - y0 + dy) % h]
+
+
+# SMW's sprite numbers (as in a level's sprite list) that are enemies, by name.
+# Items, platforms, blocks, generators and the like are left out.
+ENEMIES = {
+    0x00: "Green Koopa (no shell)", 0x01: "Red Koopa (no shell)", 0x02: "Blue Koopa (no shell)",
+    0x03: "Yellow Koopa (no shell)", 0x04: "Green Koopa", 0x05: "Red Koopa", 0x06: "Blue Koopa",
+    0x07: "Yellow Koopa", 0x08: "Green Paratroopa", 0x09: "Green Paratroopa (bouncing)",
+    0x0A: "Red Paratroopa (vertical)", 0x0B: "Red Paratroopa (horizontal)", 0x0C: "Yellow Paratroopa",
+    0x0D: "Bob-omb", 0x0F: "Goomba", 0x10: "Paragoomba (bouncing)", 0x11: "Buzzy Beetle",
+    0x13: "Spiny", 0x14: "Spiny (falling)", 0x15: "Cheep Cheep (across)", 0x16: "Cheep Cheep (up and down)",
+    0x17: "Cheep Cheep (flopping)", 0x18: "Cheep Cheep (jumping)", 0x1A: "Piranha Plant",
+    0x1B: "Bouncing football", 0x1C: "Bullet Bill", 0x1D: "Hopping Flame", 0x1E: "Lakitu",
+    0x1F: "Magikoopa", 0x22: "Net Koopa (green, vertical)", 0x23: "Net Koopa (red, vertical)",
+    0x24: "Net Koopa (green, horizontal)", 0x25: "Net Koopa (red, horizontal)", 0x26: "Thwomp",
+    0x27: "Thwimp", 0x28: "Big Boo", 0x29: "Koopaling", 0x2A: "Piranha Plant (upside down)",
+    0x2E: "Spike Top", 0x30: "Dry Bones (throws bones)", 0x31: "Bony Beetle", 0x32: "Dry Bones",
+    0x33: "Podoboo", 0x37: "Boo", 0x38: "Eerie", 0x39: "Eerie (wavy)", 0x3A: "Urchin",
+    0x3B: "Urchin (wall to wall)", 0x3C: "Urchin (follows walls)", 0x3D: "Rip Van Fish",
+    0x3F: "Para-Goomba", 0x40: "Para-Bomb", 0x41: "Dolphin (long jump)", 0x42: "Dolphin (short jump)",
+    0x43: "Dolphin (vertical)", 0x44: "Torpedo Ted", 0x46: "Diggin' Chuck", 0x47: "Swimming fish",
+    0x4B: "Pipe Lakitu", 0x4D: "Monty Mole (ground)", 0x4E: "Monty Mole (ledge)",
+    0x4F: "Jumping Piranha Plant", 0x50: "Jumping Piranha Plant (fire)", 0x51: "Ninji",
+    0x61: "Floating skulls", 0x65: "Chainsaw", 0x66: "Chainsaw (upside down)", 0x67: "Grinder",
+    0x68: "Fuzzy", 0x6E: "Dino-Rhino", 0x6F: "Dino-Torch", 0x70: "Pokey",
+    0x71: "Super Koopa (red cape)", 0x72: "Super Koopa (yellow cape)", 0x73: "Super Koopa (feather)",
+    0x86: "Wiggler", 0x91: "Chargin' Chuck", 0x92: "Splittin' Chuck", 0x93: "Bouncin' Chuck",
+    0x94: "Whistlin' Chuck", 0x95: "Clappin' Chuck", 0x97: "Puntin' Chuck", 0x98: "Pitchin' Chuck",
+    0x99: "Volcano Lotus", 0x9A: "Sumo Bro", 0x9B: "Hammer Bro", 0x9E: "Ball 'n' Chain",
+    0x9F: "Banzai Bill", 0xA2: "Mechakoopa", 0xA4: "Floating spike ball", 0xA5: "Sparky",
+    0xA6: "Hothead", 0xA8: "Blargg", 0xA9: "Reznor", 0xAA: "Fishbone", 0xAB: "Rex",
+    0xAC: "Wooden spike (down)", 0xAD: "Wooden spike (up)", 0xAE: "Fishin' Boo", 0xAF: "Boo Block",
+    0xB0: "Boo Stream", 0xB2: "Falling spike", 0xB4: "Grinder (free)", 0xBD: "Sliding Blue Koopa",
+    0xBE: "Swooper", 0xBF: "Mega Mole", 0xC2: "Blurp", 0xC3: "Porcu-Puffer", 0xC5: "Big Boo (boss)",
+    0xDA: "Green Koopa shell", 0xDB: "Red Koopa shell", 0xDC: "Blue Koopa shell", 0xDD: "Yellow Koopa shell",
+    0xDE: "Eeries (group of 5)",
+}
+
+
+def level_sprites(mwl, vertical=False):
+    """[[x, y, number], ...] in pixels on the level, from a Lunar Magic .mwl
+    file's bytes. The file's 4th part is the level's sprite list (after an
+    8-byte header): one header byte, then 3 bytes a sprite, ending at 0xFF."""
+    table = int.from_bytes(mwl[4:8], "little")
+    off = int.from_bytes(mwl[table + 24:table + 28], "little")
+    size = int.from_bytes(mwl[table + 28:table + 32], "little")
+    d = mwl[off + 8:off + size]
+    out = []
+    for i in range(1, len(d) - 2, 3):
+        b1, b2, num = d[i], d[i + 1], d[i + 2]
+        if b1 == 0xFF:
+            break
+        screen = (b1 >> 1 & 1) << 4 | (b2 & 15)
+        if vertical:          # screens stack downward, two 256-px halves across
+            x, y = (b1 & 1) * 16 + (b2 >> 4), screen * 16 + (b1 >> 4)
+        else:
+            x, y = screen * 16 + (b2 >> 4), (b1 >> 4) | (b1 & 1) << 4
+        out.append([x * 16, y * 16, num])
+    return out
+
+
+# Which of the theme's enemy kinds (mario.json "enemies") stands in for each
+# SMW sprite number; the rest aren't drawn yet.
+KINDS = {
+    0x00: "koopa_smw", 0x04: "koopa_smw", 0xDA: "koopa_smw",
+    0x01: "koopa_red_smw", 0x05: "koopa_red_smw", 0xDB: "koopa_red_smw",
+    0x02: "koopa_blue_smw", 0x06: "koopa_blue_smw", 0xDC: "koopa_blue_smw", 0xBD: "koopa_blue_smw",
+    0x03: "koopa_yellow_smw", 0x07: "koopa_yellow_smw", 0xDD: "koopa_yellow_smw",
+    0x08: "paratroopa_smw", 0x09: "paratroopa_smw", 0x0C: "paratroopa_smw",
+    0x0A: "paratroopa_red_smw", 0x0B: "paratroopa_red_smw",
+    0x0F: "goomba_smw", 0x10: "goomba_smw", 0x3F: "goomba_smw",
+    0x11: "beetle_smw", 0xAB: "rex", 0x37: "boo_smw", 0x30: "drybones_smw", 0x32: "drybones_smw",
+    0x15: "cheep_smw_swim", 0x16: "cheep_smw_swim", 0x17: "cheep_smw", 0x18: "cheep_smw",
+    0x1C: "bullet_smw", 0x9F: "bullet_smw",
+    0x0D: "bobomb_smw", 0x13: "spiny_smw", 0x14: "spiny_smw", 0x1F: "magikoopa_smw",
+    0x27: "thwimp_smw", 0x44: "torpedo_ted_smw",
+}
+FALLBACK_ENEMIES = {"goomba_smw": 3, "koopa_smw": 1}
+
+
+def fallback_enemies(title):
+    """For a stage with none of KINDS: Boos in ghost houses, Dry Bones in castles."""
+    t = title.lower()
+    if "ghost" in t or "secret house" in t:
+        return {"boo_smw": 1}
+    if any(k in t for k in ("castle", "fortress", "door", "boss room")):
+        return {"drybones_smw": 1}
+    return dict(FALLBACK_ENEMIES)
+
+
+REX_LEVELS = ("Chocolate Island 1", "Chocolate Island 2", "Chocolate Island 4", "Chocolate Island 5")
+SWIMMERS = {"cheep_smw_swim", "torpedo_ted_smw"}     # only for scenes under water
+
+
+def default_enemies(sheet, underwater=False):
+    """A level's enemy mix from where the game puts its enemies (the Lunar Magic
+    table): {kind: how many the level has}, else fallback_enemies(). Rexes only
+    in the Chocolate Island levels (REX_LEVELS), swimmers only under water."""
+    title = LEVELS.get(sheet, {}).get("title", sheet).split(" - ")[-1]
+    out = {}
+    for _, _, num in LEVELS.get(sheet, {}).get("enemies_at", []):
+        kind = KINDS.get(num)
+        if kind is None or (kind == "rex" and not title.startswith(REX_LEVELS)) \
+                or (kind in SWIMMERS and not underwater):
+            continue
+        out[kind] = out.get(kind, 0) + 1
+    if out:
+        return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+    return fallback_enemies(LEVELS.get(sheet, {}).get("title", sheet))
+
+
+# --- Animated stage tiles -------------------------------------------------
+# The stage sheets are stills: each ?-block, coin and so on shows one frame of
+# its animation. The game's animated tiles sheet has every frame, so a scene can
+# find those tiles in its stage window (an exact match on any frame) and cycle
+# them. Frames are [x, y, w, h] on TILES, in the order the game shows them;
+# magenta is see-through. Turn blocks aren't here: they only spin once hit.
+TILES = "SMW/Miscellaneous/SNES - Super Mario World - Miscellaneous - Foreground Tiles (Animated).png"
+TILE_KEY = (248, 0, 248)
+TILE_FPS = 7.5                       # one step every 8 game frames
+_ROW = lambda y, xs, w=16, h=16: [[x, y, w, h] for x in xs]
+TILE_ANIMS = {
+    # berries in the bushes (a whole tile, leaves and all), played 1-2-3-2
+    "berry_red": _ROW(24, (8, 32, 56, 32)),
+    "berry_pink": _ROW(48, (8, 32, 56, 32)),
+    "berry_green": _ROW(72, (8, 32, 56, 32)),
+    "coin": _ROW(184, (8, 32, 56, 80)),
+    "blue_coin": _ROW(224, (8, 32, 56, 80)),
+    "question": _ROW(264, (8, 32, 56, 80)),
+    "yoshi_coin": [*_ROW(112, (8, 32, 56, 80, 104), h=32), *_ROW(112, (80, 56, 32), h=32)],   # there and back
+    "note_block": [*_ROW(256, (200, 224, 248)), [224, 256, 16, 16]],                           # 1-2-3-2
+    "muncher": _ROW(296, (200, 224)),
+    "escalator": _ROW(168, (200, 216, 232, 248), w=8, h=24),
+    "water": _ROW(64, (344, 368, 392, 416)),                                                 # the surface's waves
+}
+TILE_STEPS = 8                       # every animation's cycle divides this
+
+
+def find_tiles(stage, tiles):
+    """Where the animated tiles are on a stage sheet: [[x, y, name], ...].
+    stage: RGBA array of the stage sheet; tiles: RGB array of TILES."""
+    import numpy as np
+    pack = lambda a: (a[..., 0].astype(np.int32) << 16) | (a[..., 1].astype(np.int32) << 8) | a[..., 2]
+    P = np.where(stage[..., 3] > 0, pack(stage), -1)
+    H, W = P.shape
+    colours, counts = np.unique(P, return_counts=True)
+    count = dict(zip(colours.tolist(), counts.tolist()))
+    found = []
+    for name, frames in TILE_ANIMS.items():
+        hits = set()
+        for fx, fy, w, h in frames:
+            t = tiles[fy:fy + h, fx:fx + w]
+            T = np.where((t == TILE_KEY).all(2), -1, pack(t))
+            ys, xs = np.nonzero(T != -1)
+            # start from the tile's rarest colour on this stage, then narrow pixel by pixel
+            first = min(range(len(ys)), key=lambda i: count.get(int(T[ys[i], xs[i]]), 0))
+            cy, cx = np.nonzero(P[ys[first]:H - h + 1 + ys[first], xs[first]:W - w + 1 + xs[first]]
+                                == T[ys[first], xs[first]])
+            for py, px in np.ndindex(h, w):
+                if not len(cy):
+                    break
+                keep = P[cy + py, cx + px] == T[py, px]
+                cy, cx = cy[keep], cx[keep]
+            hits.update(zip(cx.tolist(), cy.tolist()))
+        found += [[x, y, name] for x, y in sorted(hits)]
+    return found
+
+
+def animate(window, at, found, tiles):
+    """TILE_STEPS frames of a stage window (RGBA array) whose top-left is `at` on
+    the stage, with the animated tiles in it (found: find_tiles) cycling; None if
+    it has none. tiles: RGB array of TILES."""
+    X, Y = at
+    H, W = window.shape[:2]
+    mine = []
+    for x, y, name in found:
+        w, h = TILE_ANIMS[name][0][2:]
+        if x - X < W and y - Y < H and x - X + w > 0 and y - Y + h > 0:
+            mine.append((x - X, y - Y, name))
+    if not mine:
+        return None
+    out = []
+    for step in range(TILE_STEPS):
+        im = window.copy()
+        for x, y, name in mine:
+            fx, fy, w, h = TILE_ANIMS[name][step % len(TILE_ANIMS[name])]
+            t = tiles[fy:fy + h, fx:fx + w]
+            x0, y0, x1, y1 = max(0, -x), max(0, -y), min(w, W - x), min(h, H - y)
+            m = ~(t[y0:y1, x0:x1] == TILE_KEY).all(2)
+            dst = im[y + y0:y + y1, x + x0:x + x1]
+            dst[...] = 0                    # the tile fills its cell: clear the still frame first
+            dst[..., :3][m] = t[y0:y1, x0:x1][m]
+            dst[..., 3][m] = 255
+        out.append(im)
+    return out

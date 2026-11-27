@@ -105,10 +105,11 @@ def main():
     log.info("cast: %s", ", ".join(names))
     from spriteboard.mario import THEME_FILE, MarioScene
     theme = args.theme or cfg.get("theme") or ("mario" if THEME_FILE.exists() else "cottage")
-    log.info("theme: %s", theme)
+    log.info("theme: %s%s", theme, f" ({', '.join(cfg['games'])} only)" if cfg.get("games") else "")
     scene_cls = MarioScene if theme == "mario" else Scene
     clock_cfg = cfg.get("clock", {})
-    extra = {"playlist_file": HERE / ".playlist.json"} if scene_cls is MarioScene else {}
+    extra = ({"playlist_file": HERE / ".playlist.json", "games": cfg.get("games")}
+             if scene_cls is MarioScene else {})
     scene = scene_cls(cast=[looks[n] for n in names], **extra,
                   clock_size=clock_cfg.get("size", "small"),
                   clock_corner=clock_cfg.get("corner", "top-left"),

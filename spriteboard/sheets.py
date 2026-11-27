@@ -32,6 +32,10 @@ class Look:
     walk: list = field(default_factory=list)
     skid: Sprite | None = None
     jump: Sprite | None = None
+    spin: list = field(default_factory=list)   # a spin jump's turns (SMW)
+    kick: Sprite | None = None                 # kicking a shell (SMW)
+    duck: Sprite | None = None                 # crouching, for something passing over his head (SMW)
+    look_up: Sprite | None = None              # watching something well over his head (SMW)
     walk_frame_time: float = 0.15
     speed: float = 6.0
     umbrella: bool = False
@@ -73,6 +77,10 @@ def load_cast(manifest=MANIFEST):
             walk=[cut(o) for o in frames.get("walk", [])],
             skid=cut(frames["skid"]) if "skid" in frames else None,
             jump=cut(frames["jump"]) if "jump" in frames else None,
+            spin=[cut(o) for o in frames.get("spin", [])],
+            kick=cut(frames["kick"]) if "kick" in frames else None,
+            duck=cut(frames["duck"]) if "duck" in frames else None,
+            look_up=cut(frames["look_up"]) if "look_up" in frames else None,
             walk_frame_time=spec.get("walk_frame_time", 0.1),
             speed=spec.get("speed", 7.0),
         )

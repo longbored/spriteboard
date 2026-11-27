@@ -491,6 +491,1299 @@
                 "koopa": 1,
                 "beetle": 0.5
             }
+        },
+        {
+            "name": "SMW Yoshi's Island 1",
+            "sheet": "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 1.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [528, 0, 48],
+                [1472, 0, 48],
+                [2672, 0, 48]
+            ],
+            "enemies": {
+                "bullet_smw": 4,
+                "koopa_blue_smw": 1,
+                "koopa_red_smw": 1,
+                "masked_koopa_blue_smw": 1,
+                "masked_koopa_yellow_smw": 1,
+                "chuck_smw": 0.5
+            },
+            "background": "S42"
+        },
+        {
+            "name": "SMW #6 Wendy's Castle (1/3)",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - #6 Wendy's Castle (1_3).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [752, 0, 48],
+                [2880, 0, 48]
+            ],
+            "enemies": {
+                "drybones_smw": 3,
+                "thwimp_smw": 1,
+                "magikoopa_smw": 1,
+                "grinder_smw": 1.5
+            },
+            "background": "A12",
+            "grinder_line": [368, 1039, 367]
+        },
+        {
+            "name": "SMW #6 Wendy's Castle (3/3)",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - #6 Wendy's Castle (3_3).png",
+            "game": "SMW",
+            "sky": [0, 0, 0],
+            "top": 296,
+            "pieces": [
+                [160, 0, 48]
+            ],
+            "enemies": {
+                "wendy": 0.5,
+                "lemmy": 0.5,
+                "wendy_puppet": 1,
+                "lemmy_puppet": 1,
+                "zigzag_smw": 1.5
+            },
+            "background": "S51",
+            "pipes": [
+                [16, 32],
+                [48, 32],
+                [80, 32],
+                [112, 32],
+                [144, 32],
+                [176, 32],
+                [208, 32]
+            ],
+            "one_of": [
+                [
+                    "wendy",
+                    "wendy_puppet"
+                ],
+                [
+                    "lemmy",
+                    "lemmy_puppet"
+                ]
+            ]
+        },
+        {
+            "name": "SMW Choco-Ghost House (1/2)",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Choco-Ghost House (1_2).png",
+            "game": "SMW",
+            "sky": [0, 0, 0],
+            "top": 264,
+            "pieces": [
+                [2320, 0, 48]
+            ],
+            "enemies": {
+                "boo_smw": 1,
+                "boo_buddies_smw": 1
+            },
+            "background": "A10"
+        },
+        {
+            "name": "SMW Choco-Ghost House (2/2)",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Choco-Ghost House (2_2).png",
+            "game": "SMW",
+            "sky": [0, 0, 0],
+            "top": 232,
+            "pieces": [
+                [1360, 0, 48]
+            ],
+            "enemies": {
+                "boo_smw": 1,
+                "boo_buddies_smw": 1
+            },
+            "background": "A10"
+        },
+        {
+            "name": "SMW Chocolate Island 1",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 1.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [3808, 0, 48],
+                [4672, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_red_smw": 1,
+                "chuck_smw": 0.5,
+                "spiny_smw": 0.5,
+                "rex": 2
+            },
+            "background": "S30"
+        },
+        {
+            "name": "SMW Chocolate Island 2 (1/4)",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (1_4).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [496, 0, 48],
+                [80, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1,
+                "bobomb_smw": 1,
+                "spiny_smw": 0.7,
+                "masked_koopa_green_smw": 0.4,
+                "masked_koopa_red_smw": 0.3,
+                "chuck_smw": 0.5,
+                "goomba_bubble_smw": 0.4,
+                "bobomb_bubble_smw": 0.4,
+                "cheep_bubble_smw": 0.4,
+                "rex": 2
+            },
+            "background": "S30"
+        },
+        {
+            "name": "SMW Chocolate Island 2 (2/4) - Variation (3/3)",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (2_4) - Variation (3_3).png",
+            "game": "SMW",
+            "sky": [152, 224, 224],
+            "top": 360,
+            "pieces": [
+                [32, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1,
+                "bobomb_smw": 1,
+                "spiny_smw": 0.7,
+                "masked_koopa_green_smw": 0.4,
+                "masked_koopa_red_smw": 0.3,
+                "chuck_smw": 0.5,
+                "goomba_bubble_smw": 0.4,
+                "bobomb_bubble_smw": 0.4,
+                "cheep_bubble_smw": 0.4,
+                "rex": 2
+            },
+            "background": "S31"
+        },
+        {
+            "name": "SMW Chocolate Island 2 (3/4) - Variation (1/3)",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (3_4) - Variation (1_3).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 344,
+            "pieces": [
+                [800, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1,
+                "bobomb_smw": 1,
+                "spiny_smw": 0.7,
+                "masked_koopa_green_smw": 0.4,
+                "masked_koopa_red_smw": 0.3,
+                "chuck_smw": 0.5,
+                "goomba_bubble_smw": 0.4,
+                "bobomb_bubble_smw": 0.4,
+                "cheep_bubble_smw": 0.4,
+                "rex": 2
+            },
+            "background": "S30"
+        },
+        {
+            "name": "SMW Chocolate Island 2 (4/4) - Variation (2/2)",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (4_4) - Variation (2_2).png",
+            "game": "SMW",
+            "sky": [152, 224, 224],
+            "top": 360,
+            "pieces": [
+                [288, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1,
+                "bobomb_smw": 1,
+                "spiny_smw": 0.7,
+                "masked_koopa_green_smw": 0.4,
+                "masked_koopa_red_smw": 0.3,
+                "chuck_smw": 0.5,
+                "goomba_bubble_smw": 0.4,
+                "bobomb_bubble_smw": 0.4,
+                "cheep_bubble_smw": 0.4,
+                "rex": 2
+            },
+            "background": "S32"
+        },
+        {
+            "name": "SMW Chocolate Island 4 (Sub Area)",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 4 (Sub Area).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 488,
+            "pieces": [
+                [176, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1,
+                "bobomb_smw": 1,
+                "spiny_smw": 0.7,
+                "masked_koopa_green_smw": 0.4,
+                "masked_koopa_red_smw": 0.3,
+                "chuck_smw": 0.5,
+                "rex": 2
+            },
+            "background": "A1"
+        },
+        {
+            "name": "SMW Chocolate Island 4",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 4.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [3392, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1,
+                "bobomb_smw": 1,
+                "spiny_smw": 0.7,
+                "masked_koopa_green_smw": 0.4,
+                "masked_koopa_red_smw": 0.3,
+                "chuck_smw": 0.5,
+                "rex": 2
+            },
+            "background": "A1"
+        },
+        {
+            "name": "SMW Chocolate Island 5 (Sub Area)",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 5 (Sub Area).png",
+            "game": "SMW",
+            "sky": [248, 224, 176],
+            "top": 360,
+            "pieces": [
+                [80, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1,
+                "bobomb_smw": 1,
+                "spiny_smw": 0.7,
+                "masked_koopa_green_smw": 0.4,
+                "masked_koopa_red_smw": 0.3,
+                "chuck_smw": 0.5,
+                "rex": 2
+            },
+            "background": "S33"
+        },
+        {
+            "name": "SMW #2 Morton's Castle (3/3)",
+            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - #2 Morton's Castle (3_3).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 1688,
+            "pieces": [
+                [160, 0, 48]
+            ],
+            "enemies": {
+                "drybones_smw": 7,
+                "magikoopa_smw": 2,
+                "thwimp_smw": 2
+            },
+            "background": "A12"
+        },
+        {
+            "name": "SMW Donut Ghost House (2/3)",
+            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Ghost House (2_3).png",
+            "game": "SMW",
+            "sky": [152, 224, 224],
+            "top": 264,
+            "pieces": [
+                [256, 0, 48]
+            ],
+            "enemies": {
+                "boo_smw": 4,
+                "boo_buddies_smw": 2.0
+            },
+            "background": "A9"
+        },
+        {
+            "name": "SMW Donut Plains 1 (Sub Area)",
+            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 1 (Sub Area).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 88,
+            "pieces": [
+                [208, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1,
+                "bobomb_smw": 1,
+                "spiny_smw": 0.7,
+                "masked_koopa_green_smw": 0.4,
+                "masked_koopa_red_smw": 0.3,
+                "chuck_smw": 0.5,
+                "super_koopa_smw": 1.5
+            },
+            "background": "S40"
+        },
+        {
+            "name": "SMW Donut Plains 1",
+            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 1.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 264,
+            "pieces": [
+                [4272, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_smw": 2,
+                "chuck_smw": 0.5,
+                "spiny_smw": 0.5,
+                "super_koopa_smw": 1.5
+            },
+            "background": "S40"
+        },
+        {
+            "name": "SMW Donut Plains 3 - Switch Off",
+            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 3 - Switch Off.png",
+            "game": "SMW",
+            "sky": [216, 248, 216],
+            "top": 360,
+            "pieces": [
+                [112, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_smw": 9,
+                "koopa_blue_smw": 1,
+                "koopa_red_smw": 1,
+                "masked_koopa_blue_smw": 1,
+                "masked_koopa_yellow_smw": 1,
+                "chuck_smw": 0.5
+            },
+            "background": "S13"
+        },
+        {
+            "name": "SMW Donut Secret 1",
+            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 1.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 280,
+            "pieces": [
+                [704, 0, 48],
+                [592, 0, 48, 344]
+            ],
+            "enemies": {
+                "cheep_smw_swim": 6,
+                "torpedo_ted_smw": 2
+            },
+            "background": "A0",
+            "underwater": true
+        },
+        {
+            "name": "SMW Donut Secret 2",
+            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 2.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 103,
+            "pieces": [
+                [208, 0, 48, 359],
+                [560, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_red_smw": 10,
+                "koopa_smw": 2,
+                "bobomb_smw": 1,
+                "spiny_smw": 0.7,
+                "masked_koopa_green_smw": 0.4,
+                "masked_koopa_red_smw": 0.3,
+                "chuck_smw": 0.5
+            },
+            "background": "A2"
+        },
+        {
+            "name": "SMW Donut Secret House (1/3)",
+            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret House (1_3).png",
+            "game": "SMW",
+            "sky": [24, 48, 72],
+            "top": 232,
+            "pieces": [
+                [336, 0, 48],
+                [1200, 0, 48]
+            ],
+            "enemies": {
+                "boo_smw": 1,
+                "boo_buddies_smw": 1
+            },
+            "background": "A10"
+        },
+        {
+            "name": "SMW Donut Secret House (3/3)",
+            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret House (3_3).png",
+            "game": "SMW",
+            "sky": [24, 48, 72],
+            "top": 344,
+            "pieces": [
+                [32, 0, 48]
+            ],
+            "enemies": {
+                "boo_smw": 2,
+                "boo_buddies_smw": 1
+            },
+            "background": "A10"
+        },
+        {
+            "name": "SMW Green Switch Palace (1/1)",
+            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Green Switch Palace (1_1).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [320, 0, 48]
+            ],
+            "enemies": {
+                "koopa_red_smw": 9,
+                "koopa_blue_smw": 1,
+                "masked_koopa_blue_smw": 1,
+                "masked_koopa_yellow_smw": 1,
+                "chuck_smw": 0.5
+            },
+            "background": "S61"
+        },
+        {
+            "name": "SMW #5 Roy's Castle",
+            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - #5 Roy's Castle.png",
+            "game": "SMW",
+            "sky": [0, 0, 0],
+            "top": 295,
+            "pieces": [
+                [2416, 0, 48]
+            ],
+            "enemies": {
+                "drybones_smw": 3,
+                "magikoopa_smw": 1,
+                "thwimp_smw": 1
+            },
+            "background": "S52"
+        },
+        {
+            "name": "SMW Forest Secret Area",
+            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Secret Area.png",
+            "game": "SMW",
+            "sky": [216, 248, 216],
+            "top": 200,
+            "pieces": [
+                [32, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_smw": 14,
+                "paratroopa_red_smw": 6,
+                "chuck_smw": 0.5,
+                "spiny_smw": 0.5,
+                "goomba_bubble_smw": 0.4,
+                "bobomb_bubble_smw": 0.4,
+                "cheep_bubble_smw": 0.4
+            },
+            "background": "S13"
+        },
+        {
+            "name": "SMW Forest of Illusion 1",
+            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 1.png",
+            "game": "SMW",
+            "sky": [216, 248, 216],
+            "top": 376,
+            "pieces": [
+                [48, 0, 48]
+            ],
+            "enemies": {
+                "koopa_red_smw": 4,
+                "goomba_smw": 3,
+                "paratroopa_red_smw": 1,
+                "bobomb_smw": 1,
+                "spiny_smw": 0.7,
+                "masked_koopa_green_smw": 0.4,
+                "masked_koopa_red_smw": 0.3,
+                "chuck_smw": 0.5,
+                "goomba_bubble_smw": 0.4,
+                "bobomb_bubble_smw": 0.4,
+                "cheep_bubble_smw": 0.4
+            },
+            "background": "S13"
+        },
+        {
+            "name": "SMW Forest of Illusion 2",
+            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 2.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 343,
+            "pieces": [
+                [800, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1
+            },
+            "background": "A1"
+        },
+        {
+            "name": "SMW Forest of Illusion 3",
+            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 3.png",
+            "game": "SMW",
+            "sky": [248, 224, 176],
+            "top": 376,
+            "pieces": [
+                [208, 0, 48]
+            ],
+            "enemies": {
+                "koopa_red_smw": 1,
+                "masked_koopa_blue_smw": 1,
+                "masked_koopa_yellow_smw": 1,
+                "chuck_smw": 0.5,
+                "goomba_bubble_smw": 0.4,
+                "bobomb_bubble_smw": 0.4,
+                "cheep_bubble_smw": 0.4
+            },
+            "background": "S12"
+        },
+        {
+            "name": "SMW Forest of Illusion 4 (Sub Area A)",
+            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 4 (Sub Area A).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 375,
+            "pieces": [
+                [272, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1
+            },
+            "underwater": true,
+            "background": "A0"
+        },
+        {
+            "name": "SMW Bonus Game",
+            "sheet": "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Bonus Game.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 170,
+            "pieces": [
+                [64, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1
+            },
+            "background": "S00"
+        },
+        {
+            "name": "SMW Fortress Boss Room",
+            "sheet": "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Fortress Boss Room.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 152,
+            "pieces": [
+                [32, 0, 48]
+            ],
+            "enemies": {
+                "drybones_smw": 1
+            },
+            "background": "A12"
+        },
+        {
+            "name": "SMW Ghost House Exit",
+            "sheet": "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Ghost House Exit.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [48, 0, 48]
+            ],
+            "enemies": {
+                "boo_smw": 1
+            },
+            "background": "A9"
+        },
+        {
+            "name": "SMW Awesome",
+            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Awesome.png",
+            "game": "SMW",
+            "sky": [248, 248, 248],
+            "top": 343,
+            "pieces": [
+                [528, 0, 48]
+            ],
+            "enemies": {
+                "koopa_blue_smw": 7,
+                "koopa_yellow_smw": 5,
+                "bullet_smw": 4,
+                "koopa_red_smw": 2,
+                "koopa_smw": 2,
+                "paratroopa_smw": 2,
+                "paratroopa_red_smw": 1
+            },
+            "background": "S23"
+        },
+        {
+            "name": "SMW Funky",
+            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Funky.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [1408, 0, 48]
+            ],
+            "enemies": {
+                "koopa_blue_smw": 5,
+                "paratroopa_smw": 4,
+                "koopa_red_smw": 3,
+                "goomba_smw": 2
+            },
+            "background": "S02"
+        },
+        {
+            "name": "SMW Gnarly (1/2)",
+            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Gnarly (1_2).png",
+            "game": "SMW",
+            "sky": [152, 224, 224],
+            "top": 1208,
+            "pieces": [
+                [176, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_red_smw": 2,
+                "koopa_blue_smw": 1
+            },
+            "background": "S43"
+        },
+        {
+            "name": "SMW Mondo (1/2)",
+            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Mondo (1_2).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 328,
+            "pieces": [
+                [1696, 0, 48]
+            ],
+            "enemies": {
+                "koopa_red_smw": 4
+            },
+            "background": "S02"
+        },
+        {
+            "name": "SMW Mondo (Sub Area)",
+            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Mondo (Sub Area).png",
+            "game": "SMW",
+            "sky": [216, 248, 216],
+            "top": 342,
+            "pieces": [
+                [1088, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1
+            },
+            "background": "S43"
+        },
+        {
+            "name": "SMW Outrageous",
+            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Outrageous.png",
+            "game": "SMW",
+            "sky": [216, 248, 216],
+            "top": 376,
+            "pieces": [
+                [1520, 0, 48],
+                [2384, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1,
+                "goomba_bubble_smw": 0.4,
+                "bobomb_bubble_smw": 0.4,
+                "cheep_bubble_smw": 0.4
+            },
+            "background": "S11"
+        },
+        {
+            "name": "SMW Way Cool (Sub Area A)",
+            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool (Sub Area A).png",
+            "game": "SMW",
+            "sky": [248, 224, 176],
+            "top": 360,
+            "pieces": [
+                [48, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1
+            },
+            "background": "S43"
+        },
+        {
+            "name": "SMW Way Cool - Switch Off",
+            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool - Switch Off.png",
+            "game": "SMW",
+            "sky": [216, 248, 216],
+            "top": 360,
+            "pieces": [
+                [2240, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1
+            },
+            "background": "S42",
+            "day_sky": [216, 248, 216]
+        },
+        {
+            "name": "SMW Star World 1 (1/2)",
+            "sheet": "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 1 (1_2).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 984,
+            "pieces": [
+                [240, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_smw": 6,
+                "paratroopa_red_smw": 5,
+                "koopa_yellow_smw": 3,
+                "koopa_blue_smw": 3,
+                "koopa_red_smw": 2,
+                "koopa_smw": 1
+            },
+            "background": "A1"
+        },
+        {
+            "name": "SMW Star World 2 (1/2)",
+            "sheet": "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 2 (1_2).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [32, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1
+            },
+            "underwater": true,
+            "background": "A3",
+            "day_sky": [0, 96, 184]
+        },
+        {
+            "name": "SMW Star World 3",
+            "sheet": "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 3.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [128, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1
+            },
+            "background": "A3"
+        },
+        {
+            "name": "SMW Star World 4",
+            "sheet": "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 4.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 216,
+            "pieces": [
+                [3552, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_red_smw": 15,
+                "koopa_red_smw": 7,
+                "koopa_blue_smw": 7,
+                "paratroopa_smw": 2,
+                "koopa_smw": 1
+            },
+            "background": "A3"
+        },
+        {
+            "name": "SMW #4 Ludwig's Castle (1/3)",
+            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - #4 Ludwig's Castle (1_3).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 247,
+            "pieces": [
+                [416, 0, 48]
+            ],
+            "enemies": {
+                "drybones_smw": 1
+            },
+            "background": "A14"
+        },
+        {
+            "name": "SMW #4 Ludwig's Castle (3/3)",
+            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - #4 Ludwig's Castle (3_3).png",
+            "game": "SMW",
+            "sky": [0, 0, 0],
+            "top": 1000,
+            "pieces": [
+                [48, 0, 48],
+                [128, 0, 48, 120]
+            ],
+            "enemies": {
+                "drybones_smw": 1
+            },
+            "background": "S52"
+        },
+        {
+            "name": "SMW Butter Bridge 1 (1/2)",
+            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 1 (1_2).png",
+            "game": "SMW",
+            "sky": [152, 224, 224],
+            "top": 312,
+            "pieces": [
+                [224, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_smw": 11,
+                "paratroopa_red_smw": 9,
+                "super_koopa_smw": 1.5
+            },
+            "background": "S43"
+        },
+        {
+            "name": "SMW Butter Bridge 1 (2/2)",
+            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 1 (2_2).png",
+            "game": "SMW",
+            "sky": [152, 224, 224],
+            "top": 280,
+            "pieces": [
+                [32, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1,
+                "super_koopa_smw": 1.5
+            },
+            "background": "S43"
+        },
+        {
+            "name": "SMW Cheese Bridge Area",
+            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cheese Bridge Area.png",
+            "game": "SMW",
+            "sky": [248, 224, 176],
+            "top": 328,
+            "pieces": [
+                [2752, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1
+            },
+            "background": "S43"
+        },
+        {
+            "name": "SMW Cookie Mountain",
+            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cookie Mountain.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [1024, 0, 48]
+            ],
+            "enemies": {
+                "koopa_blue_smw": 4,
+                "koopa_red_smw": 1
+            },
+            "background": "S43"
+        },
+        {
+            "name": "SMW Soda Lake (1/2)",
+            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Soda Lake (1_2).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [1200, 0, 48]
+            ],
+            "enemies": {
+                "goomba_smw": 3,
+                "koopa_smw": 1
+            },
+            "background": "A0"
+        },
+        {
+            "name": "SMW #7 Larry's Castle (1/2)",
+            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - #7 Larry's Castle (1_2).png",
+            "game": "SMW",
+            "sky": [0, 0, 0],
+            "top": 360,
+            "pieces": [
+                [240, 0, 48]
+            ],
+            "enemies": {
+                "drybones_smw": 1
+            },
+            "background": "S51"
+        },
+        {
+            "name": "SMW #7 Larry's Castle (2/2)",
+            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - #7 Larry's Castle (2_2).png",
+            "game": "SMW",
+            "sky": [0, 0, 0],
+            "top": 296,
+            "pieces": [
+                [1824, 0, 48]
+            ],
+            "enemies": {
+                "drybones_smw": 6,
+                "magikoopa_smw": 1
+            },
+            "background": "S51"
+        },
+        {
+            "name": "SMW Back Door",
+            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Back Door.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 328,
+            "pieces": [
+                [1728, 0, 48]
+            ],
+            "enemies": {
+                "drybones_smw": 1
+            },
+            "background": "A12"
+        },
+        {
+            "name": "SMW Bowser Boss Room",
+            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Bowser Boss Room.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 168,
+            "pieces": [
+                [16, 0, 48]
+            ],
+            "enemies": {
+                "bowser_fire_smw": 3,
+                "drybones_smw": 1
+            },
+            "background": "A12"
+        },
+        {
+            "name": "SMW Front Door (Door Hub 1-4)",
+            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door Hub 1-4).png",
+            "game": "SMW",
+            "sky": [248, 248, 248],
+            "top": 344,
+            "pieces": [
+                [288, 0, 48]
+            ],
+            "enemies": {
+                "drybones_smw": 1
+            },
+            "background": "A11"
+        },
+        {
+            "name": "SMW Sunken Ghost Ship (1/3)",
+            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (1_3).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 216,
+            "pieces": [
+                [624, 0, 48]
+            ],
+            "enemies": {
+                "boo_smw": 1
+            },
+            "background": "A10"
+        },
+        {
+            "name": "SMW Sunken Ghost Ship (2/3)",
+            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (2_3).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 328,
+            "pieces": [
+                [1168, 0, 48]
+            ],
+            "enemies": {
+                "boo_smw": 2
+            },
+            "background": "A10"
+        },
+        {
+            "name": "SMW Sunken Ghost Ship (3/3)",
+            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (3_3).png",
+            "game": "SMW",
+            "sky": [0, 0, 0],
+            "top": 5032,
+            "pieces": [
+                [320, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_red_smw": 24,
+                "koopa_red_smw": 6,
+                "koopa_smw": 5,
+                "koopa_yellow_smw": 3,
+                "koopa_blue_smw": 2
+            },
+            "background": "A4"
+        },
+        {
+            "name": "SMW Valley Ghost House (2/3)",
+            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley Ghost House (2_3).png",
+            "game": "SMW",
+            "sky": [248, 248, 248],
+            "top": 312,
+            "pieces": [
+                [896, 0, 48]
+            ],
+            "enemies": {
+                "boo_smw": 4
+            },
+            "background": "A7"
+        },
+        {
+            "name": "SMW Valley of Bowser 3",
+            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 3.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [416, 0, 48],
+                [32, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_smw": 9,
+                "paratroopa_red_smw": 9,
+                "bullet_smw": 3,
+                "koopa_red_smw": 1
+            },
+            "background": "A1"
+        },
+        {
+            "name": "SMW Valley of Bowser 4",
+            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 4.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 56,
+            "pieces": [
+                [1712, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_red_smw": 6
+            },
+            "background": "A1"
+        },
+        {
+            "name": "SMW #3 Lemmy's Castle (4/4)",
+            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - #3 Lemmy's Castle (4_4).png",
+            "game": "SMW",
+            "sky": [0, 0, 0],
+            "top": 296,
+            "pieces": [
+                [48, 0, 48]
+            ],
+            "enemies": {
+                "wendy": 0.5,
+                "lemmy": 0.5,
+                "wendy_puppet": 1,
+                "lemmy_puppet": 1,
+                "zigzag_smw": 1.5
+            },
+            "background": "S51",
+            "one_of": [
+                [
+                    "wendy",
+                    "wendy_puppet"
+                ],
+                [
+                    "lemmy",
+                    "lemmy_puppet"
+                ]
+            ],
+            "pipes": [
+                [48, 32],
+                [80, 32],
+                [208, 32]
+            ]
+        },
+        {
+            "name": "SMW Vanilla Dome 1",
+            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 1.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [880, 0, 48]
+            ],
+            "enemies": {
+                "beetle_smw": 16,
+                "koopa_blue_smw": 2,
+                "paratroopa_red_smw": 2,
+                "koopa_red_smw": 1,
+                "koopa_smw": 1
+            },
+            "background": "A1"
+        },
+        {
+            "name": "SMW Vanilla Dome 2",
+            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 2.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 232,
+            "pieces": [
+                [560, 0, 48]
+            ],
+            "enemies": {
+                "beetle_smw": 14
+            },
+            "background": "A1"
+        },
+        {
+            "name": "SMW Vanilla Dome 4",
+            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 4.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 232,
+            "pieces": [
+                [2240, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_red_smw": 6,
+                "koopa_red_smw": 3,
+                "koopa_smw": 2,
+                "paratroopa_smw": 1
+            },
+            "background": "A2"
+        },
+        {
+            "name": "SMW Vanilla Fortress (1/2)",
+            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Fortress (1_2).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 359,
+            "pieces": [
+                [224, 0, 48]
+            ],
+            "enemies": {
+                "drybones_smw": 2
+            },
+            "underwater": true,
+            "background": "S50",
+            "day_sky": [0, 96, 184]
+        },
+        {
+            "name": "SMW Vanilla Secret 1 (1/3)",
+            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 1 (1_3).png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 600,
+            "pieces": [
+                [80, 0, 48],
+                [400, 0, 48, 1353]
+            ],
+            "enemies": {
+                "paratroopa_red_smw": 8,
+                "koopa_red_smw": 2,
+                "paratroopa_smw": 1
+            },
+            "background": "A1"
+        },
+        {
+            "name": "SMW Vanilla Secret 2",
+            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 2.png",
+            "game": "SMW",
+            "sky": [152, 224, 224],
+            "top": 360,
+            "pieces": [
+                [2336, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_smw": 25,
+                "spiny_smw": 11,
+                "paratroopa_red_smw": 4
+            },
+            "background": "S43"
+        },
+        {
+            "name": "SMW #1 Iggy's Castle (1/2)",
+            "sheet": "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - #1 Iggy's Castle (1_2).png",
+            "game": "SMW",
+            "sky": [0, 0, 0],
+            "top": 360,
+            "pieces": [
+                [1776, 0, 48],
+                [1424, 0, 48]
+            ],
+            "enemies": {
+                "drybones_smw": 1
+            },
+            "background": "A12"
+        },
+        {
+            "name": "SMW Yoshi's Island 2",
+            "sheet": "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 2.png",
+            "game": "SMW",
+            "sky": [248, 224, 176],
+            "top": 360,
+            "pieces": [
+                [1136, 0, 48]
+            ],
+            "enemies": {
+                "koopa_red_smw": 11,
+                "koopa_smw": 2
+            },
+            "background": "S13"
+        },
+        {
+            "name": "SMW Yoshi's Island 3",
+            "sheet": "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 3.png",
+            "game": "SMW",
+            "sky": [0, 96, 184],
+            "top": 360,
+            "pieces": [
+                [1024, 0, 48]
+            ],
+            "enemies": {
+                "paratroopa_red_smw": 4,
+                "koopa_red_smw": 2,
+                "paratroopa_smw": 1
+            },
+            "background": "S30"
+        },
+        {
+            "name": "SMW Yoshi's Island 4 (1/2)",
+            "sheet": "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 4 (1_2).png",
+            "game": "SMW",
+            "sky": [152, 224, 224],
+            "top": 72,
+            "pieces": [
+                [880, 0, 48],
+                [816, 0, 48, 344]
+            ],
+            "enemies": {
+                "koopa_red_smw": 4,
+                "cheep_smw": 1
+            },
+            "background": "S33"
+        },
+        {
+            "name": "SMW Chocolate Island 3",
+            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 3.png",
+            "game": "SMW",
+            "sky": [216, 248, 216],
+            "top": 360,
+            "pieces": [
+                [160, 0, 48]
+            ],
+            "enemies": {
+                "koopa_blue_smw": 11,
+                "koopa_red_smw": 6,
+                "paratroopa_red_smw": 3
+            },
+            "background": "S21"
         }
     ],
     "enemies": {
@@ -846,6 +2139,831 @@
                     [629, 67, 8, 16]
                 ]
             }
+        },
+        "koopa_smw": {
+            "_comment": "SMW green Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [16, 27],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "frames": {
+                "walk": [
+                    [128, 149, 16, 27],
+                    [144, 148, 16, 27]
+                ],
+                "shell": [128, 256, 16, 16],
+                "naked_walk": [
+                    [128, 400, 16, 16],
+                    [144, 400, 16, 16]
+                ],
+                "naked_slide": [
+                    [128, 432, 16, 16],
+                    [144, 432, 16, 16]
+                ]
+            }
+        },
+        "koopa_red_smw": {
+            "_comment": "SMW red Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [16, 27],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "frames": {
+                "walk": [
+                    [32, 149, 16, 27],
+                    [48, 148, 16, 27]
+                ],
+                "shell": [32, 256, 16, 16],
+                "naked_walk": [
+                    [32, 400, 16, 16],
+                    [48, 400, 16, 16]
+                ],
+                "naked_slide": [
+                    [32, 432, 16, 16],
+                    [48, 432, 16, 16]
+                ]
+            }
+        },
+        "koopa_blue_smw": {
+            "_comment": "SMW blue Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [16, 27],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "frames": {
+                "walk": [
+                    [320, 149, 16, 27],
+                    [336, 148, 16, 27]
+                ],
+                "shell": [320, 256, 16, 16],
+                "naked_walk": [
+                    [320, 400, 16, 16],
+                    [336, 400, 16, 16]
+                ],
+                "naked_slide": [
+                    [320, 432, 16, 16],
+                    [336, 432, 16, 16]
+                ]
+            }
+        },
+        "koopa_yellow_smw": {
+            "_comment": "SMW yellow Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [16, 27],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "frames": {
+                "walk": [
+                    [224, 149, 16, 27],
+                    [240, 148, 16, 27]
+                ],
+                "shell": [224, 256, 16, 16],
+                "naked_walk": [
+                    [224, 400, 16, 16],
+                    [240, 400, 16, 16]
+                ],
+                "naked_slide": [
+                    [224, 432, 16, 16],
+                    [240, 432, 16, 16]
+                ]
+            }
+        },
+        "paratroopa_smw": {
+            "_comment": "SMW green Paratroopa: hops in, over the hero in one long hop, and off the other side",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [22, 28],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "hop",
+            "frames": {
+                "walk": [
+                    [128, 488, 22, 28],
+                    [153, 488, 22, 28]
+                ]
+            }
+        },
+        "paratroopa_red_smw": {
+            "_comment": "SMW red Paratroopa: flies in low, bobbing, turns back short of the hero and flies off; never touches him",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [22, 28],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "fly",
+            "frames": {
+                "walk": [
+                    [32, 488, 22, 28],
+                    [57, 488, 22, 28]
+                ]
+            }
+        },
+        "goomba_smw": {
+            "_comment": "SMW's round Goomba (a Galoomba): stomped, it flips upside down and kicks its feet in place till the hero kicks it away in an arc; spin-jumped, it goes up in a puff of smoke",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "frames": {
+                "walk": [
+                    [11, 18],
+                    [35, 18]
+                ]
+            },
+            "stomped": "flip"
+        },
+        "rex": {
+            "_comment": "Rex: the first stomp squashes it into a small, faster Rex (\"shrink\" for a moment, then walking \"small\"); a second stomp flattens it. A spin jump puffs it away in one",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Rex, Blargg, & Dino-Rhino.png",
+            "size": [20, 32],
+            "faces": "left",
+            "transparent": [
+                [0, 158, 0]
+            ],
+            "frames": {
+                "walk": [
+                    [9, 22, 20, 32],
+                    [35, 22, 20, 32]
+                ],
+                "shrink": [60, 30, 18, 24],
+                "small": [
+                    [87, 38, 16, 16],
+                    [109, 38, 16, 16]
+                ],
+                "squished": [132, 46, 16, 8]
+            },
+            "stomped": "shrink"
+        },
+        "beetle_smw": {
+            "_comment": "SMW Buzzy Beetle (its teal shades are its own, not see-through)",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "frames": {
+                "walk": [
+                    [8, 280],
+                    [32, 280]
+                ],
+                "shell": [56, 280, 16, 16]
+            }
+        },
+        "boo_smw": {
+            "_comment": "SMW Boo: creeps up behind the hero, hides its face when he turns round, then floats away",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "size": [16, 16],
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "float",
+            "frames": {
+                "walk": [
+                    [266, 122],
+                    [286, 103]
+                ]
+            }
+        },
+        "drybones_smw": {
+            "_comment": "SMW Dry Bones: now and then stops to throw a spinning bone over the hero's head (he ducks); a stomp knocks it into a heap of bones; it gets up and walks off",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "size": [24, 32],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "bones",
+            "frames": {
+                "walk": [
+                    [13, 112, 24, 32],
+                    [42, 112, 24, 32]
+                ],
+                "collapse": [16, 183, 24, 16],
+                "pile": [45, 183, 24, 16],
+                "shake": [
+                    [75, 183, 24, 16],
+                    [45, 183, 24, 16]
+                ],
+                "aim": [80, 112, 24, 32],
+                "throw": [110, 112, 24, 32],
+                "bone": [
+                    [171, 128, 16, 16],
+                    [187, 128, 16, 16],
+                    [203, 129, 16, 16],
+                    [222, 129, 16, 16]
+                ]
+            },
+            "shot": {
+                "frames": "bone",
+                "speed": 30,
+                "lift": 16,
+                "chance": 0.5
+            }
+        },
+        "cheep_smw_swim": {
+            "_comment": "SMW Cheep-Cheep swimming past just over the hero's head",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [248, 0, 248],
+                [0, 158, 0]
+            ],
+            "behaviour": "swim",
+            "frames": {
+                "walk": [
+                    [8, 104],
+                    [32, 104]
+                ]
+            }
+        },
+        "cheep_smw": {
+            "_comment": "SMW Cheep-Cheep leaping up from below; a stomp flips it and it drops away",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [248, 0, 248],
+                [0, 158, 0]
+            ],
+            "behaviour": "leap",
+            "frames": {
+                "walk": [
+                    [8, 104],
+                    [32, 104]
+                ]
+            }
+        },
+        "bullet_smw": {
+            "_comment": "SMW Bullet Bill",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "bullet",
+            "frames": {
+                "walk": [
+                    [240, 304]
+                ]
+            }
+        },
+        "wendy": {
+            "_comment": "Wendy (SMW): rises out of a pipe the hero isn't on, taunts him (one of taunt_d...taunt_g, looping), and goes back down; stomped, she's squashed (\"hit\": the sheet's Taunt H) and drops back into her pipe (in the game she takes three stomps; here each one just sends her back down)",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
+            "size": [30, 25],
+            "transparent": [
+                [115, 247, 239],
+                [255, 128, 255]
+            ],
+            "behaviour": "pipe",
+            "frames": {
+                "walk": [
+                    [295, 71, 30, 25]
+                ],
+                "taunt_d": [
+                    [295, 71, 30, 25],
+                    [330, 71, 30, 25]
+                ],
+                "taunt_e": [
+                    [374, 71, 30, 25],
+                    [409, 71, 22, 25]
+                ],
+                "taunt_f": [
+                    [444, 71, 22, 25],
+                    [470, 76, 30, 20]
+                ],
+                "taunt_g": [
+                    [294, 119, 22, 17],
+                    [320, 118, 30, 18],
+                    [355, 117, 32, 19],
+                    [320, 118, 30, 18]
+                ],
+                "hit": [
+                    [403, 123, 30, 13],
+                    [438, 121, 26, 15]
+                ]
+            }
+        },
+        "wendy_puppet": {
+            "_comment": "a Wendy puppet (SMW): rises out of a pipe and goes back down, no taunting; stomped, it's squashed and drops back in",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
+            "size": [32, 26],
+            "transparent": [
+                [115, 247, 239],
+                [255, 128, 255]
+            ],
+            "behaviour": "pipe",
+            "frames": {
+                "walk": [
+                    [296, 173, 32, 26]
+                ],
+                "hit": [
+                    [334, 182, 32, 18],
+                    [375, 184, 28, 16],
+                    [412, 184, 28, 16]
+                ]
+            }
+        },
+        "lemmy": {
+            "_comment": "Lemmy (SMW), in Wendy's room as his own has uneven pipes: as Wendy, rises out of a pipe, taunts, goes back down; stomped, squashed and back down",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
+            "size": [30, 26],
+            "transparent": [
+                [115, 247, 239],
+                [255, 128, 255]
+            ],
+            "behaviour": "pipe",
+            "frames": {
+                "walk": [
+                    [16, 70, 30, 26]
+                ],
+                "taunt_d": [
+                    [16, 70, 30, 26],
+                    [50, 70, 30, 26]
+                ],
+                "taunt_e": [
+                    [92, 70, 30, 26],
+                    [127, 70, 22, 26]
+                ],
+                "taunt_f": [
+                    [163, 70, 22, 26],
+                    [190, 75, 30, 21]
+                ],
+                "taunt_g": [
+                    [16, 118, 22, 18],
+                    [43, 117, 30, 19],
+                    [77, 116, 32, 20],
+                    [43, 117, 30, 19]
+                ],
+                "hit": [
+                    [127, 123, 30, 13],
+                    [161, 121, 26, 15]
+                ]
+            }
+        },
+        "lemmy_puppet": {
+            "_comment": "a Lemmy puppet (SMW): rises out of a pipe and goes back down; stomped, it's squashed and drops back in",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
+            "size": [32, 24],
+            "transparent": [
+                [115, 247, 239],
+                [255, 128, 255]
+            ],
+            "behaviour": "pipe",
+            "frames": {
+                "walk": [
+                    [13, 176, 32, 24]
+                ],
+                "hit": [
+                    [56, 182, 32, 18],
+                    [93, 184, 28, 16],
+                    [126, 184, 28, 16]
+                ]
+            }
+        },
+        "zigzag_smw": {
+            "_comment": "a Zigzag Lava Bubble (SMW, Lemmy's and Wendy's rooms): bounces through at 45 degrees, off the floor and back up; never touches the hero",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Fireball Enemies.png",
+            "size": [16, 16],
+            "transparent": [
+                [0, 158, 0],
+                [37, 104, 10]
+            ],
+            "behaviour": "zigzag",
+            "frames": {
+                "walk": [
+                    [112, 224],
+                    [136, 224]
+                ]
+            }
+        },
+        "masked_koopa_red_smw": {
+            "_comment": "SMW red masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [16, 24],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "frames": {
+                "walk": [
+                    [32, 272, 16, 24],
+                    [48, 272, 16, 24]
+                ],
+                "shell": [64, 320, 16, 16],
+                "spin": [
+                    [32, 320, 16, 16],
+                    [48, 320, 16, 16],
+                    [64, 320, 16, 16],
+                    [80, 320, 16, 16]
+                ]
+            }
+        },
+        "masked_koopa_green_smw": {
+            "_comment": "SMW green masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [16, 24],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "frames": {
+                "walk": [
+                    [128, 272, 16, 24],
+                    [144, 272, 16, 24]
+                ],
+                "shell": [160, 320, 16, 16],
+                "spin": [
+                    [128, 320, 16, 16],
+                    [144, 320, 16, 16],
+                    [160, 320, 16, 16],
+                    [176, 320, 16, 16]
+                ]
+            }
+        },
+        "masked_koopa_yellow_smw": {
+            "_comment": "SMW yellow masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [16, 24],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "frames": {
+                "walk": [
+                    [224, 272, 16, 24],
+                    [240, 272, 16, 24]
+                ],
+                "shell": [256, 320, 16, 16],
+                "spin": [
+                    [224, 320, 16, 16],
+                    [240, 320, 16, 16],
+                    [256, 320, 16, 16],
+                    [272, 320, 16, 16]
+                ]
+            }
+        },
+        "masked_koopa_blue_smw": {
+            "_comment": "SMW blue masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [16, 24],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "frames": {
+                "walk": [
+                    [320, 272, 16, 24],
+                    [336, 272, 16, 24]
+                ],
+                "shell": [352, 320, 16, 16],
+                "spin": [
+                    [320, 320, 16, 16],
+                    [336, 320, 16, 16],
+                    [352, 320, 16, 16],
+                    [368, 320, 16, 16]
+                ]
+            }
+        },
+        "bobomb_smw": {
+            "_comment": "SMW Bob-omb: stomped, it's on its back kicking its feet like a Galoomba; kicked, it arcs off to the far end of the panel and explodes there",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "stomped": "flip",
+            "explodes": true,
+            "frames": {
+                "walk": [
+                    [11, 82],
+                    [35, 82]
+                ],
+                "boom": [
+                    [11, 202, 71, 72],
+                    [84, 276, 71, 72],
+                    [157, 350, 71, 72],
+                    [230, 424, 71, 72],
+                    [303, 202, 71, 72],
+                    [376, 276, 71, 72],
+                    [449, 350, 71, 72],
+                    [522, 424, 71, 72]
+                ]
+            }
+        },
+        "spiny_smw": {
+            "_comment": "SMW Spiny: can't be stomped; the hero spin-jumps off its back and lands behind it, and it walks on",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lakitu & Spiny.png",
+            "size": [16, 16],
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "spiky": true,
+            "frames": {
+                "walk": [
+                    [226, 43, 16, 16],
+                    [247, 43, 16, 16]
+                ]
+            }
+        },
+        "thwimp_smw": {
+            "_comment": "SMW Thwimp: hops in, lands short of the hero, pauses and mostly hops back out the way it came (now and then on over him); never touches him",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "size": [16, 16],
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "thwimp",
+            "frames": {
+                "walk": [
+                    [168, 168, 16, 16]
+                ]
+            }
+        },
+        "grinder_smw": {
+            "_comment": "SMW Grinder rolling along a line guide (the level's grinder_line); the hero jumps clean over it or spin-bounces off it",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "size": [32, 32],
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "grinder",
+            "frames": {
+                "walk": [
+                    [8, 112, 32, 32],
+                    [48, 112, 32, 32]
+                ]
+            }
+        },
+        "torpedo_ted_smw": {
+            "_comment": "SMW Torpedo Ted: zooms by just over the hero's head underwater, trailing bubbles (he ducks)",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "size": [32, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "overhead",
+            "speed": 45,
+            "bob": 0,
+            "frames": {
+                "walk": [
+                    [8, 248, 32, 16],
+                    [48, 248, 32, 16]
+                ],
+                "trail": [
+                    [8, 270, 19, 12],
+                    [30, 270, 19, 12]
+                ]
+            }
+        },
+        "boo_buddies_smw": {
+            "_comment": "SMW Boo Buddies: three Boos in a line floating by over the hero's head (he ducks)",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "size": [16, 16],
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "overhead",
+            "speed": 14,
+            "bob": 2,
+            "followers": 2,
+            "lag": 1.4,
+            "frames": {
+                "walk": [
+                    [266, 122, 16, 16],
+                    [286, 122, 16, 16]
+                ]
+            }
+        },
+        "goomba_bubble_smw": {
+            "_comment": "SMW Goomba in a bubble, floating by over the hero's head (he ducks)",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "size": [30, 30],
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "overhead",
+            "speed": 9,
+            "bob": 2,
+            "frames": {
+                "walk": [
+                    [386, 121, 30, 30],
+                    [420, 121, 30, 30],
+                    [454, 121, 30, 30],
+                    [420, 121, 30, 30]
+                ]
+            }
+        },
+        "bobomb_bubble_smw": {
+            "_comment": "SMW Bob-omb in a bubble, floating by over the hero's head (he ducks)",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "size": [30, 30],
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "overhead",
+            "speed": 9,
+            "bob": 2,
+            "frames": {
+                "walk": [
+                    [386, 53, 30, 30],
+                    [420, 53, 30, 30],
+                    [454, 53, 30, 30],
+                    [420, 53, 30, 30]
+                ]
+            }
+        },
+        "cheep_bubble_smw": {
+            "_comment": "SMW Cheep-Cheep in a bubble: floats in overhead and pops short of the hero; the fish flops on the ground and he kicks it away",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
+            "size": [32, 32],
+            "transparent": [
+                [248, 0, 248],
+                [0, 158, 0]
+            ],
+            "behaviour": "bubble",
+            "speed": 9,
+            "bob": 2,
+            "frames": {
+                "walk": [
+                    [8, 128, 32, 32],
+                    [48, 128, 32, 32],
+                    [88, 128, 32, 32],
+                    [48, 128, 32, 32]
+                ],
+                "flop": [
+                    [56, 104, 16, 16],
+                    [80, 104, 16, 16]
+                ]
+            }
+        },
+        "magikoopa_smw": {
+            "_comment": "SMW Magikoopa: fades in a little way from the hero, casts his magic over the hero's head (he ducks), then the hero stomps him or he fades away",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Magikoopa.png",
+            "size": [24, 32],
+            "transparent": [
+                [10, 104, 10]
+            ],
+            "behaviour": "magikoopa",
+            "shot": {
+                "frames": "magic",
+                "speed": 32,
+                "lift": 16
+            },
+            "frames": {
+                "walk": [
+                    [49, 127, 24, 32]
+                ],
+                "appear": [
+                    [12, 22, 24, 31],
+                    [33, 22, 24, 31],
+                    [55, 22, 24, 31],
+                    [76, 22, 24, 31],
+                    [98, 22, 24, 31],
+                    [118, 22, 24, 31],
+                    [139, 22, 24, 31],
+                    [161, 22, 24, 31]
+                ],
+                "aim": [
+                    [100, 128, 24, 31],
+                    [127, 128, 24, 31]
+                ],
+                "throw": [
+                    [157, 129, 24, 30]
+                ],
+                "magic": [
+                    [386, 31, 8, 8],
+                    [396, 31, 8, 8],
+                    [406, 31, 8, 8],
+                    [416, 31, 8, 8]
+                ]
+            }
+        },
+        "chuck_smw": {
+            "_comment": "SMW Confused (pitching) Chuck: steps in at the far edge and throws baseballs over the hero's head (he ducks), then steps back out; the sheet has him both ways (the ball's drawn differently), so neither is mirrored",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Chargin' Chucks.png",
+            "size": [24, 28],
+            "transparent": [
+                [1, 162, 215]
+            ],
+            "behaviour": "chuck",
+            "shot": {
+                "frames": "ball",
+                "speed": 36,
+                "lift": 16,
+                "count": 3
+            },
+            "frames": {
+                "walk": [
+                    [8, 288, 24, 28]
+                ],
+                "hold": [
+                    [8, 288, 24, 28]
+                ],
+                "windup": [
+                    [65, 288, 22, 28]
+                ],
+                "throw": [
+                    [92, 288, 24, 28]
+                ],
+                "hold_r": [
+                    [448, 244, 24, 28]
+                ],
+                "windup_r": [
+                    [476, 244, 22, 28]
+                ],
+                "throw_r": [
+                    [477, 276, 24, 28]
+                ],
+                "ball": [
+                    [389, 293, 8, 8],
+                    [399, 293, 8, 8],
+                    [409, 293, 8, 8],
+                    [419, 293, 8, 8]
+                ]
+            }
+        },
+        "bowser_fire_smw": {
+            "_comment": "Bowser's fireballs (SMW boss room): fall one after another on every other tile, leaving the hero's own tile and every second one clear, burn a while, then vanish in their puff; he stands still and looks up",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Fireball Enemies.png",
+            "size": [16, 16],
+            "transparent": [
+                [0, 158, 0],
+                [37, 104, 10]
+            ],
+            "behaviour": "flames",
+            "frames": {
+                "walk": [
+                    [112, 288],
+                    [136, 288],
+                    [160, 288],
+                    [184, 288]
+                ],
+                "vanish": [
+                    [136, 312],
+                    [112, 312],
+                    [160, 312],
+                    [184, 312]
+                ]
+            }
+        },
+        "super_koopa_smw": {
+            "_comment": "SMW Super Koopa (the yellow-caped ones; the red-caped ones drop a power-up, so they're left out): flies in either just over the hero's head (he ducks) or level with him (he jumps on it, and it drops away)",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Super Koopas.png",
+            "size": [23, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 158, 0]
+            ],
+            "behaviour": "superkoopa",
+            "speed": 34,
+            "bob": 1,
+            "frames": {
+                "walk": [
+                    [424, 37, 23, 16],
+                    [452, 36, 23, 16]
+                ]
+            }
         }
     },
     "_order": "shuffle: pieces from every level mixed together; levels: each level in turn",
@@ -873,6 +2991,17 @@
             [108, 106, 255]
         ]
     },
+    "smoke": {
+        "_comment": "SMW's puff of smoke, for an enemy spin-jumped on (tools/smw_smoke.py)",
+        "sheet": "SMW/Miscellaneous/SNES - Super Mario World - Miscellaneous - Smoke Puff.png",
+        "size": [16, 16],
+        "frames": [
+            [0, 0],
+            [16, 0],
+            [32, 0],
+            [48, 0]
+        ]
+    },
     "_games": "each level's game: its day sky colour, and (for any but SMB1) which characters walk its scenes",
     "games": {
         "SMB1": {
@@ -888,6 +3017,24 @@
                 "mario3",
                 "luigi3"
             ]
+        },
+        "SMW": {
+            "sky": [0, 96, 184],
+            "cast": [
+                "mario_smw",
+                "luigi_smw"
+            ],
+            "oneup": {
+                "_comment": "SMW's green 1-up mushroom and its red \"1UP\"",
+                "sheet": "SMW/Miscellaneous/SNES - Super Mario World - Miscellaneous - Objects (Static).png",
+                "size": [16, 16],
+                "transparent": [
+                    [248, 0, 248],
+                    [0, 158, 0]
+                ],
+                "frame": [160, 224],
+                "label": [240, 272, 16, 8]
+            }
         }
     },
     "_cast_weights": "how often each member of a game's cast walks a scene, by place in the cast: Mario 3 to Luigi's 1",

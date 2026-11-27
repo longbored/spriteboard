@@ -112,7 +112,15 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
     hero's feet), `arc` (flies past), `hop` (hops over him), `bullet` (flies
     across; stomped or jumped over), `swim` (swims over his head), `flame`
     (Bowser's fire, over his head), `bones` (walks on; stomped, falls apart and
-    gets up again), `float` (a Boo, creeping up behind him), `blooper` or `wrench` (Rocky
+    gets up again), `float` (a Boo, creeping up behind him), `fly` (SMW's red
+    Paratroopa: flies in low, bobbing, turns back short of him and flies off,
+    never below the ground), `pipe` (Wendy or a puppet of her, up out of one
+    of the level's `pipes`), `zigzag` (a Zigzag Lava Bubble), `overhead`
+    (straight across just over his head: `speed`, `bob`, and `followers`/`lag`
+    for a line of them, `trail` frames streaming behind), `bubble` (floats in
+    and pops short of him; what's in it flops on the ground, `flop`, and he
+    kicks it), `thwimp` (hops in, pauses, hops back out), `grinder` (rolls along
+    the level's `grinder_line`), `magikoopa`, `chuck`, `blooper` or `wrench` (Rocky
     Wrench, with `aim`, `throw`, `duck` and the thrown `wrench`'s spin).
     SMB3's enemy sheet is full of notes and palette swatches: take frames only
     from cells on the plain light-blue background (pink are unused enemies,
@@ -120,10 +128,183 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   - `oneup`: where the 1-up and its "1UP" are on the items sheet, and `chance`.
   - `order`, `piece_minutes` and `enemy_every` (seconds) set the pace.
 
+### Super Mario World: stage over background
+
+SMW's stage maps (`SMW/Stages/`) are foreground only, transparent where the
+background shows, so an SMW scene has three layers: the panel's sky, one of
+the game's backgrounds, then the stage. `tools/smw.py` holds what the build
+and the picker share:
+
+- **The backgrounds:** the two sheets in `SMW/Backgrounds/` are grids of
+  512-wide panels, each a whole background that repeats across. The animated
+  sheet has one background per row, its 4 frames side by side (shown at 6 fps).
+  The exception is Arches (`A17`): its row is the arches, then the wall
+  torches' two flame frames on their own, so `tools/smw_arches.py` draws each
+  flame frame over the arches into `Arches (lit).png`, a two-frame background.
+  Each has an id (`S00`... still, `A0`... animated) and a name. The panels'
+  labels are only palette swatches, so the names are ours.
+- **Their sky:** every panel's sky is a placeholder teal (0, 132, 132) that
+  the sheet's notes say to replace with one of 8 sky colours. It's filled
+  with the level's `sky` colour, so every SMW scene looks as the game draws
+  it, the same at any hour, with no weather (`smw.OWN_SKY`). With `OWN_SKY`
+  off, outdoor backgrounds go see-through instead, so the panel's own sky
+  (day, night, sun, moon, clouds, weather) shows behind the hills, and only
+  the indoor ones (caves, castles, ghost houses, the switch palace mesh) keep
+  the level's sky.
+- **Which background:** a level names its own in `background`. The sheets
+  don't say which goes where, but a Lunar Magic export of every level does
+  (whole levels as the game draws them, named by level number: `105.png` is
+  Yoshi's Island 1). `tools/lunar_magic.py` matches each stage sheet to its
+  export, then finds the background panel and sky colour that show through its
+  holes, and writes `tools/smw_levels.json`:
+
+  ```bash
+  .venv/bin/python tools/lunar_magic.py "/path/to/SMW Lunar Magic Data/Exported"
+  ```
+
+  It finds 121 of the 183 stages' backgrounds (about 4 minutes). The rest
+  (some castles, boss rooms, sub-areas) draw theirs on the stage's own layer
+  or have no export. For a new level the picker starts from the table's
+  background and sky (the title shows the level number), else from a guess by
+  world and kind of stage (ghost houses get the ghost lights, castles the
+  pillars...). The export folder isn't needed after that.
+
+  Lunar Magic's saved levels (`Levels/a 105.mwl`...) add where the game puts
+  each enemy, read from the level's sprite list. The table gets
+  `"enemies_at": [[x, y, sprite number], ...]` per stage, in pixels on the
+  stage sheet; `smw.ENEMIES` names the numbers. The command also lists the
+  enemies by how many stages have them:
+
+  ```bash
+  .venv/bin/python tools/lunar_magic.py --levels "/path/to/SMW Lunar Magic Data/Levels"
+  ```
+
+  Each `.mwl` also holds the level's full 256-colour palette, which we don't
+  need: the ripped sheets already have their colours. Lunar Magic's
+  `Graphics/GFX*.bin` are the game's raw 8×8 tiles, with no colours (those
+  are in the ROM's palettes). The ripped sheets already have their colours,
+  so we don't use the `.bin` files.
+- **Where on it:** as the game draws it (and Lunar Magic's exports show it).
+  The background lies on the stage pixel for pixel, repeating every panel
+  across and down, from the top of the stage, or from `bg_y` rows down it for
+  the few tall stages where the game puts it lower (`smw_levels.json`). So a
+  scene shows just the background around it on the map, and the picker's map,
+  preview and the panel agree. A level's `bg_shift` `[dx, dy]` nudges it.
+- **Building:** SMW scenes aren't matched against a tileset. The build cuts
+  each scene's stage window and background window (every frame) into
+  `SMW/scenes.png`, and `scenes.json` points at them.
+- **Animated tiles:** the stage sheets are stills, each ?-block, coin and so
+  on caught in one frame. The game's animated tiles sheet
+  (`SMW/Miscellaneous/... Foreground Tiles (Animated).png`) has every frame, so
+  `smw.find_tiles` finds those tiles on a stage by an exact match on any frame
+  (`smw.TILE_ANIMS`: berries in the bushes, ?-blocks, coins, blue coins, Yoshi coins,
+  note blocks, munchers, escalators, water surface). A scene with any in view
+  is cut as 8 stage frames (`fg_steps` in `scenes.json`), played at the game's
+  7.5 fps; the picker's preview cycles them too.
+- SMW scenes star SMW's small Mario and Luigi (`mario_smw`, `luigi_smw` in
+  `characters.json`). In SMW, Luigi is
+  Mario in other colours, so `tools/smw_luigi.py` writes his sheet from
+  Mario's by swapping the game's 10-colour Mario palette for its Luigi one
+  (from Lunar Magic's `SMW_Shared.smwpal`, entries 276–295), and he uses
+  Mario's frames.
+  On their sheets each frame sits in a 48×48 box with a 16 px wide frame
+  drawn around the sprite, all in teal shades (they mark tile edges and
+  bounding boxes). Frames are cut from the 16 px frame with the feet on the
+  bottom row, and every teal shade is see-through.
+- SMW's enemies (the `_smw` kinds and `rex` in `mario.json`): Koopas in all
+  four colours, green Paratroopas (hop over) and red ones (fly past), the
+  round Goomba, Rex, Buzzy Beetle, Boo, Dry Bones, Cheep-Cheeps (leaping and
+  swimming) and Bullet Bill. Each uses one of the behaviours the other games'
+  enemies already have, except the round Goomba (a Galoomba, `"stomped":
+  "flip"`): stomped, it flips upside down and kicks its feet in place (its walk
+  frames upside down) until the hero kicks it, and it flies off in an arc
+  rather than sliding like a shell. Now and then (`SPIN_CHANCE`) he spin-jumps
+  onto it instead (the `spin` frames in `characters.json`) and it goes up in a
+  puff of smoke, the clock coming out as the smoke clears. A Rex (`"stomped":
+  "shrink"`) takes two stomps: the first squashes it (its `shrink` frame for a
+  moment) into a small Rex (`small`) that walks on faster, and the hero's
+  bounce comes straight back down on it to flatten it. A spin jump puffs a
+  Rex away in one, too. The clock pops out on the first stomp only. SMW's
+  Mario has a kick pose (`kick` in `characters.json`) for kicking a shell or a
+  Galoomba, and SMW has its own green 1-up mushroom (`oneup` under `games` →
+  `SMW` in `mario.json`; a game without one uses the theme's).
+- **Keeping clear:** the hero keeps `SAFE_GAP` (14 px) between himself and an
+  enemy he'd be hurt by touching: he takes off for a stomp from there (also
+  when the jump is timed to the minute), goes straight up until his feet are
+  past its middle, then steers in over it. Off a Dry Bones' heap he bounces
+  back to the roomier side, and he won't walk into one walking off.
+- **Which levels get what:** Rexes only in Chocolate Island 1, 2, 4 and 5
+  (`smw.REX_LEVELS`), swimming Cheep-Cheeps and Torpedo Ted only in scenes
+  marked underwater, and the bubbles only in Chocolate Island 2, the Forest
+  Secret Area, Forest of Illusion 1 and 3, and Outrageous. New levels saved in
+  the picker follow the same rules (`smw.default_enemies`). Super Koopas (the
+  yellow-caped ones: the red-caped ones drop a power-up) fly in on Butter
+  Bridge 1 and Donut Plains 1, either just over the hero's head (he ducks) or
+  gliding in level with him (he hops up and comes down on it).
+- **Wendy's castle:** the boss room's scenes (`SMW #6 Wendy's Castle (3/3)`,
+  and `SMW #3 Lemmy's Castle (4/4)`, whose `pipes` are just the ones level
+  with the floor)
+  have only Wendy, Lemmy, their puppets and Zigzag Lava Bubbles. A level's
+  `one_of` lists groups that never meet in a scene: each scene picks Wendy
+  (and her puppets) or Lemmy (and his). If the hero is on or beside every pipe
+  in view, he steps over to leave one clear first. The level lists its
+  `pipes` (`[x, width]` on the stage sheet). Wendy or a puppet rises out of a
+  pipe in view (at least half of it) that the hero isn't on, at least 4 px
+  clear of him, hidden behind the pipe's lip as she comes up. Wendy taunts him
+  (one of her `taunt_` animations, looping) and a puppet just stands there.
+  Either he stomps her (squashed: her `hit` frames, the sheet's Taunt H, then
+  back down the pipe; in the game it takes three stomps, here each just sends
+  her back down) or he
+  watches until she goes back down by herself. On the minute, one rises from
+  a pipe a jump away from him, so the stomp turns the clock over; if no pipe
+  is in reach he steps over to one first. A Zigzag Lava Bubble bounces through
+  at 45 degrees, off the pipes and back up, planned never to touch him.
+- **More SMW enemies:** things thrown over the hero's head fly level at
+  `SHOT_LIFT` (16 px: clear of him ducked): a Dry Bones' bone (now and then,
+  `shot.chance`), Magikoopa's magic (he fades in, casts, then is stomped or
+  fades out) and a Chuck's baseballs (he steps in at the far edge, throws
+  `shot.count`, steps back out; the sheet has him both ways, so `_r` frames
+  face right). Torpedo Ted (underwater, trailing bubbles), the Boo Buddies and
+  bubbles with a Goomba or Bob-omb float straight over him; a Cheep-Cheep's
+  bubble pops short of him and he kicks the fish away. A Thwimp hops in,
+  lands short of him and mostly hops back. A Grinder rolls along a line guide
+  (`grinder_line: [x0, x1, y]` on the stage, in Wendy's Castle 1/3's first
+  scene): he jumps clean over it or spin-bounces off it. A Spiny (`spiky`)
+  can't be stomped: he backs off till there's room behind it, spin-jumps off
+  its back and lands behind it. A stomped Koopa with `naked_` frames slides
+  out of its shell behind him; it mostly walks back and hops in (a whole
+  Koopa again) unless he kicks the shell at it, or walks off. Masked Koopas
+  spin away (`spin`) when kicked. A Bob-omb (`explodes`) is stomped like a
+  Galoomba; kicked, it lands at the far end of the panel and explodes there
+  (`boom`, the sheet's star patterns, colour-cycling).
+- **Bowser's room:** in the boss room his fireballs (`bowser_fire_smw`,
+  behaviour `flames`) fall one after another on every other tile, leaving the
+  hero's own tile clear, burn a couple of seconds and vanish in their own puff
+  (`vanish`, the sheet's "vanish sfx"). He stands still and looks up while
+  they come down.
+- **Looking up:** SMW's Mario and Luigi have a look-up pose (`look_up` in
+  `characters.json`), for Bowser's fireballs coming down and for anything
+  hopping or flying well clear over his head (a Paratroopa's hop).
+- **Ducking:** SMW's small Mario and Luigi can crouch with their caps pulled
+  down (`duck` in `characters.json`: 14 px tall instead of 20). Whenever
+  something passing by is over him and low enough to touch his head standing,
+  he ducks till it's past: the swimming Cheep-Cheep (17 px up, planned for
+  SMB's 16 px Mario) and the ends of a Paratroopa's hop over him. A
+  Paratroopa's hops are long enough to clear him crouched, for its width. None of the ripped
+  sheets have the puff, so `tools/smw_smoke.py` draws it from the game's own
+  sprite graphics (Lunar Magic's `GFX00.bin`, tiles 0x60-0x67). On the enemy sheets each frame sits in a teal
+  (0, 192, 192) box on green (0, 158, 0); both are see-through. Darker teals
+  are real colours (the Buzzy Beetle's shell). A new SMW level's `enemies`
+  come from where the game puts its own (`smw.default_enemies()`, from the
+  Lunar Magic table): Yoshi's Island 1 gets Rexes and Bullet Bills. Stages
+  whose enemies aren't cut yet (Chucks, Podoboos, Piranha Plants...) get
+  Boos in ghost houses, Dry Bones in castles, else Goombas and Koopas.
+  `smw.KINDS` says which kind stands in for which SMW sprite.
+
 ## Picking scenes: the scene picker
 
 `.venv/bin/python tools/scene_picker.py`, then open http://localhost:8765
-(SMB1 and SMB3: switch with the buttons above the map list).
+(SMB1, SMB3 and SMW: switch with the buttons above the map list).
 
 - Pick a map on the left. Its scenes from `mario.json` show as boxes; the
   preview on the right is the scene as the panel draws it, with Mario
@@ -137,7 +318,13 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
 - For a new map, check the map sky (the colour made see-through: pick the
   open sky, not water) and whether the panel keeps that sky or uses the
   game's usual one.
-- Save writes the level's `pieces`, `top`, `sky` and `day_sky` into
+- SMW maps have no map sky to pick. Instead there's a background menu (with
+  the whole background shown and the selected scene's window boxed on it),
+  a nudge across and down, and SMW's 8 sky colours. The sky colour is the
+  panel's day sky if "Keep this sky" is ticked, and fills indoor backgrounds.
+  The preview animates animated backgrounds.
+- Save writes the level's `pieces`, `top`, `sky` and `day_sky` (and SMW's
+  `background` and `bg_shift`) into
   `mario.json` (new levels get goombas and koopas); Build scenes runs
   `tools/build_scenes.py`. Then deploy as usual.
 
@@ -196,6 +383,7 @@ A cottage under snow-capped mountains, with pixel-art characters:
 | `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
 | `spriteboard/sprites/SMB1/` | Super Mario Bros. sheets: characters, enemies, items, tileset, and the level maps (Mac only) |
 | `spriteboard/sprites/SMB3/` | Super Mario Bros. 3 sheets |
+| `spriteboard/sprites/SMW/` | Super Mario World sheets; `scenes.png` is the built SMW scenes (the only SMW file the Pi needs so far) |
 | `spriteboard/scene.py` | The cottage scene, plus the shared sky, weather and clock |
 | `spriteboard/mario.py` | The Mario theme: level pieces, hero, enemies |
 | `spriteboard/astro.py` | Sunrise/sunset and moon phase (no network) |
@@ -203,6 +391,11 @@ A cottage under snow-capped mountains, with pixel-art characters:
 | `spriteboard/font.py` | Clock digits: 3×5 (small) and 5×7 (large) |
 | `tools/build_scenes.py` | Rebuilds `scenes.json` (scenes as tileset tiles) from the level maps |
 | `tools/scene_picker.py` | Local web tool for choosing scenes by dragging boxes over a map |
+| `tools/smw.py` | SMW's backgrounds, stage list and default pairings, shared by the build and the picker |
+| `tools/lunar_magic.py` | Reads a Lunar Magic level export into `tools/smw_levels.json` (each stage's level number, background, sky and enemies) |
+| `tools/smw_luigi.py` | Writes SMW Luigi's sheet: the Mario sheet in the game's Luigi palette |
+| `tools/smw_arches.py` | Writes the two frames of the Arches background (arches with lit torches) |
+| `tools/smw_smoke.py` | Writes SMW's puff of smoke from the game's GFX00.bin |
 | `deploy/spriteboard.service` | systemd unit for the Pi |
 | `deploy/season.sh` | Switches the Pi between the scoreboard and the sprite board |
 
@@ -239,6 +432,7 @@ optional:
 - `clock`: `{"size": "small" | "large", "corner": "top-left" | "top-right" | "bottom-left" | "bottom-right" | "top-center"}`;
   the default is small, top-left
 - `cast`: which characters walk, e.g. `["mario", "luigi"]` or `["wanderer"]`
+- `games`: only these games' scenes, e.g. `["SMW"]` (all of them if not given)
 - `scoreboard_config`: borrows the weather key and location from the MLB scoreboard
 - `awake`: when the cast is outside
 - `lights_out`: when the cottage window goes dark
@@ -251,7 +445,7 @@ The Pi needs nothing new installed: the service runs with the scoreboard's
 virtualenv, which already has the `rgbmatrix` driver and Pillow.
 
 ```bash
-rsync -av --exclude .venv --exclude __pycache__ --exclude emulator_config.json --exclude '/*.png' --exclude '*Stages*' --exclude 'SMB3/*Land*' --exclude config.json --exclude '.playlist.json*' ./ pi@raspberrypi.local:spriteboard/ -e "ssh -o HostKeyAlias=raspberrypi.local"
+rsync -av --exclude .venv --exclude __pycache__ --exclude emulator_config.json --exclude '/*.png' --exclude '*Stages*' --exclude 'SMB3/*Land*' --exclude 'SMW/Backgrounds' --exclude config.json --exclude '.playlist.json*' ./ pi@raspberrypi.local:spriteboard/ -e "ssh -o HostKeyAlias=raspberrypi.local"
 ssh -o HostKeyAlias=raspberrypi.local pi@raspberrypi.local
 cp ~/spriteboard/config.example.json ~/spriteboard/config.json      # then edit
 sudo cp ~/spriteboard/deploy/spriteboard.service /etc/systemd/system/

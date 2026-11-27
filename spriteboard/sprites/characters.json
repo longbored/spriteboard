@@ -59,5 +59,66 @@
             "jump": [37, 52]
         },
         "faces": "left"
-    }
+    },
+    "mario_smw": {
+        "sheet": "SMW/Playable Characters/SNES - Super Mario World - Playable Characters - Mario.png",
+        "size": [16, 22],
+        "transparent": [
+            [0, 164, 164],
+            [0, 132, 132],
+            [0, 100, 100],
+            [0, 76, 76]
+        ],
+        "frames": {
+            "stand": [24, 64, 16, 22],
+            "walk": [
+                [192, 62, 16, 22],
+                [242, 62, 16, 22],
+                [292, 64, 16, 22]
+            ],
+            "skid": [742, 64, 16, 22],
+            "jump": [24, 141, 16, 22],
+            "spin": [
+                [192, 141, 16, 22],
+                [242, 141, 16, 22],
+                [292, 141, 16, 22],
+                [342, 141, 16, 22]
+            ],
+            "kick": [454, 141, 16, 22],
+            "duck": [136, 64, 16, 22],
+            "look_up": [80, 64, 16, 22]
+        },
+        "faces": "left"
+    },
+    "luigi_smw": {
+        "sheet": "SMW/Playable Characters/SNES - Super Mario World - Playable Characters - Luigi (SMW palette).png",
+        "size": [16, 22],
+        "transparent": [
+            [0, 164, 164],
+            [0, 132, 132],
+            [0, 100, 100],
+            [0, 76, 76]
+        ],
+        "frames": {
+            "stand": [24, 64, 16, 22],
+            "walk": [
+                [192, 62, 16, 22],
+                [242, 62, 16, 22],
+                [292, 64, 16, 22]
+            ],
+            "skid": [742, 64, 16, 22],
+            "jump": [24, 141, 16, 22],
+            "spin": [
+                [192, 141, 16, 22],
+                [242, 141, 16, 22],
+                [292, 141, 16, 22],
+                [342, 141, 16, 22]
+            ],
+            "kick": [454, 141, 16, 22],
+            "duck": [136, 64, 16, 22],
+            "look_up": [80, 64, 16, 22]
+        },
+        "faces": "left"
+    },
+    "_smw": "SMW's small Mario, and Luigi drawn from the same sheet in SMW's Luigi colours (tools/smw_luigi.py): each frame is cut from the 16 px wide box drawn around it on the sheet, with the feet on the bottom row; the box shades are all see-through. The sheet draws him facing left. \"spin\": the spin jump's four turns; \"kick\": kicking a shell; \"duck\": cap pulled down, crouching, for something passing over his head; \"look_up\": watching something well over his head."
 }

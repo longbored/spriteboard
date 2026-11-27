@@ -57,6 +57,13 @@
   #all figcaption { color:var(--dim); font-size:11px; margin-top:2px; }
   #all figure.off { cursor:default; opacity:.8; }
   #all figure.off:hover img { border-color:transparent; }
+  .skies .swatch { cursor:pointer; width:20px; height:20px; }
+  .skies .swatch.on { outline:2px solid var(--accent); outline-offset:1px; }
+  #bgThumb { width:384px; height:auto; image-rendering:pixelated; display:block; border:1px solid var(--line); margin-top:4px; }
+  select { background:#1b1d21; color:var(--text); border:1px solid var(--line); border-radius:3px; padding:2px 4px; font:inherit; }
+  .smw-only { display:none; }
+  body.smw .smw-only { display:block; }
+  body.smw .not-smw { display:none; }
   kbd { background:#33373e; border:1px solid var(--line); border-radius:3px; padding:0 4px; font:11px ui-monospace, Menlo, monospace; }
 </style>
 </head>
@@ -71,6 +78,7 @@
     <label><input type="checkbox" id="others" checked> Show other scenes</label>
     <span id="dirty"></span>
     <button class="b primary" id="save" disabled>Save</button>
+    <button class="b" id="discard" disabled title="Go back to this level as last saved">Discard</button>
     <button class="b" id="allBtn">All scenes</button>
     <button class="b" id="add" disabled>Add scene</button>
     <button class="b" id="build">Build scenes</button>
@@ -99,9 +107,20 @@
 
   <h4>Level</h4>
   <div class="row"><label>Name</label><input type="text" id="name"></div>
-  <div class="row">
+  <div class="row not-smw">
     <label>Map sky</label><span class="swatch" id="skySw"></span><span id="skyTxt"></span>
     <button class="b" id="pickSky">Pick from map</button>
+  </div>
+  <div class="smw-only">
+    <div class="row"><label>Background</label><select id="bgSel"></select></div>
+    <canvas id="bgThumb"></canvas>
+    <div class="row">
+      <label>Nudge background</label>
+      <label>across</label><input type="number" id="bgDx" value="0" step="8">
+      <label>down</label><input type="number" id="bgDy" value="0" step="4">
+    </div>
+    <div class="row skies"><label>Sky</label><span id="skyPick"></span></div>
+    <p class="help">The background lies on the stage as the game draws it, so a scene shows just what's around it on the map. Its sky is the colour picked here, at any hour (the panel's own day/night sky and weather don't show in SMW scenes). The nudge shifts it, for every scene of this level.</p>
   </div>
   <div class="row"><label><input type="checkbox" id="ownSky"> Keep this sky on the panel (else <span id="skyNote">SMB3</span>'s usual sky)</label></div>
   <div class="row"><label><input type="checkbox" id="underwater"> Underwater (the water is drawn as it is: no sky, sun or time-of-day colours)</label></div>
@@ -124,6 +143,10 @@ let pieces = [];           // [{x, top, lo, hi}]
 let sel = -1, dirty = false, pickingSky = false;
 let sky = [0, 0, 0], ownSky = false;
 let hero = null;           // mirrored stand frame canvas
+let bgId = "S00", bgShift = [0, 0];   // SMW: the level's background and its nudge
+const bgImages = {};       // SMW background sheets, by path
+let anim = null;           // timer for animated backgrounds in the preview
+let stageTiles = [];       // SMW: [[x, y, name]] of the open stage's animated tiles
 
 const $ = id => document.getElementById(id);
 const map = $("map"), ctx = map.getContext("2d");
@@ -131,7 +154,7 @@ const pv = $("preview"), pctx = pv.getContext("2d");
 const zoom = () => +$("zoom").value;
 
 function status(t) { $("status").textContent = t; }
-function setDirty(d) { dirty = d; $("dirty").textContent = d ? "unsaved" : ""; $("dirty").className = d ? "dirty" : ""; $("save").disabled = !d; }
+function setDirty(d) { dirty = d; $("dirty").textContent = d ? "unsaved" : ""; $("dirty").className = d ? "dirty" : ""; $("save").disabled = !d; $("discard").disabled = !d; }
 
 async function load() {
   S = await (await fetch("/api/state")).json();
@@ -160,15 +183,17 @@ async function load() {
   }
   // the hero's stand frame, keyed and turned to face right
   const c = S.characters[g.hero];
-  const sheet = await image("/sprites/" + c.sheet);
-  const [w, h] = c.size, [fx, fy] = c.frames.stand;
+  const sheet = await image(spriteUrl(c.sheet));
+  const st = c.frames.stand, [fx, fy] = st, [w, h] = st.length === 4 ? st.slice(2) : c.size;
   const t = document.createElement("canvas"); t.width = w; t.height = h;
   const tc = t.getContext("2d");
   if (c.faces === "left") { tc.translate(w, 0); tc.scale(-1, 1); }
   tc.drawImage(sheet, fx, fy, w, h, 0, 0, w, h);
-  const d = tc.getImageData(0, 0, w, h), k = c.transparent;
+  // the frame may be [x, y] (size from c.size) or [x, y, w, h]; one see-through colour or a list
+  const d = tc.getImageData(0, 0, w, h);
+  const keys = Array.isArray(c.transparent[0]) ? c.transparent : [c.transparent];
   for (let i = 0; i < d.data.length; i += 4)
-    if (d.data[i] === k[0] && d.data[i + 1] === k[1] && d.data[i + 2] === k[2]) d.data[i + 3] = 0;
+    if (keys.some(k => d.data[i] === k[0] && d.data[i + 1] === k[1] && d.data[i + 2] === k[2])) d.data[i + 3] = 0;
   tc.putImageData(d, 0, 0);
   hero = t;
 }
@@ -179,6 +204,7 @@ async function switchGame(name, then) {
     if (dirty && !confirm("Discard unsaved changes to " + cur.name + "?")) return;
     setDirty(false);
     GAME = name; localStorage.setItem("pickerGame", name);
+    document.body.classList.toggle("smw", isSMW());
     cur = null; img = null; pieces = []; sel = -1;
     ctx.clearRect(0, 0, map.width, map.height); map.width = map.height = 0;
     $("title").textContent = "Pick a map"; $("add").disabled = true; list(); preview();
@@ -191,24 +217,100 @@ async function switchGame(name, then) {
 function image(src) {
   return new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 }
+// sprite paths can hold "#", "&" and spaces (SMW's "#1 Iggy's Castle")
+const spriteUrl = path => "/sprites/" + path.split("/").map(encodeURIComponent).join("/");
+
+// ---- SMW: backgrounds ----
+const isSMW = () => GAME === "SMW";
+async function bgSheet(path) { return bgImages[path] ||= await image(spriteUrl(path)); }
+// one frame of a background as a canvas, its placeholder sky see-through (indoors: the level's sky)
+const bgCache = {};
+async function bgFrame(id, f) {
+  const indoor = S.smw.backgrounds[id].indoor;
+  const k = id + ":" + f + (indoor ? ":" + sky : "");
+  if (bgCache[k]) return bgCache[k];
+  const bg = S.smw.backgrounds[id], [x, y, w, h] = bg.frames[f];
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const cc = c.getContext("2d"); cc.drawImage(await bgSheet(bg.sheet), x, y, w, h, 0, 0, w, h);
+  const d = cc.getImageData(0, 0, w, h), ph = S.smw.placeholder;
+  for (let i = 0; i < d.data.length; i += 4)
+    if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) {
+      if (indoor) { d.data[i] = sky[0]; d.data[i + 1] = sky[1]; d.data[i + 2] = sky[2]; } else d.data[i + 3] = 0;
+    }
+  cc.putImageData(d, 0, 0);
+  return bgCache[k] = c;
+}
+// as tools/smw.py's window(): where a scene's window sits on the background. It lies on the
+// stage pixel for pixel (repeating across and down), from cur.bg_y rows down, plus the nudge.
+const mod = (a, n) => ((a % n) + n) % n;
+function bgWindow(p) {
+  const [, , w, h] = S.smw.backgrounds[bgId].frames[0];
+  return [mod(p.x + bgShift[0], w), mod(p.top - (cur.bg_y || 0) + bgShift[1], h)];
+}
+// draw a background frame repeated so that panel point (bx, by) lands at (dx, dy), clipped to dw x dh
+function tileAt(c, fr, bx, by, dx, dy, dw, dh, z = 1) {
+  const w = fr.width, h = fr.height;
+  c.save(); c.beginPath(); c.rect(dx * z, dy * z, dw * z, dh * z); c.clip();
+  for (let y = dy - by; y < dy + dh; y += h)          // (0 <= bx < w, 0 <= by < h)
+    for (let x = dx - bx; x < dx + dw; x += w) c.drawImage(fr, x * z, y * z, w * z, h * z);
+  c.restore();
+}
+function smwPanel() {
+  const sel = $("bgSel");
+  if (!sel.options.length)
+    for (const [id, bg] of Object.entries(S.smw.backgrounds)) {
+      const o = document.createElement("option"); o.value = id;
+      o.textContent = `${id} · ${bg.name}${bg.fps ? " (animated)" : ""}`; sel.appendChild(o);
+    }
+  sel.value = bgId; $("bgDx").value = bgShift[0]; $("bgDy").value = bgShift[1];
+  const sp = $("skyPick"); sp.innerHTML = "";
+  // the 8 from the sheet's notes, then the game's own for this level if it's another
+  const skies = S.smw.skies.slice();
+  for (const c of [cur.sky, sky]) if (c && !skies.some(s => s.join() === c.join())) skies.push(c);
+  for (const c of skies) {
+    const e = document.createElement("span"); e.className = "swatch" + (c.join() === sky.join() ? " on" : "");
+    e.style.background = `rgb(${c})`; e.title = c.join(", ");
+    e.onclick = () => { sky = c.slice(); setDirty(true); smwPanel(); draw(); };
+    sp.appendChild(e);
+  }
+  bgThumb();
+}
+async function bgThumb() {
+  const id = bgId, f = await bgFrame(id, 0), t = $("bgThumb");
+  if (id !== bgId) return;
+  t.width = f.width; t.height = f.height;
+  const tc = t.getContext("2d");
+  tc.fillStyle = `rgb(${sky})`; tc.fillRect(0, 0, t.width, t.height); tc.drawImage(f, 0, 0);
+  // the selected scene's window
+  const p = pieces[sel];
+  if (p && img) {
+    const [bx, by] = bgWindow(p);
+    tc.strokeStyle = "#ff5ad1"; tc.lineWidth = 2;
+    for (const ox of [0, -t.width]) for (const oy of [0, -t.height]) tc.strokeRect(bx + ox, by + oy, W, H);
+  }
+}
 
 async function open(m) {
   if (dirty && !confirm("Discard unsaved changes to " + cur.name + "?")) return;
   cur = m;
   for (const x of S.games[GAME].maps) x.button.classList.toggle("on", x === m);
-  img = await image("/sprites/" + m.sheet);
+  img = await image(spriteUrl(m.sheet));
+  stageTiles = isSMW() ? await (await fetch("/api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
   const cc = c.getContext("2d"); cc.drawImage(img, 0, 0);
   px = cc.getImageData(0, 0, img.width, img.height).data;
   const L = m.level;
   pieces = L ? L.pieces.map(([x, lo, hi, top]) => ({ x, lo, hi, top: top ?? L.top })) : [];
-  sky = L ? L.sky.slice() : guessSky();
+  sky = L ? L.sky.slice() : isSMW() ? (m.sky || S.smw.skies[2]).slice() : guessSky();
   ownSky = !!(L && L.day_sky);
+  bgId = (L && L.background) || m.background || "S00";
+  bgShift = (L && L.bg_shift) ? L.bg_shift.slice() : [0, 0];
+  if (isSMW()) smwPanel();
   $("name").value = L ? L.name : m.name;
   $("name").disabled = !!L;
   $("ownSky").checked = ownSky;
   $("underwater").checked = !!(L && L.underwater);
-  $("title").textContent = m.title;
+  $("title").textContent = m.title + (m.number ? ` (level ${m.number})` : "");
   $("add").disabled = false;
   sel = pieces.length ? 0 : -1;
   setDirty(false);
@@ -232,7 +334,11 @@ function showSky() {
   $("skyTxt").textContent = sky.join(", ");
 }
 function at(x, y) { const i = (y * img.width + x) * 4; return [px[i], px[i + 1], px[i + 2]]; }
-function isSky(x, y) { const i = (y * img.width + x) * 4; return px[i] === sky[0] && px[i + 1] === sky[1] && px[i + 2] === sky[2]; }
+function isSky(x, y) {
+  const i = (y * img.width + x) * 4;
+  if (isSMW()) return px[i + 3] === 0;          // SMW stages: see-through where the background shows
+  return px[i] === sky[0] && px[i + 1] === sky[1] && px[i + 2] === sky[2];
+}
 
 function resize() {
   const z = zoom();
@@ -243,6 +349,8 @@ function draw() {
   if (!img) return;
   const z = zoom();
   ctx.imageSmoothingEnabled = false;
+  if (isSMW()) { ctx.fillStyle = `rgb(${sky})`; ctx.fillRect(0, 0, map.width, map.height); drawBackdrop(z); }
+  else ctx.clearRect(0, 0, map.width, map.height);
   ctx.drawImage(img, 0, 0, img.width * z, img.height * z);
   // other levels' scenes on the same map don't exist; "others" means the rest of this level's
   pieces.forEach((p, i) => {
@@ -267,11 +375,25 @@ function draw() {
   preview();
 }
 
+// SMW: the background behind the map (its first frame). It's lined up with the
+// selected scene and repeats from there; inside every scene box it's drawn
+// exactly as that scene shows it (it moves at half speed, so the boxes differ).
+function drawBackdrop(z) {
+  const bg = S.smw.backgrounds[bgId];
+  const f = bgCache[bgId + ":0" + (bg.indoor ? ":" + sky : "")];
+  if (!f) { const want = bgId; bgFrame(bgId, 0).then(() => { if (bgId === want) draw(); }); return; }
+  // one placement for the whole map, so every scene's box shows just what's around it
+  const [bx, by] = bgWindow({ x: 0, top: 0 });
+  tileAt(ctx, f, bx, by, 0, 0, img.width, img.height, z);
+}
+
 function preview() {
   pctx.imageSmoothingEnabled = false;
   pctx.clearRect(0, 0, W, H);
   const p = pieces[sel];
+  clearInterval(anim); anim = null;
   if (!p) { pctx.fillStyle = "#000"; pctx.fillRect(0, 0, W, H); return; }
+  if (isSMW()) { smwPreview(p); return; }
   const d = pctx.createImageData(W, H);
   const panelSky = ownSky ? sky : S.games[GAME].sky;
   // the builder's rule: sky shows through if any sky is in the window, else the background is black
@@ -295,6 +417,56 @@ function preview() {
   pctx.putImageData(d, 0, 0);
   const hx = Math.max(p.lo, Math.min(p.hi, +$("heroX").value));
   if (hero) pctx.drawImage(hero, hx, GROUND - hero.height);
+}
+
+// SMW: the panel's sky, the background window (animated), the stage window with
+// its ?-blocks, coins... cycling, the hero
+let tileSheet = null;
+async function tileFrames() {        // the animated tiles sheet, magenta see-through
+  if (tileSheet) return tileSheet;
+  const im = await image(spriteUrl(S.smw.tiles.sheet)), k = S.smw.tiles.key;
+  const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+  const cc = c.getContext("2d"); cc.drawImage(im, 0, 0);
+  const d = cc.getImageData(0, 0, c.width, c.height);
+  for (let i = 0; i < d.data.length; i += 4)
+    if (d.data[i] === k[0] && d.data[i + 1] === k[1] && d.data[i + 2] === k[2]) d.data[i + 3] = 0;
+  cc.putImageData(d, 0, 0);
+  return tileSheet = c;
+}
+
+function smwPreview(p) {
+  const bg = S.smw.backgrounds[bgId], panelSky = ownSky ? sky : S.games[GAME].sky;
+  const frames = bg.frames.map((_, f) => bgFrame(bgId, f));
+  const T = S.smw.tiles, mine = stageTiles.filter(([x, y, n]) => {
+    const [, , w, h] = T.anims[n][0];
+    return x < p.x + W && y < p.top + H && x + w > p.x && y + h > p.top;
+  });
+  const t0 = performance.now(), stage = document.createElement("canvas");
+  stage.width = W; stage.height = H;
+  const stc = stage.getContext("2d");
+  const paint = async () => {
+    const t = (performance.now() - t0) / 1000;
+    const fr = await frames[Math.floor(t * (bg.fps || 0)) % frames.length], ts = mine.length && await tileFrames();
+    if (pieces[sel] !== p) return;
+    const [bx, by] = bgWindow(p);
+    pctx.fillStyle = `rgb(${panelSky})`; pctx.fillRect(0, 0, W, H);
+    tileAt(pctx, fr, bx, by, 0, 0, W, H);
+    // the stage: each animated tile fills its cell, so clear the still frame and draw this step's
+    stc.clearRect(0, 0, W, H);
+    stc.drawImage(img, p.x, p.top, W, H, 0, 0, W, H);
+    const step = Math.floor(t * T.fps);
+    for (const [x, y, n] of mine) {
+      const seq = T.anims[n], [fx, fy, w, h] = seq[step % seq.length];
+      stc.clearRect(x - p.x, y - p.top, w, h);
+      stc.drawImage(ts, fx, fy, w, h, x - p.x, y - p.top, w, h);
+    }
+    pctx.drawImage(stage, 0, 0);
+    const hx = Math.max(p.lo, Math.min(p.hi, +$("heroX").value));
+    if (hero) pctx.drawImage(hero, hx, GROUND - hero.height);
+  };
+  paint();
+  if (bg.fps || mine.length) anim = setInterval(paint, 1000 / 30);
+  bgThumb();
 }
 
 function list() {
@@ -424,6 +596,13 @@ $("ownSky").onchange = () => { ownSky = $("ownSky").checked; setDirty(true); pre
 $("underwater").onchange = () => { setDirty(true); preview(); };
 $("pickSky").onclick = () => { pickingSky = !pickingSky; $("pickSky").classList.toggle("on", pickingSky); status(pickingSky ? "Click a sky pixel on the map." : ""); };
 $("save").onclick = save;
+$("discard").onclick = () => {
+  if (!dirty || !confirm("Discard unsaved changes to " + cur.name + "?")) return;
+  setDirty(false); open(cur);                    // as last saved (or empty, if it never was)
+};
+$("bgSel").onchange = () => { bgId = $("bgSel").value; setDirty(true); smwPanel(); draw(); };
+$("bgDx").onchange = () => { bgShift[0] = Math.round(+$("bgDx").value); setDirty(true); draw(); };
+$("bgDy").onchange = () => { bgShift[1] = Math.round(+$("bgDy").value); setDirty(true); draw(); };
 $("build").onclick = async () => {
   if (dirty && !confirm("Build without saving your changes first?")) return;
   $("build").disabled = true; status("Building scenes…");
@@ -438,7 +617,7 @@ async function save() {
   if (!cur) return;
   if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
   const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky, own_sky: ownSky,
-                 underwater: $("underwater").checked,
+                 underwater: $("underwater").checked, background: bgId, bg_shift: bgShift,
                  pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top]) };
   const r = await (await fetch("/api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }
@@ -502,6 +681,7 @@ $("allBtn").onclick = () => $("all").classList.contains("on") ? hideAll() : show
 $("allRefresh").onclick = () => showAll(true);
 $("onlySmb3").onchange = () => showAll(false);
 
+document.body.classList.toggle("smw", isSMW());
 load().then(() => { $("skyNote").textContent = GAME; });
 </script>
 </body>
