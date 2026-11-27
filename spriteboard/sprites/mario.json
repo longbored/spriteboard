@@ -1057,8 +1057,8 @@
                 [272, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1
+                "cheep_smw_swim": 2,
+                "blurp_smw": 2
             },
             "underwater": true,
             "background": "A0"
@@ -1266,8 +1266,8 @@
                 [32, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1
+                "cheep_smw_swim": 2,
+                "blurp_smw": 2
             },
             "underwater": true,
             "background": "A3",
@@ -2414,6 +2414,25 @@
                 ]
             }
         },
+        "blurp_smw": {
+            "_comment": "SMW Blurp (the goggled fish) swimming past just over the hero's head, drifting gently up and down",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [248, 0, 248],
+                [0, 158, 0]
+            ],
+            "behaviour": "swim",
+            "speed": 8,
+            "bob": 1.5,
+            "frames": {
+                "walk": [
+                    [8, 24],
+                    [32, 24]
+                ]
+            }
+        },
         "cheep_smw": {
             "_comment": "SMW Cheep-Cheep leaping up from below; a stomp flips it and it drops away",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
@@ -2901,7 +2920,7 @@
             }
         },
         "chuck_smw": {
-            "_comment": "SMW Confused (pitching) Chuck: steps in at the far edge and throws baseballs over the hero's head (he ducks), then steps back out; the sheet has him both ways (the ball's drawn differently), so neither is mirrored",
+            "_comment": "SMW Confused (pitching) Chuck: steps in at the far edge and throws baseballs over the hero's head (he ducks), then turns round and charges back off the way he came (run); the sheet has him both ways (the ball's drawn differently), so neither is mirrored",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Chargin' Chucks.png",
             "size": [24, 28],
             "transparent": [
@@ -2941,6 +2960,10 @@
                     [399, 293, 8, 8],
                     [409, 293, 8, 8],
                     [419, 293, 8, 8]
+                ],
+                "run": [
+                    [11, 155, 26, 28],
+                    [43, 155, 26, 28]
                 ]
             }
         },

@@ -109,7 +109,8 @@ AIM_HOLD = 0.5        # s a thrower holds its aim
 THROW_HOLD = 0.3      # s it holds the throwing pose
 APPEAR_TIME = 0.8     # s Magikoopa takes to fade in (and out)
 MAGI_WAIT = 3.0       # s he waits to be stomped before fading away
-CHUCK_STEP = 0.5      # s a Chuck takes to step in from the edge (and back out)
+CHUCK_STEP = 0.5      # s a Chuck takes to step in from the edge
+CHUCK_RUN = 24.0      # px/s as he charges back off the way he came (SMW: a charging Chuck's 90-120)
 WINDUP_HOLD = 0.25    # s a Chuck winds up
 NAKED_SLIDE = 0.9     # s a shell-less Koopa slides out of its shell, slowing to a stop
 NAKED_SLIDE_SPEED = 60.0  # (out from under the hero, clear of him) px/s at first
@@ -245,17 +246,19 @@ def plan_arc(hx, h):
     return None
 
 
-def plan_swim(hx, h):
+def plan_swim(hx, h, speed=None, bob=0.0):
     """A Cheep-Cheep swimming straight across the seabed, as in the game, just
     over the hero's head: its belly 1 px above him. With only 8 rows above his
     head, its lower half shows. Returns (path, seconds, direction) or None."""
     d = random.choice((-1, 1))
     x0 = -16.0 if d > 0 else float(W)
-    speed = random.uniform(9, 13)
-    lift = 16 + 1
+    speed = speed or random.uniform(9, 13)
+    lift = 16 + 1 + bob
+    phase = random.uniform(0, 6.3)
 
     def path(t):
-        return x0 + d * speed * t, lift
+        # (a Blurp drifts gently up and down as it goes: SMW speeds it up and down by 1/16 px a frame every 4)
+        return x0 + d * speed * t, lift + bob * math.sin(phase + t * 3.5)
     end = _check(path, h, hx, t_max=(W + 32) / speed + 1, clear=1)
     return (path, end, d) if end else None
 
@@ -593,8 +596,10 @@ class Enemy:
             return ENEMY_SPEED * SMALL_SPEED * self.dir
         if self.state in ("fly", "walk") and self.speed:
             return self.speed * self.dir
-        if self.state in ("appear", "leave") and self.kind_behaviour == "chuck":
-            return (1 if self.state == "appear" else -1) * self.dir * self.frames["walk"][0].w * 0.6 / CHUCK_STEP
+        if self.state == "appear" and self.kind_behaviour == "chuck":
+            return self.dir * self.frames["walk"][0].w * 0.6 / CHUCK_STEP
+        if self.state == "leave" and self.kind_behaviour == "chuck":
+            return -self.dir * CHUCK_RUN                # turned round, charging off the way he came
         return {"walk": ENEMY_SPEED, "rebuilt": ENEMY_SPEED, "slide": SHELL_SPEED, "fly": BULLET_SPEED, "item": ITEM_SPEED}.get(self.state, 0.0) * self.dir
 
     @property
@@ -709,7 +714,7 @@ class Enemy:
 
     def _update_bone_thrower(self, dt):
         """A Dry Bones that, now and then, stops a way off from the hero to throw a bone."""
-        if self.state == "walk" and not self.thrown_shot and self.on_screen and self.walked > 12 \
+        if self.state == "walk" and not self.thrown_shot and not self.sync_at and self.on_screen and self.walked > 12 \
                 and self.hero_x is not None and edge_gap(self.hero_x, self.x, self.frames["walk"][0].w) > SAFE_GAP + 8:
             self.thrown_shot = True
             if random.random() < self.spec["shot"].get("chance", 1):
@@ -882,7 +887,7 @@ class Enemy:
             if self.state != "fall":
                 return False
         if self.kind_behaviour == "chuck":
-            return self.state == "leave" and self.timer >= CHUCK_STEP
+            return self.state == "leave" and (self.x < -self.frame.w - 1 or self.x > W + 1)
         if self.state == "squished":
             return self.timer <= 0
         if self.state == "hide":
@@ -970,6 +975,9 @@ class Enemy:
                 return self.frames["throw"][0]
             return self.frames["walk"][0]
         if self.kind_behaviour == "chuck":
+            if self.state == "leave" and "run" in self.frames:
+                run = self.frames["run"]
+                return run[int(self.anim / 0.1) % len(run)]
             side = "_r" if self.dir > 0 else ""
             pose = {"windup": "windup", "throw": "throw"}.get(self.state, "hold")
             return self.frames[pose + side][0]
@@ -1075,7 +1083,9 @@ class Enemy:
         frame = self.frame
         flip = (self.dir > 0) if self.faces_left else (self.dir < 0)
         if self.kind_behaviour == "chuck":
-            flip = False                             # the sheet has him both ways
+            flip = False                             # the sheet has him both ways...
+            if self.state == "leave" and "run" in self.frames:
+                flip = -self.dir > 0                 # ...but not running (facing left), off the way he came
         im = frame.get(flip, light)
         if self.state == "fall" and self.flips:
             im = ImageOps.flip(im)
@@ -1136,6 +1146,11 @@ class Hero:
         """How far over an enemy's head he jumps: less the taller he is (SMW's
         22px Mario), as each extra px of him is a px more off the top."""
         return max(1, CLEARANCE - (self.look.stand.h - 16))
+
+    def _shots_coming(self, e):
+        """Something e threw (a bone, magic) is still to pass over him (or just has)."""
+        mid = self.x + 8
+        return any((mid - sx) * sd > -14 and -12 < sx < W + 12 for sx, slift, sd, age in e.shots)
 
     @staticmethod
     def _behind(e):
@@ -1208,7 +1223,7 @@ class Hero:
                 else:
                     self.state = "hunt"
                     self.walk(dt, WALK_SPEED)
-            elif enemy and enemy.sync_at and enemy.state == "walk":
+            elif enemy and enemy.sync_at and not enemy.popped and enemy.state == "walk":
                 # Timed to the minute: wait for it; the scene says when to jump.
                 self.state = "watch"
                 self.face(1 if enemy.x > self.x else -1)
@@ -1290,6 +1305,19 @@ class Hero:
                 self.state = "hunt"
                 self.face(-1 if walking.x > self.x else 1, skid=False)
                 self.walk(dt, WALK_SPEED)
+            elif walking and self._shots_coming(walking):
+                # A bone or magic still on its way over him: wait (ducked) till it's past before
+                # going for the one who threw it, backing off if it comes too close meanwhile.
+                gap = walking.x - self.x
+                away = -1 if gap > 0 else 1
+                if (edge_gap(self.x, walking.x, walking.frame.w) < SAFE_GAP - 2 and not walking.still
+                        and -4 < self.x + away < W - 12):
+                    self.state = "hunt"
+                    self.face(away, skid=False)
+                    self.walk(dt, WALK_SPEED)
+                else:
+                    self.state = "watch"
+                    self.face(-away, skid=False)
             elif walking:
                 gap = walking.x - self.x
                 self.face(1 if gap > 0 else -1)
@@ -1844,7 +1872,7 @@ class MarioScene(Scene):
                 d = hop_side(self.hero.x)
                 plan = plan_hops(self.hero.x, h, d, frames["walk"][0].w, art_height(self.hero.look.stand))
             elif behaviour == "swim":
-                plan = plan_swim(self.hero.x, h)
+                plan = plan_swim(self.hero.x, h, frames["_spec"].get("speed"), frames["_spec"].get("bob", 0))
             elif behaviour == "flame":
                 plan = plan_flame(self.hero.x, h, frames["walk"][0].w)
             elif behaviour == "float":
@@ -2054,6 +2082,10 @@ class MarioScene(Scene):
         for wanted in ("walk", "pipe", "leap", "bullet", "swim"):
             kinds = {k: w for k, w in weights.items()
                      if self.enemy_kinds[k][3] in ((wanted, "bones") if wanted == "walk" else (wanted,))}
+            if wanted == "walk":
+                # not a Spiny, if there's anything else: timed to the minute, he can't first back
+                # off to make room behind it for coming down off its back
+                kinds = {k: w for k, w in kinds.items() if not self.enemy_kinds[k][0]["_spec"].get("spiky")} or kinds
             if kinds:
                 return random.choices(list(kinds), list(kinds.values()))[0], wanted
         return None, None
@@ -2088,6 +2120,15 @@ class MarioScene(Scene):
             sides = [(-1, hx + 16), (1, W - hx)]               # (side, left edges apart at spawn)
             ok = [sd for sd in sides if sd[1] >= takeoff(sd[0]) + 10] or sides
             side, dist = min(ok, key=lambda sd: sd[1])
+            if frames["_spec"].get("spiky"):
+                # A Spiny (a level with nothing else): he comes down off its back behind it, so it
+                # comes all the way across from the far side, with him over at the near edge first.
+                edge = -4.0 if hx + 8 < W / 2 else W - 12.0
+                if abs(hx - edge) > 0.5:
+                    if self.hero.state == "idle":
+                        self.hero.state, self.hero.shift_to = "shift", edge
+                    return False
+                side, dist = (1, W - hx) if edge < 0 else (-1, hx + 16)
             lead = contact_time(h, self.hero.clearance) + (dist - takeoff(side)) / frames["_spec"].get("speed", ENEMY_SPEED)
             if left > lead:
                 return False

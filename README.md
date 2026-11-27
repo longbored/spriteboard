@@ -231,15 +231,21 @@ and the picker share:
   Mario has a kick pose (`kick` in `characters.json`) for kicking a shell or a
   Galoomba, and SMW has its own green 1-up mushroom (`oneup` under `games` →
   `SMW` in `mario.json`; a game without one uses the theme's).
-- **Keeping clear:** the hero keeps `SAFE_GAP` (14 px) between himself and an
+- **Keeping clear:** a bone, magic or baseball still on its way over him, he
+  waits (ducked) till it's past before going for the one who threw it. A
+  Spiny timed to the minute (a level with nothing else) comes all the way
+  across from the far side with him at the near edge, so there's room behind
+  it for him to come down. The hero keeps `SAFE_GAP` (14 px) between himself and an
   enemy he'd be hurt by touching: he takes off for a stomp from there (also
   when the jump is timed to the minute), goes straight up until his feet are
   past its middle, then steers in over it. Off a Dry Bones' heap he comes
   down just beside it (`HEAP_GAP`, on the roomier side) and steps back clear
   while it lies there, and he won't walk into one walking off.
 - **Which levels get what:** Rexes only in Chocolate Island 1, 2, 4 and 5
-  (`smw.REX_LEVELS`), swimming Cheep-Cheeps and Torpedo Ted only in scenes
-  marked underwater, and the bubbles only in Chocolate Island 2, the Forest
+  (`smw.REX_LEVELS`), swimming Cheep-Cheeps, Blurps and Torpedo Ted only in scenes
+  marked underwater, and open water (not a ghost house or castle) gets only
+  those (`smw.WATER_ENEMIES` for a new one): Mario can't jump there as he
+  does on land, and the bubbles only in Chocolate Island 2, the Forest
   Secret Area, Forest of Illusion 1 and 3, and Outrageous. New levels saved in
   the picker follow the same rules (`smw.default_enemies`). Super Koopas (the
   yellow-caped ones: the red-caped ones drop a power-up) fly in on Butter
@@ -267,7 +273,7 @@ and the picker share:
   `SHOT_LIFT` (16 px: clear of him ducked): a Dry Bones' bone (now and then,
   `shot.chance`), Magikoopa's magic (he fades in, casts, then is stomped or
   fades out) and a Chuck's baseballs (he steps in at the far edge, throws
-  `shot.count`, steps back out; the sheet has him both ways, so `_r` frames
+  `shot.count`, then turns round and charges back off the way he came, `run`; the sheet has him both ways, so `_r` frames
   face right). Torpedo Ted (underwater, picking up speed as it goes, `accel`, as in the
   game, and staying till its trail of bubbles is off too), the Boo Buddies and
   bubbles with a Goomba or Bob-omb go straight over him; a Cheep-Cheep's

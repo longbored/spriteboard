@@ -222,7 +222,7 @@ KINDS = {
     0x15: "cheep_smw_swim", 0x16: "cheep_smw_swim", 0x17: "cheep_smw", 0x18: "cheep_smw",
     0x1C: "bullet_smw", 0x9F: "bullet_smw",
     0x0D: "bobomb_smw", 0x13: "spiny_smw", 0x14: "spiny_smw", 0x1F: "magikoopa_smw",
-    0x27: "thwimp_smw", 0x44: "torpedo_ted_smw",
+    0x27: "thwimp_smw", 0x44: "torpedo_ted_smw", 0xC2: "blurp_smw",
 }
 FALLBACK_ENEMIES = {"goomba_smw": 3, "koopa_smw": 1}
 
@@ -238,7 +238,15 @@ def fallback_enemies(title):
 
 
 REX_LEVELS = ("Chocolate Island 1", "Chocolate Island 2", "Chocolate Island 4", "Chocolate Island 5")
-SWIMMERS = {"cheep_smw_swim", "torpedo_ted_smw"}     # only for scenes under water
+SWIMMERS = {"cheep_smw_swim", "torpedo_ted_smw", "blurp_smw"}     # only for scenes under water
+# Under water (out of a ghost house or castle) only the swimmers: Mario can't
+# jump there as he does on land, so nothing he'd stomp.
+WATER_ENEMIES = {"cheep_smw_swim": 2, "blurp_smw": 2}
+
+
+def indoors(title):
+    t = title.lower()
+    return any(k in t for k in ("ghost", "secret house", "ship", "castle", "fortress", "door", "boss room"))
 
 
 def default_enemies(sheet, underwater=False):
@@ -250,11 +258,14 @@ def default_enemies(sheet, underwater=False):
     for _, _, num in LEVELS.get(sheet, {}).get("enemies_at", []):
         kind = KINDS.get(num)
         if kind is None or (kind == "rex" and not title.startswith(REX_LEVELS)) \
-                or (kind in SWIMMERS and not underwater):
+                or (kind in SWIMMERS and not underwater) \
+                or (underwater and not indoors(title) and kind not in SWIMMERS):
             continue
         out[kind] = out.get(kind, 0) + 1
     if out:
         return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+    if underwater and not indoors(title):
+        return dict(WATER_ENEMIES)
     return fallback_enemies(LEVELS.get(sheet, {}).get("title", sheet))
 
 
