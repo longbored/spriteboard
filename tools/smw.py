@@ -26,7 +26,7 @@ ANIMATED = "SMW/Backgrounds/SNES - Super Mario World - Backgrounds - Backgrounds
 PLACEHOLDER = (0, 132, 132)
 SKIES = [(248, 224, 176), (216, 248, 216), (0, 96, 184), (0, 0, 0),
          (16, 72, 56), (24, 48, 72), (152, 224, 224), (248, 248, 248)]
-ANIMATED_FPS = 6
+ANIMATED_FPS = 7.5     # (SMW: animated background tiles, candles and all, step every 8 frames)
 ARCHES = "SMW/Backgrounds/SNES - Super Mario World - Backgrounds - Arches (lit).png"   # tools/smw_arches.py
 OWN_SKY = True        # every SMW scene keeps the game's own background and sky
 INDOOR = {"S50", "S51", "S52", "S53", "S60", "S61", "S62", "S72",

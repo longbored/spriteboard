@@ -85,11 +85,23 @@ KICK_POSE = 0.25      # s he holds his kick pose (SMW)
 KICK_FX = 0.15        # s the burst shows where his foot meets it (SMW)
 DUST_EVERY = 0.1      # s between puffs of dust as he skids (SMW)
 DUST_FRAME = 0.07     # s per frame of each puff, shrinking away
+# Leaving by a door or down a pipe (SMW), in a scene that has one ("exits" on the level):
+# down a pipe he sinks out of sight facing out of the screen (SMW: 1 px a frame for 32
+# frames), then the screen fades to black (SMW: 15 steps, one every 2 frames) and back in
+# as he walks on in the next scene; at a door he just stops, and it fades.
+EXIT_CHANCE = 0.6     # how often he leaves by one, when there's one in view
+PIPE_SINK = 30.0      # px/s
+DOOR_HOLD = 0.25      # s he stands at the door before it goes dark
+FADE_TIME = 0.5       # s to black, and back
 # Running (SMW): off the panel at the end of a scene, and after enemies with the star
 RUN_SPEED = 25.0      # px/s (SMW: 135 against his walk's 75)
 RUN_FRAME = 0.6       # times his walk's frame time
 # Swimming (SMW, under water): strokes instead of steps, and slower
-SWIM_SLOW = 0.6       # times his speed (SMW: in water he tops out well short of his walk)
+# Under water (SMW) he stands and walks on the seabed, slowly (30 px/s against 75 on
+# land), and now and then swims a stretch instead, a little faster (60 px/s)
+SEABED_SLOW = 0.4     # times his speed, walking on the seabed
+SWIM_SLOW = 0.8       # ...swimming
+SWIM_TRIP = 0.4       # how often a stroll of his is a swim instead
 SWIM_FRAME = 0.18     # s per frame of a stroke (3 frames)
 # Each stroke lifts him off the seabed and he sinks back (SMW: a stroke sets his speed to
 # 24/16 px a frame up, water slows it by 1/32 px a frame each frame, and he sinks at up to
@@ -1388,6 +1400,11 @@ class Hero:
         self.vx = 0.0              # px/s across (on ice, where it carries over)
         self.moved = False         # walked this frame
         self.stroke = 0.0          # how far through a swimming stroke (0-1)
+        self.trip = False          # under water: this stroll is a swim, not a walk on the seabed
+        self.exits = []            # doors and pipes in view he can leave by: [(kind, x, width)]
+        self.exit_to = None        # ...the one he's going for: (kind, x, width)
+        self.sink = 0.0            # px he's gone down a pipe
+        self.exit_t = 0.0          # s he's stood at the door
         self.bob, self.bob_v = 0.0, 0.0   # px off the seabed as he swims, and px/s up
         self.rebound = False       # bounce straight back onto it (a Rex, squashed by the first stomp)
         self.kick_t = 0.0          # s left of his kick pose
@@ -1453,12 +1470,18 @@ class Hero:
             return                          # ducked, he stays as he is till it's past
         if d != self.dir:
             self.dir = d
-            if skid and self.look.skid:
+            if skid and self.look.skid and not self.swimming:   # (never in water: SMW skids only on land)
                 self.skid = SKID_TIME
+
+    @property
+    def stroking(self):
+        """Under water and swimming (on and off the panel, or a stroll that's a swim),
+        rather than standing or walking on the seabed."""
+        return self.swimming and (self.state in ("enter", "exit") or (self.state == "walk" and self.trip))
 
     def walk(self, dt, speed):
         if self.swimming:
-            speed *= SWIM_SLOW
+            speed *= SWIM_SLOW if self.stroking else SEABED_SLOW
         if self.slippery:
             # slow to pick up speed (and to turn round), however hard his feet are going
             speed *= ICE_SLOW
@@ -1481,6 +1504,12 @@ class Hero:
             self.bob = self.bob_v = 0.0
             return
         moving = self.moved or self.state in ("enter", "exit", "shift")
+        if not self.stroking:
+            # standing or walking on the seabed: down he settles, no strokes
+            self.bob_v = min(self.bob_v - SWIM_DRAG * dt, -SWIM_SINK) if self.bob > 0 else 0.0
+            self.bob = max(0.0, self.bob + self.bob_v * dt)
+            self.lift = self.bob
+            return
         before = self.stroke
         self.stroke = (self.stroke + dt / (3 * SWIM_FRAME * (1 if moving else SWIM_TREAD))) % 1.0
         overhead = self.ducking or (enemy is not None and (
@@ -1548,6 +1577,21 @@ class Hero:
             self.face(self.exit_dir)
             if not self._blocked():
                 self.walk(dt, RUN_SPEED if self.look.run else WALK_SPEED)    # off at a run
+        elif self.state == "to_exit":
+            # over to the middle of the door, or of the pipe's mouth
+            kind, ex, ew = self.exit_to
+            gap = ex + ew / 2 - 8 - self.x
+            if abs(gap) <= 0.6:
+                self.x, self.state, self.exit_t, self.sink = ex + ew / 2 - 8, kind, 0.0, 0.0
+            else:
+                self.face(1 if gap > 0 else -1)
+                self.walk(dt, WALK_SPEED)
+                if abs(ex + ew / 2 - 8 - self.x) > abs(gap):
+                    self.x = ex + ew / 2 - 8         # (don't overshoot)
+        elif self.state == "pipe":
+            self.sink = min(self.sink + PIPE_SINK * dt, art_height(self.look.pipe or self.look.stand) + 2)
+        elif self.state == "door":
+            self.exit_t += dt
         elif self.state == "shift":                 # stepping over to make room for a hopper
             gap = self.shift_to - self.x
             if abs(gap) <= 0.5:
@@ -1730,6 +1774,10 @@ class Hero:
                 self.state = "idle"
             elif self.state in ("watch", "hunt", "kick"):
                 self.state, self.timer = "idle", random.uniform(0.5, 1.5)
+            elif leaving and self.exits and random.random() < EXIT_CHANCE:
+                # By a door or down a pipe; the next scene he walks on from either side.
+                self.exit_to = random.choice(self.exits)
+                self.state, self.exit_dir = "to_exit", random.choice((-1, 1))
             elif leaving:
                 # Off by the nearer side, mostly; the next scene he walks on from the other.
                 near = 1 if self.x + 8 > W / 2 else -1
@@ -1748,6 +1796,7 @@ class Hero:
                     self.state, self.timer = "idle", random.uniform(1, 4)
             elif self.timer <= 0:
                 self.state, self.timer = "walk", random.uniform(2, 6)
+                self.trip = self.swimming and random.random() < SWIM_TRIP   # (under water: swim it)
                 if random.random() < 0.5:
                     self.face(-self.dir)
         elif self.state == "jump":
@@ -1877,10 +1926,26 @@ class Hero:
     def offstage(self):
         return self.state == "exit" and (self.x > W + 1 if self.exit_dir > 0 else self.x < -17)
 
+    @property
+    def gone_in(self):
+        """All the way down the pipe, or at the door long enough: the screen can go dark."""
+        if self.state == "pipe":
+            return self.sink >= art_height(self.look.pipe or self.look.stand) + 2
+        return self.state == "door" and self.exit_t >= DOOR_HOLD
+
     def draw(self, img, light):
         look = self.look
         if not self.airborne:
             self.spin = False
+        if self.state == "pipe":
+            # facing out of the screen, sinking into the pipe (only what's above its mouth shows)
+            frame = look.pipe or look.stand
+            im = frame.get(False, light)
+            keep = frame.h - round(self.sink)
+            if keep > 0:
+                im = im.crop((0, 0, frame.w, keep))
+                img.paste(im, (int(self.x), GROUND_Y - frame.h + round(self.sink)), im)
+            return
         if self.ducking:
             frame = look.duck
         elif self.looking:
@@ -1893,7 +1958,7 @@ class Hero:
             frame = look.jump
         elif self.skid > 0 and look.skid:
             frame = look.skid
-        elif self.swimming and look.swim:
+        elif self.swimming and look.swim and (self.stroking or self.bob > 0):
             # strokes, faster as he goes along, slower treading water
             # the stroke's frames, in step with the lift each stroke gives him
             frame = look.swim[min(int(self.stroke * len(look.swim)), len(look.swim) - 1)]
@@ -1901,8 +1966,10 @@ class Hero:
             frame = look.run[int(self.anim / (look.walk_frame_time * RUN_FRAME)) % len(look.run)]
         elif self.sliding:
             frame = look.skid if (self.vx > 0) != (self.dir > 0) and look.skid else look.stand
-        elif self.state in ("walk", "hunt", "kick", "enter", "exit", "shift") and look.walk:
-            ft = look.walk_frame_time * (ICE_STEPS if self.slippery else 1)
+        elif self.state in ("walk", "hunt", "kick", "enter", "exit", "shift", "to_exit") and look.walk:
+            # (on ice his feet race; on the seabed they plod: SMW steps every 8 frames at that
+            # pace against 6 at a walk)
+            ft = look.walk_frame_time * (ICE_STEPS if self.slippery else 1.35 if self.swimming else 1)
             frame = look.walk[int(self.anim / ft) % len(look.walk)]
         else:
             frame = look.stand
@@ -2026,6 +2093,7 @@ class MarioScene(Scene):
                                 "pipes": level.get("pipes", []),          # Wendy's castle
                                 "grinder_line": level.get("grinder_line"),
                                 "one_of": level.get("one_of"),
+                                "exits": level.get("exits", []),          # doors and pipes he can leave by
                                 "slippery": level.get("slippery", False),   # ice (SMW)
                                 "indoor": level.get("indoor", "underground"),
                                 "night": level.get("night", False)})
@@ -2050,6 +2118,7 @@ class MarioScene(Scene):
                                                         for o in st["frames"]]},
                                     "chance": st.get("chance", 0.05)}
         self.to_change = 60.0        # s till the next minute change
+        self.fade, self.fading_in = 0.0, False   # to black, leaving by a door or pipe
         self.popups = []             # "1UP"s floating up: [sprite, x, y, seconds left]
         self.walking_off = []            # Dry Bones back on their feet, walking off (harmless now)
         self.bubbles = []            # underwater: air from the hero, [x, y, age]
@@ -2260,6 +2329,11 @@ class MarioScene(Scene):
         wf, _, wl, _ = self.enemy_kinds[frames["_spec"]["wingless"]]
         e.wingless = (wf, wl)
         return e
+
+    def _exits_in_view(self):
+        """The level's doors and pipes ([kind, x, width] on the stage) all in this scene."""
+        px = self.level["pieces"][self.piece_i][5][1]
+        return [(kind, x - px, w) for kind, x, w in self.level.get("exits", []) if 0 <= x - px and x - px + w <= W]
 
     @property
     def _clearing(self):
@@ -2770,6 +2844,7 @@ class MarioScene(Scene):
                 e.popped = True                                     # the seabed: it drops the time
                 self._clock_pop(now)
         self.hero.others = self.walking_off
+        self.hero.exits = self._exits_in_view()
         event = self.hero.update(dt, self.enemy, leaving and not self.enemy)
         e = self.enemy
         if e and e.state == "item" and abs(e.x - self.hero.x) < CATCH and self.hero.lift < 6:
@@ -2863,6 +2938,15 @@ class MarioScene(Scene):
             self.bubbles = []
         if self.hero.offstage:
             self._next_piece()
+        elif self.hero.gone_in:
+            # down a pipe or through a door: the screen goes dark, then on to the next scene
+            self.fade = min(1.0, self.fade + dt / FADE_TIME)
+            if self.fade >= 1.0:
+                self._next_piece()
+                self.fading_in = True
+        elif self.fading_in:
+            self.fade = max(0.0, self.fade - dt / FADE_TIME)
+            self.fading_in = self.fade > 0
 
     def render(self, now, weather, dt, sim_dt=None):
         sim_dt = dt if sim_dt is None else sim_dt
@@ -2919,6 +3003,8 @@ class MarioScene(Scene):
                 self._draw_fog(img, light)
             if weather.kind == "storm":
                 self._lightning(img, dt)
+        if self.fade > 0:                       # going dark (the clock stays)
+            img = Image.blend(img, Image.new("RGB", (W, H)), self.fade)
         pos = self.clock_pos and (int(self.clock_pos[0]), int(self.clock_pos[1]))
         shown = self.shown or now
         self._draw_clock(img, now.replace(hour=shown.hour, minute=shown.minute), sky, pos)

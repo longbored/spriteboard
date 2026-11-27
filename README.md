@@ -2,6 +2,8 @@
 
 An off-season scene for the 64×32 LED panel on `raspberrypi`, the Pi that shows MLB
 scores in season: a non-interactive animated loop with a small clock in a corner.
+For where things stand now (what's running, how it's put together, what's been
+checked, what's still open), see [docs/STATE.md](docs/STATE.md).
 There are two themes (`"theme"` in `config.json`, or `--theme`):
 
 ## Mario theme (the default when `spriteboard/sprites/mario.json` exists)
@@ -365,7 +367,10 @@ and the picker share:
   top two rows of SMW's Mario sheet):
   - He runs off the panel at the end of a scene (`RUN_SPEED`) and after
     enemies with the star.
-  - Under water he swims instead of walking, more slowly. Each stroke lifts
+  - Under water he stands and walks on the seabed, slowly (`SEABED_SLOW`: the
+    game's 30 px/s against 75 on land), and now and then swims a stretch
+    (`SWIM_TRIP`), on and off the panel too, a little faster (`SWIM_SLOW`).
+    He never skids in water (the game only skids on land). Each stroke lifts
     him a few px off the seabed (`SWIM_KICK`, easing off by `SWIM_DRAG`) and
     he sinks back (`SWIM_SINK`), the same shape as the game's swim at a
     fraction of its height. He strokes again only once he's back down, and
@@ -374,6 +379,17 @@ and the picker share:
     picker marks new ones from the game's own level table, `smw.SLIPPERY`), he
     picks up speed slowly with his feet going twice as fast as he's moving,
     and slides on when he stops (not with an enemy close).
+- **Leaving by a door or pipe** (`"exits": [[kind, x, width], ...]` on a level,
+  on the stage sheet; `"door"` or `"pipe"`, its mouth level with the floor):
+  when one's all in view, he mostly leaves by it (`EXIT_CHANCE`). He walks to
+  its middle. Down a pipe he faces out of the screen (`pipe` in
+  `characters.json`) and sinks out of sight (`PIPE_SINK`; the game takes 32
+  frames). At a door he just stops (`DOOR_HOLD`; the game has no pose for it,
+  it just plays the door sound). Then the screen fades to black and back
+  (`FADE_TIME`; the game takes 30 frames each way) with the clock still
+  showing, and he walks on in the next scene from either side. Doors: Donut
+  Secret House (1/3) and Valley Ghost House (2/3). No scene has a pipe with
+  its mouth at the floor yet.
 - **The star** carries on into the next scene with whatever time is left.
 - **Red Paratroopas** can be the enemy timed to the minute: one flies in to
   hover short of him in time for the first stomp to land on it.
@@ -438,6 +454,21 @@ and the picker share:
   `background` and `bg_shift`) into
   `mario.json` (new levels get goombas and koopas); Build scenes runs
   `tools/build_scenes.py`. Then deploy as usual.
+
+## Checking it: the simulations
+
+Two scripts run the scene without the panel, faster than real time:
+
+- `.venv/bin/python tools/check_scenes.py [trials]` sends every enemy in every
+  SMW scene's mix in, a few times each, and flags anything odd: never comes
+  in, touches the hero, a thrown shot hits him, he gets stuck, or it's still
+  going after 30 s.
+- `.venv/bin/python tools/check_sync.py` runs the SMW scenes for an hour and a
+  half, evening and morning, and counts each minute change as landed by a
+  stomp (and how long after the minute) or caught up late. Only ghost houses,
+  and the scene after one, should catch up late.
+
+Run both after a change to how anything moves, before deploying.
 
 ## Demo: checking every scene and enemy
 

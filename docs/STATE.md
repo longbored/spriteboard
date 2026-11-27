@@ -1,0 +1,123 @@
+# State of the sprite board
+
+A snapshot of where things stand: what runs, how it's put together, what's
+been checked, and what's still open. The README has the full reference for
+each feature; this is the overview.
+
+## What's running
+
+- **Where:** `raspberrypi` (raspberrypi.local), the Pi behind the MLB scoreboard's
+  64×32 panel, as the `spriteboard` systemd service out of `~/spriteboard`.
+  Deploying is an rsync of this repo (minus the stage maps, `config.json` and
+  `.venv`) and a restart; see "On the Pi" in the README.
+- **What:** the Mario theme, limited to Super Mario World by the Pi's
+  `config.json` (`"games": ["SMW"]`). SMB1 (14 levels) and SMB3 (16 levels)
+  are still in the theme and work, but aren't shown.
+- **The SMW content:** 74 levels, 88 scenes (64×32 windows of the stage maps,
+  each over the game's own background), and 33 SMW enemy kinds.
+
+## How it's put together
+
+| Part | What it does |
+|---|---|
+| `main.py` | Reads `config.json`, picks the theme, runs the frame loop on the panel (or the emulator on the Mac). |
+| `spriteboard/scene.py` | The base scene: sky, sun/moon, stars, clouds, weather, the clock and its fonts. |
+| `spriteboard/mario.py` | The Mario theme, about 3,000 lines: `Enemy` (every enemy's behaviour), `Hero` (Mario and Luigi), `MarioScene` (scenes, spawning, the minute sync, scene changes), and the path planners for things that pass by. |
+| `spriteboard/sheets.py` | Loads the characters (`characters.json`) into `Look`s: stand, walk, run, swim, skid, jump, spin, kick, duck, look up, pipe, dust, kick burst. |
+| `spriteboard/font.py` | The clock fonts: 3×5, the larger font, and SMW's HUD digits. |
+| `spriteboard/sprites/mario.json` | The theme: levels (scenes, enemy mixes, exits, pipes...), enemies (sheet frames and settings) and per-game items (1-up, star, bubble). |
+| `spriteboard/sprites/scenes.json` + `SMW/scenes.png` | The built scenes (from `tools/build_scenes.py`): each scene's foreground (with its animated tiles as 8 steps) and background frames. |
+| `tools/build_scenes.py` | Cuts the scenes from the stage maps. Run it after any change to `pieces` (the user adds levels in the picker). |
+| `tools/scene_picker.py` | The scene picker: a local web page for choosing scenes on a stage map, its background and sky, and saving them into `mario.json`. |
+| `tools/smw.py` | SMW data: the background sheets, the animated tiles, which sprite is which enemy, default enemy mixes, ice levels, Lunar Magic level data. |
+| `tools/check_scenes.py`, `tools/check_sync.py` | The simulations used to check changes (below). |
+
+## How a scene plays
+
+- **Enemies:** one at a time, chosen from the level's weighted mix (a scene can
+  leave out a group, `one_of`). Some walk in; some pass by on a path planned up
+  front never to touch Mario (Paratroopa hops, Boos, Cheep-Cheeps, bubbles,
+  Torpedo Ted, Thwimps...); some do their own thing (Chucks, Magikoopa, Wendy
+  and Lemmy, Bowser's fireballs). Nothing new comes in while an enemy that's
+  been dealt with is still walking off.
+- **Mario:** keeps 14 px (`SAFE_GAP`) from anything that would hurt him. He
+  stomps, spin-jumps (a puff), kicks shells, ducks under things passing over,
+  looks up at things well over him, and catches the star (15 s of running into
+  enemies, carried on into the next scene). He walks, runs off the panel, swims
+  and walks on the seabed under water, and slides on ice.
+- **The minute:** the clock only turns over when Mario lands on something.
+  From 15 s before the minute nothing new comes, then one enemy is sent in
+  timed so the stomp lands right on the minute. That's a walker, a red
+  Paratroopa, a pipe Koopaling, a leaping fish, a Bullet Bill or a swimmer,
+  whichever the level has. If nothing could be timed, the clock catches up 6 s
+  late.
+- **Leaving:** after `piece_minutes`, and not within 30 s of the minute, Mario
+  runs off a side, or leaves by a door or pipe in view (the screen fades to
+  black and back). The next scene comes from the playlist (a saved shuffle).
+
+## Tuned to the game
+
+Behaviour follows the SMW disassembly (the sister repo `SMWDisX`), read by
+research subagents and cross-checked:
+
+- **Speeds:** horizontal speeds keep the game's ratios under one shared
+  slowdown of about 4.3, so a walker's 30 px/s is 7 here. Mario walks 14 px/s
+  (the game's 75) and runs 25 (135).
+- **Shapes:** jumps and bounces are parabolas. Shell-less Koopas slide out,
+  sit dazed and hop back in. The blue one catches and kicks back shells. Rex
+  takes two stomps; Chucks charge; the swim bob is a quick rise easing off,
+  then a sink.
+- **Timings:** short ones are close to the game's own seconds: Bowser's
+  fireballs (one every 32 frames, burning 128 frames, a 31-frame puff, on the
+  room's 32 px tile grid), the 32-frame pipe, 30-frame fades, and animated
+  tiles and backgrounds at 7.5 fps (every 8 frames).
+- **Where things appear:** Rexes only in Chocolate Island 1, 2, 4 and 5;
+  swimmers and the bubbles only where the game has them; open water gets only
+  swimmers; ice from the game's own slippery level table.
+- **Left different on purpose,** for the panel's sake:
+  - Bullet Bills and the Grinder stay fast, so Mario can jump clean over them.
+  - Wendy and Lemmy go down in one stomp.
+  - A kicked Galoomba or Bob-omb arcs away.
+  - The football is planned to clear Mario.
+  - The Clappin' Chuck's high clap jump is capped at 8 px.
+
+## How changes are checked
+
+Every change to movement is run through:
+
+- **`tools/check_scenes.py`:** every enemy in every SMW scene, a few times
+  each. The last full run was about 670 runs with nothing flagged (the Bowser
+  fireballs' "never really on screen" is expected).
+- **`tools/check_sync.py`:** an hour and a half evening and morning. The last
+  run: 80 of 90 minutes (evening) and 78 of 90 (morning) landed by a stomp, all
+  0.10–0.15 s after the minute. The rest are ghost houses (nothing to time) and
+  the scene after one.
+- **Filmstrips:** rendered frames of the thing that changed, looked at by eye
+  before deploying.
+
+The panel itself hasn't been watched for most of the recent changes. That's
+the user's check.
+
+## Still open
+
+- **Pipes to leave by:** the exit works (tested on a Koopaling pipe), but no
+  scene has a pipe with its mouth at the floor. Add `"exits"` to a level that
+  has one.
+- **Red doors:** none in the current scenes. A door is a door either way: the
+  game has no pose for them, just the door sound and the fade.
+- **Candles:** they flicker (1-2-3-2) in the castle-pillar backgrounds (A11 to
+  A15), but only Ludwig's Castle (1/3) frames one. The Arches background with
+  its torches (A17, `tools/smw_arches.py`) isn't used by any scene.
+- **The background fish:** SMW's underwater fish are a layer 3 background
+  (the "Stars" panel, S82) that drifts sideways at about 15 px/s and doesn't
+  animate. They aren't drawn yet, and which levels have them needs each
+  level's layer 3 setting.
+- **Berries:** they play 1-2-3-2-1 as the sheet says. (The game steps four
+  berry graphics, 1-2-3-4, but the rip has three.)
+- **Ghost houses** can't sync the minute (only Boos there), so the clock
+  catches up 6 s late in them.
+- **Tall enemies:** Mario goes briefly off the top of the panel landing on a
+  Koopa, Rex or Dry Bones, and a green Paratroopa is mostly out of view as it
+  bounces over him; the panel's 25 rows above the ground can't fit more.
+- **The scene picker** doesn't edit `exits`, `slippery` (it sets that from the
+  game's table) or `pipes`. Those are hand-edited in `mario.json`.

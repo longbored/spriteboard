@@ -40,6 +40,7 @@ class Look:
     kick_fx: list = field(default_factory=list)  # the burst where his foot meets what he kicks (SMW)
     run: list = field(default_factory=list)    # running, arms out (SMW)
     swim: list = field(default_factory=list)   # swimming strokes, under water (SMW)
+    pipe: Sprite | None = None                 # facing out of the screen, going down a pipe (SMW)
     walk_frame_time: float = 0.15
     speed: float = 6.0
     umbrella: bool = False
@@ -89,6 +90,7 @@ def load_cast(manifest=MANIFEST):
             kick_fx=[cut(o) for o in frames.get("kick_fx", [])],
             run=[cut(o) for o in frames.get("run", [])],
             swim=[cut(o) for o in frames.get("swim", [])],
+            pipe=cut(frames["pipe"]) if "pipe" in frames else None,
             walk_frame_time=spec.get("walk_frame_time", 0.1),
             speed=spec.get("speed", 7.0),
         )

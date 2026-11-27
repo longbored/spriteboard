@@ -919,7 +919,14 @@
                 "boo_smw": 1,
                 "boo_buddies_smw": 1
             },
-            "background": "A10"
+            "background": "A10",
+            "exits": [
+                [
+                    "door",
+                    1232,
+                    16
+                ]
+            ]
         },
         {
             "name": "SMW Donut Secret House (3/3)",
@@ -1549,7 +1556,14 @@
             "enemies": {
                 "boo_smw": 4
             },
-            "background": "A7"
+            "background": "A7",
+            "exits": [
+                [
+                    "door",
+                    896,
+                    16
+                ]
+            ]
         },
         {
             "name": "SMW Valley of Bowser 3",
