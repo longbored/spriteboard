@@ -163,7 +163,7 @@ class Chuck(Enemy):
         elif self.state == "clap":
             # a round: two little hops, then a high one with a clap at the top
             high = fit_height(CLAP_JUMP, self.height)
-            hop, jump = self.tune.jump_time(CLAP_HOP), self.tune.jump_time(high)
+            hop, jump = self.hop_time(CLAP_HOP), self.hop_time(high)
             rnd = 2 * CLAP_EVERY + jump
             k, u = divmod(self.timer, rnd)
             if u < 2 * CLAP_EVERY:

@@ -43,10 +43,10 @@ def rising(per_frame):
     return per_frame / 16 * FPS * UP_SLOWDOWN
 
 
-def pull(per_frame):
-    """Gravity from the game (SMW counts it in 1/16 px a frame, added each frame) in
-    px/s/s on the panel."""
-    return per_frame / 16 * FPS * FPS * AIR_SLOWDOWN
+def pull(per_frame, per_px=16):
+    """Gravity from the game, added to the speed down each frame, in px/s/s on the
+    panel. SMW and SMB3 count it in 1/16 px a frame (per_px 16); SMB1 in 1/256."""
+    return per_frame / per_px * FPS * FPS * AIR_SLOWDOWN
 
 
 def game_rise(speed, per_frame):

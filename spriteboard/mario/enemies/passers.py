@@ -155,7 +155,7 @@ class Hopper(Passer):
     def plan(cls, scene, frames, behaviour):
         hero = scene.hero
         d = hop_side(hero.x)
-        return plan_hops(hero.x, frames["walk"][0].h, scene.tune.GRAVITY, scene.tune.HOP_BOUNCE, d, frames["walk"][0].w, art_height(hero.look.stand))
+        return plan_hops(hero.x, frames["walk"][0].h, scene.tune.HOP_GRAVITY, scene.tune.HOP_BOUNCE, d, frames["walk"][0].w, art_height(hero.look.stand))
 
 
 class Boo(Passer):

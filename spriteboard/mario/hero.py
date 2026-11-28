@@ -707,14 +707,14 @@ class Hero:
             # the stroke's frames, in step with the lift each stroke gives him
             frame = look.swim[min(int(self.stroke * len(look.swim)), len(look.swim) - 1)]
         elif self.can("run") and (self.state == "exit" or (self.state == "hunt" and self.star > 0)):
-            frame = look.run[int(self.anim / (look.walk_frame_time * self.tune.RUN_FRAME)) % len(look.run)]
+            frame = look.run[int(self.anim / self.tune.RUN_STEP) % len(look.run)]
         elif self.sliding:
             frame = look.skid if (self.vx > 0) != (self.dir > 0) and self.can("skid") else look.stand
         elif self.state in ("walk", "hunt", "kick", "enter", "exit", "shift", "to_exit") and look.walk:
             # (SMW: on ice his feet race; on the seabed, at 30 px/s, they step every 8
             # frames against 6 at a walk)
             ft = (self.tune.ICE_FRAME if self.slippery else self.tune.SEABED_FRAME if self.swimming
-                  else look.walk_frame_time)
+                  else self.tune.WALK_STEP)
             frame = look.walk[int(self.anim / ft) % len(look.walk)]
         else:
             frame = look.stand

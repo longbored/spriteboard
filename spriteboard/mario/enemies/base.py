@@ -24,7 +24,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, fit_height, frames, launch
+from ..common import KICK_GAP, air_time, fit_height, frames, launch
 from ..games import tuning
 
 # Things thrown over the hero's head (a Dry Bones' bone, Magikoopa's magic, a
@@ -165,6 +165,10 @@ class Enemy:
     def gravity(self):
         """px/s/s down (a third as much in water, as in the game)."""
         return self.tune.WATER_GRAVITY if self.water else self.tune.GRAVITY
+
+    def hop_time(self, height):
+        """Seconds of a hop of its own `height` px up and back down."""
+        return air_time(height, self.gravity)
 
     def fall(self, vy, dt):
         """vy after dt s more of falling (never faster than the game lets things fall)."""

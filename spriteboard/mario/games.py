@@ -55,7 +55,8 @@ class Tuning:
     DOOR_HOLD = 0.25      # s he stands at the door before it goes dark
     # Running (SMW): off the panel at the end of a scene, and after enemies with the star
     RUN_SPEED = slowed(135)    # 31.5 (SMW: 135 against his walk's 75); also his top speed in the air
-    RUN_FRAME = 0.5       # times his walk's frame time (SMW: a step every 3 frames at his run, 6 walking)
+    WALK_STEP = frames(6)      # his walk, per step (SMW: every 6 frames at a walk)
+    RUN_STEP = frames(3)       # ...at a run (SMW: every 3)
     # Under water (SMW) he stands and walks on the seabed, slowly (30 px/s against 75 on
     # land), and now and then swims a stretch instead, a little faster (60 px/s)
     SEABED_SLOW = 0.4     # times his walk, walking on the seabed (SMW: 30)
@@ -115,8 +116,10 @@ class Tuning:
     # Gravity (SMW: each frame it adds 3/16 px a frame down, for every sprite and for
     # Mario holding jump; 6/16 for Mario once he lets go; a flying Cheep-Cheep has its
     # own, 1/16. Under water it's 1/16, and sprites there move across at 3/4 speed.)
-    GRAVITY = pull(3)          # 326 px/s/s
+    GRAVITY = pull(3)          # 326 px/s/s: things falling
+    JUMP_GRAVITY = pull(3)     # 326: Mario holding jump (his jumps)
     LET_GO = pull(6)           # 652: Mario with jump let go (his bounces off things)
+    HOP_GRAVITY = pull(3)      # 326: a Paratroopa's hops, the star's bounces
     FISH_GRAVITY = pull(1)     # 109: a Cheep-Cheep flying past
     WATER_GRAVITY = pull(1)    # 109
     WATER_PACE = 0.75          # sprites in water, across
@@ -127,7 +130,7 @@ class Tuning:
         """Seconds a jump that peaks `peak` px up takes, there and back. His jumps
         start only as fast as gets him that high (the game's start at 5 px a frame
         and are cut short by letting go: SMW's would go 66 px up)."""
-        return air_time(peak, self.GRAVITY)
+        return air_time(peak, self.JUMP_GRAVITY)
 
     def contact_time(self, height, clearance=None):
         """Seconds from take-off until the hero lands on something `height` px tall."""

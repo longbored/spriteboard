@@ -153,7 +153,7 @@ class Koopa(Shelled):
             else:
                 n["x"] += n["dir"] * speed * dt
         elif n["state"] == "hop_in":
-            f = min(n["t"] / self.tune.jump_time(NAKED_HOP), 1.0)
+            f = min(n["t"] / self.hop_time(NAKED_HOP), 1.0)
             n["x"] = n["from"] + (self.x - n["from"]) * f
             n["lift"] = NAKED_HOP * arc(f)
             if f >= 1:
@@ -164,7 +164,7 @@ class Koopa(Shelled):
         elif n["state"] == "away":
             n["x"] += n["dir"] * speed * dt
         if n["state"] in ("back", "away") and n.get("hop"):
-            f = n["t"] / self.tune.jump_time(NAKED_HOP)
+            f = n["t"] / self.hop_time(NAKED_HOP)
             n["lift"] = NAKED_HOP * arc(f)
             if f >= 1:
                 n["hop"], n["lift"] = False, 0.0

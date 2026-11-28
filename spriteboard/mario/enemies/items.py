@@ -1,6 +1,6 @@
 """Things the hero catches rather than stomps: the 1-up mushroom and the star."""
 from ...scene import W
-from ..common import arc, fit_height, frames
+from ..common import air_time, arc, fit_height, frames
 from .base import Enemy
 
 
@@ -30,7 +30,7 @@ class Star(Enemy):
             self.t += dt
             self.x += self.dir * self.tune.STAR_VX * dt
             high = fit_height(self.tune.STAR_HOP, self.height)
-            period = self.tune.jump_time(high)
+            period = air_time(high, self.tune.HOP_GRAVITY)
             self.lift = high * arc((self.t % period) / period)
 
     @property

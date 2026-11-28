@@ -180,7 +180,7 @@ class MontyMole(Enemy):
         elif self.state == "popout":
             self.t += dt
             high = fit_height(MOLE_POP, self.height)
-            f = min(self.t / self.tune.jump_time(high), 1.0)
+            f = min(self.t / self.hop_time(high), 1.0)
             self.lift = high * arc(f)
             if f >= 1:
                 self.state, self.lift, self.speed, self.walked = "walk", 0.0, MOLE_SPEED, 999.0
