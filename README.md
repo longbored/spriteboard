@@ -502,7 +502,10 @@ Two scripts run the scene without the panel, faster than real time:
   stomp (and how long after the minute) or caught up late. Only ghost houses,
   and the scene after one, should catch up late.
 
-Run both after a change to how anything moves, before deploying.
+Run both after a change to how anything moves, before deploying. For a change
+meant to look the same (moving code around), `tools/golden.py record` before and
+`compare` after checks that every frame is drawn exactly as before. See
+docs/DEVELOPING.md for how the code is laid out and how to add things.
 
 ## Demo: checking every scene and enemy
 
@@ -561,7 +564,7 @@ A cottage under snow-capped mountains, with pixel-art characters:
 | `spriteboard/sprites/SMB3/` | Super Mario Bros. 3 sheets |
 | `spriteboard/sprites/SMW/` | Super Mario World sheets; `scenes.png` is the built SMW scenes (the only SMW file the Pi needs so far) |
 | `spriteboard/scene.py` | The cottage scene, plus the shared sky, weather and clock |
-| `spriteboard/mario.py` | The Mario theme: level pieces, hero, enemies |
+| `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behaviour), the planners, each game's tuning (see docs/DEVELOPING.md) |
 | `spriteboard/astro.py` | Sunrise/sunset and moon phase (no network) |
 | `spriteboard/weather.py` | OpenWeatherMap polling (every 10 min) |
 | `spriteboard/font.py` | Clock digits: 3×5 (small) and 5×7 (large) |

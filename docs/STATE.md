@@ -22,7 +22,7 @@ each feature; this is the overview.
 |---|---|
 | `main.py` | Reads `config.json`, picks the theme, runs the frame loop on the panel (or the emulator on the Mac). |
 | `spriteboard/scene.py` | The base scene: sky, sun/moon, stars, clouds, weather, the clock and its fonts. |
-| `spriteboard/mario.py` | The Mario theme, about 3,000 lines: `Enemy` (every enemy's behaviour), `Hero` (Mario and Luigi), `MarioScene` (scenes, spawning, the minute sync, scene changes), and the path planners for things that pass by. |
+| `spriteboard/mario/` | The Mario theme package (see docs/DEVELOPING.md): `scene.py` (`MarioScene`: scenes, spawning, the minute sync, scene changes), `hero.py` (Mario and Luigi), `enemies/` (a class per behaviour: how each comes in, moves, is drawn and stomped, and what the hero does about it), `planners.py` (paths for things that pass by), `games.py` (each game's tuning), `common.py`. |
 | `spriteboard/sheets.py` | Loads the characters (`characters.json`) into `Look`s: stand, walk, run, swim, skid, jump, spin, kick, duck, look up, pipe, dust, kick burst. |
 | `spriteboard/font.py` | The clock fonts: 3×5, the larger font, and SMW's HUD digits. |
 | `spriteboard/sprites/mario.json` | The theme: levels (scenes, enemy mixes, exits, pipes...), enemies (sheet frames and settings) and per-game items (1-up, star, bubble). |
@@ -30,7 +30,7 @@ each feature; this is the overview.
 | `tools/build_scenes.py` | Cuts the scenes from the stage maps. Run it after any change to `pieces` (the user adds levels in the picker). |
 | `tools/scene_picker.py` | The scene picker: a local web page for choosing scenes on a stage map, its background and sky, and saving them into `mario.json`. |
 | `tools/smw.py` | SMW data: the background sheets, the animated tiles, which sprite is which enemy, default enemy mixes, ice levels, Lunar Magic level data. |
-| `tools/check_scenes.py`, `tools/check_sync.py` | The simulations used to check changes (below). |
+| `tools/check_scenes.py`, `tools/check_sync.py`, `tools/golden.py` | The simulations used to check changes (below). |
 
 ## How a scene plays
 
@@ -95,6 +95,10 @@ Every change to movement is run through:
   run: 80 of 90 minutes (evening) and 78 of 90 (morning) landed by a stomp, all
   0.10–0.15 s after the minute. The rest are ghost houses (nothing to time) and
   the scene after one.
+- **`tools/golden.py`:** for changes meant to look the same: a fingerprint of
+  every frame over 607 seeded runs, recorded before and compared after. The
+  refactor into the package was checked with it, step by step: every frame the
+  same.
 - **Filmstrips:** rendered frames of the thing that changed, looked at by eye
   before deploying.
 
@@ -103,6 +107,11 @@ the user's check.
 
 ## Still open
 
+- **SMB1 and SMB3 tuning:** `games.py` gives them SMW's for now; their own
+  disassemblies go in `class SMB1(Tuning)` and `class SMB3(Tuning)`.
+- **What a stomp leads to** (where he bounces to, the clock, a Spiny walking on)
+  is still worked out in the scene's `_update_cast` by asking what the enemy is.
+  It could move into each class, as its `response` has.
 - **Pipes to leave by:** the exit works (tested on a Koopaling pipe), but no
   scene has a pipe with its mouth at the floor. Add `"exits"` to a level that
   has one.
