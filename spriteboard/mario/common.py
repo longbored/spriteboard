@@ -22,6 +22,16 @@ AIR_SLOWDOWN = UP_SLOWDOWN ** 2
 FPS = 60              # the game's frames a second
 
 
+# Animation: each runs at the game's own rate (in its frames, FPS a second), but
+# never quicker than the panel draws (PANEL_FRAME: it draws 20 frames a second).
+PANEL_FRAME = 1 / 20
+
+
+def frames(n):
+    """Seconds an animation frame shows that the game shows for n of its frames."""
+    return max(n / FPS, PANEL_FRAME)
+
+
 def slowed(game_px_s):
     """A speed across from the game (px/s at 60 frames a second), slowed for the panel."""
     return game_px_s * SLOWDOWN

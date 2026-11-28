@@ -11,7 +11,7 @@ and SMB3 use SMW's for now.
 
 The hero, each enemy and the scene reach theirs as `.tune` (the current level's game).
 """
-from .common import air_time, contact_f, game_rise, pull, rising, slowed
+from .common import air_time, contact_f, frames, game_rise, pull, rising, slowed
 
 
 class Tuning:
@@ -46,8 +46,8 @@ class Tuning:
                           # long enough to come in over it at his run speed
     KICK_POSE = 0.25      # s he holds his kick pose (SMW)
     KICK_FX = 0.15        # s the burst shows where his foot meets it (SMW)
-    DUST_EVERY = 0.1      # s between puffs of dust as he skids (SMW)
-    DUST_FRAME = 0.07     # s per frame of each puff, shrinking away
+    DUST_EVERY = frames(4)     # between puffs of dust as he skids (SMW: every 4 frames)
+    DUST_FRAME = frames(19) / 3   # per frame of each puff, shrinking away (SMW: 19 frames, three sizes)
     # Leaving by a door or down a pipe: down a pipe he sinks out of sight facing out of
     # the screen (SMW: 1 px a frame for 32 frames); at a door he looks up (the player
     # presses up to open it); then the screen fades to black and back
@@ -55,13 +55,14 @@ class Tuning:
     DOOR_HOLD = 0.25      # s he stands at the door before it goes dark
     # Running (SMW): off the panel at the end of a scene, and after enemies with the star
     RUN_SPEED = slowed(135)    # 31.5 (SMW: 135 against his walk's 75); also his top speed in the air
-    RUN_FRAME = 0.6       # times his walk's frame time
+    RUN_FRAME = 0.5       # times his walk's frame time (SMW: a step every 3 frames at his run, 6 walking)
     # Under water (SMW) he stands and walks on the seabed, slowly (30 px/s against 75 on
     # land), and now and then swims a stretch instead, a little faster (60 px/s)
     SEABED_SLOW = 0.4     # times his walk, walking on the seabed (SMW: 30)
     SWIM_SLOW = 0.8       # ...swimming (SMW: 60), also his top speed in the water
     SWIM_TRIP = 0.4       # how often a stroll of his is a swim instead
-    SWIM_FRAME = 0.18     # s per frame of a stroke (3 frames)
+    SWIM_FRAME = 0.18     # s per frame of a stroke, 3 frames (the panel's: SMW strokes in 16 frames,
+                          # but his swim across is slowed, so his strokes are too)
     # Each stroke lifts him off the seabed and he sinks back (SMW: a stroke sets his speed to
     # 24/16 px a frame up, water slows it by 1/32 px a frame each frame, and he sinks at up to
     # 16/16): a quick rise that eases off, then a steady sink. Here only a few px of it.
@@ -74,8 +75,9 @@ class Tuning:
     ICE_SLOW = 0.75
     ICE_ACCEL = 10.0      # px/s/s as he gets going
     ICE_FRICTION = 9.0    # px/s/s as he slides to a stop
-    ICE_STEPS = 0.55      # times his walk's frame time
-    SPIN_FRAME = 0.045    # s per quarter turn of a spin jump (the game: 2 frames)
+    SEABED_FRAME = frames(8)   # his steps walking on the seabed (SMW: every 8 frames at 30 px/s)
+    ICE_FRAME = frames(2)  # his feet racing (SMW: a step every 2 frames on ice, at any speed)
+    SPIN_FRAME = frames(2)  # per quarter turn of a spin jump (SMW: 2 frames)
     # Off whatever he lands on he bounces (SMW: at 3 px a frame up, falling at Mario's
     # gravity with jump let go: 12 px up). Off a Spiny's back or a heap of bones, to
     # behind it, that high; straight up and down, only as high as his jump peaked over
@@ -94,7 +96,8 @@ class Tuning:
     STAR_HOP = game_rise(0x38, 3)     # 33 px high, each bounce (SMW: 56/16 px a frame up off each
                                       # landing; fit_height keeps it on the panel)
     STAR_RUN = slowed(135)     # he runs at enemies with it
-    STAR_FLASH = 0.05     # s per colour as he flashes (slower in its last STAR_TAIL s)
+    STAR_FLASH = frames(1)  # per colour as he flashes (SMW: every frame; 4 frames in its last STAR_TAIL s)
+    STAR_FLASH_TAIL = frames(4)
     STAR_TAIL = 2.0
     ITEM_SPEED = slowed(60)    # 14: a 1-up mushroom sliding along (SMW: 1/2 px a frame, doubled)
     # Things passing by (SMW's speeds, slowed like the rest)

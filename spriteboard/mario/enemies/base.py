@@ -24,14 +24,14 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, arc, fit_height, game_rise, launch, slowed
+from ..common import KICK_GAP, arc, fit_height, frames, game_rise, launch, slowed
 from ..games import tuning
 
 # Things thrown over the hero's head (a Dry Bones' bone, Magikoopa's magic, a
 # Chuck's baseballs) fly level, SHOT_LIFT px up: clear of him ducked, not standing,
 # so he ducks as they pass.
 SHOT_LIFT = 16
-SHOT_FRAME = 0.08     # s per frame of a spinning shot
+SHOT_FRAME = frames(16 / 3)  # a spinning shot, per step (SMW: a bone's counter goes 1.5 a frame, a step every 8)
 AIM_HOLD = 0.5        # s a thrower holds its aim
 THROW_HOLD = 0.3      # s it holds the throwing pose
 # A Koopa out of its shell (SMW)
@@ -44,13 +44,18 @@ CATCH_HOLD = 0.5      # s a blue shell-less Koopa holds a shell it's caught unde
 KICK_BACK = 0.35      # s it shows its kick as it sends the shell back
 NAKED_HOP = game_rise(0x20, 3)  # 10.7 px: its hop as it comes round, and into its shell (SMW: 2 px a frame up)
 NAKED_BACK = 0.7      # how often it walks back to its shell (else off)
-BOOM_FRAME = 0.04     # s per frame of a Bob-omb's explosion
-BOOM_LOOPS = 2
+BOOM_FRAME = frames(2)  # a Bob-omb's explosion, per frame (SMW: its stars move every 2 frames)
+BOOM_TIME = frames(64)  # ...and how long it goes on
 # A Rex (SMW) takes two stomps: the first squashes it (SHRINK_TIME in between)
 # into a small Rex that walks on faster; the second flattens it.
 SHRINK_TIME = 0.25
 SMALL_SPEED = 2.0     # times ENEMY_SPEED, for a squashed Rex (SMW: 60 px/s against 30)
-PUFF_FRAME = 0.1      # s per frame of the puff of smoke
+PUFF_FRAME = frames(8)  # the puff of smoke a spin jump leaves, per frame (SMW: 8)
+# Walking and the like (SMW: most step every 8 frames; theme "anim" for others)
+WALK_FRAME = 8        # game frames per step
+SMALL_FRAME = frames(4)    # a squashed Rex's quicker steps
+SHELL_FRAME = frames(4)    # a kicked shell spinning
+NAKED_FRAME = frames(8)    # a Koopa out of its shell
 
 SKIP = "skip"        # arrive_on_time: it can't be timed to the minute here
 
@@ -210,6 +215,11 @@ class Enemy:
             return self.tune.BULLET_SPEED * self.dir
         return {"walk": self.tune.ENEMY_SPEED, "rebuilt": self.tune.ENEMY_SPEED, "slide": self.tune.SHELL_SPEED,
                 "item": self.tune.ITEM_SPEED}.get(self.state, 0.0) * self.pace * self.dir
+
+    @property
+    def step_time(self):
+        """Seconds per step of its walk (or its flying, swimming...)."""
+        return frames(self.spec.get("anim", WALK_FRAME))
 
     @property
     def top_y(self):
@@ -385,7 +395,7 @@ class Enemy:
         if self.shots or self.naked:
             return False
         if self.state == "boom":
-            return self.timer >= BOOM_FRAME * len(self.frames["boom"]) * BOOM_LOOPS
+            return self.timer >= BOOM_TIME
         if self.state in ("drop", "appear", "aim", "windup", "throw"):
             return False
         if self.state == "squished":
@@ -496,7 +506,7 @@ class Enemy:
             return self.frames["shell"]
         if self.state == "slide" and "spin" in self.frames:
             spin = self.frames["spin"]
-            return spin[int(self.anim / 0.06) % len(spin)]
+            return spin[int(self.anim / SHELL_FRAME) % len(spin)]
         if self.state == "squished":
             return self.frames["squished"]
         if self.state == "puff":
@@ -506,16 +516,16 @@ class Enemy:
             return self.frames["shrink"]
         if self.small:
             small = self.frames["small"]
-            return small[int(self.anim / 0.12) % len(small)]
+            return small[int(self.anim / SMALL_FRAME) % len(small)]
         if self.upside:                             # still trying to walk, feet in the air
             flipped = self.frames["flipped"]
-            return flipped[int(self.anim / 0.15) % len(flipped)]
+            return flipped[int(self.anim / self.step_time) % len(flipped)]
         if self.state in ("shell", "slide"):
             return self.frames["shell"]
         walk = self.frames["walk"]
         if self.path_frame is not None:
             return walk[self.path_frame % len(walk)]
-        return walk[int(self.anim / 0.2) % len(walk)]
+        return walk[int(self.anim / self.step_time) % len(walk)]
 
     def _draw_path_extras(self, img, light):
         """Along a planned path: the ones following it, Z's, a trail of bubbles."""
@@ -524,13 +534,13 @@ class Enemy:
             for k in range(1, self.spec["followers"] + 1):
                 x, lift = self.path(self.t - k * self.spec["lag"])[:2]
                 walk = self.frames["walk"]
-                f = walk[int((self.anim + k * 0.3) / 0.2) % len(walk)]
+                f = walk[int((self.anim + k * 0.3) / self.step_time) % len(walk)]
                 im = f.get((self.dir > 0) if self.faces_left else (self.dir < 0), light)
                 img.paste(im, (int(x), round(GROUND_Y - lift - f.h)), im)
         if self.state == "path" and "zs" in self.frames and self.path_frame in (0, 1):
             # a Rip Van Fish asleep: its Z's, one after another, drifting up
             zs = self.frames["zs"]
-            ph = (self.t / 0.4) % len(zs)
+            ph = (self.t / frames(32)) % len(zs)     # (SMW: each size for 32 frames)
             z = zs[int(ph)]
             zx = self.x + (self.frame.w - 6 if self.dir > 0 else -2) + (ph % 1) * 2 * self.dir   # over its head
             img.paste(z.get(False, light), (int(zx), round(self.top_y - z.h - 1 - (ph % 1) * 3)), z.get(False, light))
@@ -538,7 +548,7 @@ class Enemy:
             # bubbles streaming from its tail
             trail = self.frames["trail"]
             for k in range(2):
-                t = trail[(int(self.anim / 0.08) + k) % len(trail)]
+                t = trail[(int(self.anim / frames(4)) + k) % len(trail)]   # (SMW: 4 frames a puff)
                 tx = self.x + (self.frames["walk"][0].w + k * t.w if self.dir < 0 else -(k + 1) * t.w)
                 im = t.get(self.dir > 0, light)
                 img.paste(im, (int(tx), round(self.top_y + (self.frame.h - t.h) / 2)), im)
@@ -577,7 +587,7 @@ class Enemy:
                 seq = self.frames["naked_slide"]      # sitting, dazed
             else:
                 seq = self.frames["naked_walk"]
-            f = seq[int(n["t"] / 0.15) % len(seq)]
+            f = seq[int(n["t"] / NAKED_FRAME) % len(seq)]
             im = f.get(n["dir"] > 0 if self.faces_left else n["dir"] < 0, light)
             if n["state"] == "dead":
                 im = ImageOps.flip(im)

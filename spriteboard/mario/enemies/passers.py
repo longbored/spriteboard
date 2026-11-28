@@ -5,7 +5,7 @@ import math
 import random
 
 from ...scene import GROUND_Y, H, W
-from ..common import art_height
+from ..common import art_height, frames
 from ..planners import (
     hop_side, plan_arc, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
     plan_hops, plan_overhead, plan_swim, plan_thwimp, plan_zigzag)
@@ -168,7 +168,7 @@ class Bubble(Passer):
     def frame(self):
         if self.flop and self.state != "boom":
             flop = self.frames["flop"]
-            return flop[int(self.anim / 0.12) % len(flop)]
+            return flop[int(self.anim / frames(8)) % len(flop)]
         return super().frame
 
 

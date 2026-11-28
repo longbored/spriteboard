@@ -3,6 +3,7 @@ the hero's own clear, burn a while and vanish in a puff; he stands and looks up.
 import random
 
 from ...scene import GROUND_Y, W
+from ..common import frames
 from .base import Enemy
 
 FLAME_FALL = 50.0     # px/s
@@ -74,7 +75,7 @@ class BowserFlames(Enemy):
             return start + 1, None                  # not dropped yet (off the top)
         if t < fall + FLAME_BURN:
             loop = self.frames["walk"]
-            return max(start - FLAME_FALL * t, 0.0), loop[int(self.anim / 0.08) % len(loop)]
+            return max(start - FLAME_FALL * t, 0.0), loop[int(self.anim / frames(4)) % len(loop)]
         puff = self.frames["vanish"]
         i = int((t - fall - FLAME_BURN) / FLAME_PUFF)
         return (0.0, puff[i]) if i < len(puff) else None

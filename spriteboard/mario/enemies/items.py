@@ -1,6 +1,6 @@
 """Things the hero catches rather than stomps: the 1-up mushroom and the star."""
 from ...scene import W
-from ..common import arc, fit_height
+from ..common import arc, fit_height, frames
 from .base import Enemy
 
 
@@ -37,7 +37,7 @@ class Star(Enemy):
     def frame(self):
         if self.state == "star":
             walk = self.frames["walk"]
-            return walk[int(self.anim / 0.06) % len(walk)]
+            return walk[int(self.anim / frames(2)) % len(walk)]   # (SMW: its colours change every 2 frames)
         return super().frame
 
     @property

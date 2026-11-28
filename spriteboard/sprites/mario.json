@@ -2492,6 +2492,7 @@
                 [248, 0, 248],
                 [0, 158, 0]
             ],
+            "anim": 16,
             "behaviour": "swim",
             "speed": 7,
             "bob": 1.5,
@@ -2901,6 +2902,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
+            "anim": 16,
             "behaviour": "overhead",
             "speed": 14,
             "bob": 2,
@@ -3148,6 +3150,7 @@
             "transparent": [
                 [0, 158, 0]
             ],
+            "anim": 4,
             "behaviour": "superkoopa",
             "speed": 21,
             "bob": 1,

@@ -4,14 +4,14 @@ Monty Mole that bursts out of the ground."""
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import arc, edge_gap, fit_height, game_rise, launch, SAFE_GAP, slowed
+from ..common import arc, edge_gap, fit_height, frames, game_rise, launch, SAFE_GAP, slowed
 from .base import AIM_HOLD, THROW_HOLD, Enemy, arrive_a_way_off
 
 BONES_TIME = 4.5      # s a stomped Dry Bones lies in a heap before it gets up
 # A Monty Mole (SMW) shakes the dirt (32 frames, its two mound frames every 16), bursts
 # out (the game's four brick bits fly) in a hop, then runs at the hero (SMW: up to 90 px/s).
 MOLE_DIRT = 0.55
-MOLE_DIRT_FRAME = 0.27
+MOLE_DIRT_FRAME = frames(16)
 MOLE_POP = game_rise(0x50, 3)   # 67 px, its hop out (SMW: 5 px a frame up; fit_height keeps it on the panel)
 MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: the upper pair, the lower pair (the panel's)
 MOLE_SPEED = slowed(90)   # 21
@@ -179,7 +179,7 @@ class MontyMole(Enemy):
             return self.frames["out"]
         if self.state == "walk":
             walk = self.frames["walk"]
-            return walk[int(self.anim / 0.1) % len(walk)]
+            return walk[int(self.anim / frames(4)) % len(walk)]     # (SMW: running, a step every 4 frames)
         return super().frame
 
     def _draw_behind(self, img, light):

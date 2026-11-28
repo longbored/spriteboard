@@ -3,7 +3,7 @@ and a Chuck's baseballs (or footballs, or none: a Chuck can clap or look round).
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import arc, fit_height, game_rise, SAFE_GAP, slowed
+from ..common import arc, fit_height, frames, game_rise, SAFE_GAP, slowed
 from ..planners import plan_football
 from .base import AIM_HOLD, THROW_HOLD, Enemy
 
@@ -89,7 +89,7 @@ class Magikoopa(Enemy):
             return seq[min(int(f * len(seq)), len(seq) - 1)]
         if self.state == "aim":
             aim = self.frames["aim"]
-            return aim[int(self.anim / 0.15) % len(aim)]
+            return aim[int(self.anim / frames(8)) % len(aim)]
         if self.state == "throw":
             return self.frames["throw"][0]
         return self.frames["walk"][0]
@@ -210,7 +210,7 @@ class Chuck(Enemy):
     def frame(self):
         if self.state in ("appear", "leave") and "run" in self.frames:
             run = self.frames["run"]
-            return run[int(self.anim / 0.1) % len(run)]
+            return run[int(self.anim / frames(2)) % len(run)]     # (SMW: charging, a step every 2 frames)
         if self.state == "clap" and "clap" in self.frames:
             return self.frames["clap"][2 if self.clapping else 1 if self.lift > 0.5 else 0]
         if self.state in ("punt", "kick") and "punt" in self.frames:

@@ -83,7 +83,7 @@ class MarioScene(Scene):
                     frames["puff"] = smoke          # what a spin jump leaves of it
                 # the rest of its entry the enemy itself needs
                 frames["_spec"] = {k: v for k, v in spec.items()
-                                   if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "top", "catches", "wingless", "stomped")}
+                                   if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "top", "anim", "catches", "wingless", "stomped")}
                 return frames
             frames = finish(cut_frames(spec["frames"]))
             # its colours indoors (SMB1's underground Goombas...): the same enemy otherwise

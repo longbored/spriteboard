@@ -714,9 +714,10 @@ class Hero:
         elif self.sliding:
             frame = look.skid if (self.vx > 0) != (self.dir > 0) and self.can("skid") else look.stand
         elif self.state in ("walk", "hunt", "kick", "enter", "exit", "shift", "to_exit") and look.walk:
-            # (on ice his feet race; on the seabed they plod: SMW steps every 8 frames at that
-            # pace against 6 at a walk)
-            ft = look.walk_frame_time * (self.tune.ICE_STEPS if self.slippery else 1.35 if self.swimming else 1)
+            # (SMW: on ice his feet race; on the seabed, at 30 px/s, they step every 8
+            # frames against 6 at a walk)
+            ft = (self.tune.ICE_FRAME if self.slippery else self.tune.SEABED_FRAME if self.swimming
+                  else look.walk_frame_time)
             frame = look.walk[int(self.anim / ft) % len(look.walk)]
         else:
             frame = look.stand
@@ -727,7 +728,7 @@ class Hero:
             img.paste(dim, (round(dx - d.w / 2), GROUND_Y - 2 - d.h // 2), dim)
         if self.star > 0:
             # flashing through the colours with the star (more slowly as it runs out)
-            k = int(self.anim / (self.tune.STAR_FLASH if self.star > self.tune.STAR_TAIL else self.tune.STAR_FLASH * 3)) % 4
+            k = int(self.anim / (self.tune.STAR_FLASH if self.star > self.tune.STAR_TAIL else self.tune.STAR_FLASH_TAIL)) % 4
             if k:
                 im = _hue_shift(im, k * 64)
         img.paste(im, (int(self.x), GROUND_Y - frame.h - round(self.lift)), im)

@@ -5,7 +5,7 @@ import math
 import random
 
 from ..scene import GROUND_Y, H, W
-from .common import CLEAR, SAFE_GAP, air_time, fit_height, launch, pull, slowed
+from .common import CLEAR, SAFE_GAP, air_time, fit_height, frames, launch, pull, slowed
 from .common import _check
 
 BOO_GAP = 6           # px between a Boo and the hero's back when he turns round
@@ -96,11 +96,11 @@ def plan_doze(hx, h, w, hh):
     def path(t):
         if t < t_in:                                   # swimming in, slowing, sinking
             f = t / t_in
-            return x0 + (spot - x0) * (1 - (1 - f) ** 2), lift0 * (1 - f) ** 2, 2 + int(t / 0.2) % 2, d
+            return x0 + (spot - x0) * (1 - (1 - f) ** 2), lift0 * (1 - f) ** 2, 2 + int(t / frames(4)) % 2, d
         if t < t_in + doze:                            # asleep on the seabed
             return spot, 0.0, int((t - t_in) / 0.6) % 2, d
         u = t - t_in - doze                            # awake: round and off, picking up speed
-        return spot - d * (DOZE_SPEED * 0.4 * u + 6 * u * u), min(4.0, 6 * u), 2 + int(u / 0.12) % 2, -d
+        return spot - d * (DOZE_SPEED * 0.4 * u + 6 * u * u), min(4.0, 6 * u), 2 + int(u / frames(4)) % 2, -d
     t_out = 0.5
     while -w < path(t_in + doze + t_out)[0] < W:
         t_out += 0.1

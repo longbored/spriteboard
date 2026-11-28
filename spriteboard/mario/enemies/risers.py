@@ -3,7 +3,7 @@ hatch in an airship's deck, and Wendy or Lemmy (or a puppet) out of a pipe."""
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import SAFE_GAP
+from ..common import SAFE_GAP, frames
 from .base import SKIP, Enemy
 
 # A Rocky Wrench pops up out of a hatch in the airship's deck, throws a
@@ -19,7 +19,7 @@ WRENCH_LIFT = 2       # the wrench cell's bottom edge above the ground (its art 
 # down, unless he stomps her first.
 PIPE_UP = 2.5         # s up out of the pipe before going back down
 PIPE_HIT = 1.2        # s showing she's hit before dropping back in (SMW: 80 frames)
-TAUNT_FRAME = 0.15    # s per frame of a taunt
+TAUNT_FRAME = frames(4)    # a taunt, per frame (SMW: 4 frames each)
 
 
 class RisesUp(Enemy):
