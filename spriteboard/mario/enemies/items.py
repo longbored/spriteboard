@@ -1,6 +1,6 @@
 """Things the hero catches rather than stomps: the 1-up mushroom and the star."""
 from ...scene import W
-from ..common import *  # noqa: F401,F403
+from ..common import arc
 from .base import Enemy
 
 
@@ -28,8 +28,8 @@ class Star(Enemy):
     def act(self, dt):
         if self.state == "star":
             self.t += dt
-            self.x += self.dir * STAR_VX * dt
-            period, high = STAR_BOUNCE
+            self.x += self.dir * self.tune.STAR_VX * dt
+            period, high = self.tune.STAR_BOUNCE
             self.lift = high * arc((self.t % period) / period)
 
     @property

@@ -4,8 +4,10 @@ comes up into his feet."""
 import random
 
 from ...scene import GROUND_Y, H, W
-from ..common import *  # noqa: F401,F403
-from ..planners import *  # noqa: F401,F403
+from ..common import art_height
+from ..planners import (
+    hop_side, plan_arc, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
+    plan_hops, plan_overhead, plan_swim, plan_thwimp, plan_zigzag)
 from .base import Enemy
 
 
@@ -57,7 +59,7 @@ class Passer(Enemy):
             scene.try_later()
             return None
         path, seconds, d = plan
-        e = cls(kind, frames, faces_left, 0, d, behaviour)
+        e = cls(kind, frames, faces_left, 0, d, behaviour, tune=scene.tune)
         e.follow(path, seconds)
         return e
 
@@ -80,7 +82,7 @@ class Passer(Enemy):
 
         def path(t, x0=x0 + d * speed * (lead - start), d=d):
             return x0 + d * speed * t, lift
-        e = cls(kind, frames, faces_left, 0, d, behaviour)
+        e = cls(kind, frames, faces_left, 0, d, behaviour, tune=scene.tune)
         e.follow(path, (W + 32) / speed)
         return e
 
@@ -155,7 +157,7 @@ class Bubble(Passer):
             self.x += (w - 16) / 2
             self.lift += 8
         if self.state == "drop":
-            self.vy -= GRAVITY * dt
+            self.vy -= self.tune.GRAVITY * dt
             self.lift += self.vy * dt
             if self.lift <= 0:
                 self.lift, self.state = 0.0, "shell"     # flopping on the ground, to be kicked
@@ -187,7 +189,7 @@ class Leaper(Enemy):
             scene.hold(kind)
             return None
         scene.pending = None
-        return cls(kind, frames, faces_left, scene.hero.x, random.choice((-1, 1)), behaviour)
+        return cls(kind, frames, faces_left, scene.hero.x, random.choice((-1, 1)), behaviour, tune=scene.tune)
 
     @classmethod
     def sync_rank(cls, behaviour):
@@ -199,14 +201,14 @@ class Leaper(Enemy):
         # feet right on the minute: it covers (H - GROUND_Y) px on screen.
         if left > 0.5 or scene.hero.state != "idle":
             return None
-        e = cls(kind, frames, faces_left, scene.hero.x, random.choice((-1, 1)), "leap")
-        e.t = (H - GROUND_Y) / LEAP_SPEED - left     # negative: still out of sight
+        e = cls(kind, frames, faces_left, scene.hero.x, random.choice((-1, 1)), "leap", tune=scene.tune)
+        e.t = (H - GROUND_Y) / scene.tune.LEAP_SPEED - left     # negative: still out of sight
         return e
 
     def act(self, dt):
         if self.state == "leap":
             self.t += dt
-            self.lift = self.lift0 + LEAP_SPEED * self.t
+            self.lift = self.lift0 + self.tune.LEAP_SPEED * self.t
 
     @property
     def gone(self):

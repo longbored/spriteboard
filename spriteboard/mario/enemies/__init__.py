@@ -28,7 +28,8 @@ def enemy_class(behaviour, spec=None):
     return BY_BEHAVIOUR.get(behaviour, Walker)
 
 
-def make_enemy(kind, frames, faces_left, x, direction, behaviour="walk"):
-    """An enemy of this kind (frames: its cut frames, with "_spec", its theme entry)."""
+def make_enemy(kind, frames, faces_left, x, direction, behaviour="walk", tune=None):
+    """An enemy of this kind (frames: its cut frames, with "_spec", its theme entry;
+    tune: its game's tuning)."""
     cls = enemy_class(behaviour, frames.get("_spec"))
-    return cls(kind, frames, faces_left, x, direction, behaviour)
+    return cls(kind, frames, faces_left, x, direction, behaviour, tune=tune)

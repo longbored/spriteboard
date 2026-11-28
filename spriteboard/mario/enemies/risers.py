@@ -3,8 +3,23 @@ hatch in an airship's deck, and Wendy or Lemmy (or a puppet) out of a pipe."""
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import *  # noqa: F401,F403
+from ..common import SAFE_GAP
 from .base import SKIP, Enemy
+
+# A Rocky Wrench pops up out of a hatch in the airship's deck, throws a
+# spinning wrench along at chest height, which the hero hops over, and then
+# just sits there until the hero stomps it back down its hatch.
+POP_TIME = 0.4        # s to come up out of the deck (and to go back down)
+AIM_TIME = 0.7        # s before it throws
+THROW_TIME = 0.35     # s it holds the throwing pose
+WRENCH_SPEED = 40.0
+WRENCH_LIFT = 2       # the wrench cell's bottom edge above the ground (its art sits 4 px up)
+# Wendy (or a puppet of her) rises out of a pipe the hero isn't on (Wendy's
+# castle), taunts him for a while (a puppet just stands there) and goes back
+# down, unless he stomps her first.
+PIPE_UP = 2.5         # s up out of the pipe before going back down
+PIPE_HIT = 1.2        # s showing she's hit before dropping back in (SMW: 80 frames)
+TAUNT_FRAME = 0.15    # s per frame of a taunt
 
 
 class RisesUp(Enemy):
@@ -35,6 +50,7 @@ class RockyWrench(RisesUp):
     at chest height (the hero hops it), then waits to be stomped back down."""
     BEHAVIOURS = ("wrench",)
     WATCHED = ("rise", "aim", "throw", "wait")
+    wrench_speed = WRENCH_SPEED
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):
@@ -50,7 +66,7 @@ class RockyWrench(RisesUp):
             scene.try_later()
             return None
         x = random.choice(spots)
-        return cls(kind, frames, faces_left, x, 1 if hx > x else -1, "wrench")
+        return cls(kind, frames, faces_left, x, 1 if hx > x else -1, "wrench", tune=scene.tune)
 
     def act(self, dt):
         self.timer += dt
@@ -136,7 +152,7 @@ class Koopaling(RisesUp):
             scene.step_aside(kind, spot)
             return None
         x, w = random.choice(pipes)
-        return cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, 1, "pipe")
+        return cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, 1, "pipe", tune=scene.tune)
 
     @classmethod
     def sync_rank(cls, behaviour):
@@ -155,10 +171,10 @@ class Koopaling(RisesUp):
             if hero.state == "idle":
                 hero.step_to(spot)
             return None
-        if left > POP_TIME + contact_time(frames["walk"][0].h, hero.clearance) + 0.6 or hero.state != "idle":
+        if left > POP_TIME + scene.tune.contact_time(frames["walk"][0].h, hero.clearance) + 0.6 or hero.state != "idle":
             return None
         x, w = random.choice(pipes)
-        e = cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, 1, "pipe")
+        e = cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, 1, "pipe", tune=scene.tune)
         e.plan = "stomp"
         return e
 

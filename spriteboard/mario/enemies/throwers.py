@@ -3,9 +3,26 @@ and a Chuck's baseballs (or footballs, or none: a Chuck can clap or look round).
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import *  # noqa: F401,F403
+from ..common import arc, SAFE_GAP
 from ..planners import plan_football
-from .base import Enemy
+from .base import AIM_HOLD, THROW_HOLD, Enemy
+
+APPEAR_TIME = 0.8     # s Magikoopa takes to fade in (and out)
+MAGI_WAIT = 3.0       # s he waits to be stomped before fading away
+CHUCK_RUN = 21.0      # px/s as he charges in and back off (SMW: a charging Chuck's 90)
+# Clappin' Chuck: little hops (SMW: up at 1/16 px a frame x16, one every 32 frames), and
+# now and then a high one, clapping at the top (SMW: x64, when Mario's well above him)
+CLAP_HOP = (0.5, 3)
+CLAP_JUMP = (0.8, 8)  # (only so high: he all but fills the panel)
+CLAP_ROUNDS = (2, 3)  # hops then a clap, this many times
+# Puntin' Chuck: kicks a football (SMW: one every 128 frames) that bounces clean over the hero
+PUNT_EVERY = 1.6      # s between kicks
+PUNT_KICK = 0.35      # s in his kick pose
+PUNT_COUNT = (1, 2)
+# Lookout Chuck: stands looking round (SMW: his head sweeps across in 44 frames, for 64-127)
+LOOK_SWEEP = 0.9      # s for his head to go across
+LOOK_TIME = (1.8, 3.0)
+WINDUP_HOLD = 0.25    # s a Chuck winds up
 
 
 class Magikoopa(Enemy):
@@ -33,7 +50,7 @@ class Magikoopa(Enemy):
             scene.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
             return None
         x = random.choice(spots)
-        return cls(kind, frames, faces_left, x, 1 if hx > x else -1, "magikoopa")
+        return cls(kind, frames, faces_left, x, 1 if hx > x else -1, "magikoopa", tune=scene.tune)
 
     def act(self, dt):
         self.timer += dt
@@ -52,7 +69,7 @@ class Magikoopa(Enemy):
             self.state, self.timer, self.still = "vanish", 0.0, False
 
     def stomp(self):
-        self.state, self.vy, self.flips, self.still = "fall", FALL_POP, True, False
+        self.state, self.vy, self.flips, self.still = "fall", self.tune.FALL_POP, True, False
 
     @property
     def gone(self):
@@ -105,7 +122,7 @@ class Chuck(Enemy):
             scene.step_aside(kind, W - 16 if left else 0)
             return None
         x, d = (-float(w), 1) if left else (float(W), -1)
-        e = cls(kind, frames, False, x, d, "chuck")
+        e = cls(kind, frames, False, x, d, "chuck", tune=scene.tune)
         e.target_x = 0.0 if left else float(W - w)
         # pitching, hopping and clapping, punting footballs, or just looking round;
         # punting only with the hero over at the far edge, for the ball to clear him

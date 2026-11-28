@@ -12,12 +12,29 @@ from PIL import Image
 from ..scene import GROUND_Y, SKY, Scene, W, H, clamp
 from ..sheets import SPRITES_DIR, _cut, load_cast
 from ..sprites import Sprite
-from .common import *  # noqa: F401,F403
+from .common import art_height, edge_gap, minute_of, SAFE_GAP
 from .enemies import SKIP, enemy_class, make_enemy
+from .games import tuning
 from .hero import Hero
-from .planners import *  # noqa: F401,F403
 
 log = logging.getLogger(__name__)
+
+KICK_GAP = 2          # px beside a stomped shell he comes down at (then steps up and kicks it)
+CLOCK_RISE = 12.0     # px/s as the clock floats up out of a stomped enemy
+CLOCK_RISE_FAST = 45.0  # ...out of a fish under the hero's feet, so it doesn't sit on him
+WATER = (32, 56, 236)  # underwater background on the maps
+FADE_TIME = 0.5       # s to black, and back, leaving by a door or pipe (SMW: 15 steps, one every 2 frames)
+DRIFT_SCALE = 7 / 30  # a background layer's drift, slowed like everything else (SMW's 15 px/s fish: 3.5)
+# The clock only turns over to a new minute when the hero lands on something
+# right as the minute changes. Before each minute no new enemies come for a
+# while, then one is sent in so the hero, waiting for it, lands on it on time.
+SYNC_QUIET = 15       # s before the minute: no more ordinary enemies
+SYNC_HOLD = 7         # s before: the hero stops wandering and waits
+SYNC_LATE = 6         # s after the minute: show it anyway if nothing was stomped
+SYNC_MARGIN = 0.1     # aim this far after the change, so it never lands early
+CATCH = 10            # px apart when the hero has it
+LABEL_RISE = 12.0     # px/s for the "1UP" that floats up from it
+BUBBLE_RISE = 14.0    # px/s for an air bubble rising underwater
 
 THEME_FILE = SPRITES_DIR / "mario.json"
 SCENES_FILE = SPRITES_DIR / "scenes.json"     # the scenes as tiles (tools/build_scenes.py)
@@ -234,13 +251,18 @@ class MarioScene(Scene):
     def level(self):
         return self.levels[self.level_i]
 
+    @property
+    def tune(self):
+        """This level's game's tuning (games.py)."""
+        return tuning(self.level["game"])
+
     def _start_piece(self):
         _, lo, hi, *_ = self.level["pieces"][self.piece_i]
         game = self.level["game"]
         looks = self.casts.get(game) or self.looks
         weights = [self.cast_weights[i] if i < len(self.cast_weights) else 1 for i in range(len(looks))]
         star = getattr(getattr(self, "hero", None), "star", 0.0)    # what's left of a star carries on
-        self.hero = Hero(random.choices(looks, weights)[0], lo, hi, self.heading)
+        self.hero = Hero(random.choices(looks, weights)[0], lo, hi, self.heading, self.tune)
         self.hero.star = star
         self.hero.swimming = bool(self.level["pieces"][self.piece_i][4] and self.hero.look.swim)
         self.hero.slippery = bool(self.level.get("slippery"))
@@ -355,7 +377,7 @@ class MarioScene(Scene):
         if d is None:
             d = 1 if self.hero.x > W / 2 else -1 if self.hero.x < 20 else random.choice((-1, 1))
         x = -16 if d > 0 else W
-        self.enemy = make_enemy("oneup", self.oneup["frames"], False, x, d, "item")
+        self.enemy = make_enemy("oneup", self.oneup["frames"], False, x, d, "item", tune=self.tune)
 
     # --- what an enemy's class can ask of the scene as it comes in -------------------
 
@@ -408,11 +430,11 @@ class MarioScene(Scene):
             weights = walkers or weights
         if (kind is None and star and not self.underwater and not self.star_given and self.hero.star <= 0
                 and random.random() < star["chance"]
-                and self.to_change > SYNC_QUIET + STAR_TIME + 10
+                and self.to_change > SYNC_QUIET + self.tune.STAR_TIME + 10
                 and any(self.enemy_kinds[k][3] in ("walk", "bones") for k in weights)):
             # the star, bouncing in from the side he's not at
             d = 1 if self.hero.x > W / 2 else -1
-            self.enemy = make_enemy("star", star["frames"], False, -16 if d > 0 else W, d, "star")
+            self.enemy = make_enemy("star", star["frames"], False, -16 if d > 0 else W, d, "star", tune=self.tune)
             self.star_given = True                       # (one a scene at most)
             return
         if not weights:
@@ -533,7 +555,7 @@ class MarioScene(Scene):
             ok = [sd for sd in sides if sd[1] >= CATCH + 12] or sides
             side, dist = min(ok, key=lambda sd: sd[1])
             left = (change - now).total_seconds() + SYNC_MARGIN
-            if left > (dist - CATCH) / ITEM_SPEED:
+            if left > (dist - CATCH) / self.tune.ITEM_SPEED:
                 return False
             self._spawn_oneup(1 if side < 0 else -1)
             self.enemy.sync_at = change + timedelta(seconds=SYNC_MARGIN)
@@ -605,7 +627,7 @@ class MarioScene(Scene):
         if e and e.sync_at and not e.popped:
             until = (e.sync_at - now).total_seconds()
             if (e.state == "walk" and self.hero.state == "watch" and (e.still or not e.hover)
-                    and until <= contact_time(e.lift + e.height, self.hero.clearance)):
+                    and until <= self.tune.contact_time(e.lift + e.height, self.hero.clearance)):
                 self.hero.state, self.hero.air_t = "jump", 0.0       # timed to land on the minute
                 self.hero.jump_h, self.hero.hurdle = e.lift + e.height, False
                 self.hero.pick_spin(e)
@@ -673,7 +695,7 @@ class MarioScene(Scene):
                     self._clock_pop(now)
         elif event == "star":
             # his for a while, but over well before the next minute's enemy comes
-            self.hero.star = max(3.0, min(STAR_TIME, self.to_change - SYNC_QUIET - 1))
+            self.hero.star = max(3.0, min(self.tune.STAR_TIME, self.to_change - SYNC_QUIET - 1))
             self.enemy, self.enemy_timer = None, 1.0
         elif event == "starkill":
             p = self.hero.prey

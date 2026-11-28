@@ -3,15 +3,24 @@ import math
 import random
 
 from ..scene import GROUND_Y, W, clamp
-from .common import *  # noqa: F401,F403
+from .common import arc, art_height, contact_f, edge_gap, SAFE_GAP
 from .common import _hue_shift
+from .games import tuning
+
+# How he goes about things on the panel (his moves themselves are his game's tuning: games.py)
+HURDLE_H = 30         # how high (plus CLEARANCE) the hero jumps to clear one
+EXIT_CHANCE = 0.6     # how often he leaves by a door or pipe, when there's one in view
+SPIN_CHANCE = 0.4     # how often he spin-jumps a Galoomba or Rex rather than stomping it
+HEAP_GAP = 3          # px clear of a Dry Bones' heap he comes down off it
 
 
 class Hero:
     """Mario (or whoever's in the cast) on the current piece."""
 
-    def __init__(self, look, lo, hi, heading=1):
-        """heading: which way he's walking as he comes on (1: in from the left)."""
+    def __init__(self, look, lo, hi, heading=1, tune=None):
+        """heading: which way he's walking as he comes on (1: in from the left).
+        tune: his game's tuning (games.py)."""
+        self.tune = tune or tuning("SMW")
         self.look, self.lo, self.hi = look, lo, hi
         self.x, self.dir = (-16.0 if heading > 0 else float(W)), heading
         self.exit_dir = 1
@@ -59,7 +68,7 @@ class Hero:
     def clearance(self):
         """How far over an enemy's head he jumps: less the taller he is (SMW's
         22px Mario), as each extra px of him is a px more off the top."""
-        return max(1, CLEARANCE - (self.look.stand.h - 16))
+        return max(1, self.tune.CLEARANCE - (self.look.stand.h - 16))
 
     def _prey(self, enemy):
         """With the star: the nearest thing about on foot for him to run into."""
@@ -103,7 +112,7 @@ class Hero:
         if d != self.dir:
             self.dir = d
             if skid and self.look.skid and not self.swimming:   # (never in water: SMW skids only on land)
-                self.skid = SKID_TIME
+                self.skid = self.tune.SKID_TIME
 
     @property
     def stroking(self):
@@ -113,12 +122,12 @@ class Hero:
 
     def walk(self, dt, speed):
         if self.swimming:
-            speed *= SWIM_SLOW if self.stroking else SEABED_SLOW
+            speed *= self.tune.SWIM_SLOW if self.stroking else self.tune.SEABED_SLOW
         if self.slippery:
             # slow to pick up speed (and to turn round), however hard his feet are going
-            speed *= ICE_SLOW
+            speed *= self.tune.ICE_SLOW
             target = self.dir * speed
-            self.vx += clamp(target - self.vx, -ICE_ACCEL * dt, ICE_ACCEL * dt)
+            self.vx += clamp(target - self.vx, -self.tune.ICE_ACCEL * dt, self.tune.ICE_ACCEL * dt)
         else:
             self.vx = self.dir * speed
         self.x += self.vx * dt
@@ -138,20 +147,20 @@ class Hero:
         moving = self.moved or self.state in ("enter", "exit", "shift")
         if not self.stroking:
             # standing or walking on the seabed: down he settles, no strokes
-            self.bob_v = min(self.bob_v - SWIM_DRAG * dt, -SWIM_SINK) if self.bob > 0 else 0.0
+            self.bob_v = min(self.bob_v - self.tune.SWIM_DRAG * dt, -self.tune.SWIM_SINK) if self.bob > 0 else 0.0
             self.bob = max(0.0, self.bob + self.bob_v * dt)
             self.lift = self.bob
             return
         before = self.stroke
-        self.stroke = (self.stroke + dt / (3 * SWIM_FRAME * (1 if moving else SWIM_TREAD))) % 1.0
+        self.stroke = (self.stroke + dt / (3 * self.tune.SWIM_FRAME * (1 if moving else self.tune.SWIM_TREAD))) % 1.0
         overhead = self.ducking or (enemy is not None and (
             (enemy.state == "path" and enemy.lift < 32 and edge_gap(self.x, enemy.x, enemy.frame.w) < 24)
             or enemy.shots))
         if self.stroke < before and not overhead and self.bob < 0.5:
-            self.bob_v = SWIM_KICK                  # a stroke (back near the seabed): up off it
-        self.bob_v = max(self.bob_v - SWIM_DRAG * dt, -SWIM_SINK)
+            self.bob_v = self.tune.SWIM_KICK                  # a stroke (back near the seabed): up off it
+        self.bob_v = max(self.bob_v - self.tune.SWIM_DRAG * dt, -self.tune.SWIM_SINK)
         if overhead:
-            self.bob_v = min(self.bob_v, -SWIM_SINK)    # (straight back down)
+            self.bob_v = min(self.bob_v, -self.tune.SWIM_SINK)    # (straight back down)
         self.bob = max(0.0, self.bob + self.bob_v * dt)
         if self.bob == 0.0:
             self.bob_v = max(self.bob_v, 0.0)
@@ -168,7 +177,7 @@ class Hero:
         if near:
             self.vx = 0.0                   # (he digs his heels in with something close)
             return
-        step = ICE_FRICTION * dt
+        step = self.tune.ICE_FRICTION * dt
         self.vx = 0.0 if abs(self.vx) <= step else self.vx - math.copysign(step, self.vx)
         self.x += self.vx * dt
 
@@ -184,11 +193,11 @@ class Hero:
         # puffs of dust kicked up from his feet as he skids round (SMW)
         for d in self.dust:
             d[1] += dt
-        self.dust = [d for d in self.dust if d[1] < DUST_FRAME * max(len(self.look.dust), 1)]
+        self.dust = [d for d in self.dust if d[1] < self.tune.DUST_FRAME * max(len(self.look.dust), 1)]
         self.dust_t -= dt
         if self.skid > 0 and not self.airborne and self.look.dust and self.dust_t <= 0:
             self.dust.append([self.x + 8 - self.dir * 5, 0.0])
-            self.dust_t = DUST_EVERY
+            self.dust_t = self.tune.DUST_EVERY
         self.ducking = self._overhead(enemy)        # (even mid-skid)
         self.looking = not self.ducking and self._look_up(enemy)
         if enemy and enemy.state == "fly":
@@ -200,13 +209,13 @@ class Hero:
         event = None
 
         if self.state == "enter":
-            self.walk(dt, WALK_SPEED)
+            self.walk(dt, self.tune.WALK_SPEED)
             if (self.x - self.enter_to) * self.dir >= 0:
                 self.state, self.timer = "idle", random.uniform(0.5, 2)
         elif self.state == "exit":
             self.face(self.exit_dir)
             if not self._blocked():
-                self.walk(dt, RUN_SPEED if self.look.run else WALK_SPEED)    # off at a run
+                self.walk(dt, self.tune.RUN_SPEED if self.look.run else self.tune.WALK_SPEED)    # off at a run
         elif self.state == "to_exit":
             # over to the middle of the door, or of the pipe's mouth
             kind, ex, ew = self.exit_to
@@ -215,11 +224,11 @@ class Hero:
                 self.x, self.state, self.exit_t, self.sink = ex + ew / 2 - 8, kind, 0.0, 0.0
             else:
                 self.face(1 if gap > 0 else -1)
-                self.walk(dt, WALK_SPEED)
+                self.walk(dt, self.tune.WALK_SPEED)
                 if abs(ex + ew / 2 - 8 - self.x) > abs(gap):
                     self.x = ex + ew / 2 - 8         # (don't overshoot)
         elif self.state == "pipe":
-            self.sink = min(self.sink + PIPE_SINK * dt, art_height(self.look.pipe or self.look.stand) + 2)
+            self.sink = min(self.sink + self.tune.PIPE_SINK * dt, art_height(self.look.pipe or self.look.stand) + 2)
         elif self.state == "door":
             self.exit_t += dt               # (looking up at it: up opens a door)
         elif self.state == "shift":                 # stepping over to make room for a hopper
@@ -228,12 +237,12 @@ class Hero:
                 self.state, self.timer, self.x = "idle", 0.6, self.shift_to   # right on the spot
             else:
                 self.face(1 if gap > 0 else -1)
-                self.x += clamp(gap, -WALK_SPEED * dt, WALK_SPEED * dt)
+                self.x += clamp(gap, -self.tune.WALK_SPEED * dt, self.tune.WALK_SPEED * dt)
         elif self.state in ("walk", "idle", "watch", "hunt", "kick"):
             event = self._deal_with(dt, enemy, leaving)
         elif self.state == "jump":
             h = self.jump_h
-            peak, total = h + self.clearance + self.extra_clear, jump_time(h)
+            peak, total = h + self.clearance + self.extra_clear, self.tune.jump_time(h)
             self.air_t += dt
             f = self.air_t / total
             self.lift = peak * arc(f)
@@ -247,9 +256,9 @@ class Hero:
                 vx = 0.0                            # up first: not into its side
             elif target:
                 aim = target.x + (target.frame.w - 16) / 2 + target.v * t_left   # over its middle
-                vx = clamp((aim - self.x) / t_left, -JUMP_VX, JUMP_VX)
+                vx = clamp((aim - self.x) / t_left, -self.tune.JUMP_VX, self.tune.JUMP_VX)
             else:
-                vx = self.dir * WALK_SPEED
+                vx = self.dir * self.tune.WALK_SPEED
             self.x += vx * dt
             near = (target and not self.hurdle and abs(target.x + (target.frame.w - 16) / 2 - self.x) < 11
                     and abs(target.lift + target.height - h) < 5)
@@ -260,17 +269,17 @@ class Hero:
                 self.state, self.lift, self.timer, self.extra_clear = "idle", 0.0, 0.5, 0
         elif self.state == "bump":
             self.air_t += dt
-            f = min(self.air_t / BUMP_TIME, 1.0)
-            self.lift = BUMP_HEIGHT * math.sin(math.pi * f)
+            f = min(self.air_t / self.tune.BUMP_TIME, 1.0)
+            self.lift = self.tune.BUMP_HEIGHT * math.sin(math.pi * f)
             if f >= 1:
                 self.state, self.lift, self.timer = "idle", 0.0, random.uniform(1, 2)
         elif self.state == "bounce" and self.rebound and enemy and enemy.small and enemy.state in ("shrink", "walk"):
             # Off a Rex's head and straight back down on its squashed self.
             self.air_t += dt
-            f = min(self.air_t / BOUNCE_TIME, 1.0)
+            f = min(self.air_t / self.tune.BOUNCE_TIME, 1.0)
             low = enemy.height
             self.lift = (1 - f) * self.jump_h + f * low + (self.clearance + 1) * arc(f)
-            t_left = max(BOUNCE_TIME - self.air_t, 0.05)
+            t_left = max(self.tune.BOUNCE_TIME - self.air_t, 0.05)
             aim = enemy.x + enemy.v * t_left
             self.x += clamp((aim - self.x) / t_left, -40, 40) * dt
             if f >= 1:
@@ -280,20 +289,20 @@ class Hero:
             # A spin jump goes right through what it kills, with hardly a bounce
             # (the game gives him 1/2 px a frame up): he just drops to the ground.
             self.air_t += dt
-            f = min(self.air_t / SPIN_DROP, 1.0)
+            f = min(self.air_t / self.tune.SPIN_DROP, 1.0)
             self.lift = self.jump_h * (1 - f * f)
             if f >= 1:
                 self.state, self.lift, self.timer, self.spin_drop = "idle", 0.0, random.uniform(0.8, 2), False
         elif self.state == "bounce":
             self.air_t += dt
-            f = min(self.air_t / (BOUNCE_TIME * (1.6 if self.high_bounce else 1)), 1.0)
+            f = min(self.air_t / (self.tune.BOUNCE_TIME * (1.6 if self.high_bounce else 1)), 1.0)
             if self.high_bounce:                     # off a Grinder: up while it rolls on under, then down
                 self.lift = (self.jump_h + 6 * math.sin(math.pi * f / 0.5) if f < 0.5
                              else self.jump_h * (1 - ((f - 0.5) / 0.5) ** 2))
             else:
                 # (higher off a Spiny's back or a Dry Bones' heap, to clear it on the way behind it:
                 # the game bounces him off at 3 px a frame)
-                rise = BACK_BOUNCE if self.away is not None else self.clearance + 1
+                rise = self.tune.BACK_BOUNCE if self.away is not None else self.clearance + 1
                 self.lift = (1 - f) * self.jump_h + rise * arc(f)
             if enemy and enemy.state == "crumble" and self.away is None:
                 # Off a Dry Bones' heap and down just beside it, on the roomier side (as close as
@@ -303,8 +312,8 @@ class Hero:
                 self.away = left if left + 4 > W - 12 - right else right
             if self.away is not None:               # (or off a Spiny's back, to behind it)
                 to = clamp(self.away, -4, W - 12)
-                t_left = max(BOUNCE_TIME - self.air_t, 0.05)
-                self.x += clamp((to - self.x) / t_left, -JUMP_VX, JUMP_VX) * dt
+                t_left = max(self.tune.BOUNCE_TIME - self.air_t, 0.05)
+                self.x += clamp((to - self.x) / t_left, -self.tune.JUMP_VX, self.tune.JUMP_VX) * dt
             else:
                 self.walk(dt, 6)
             if f >= 1:
@@ -346,7 +355,7 @@ class Hero:
             self.state = "watch"
         else:
             self.state = "hunt"
-            self.walk(dt, WALK_SPEED)
+            self.walk(dt, self.tune.WALK_SPEED)
 
     def _meet_star(self, dt, enemy):
         """The star bouncing in: go and meet it (or, coming his way, wait for it)."""
@@ -359,7 +368,7 @@ class Hero:
             self.state = "watch"
         else:
             self.state = "hunt"
-            self.walk(dt, WALK_SPEED)
+            self.walk(dt, self.tune.WALK_SPEED)
 
     def _run_into(self, dt, enemy):
         """With the star: run straight into it, and it's done for."""
@@ -369,14 +378,14 @@ class Hero:
             self.prey, self.state = prey, "hunt"
             return "starkill"
         self.state = "hunt"
-        self.walk(dt, STAR_RUN)
+        self.walk(dt, self.tune.STAR_RUN)
 
     def _stop_shell(self, dt, enemy):
         """A shell kicked back at him (by a blue Koopa): time a stomp onto it, which stops it."""
         gap = abs(enemy.x - self.x)
         self.face(1 if enemy.x > self.x else -1, skid=False)
         self.state = "watch"
-        if gap <= abs(enemy.v) * contact_time(enemy.height, self.clearance) + 10:
+        if gap <= abs(enemy.v) * self.tune.contact_time(enemy.height, self.clearance) + 10:
             self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, enemy.height, False
             self.spin = False
 
@@ -392,13 +401,13 @@ class Hero:
         grinder = bullet.rolls_on
         if coming and bullet.plan == "stomp":
             extra = 11 if grinder else 0       # well up, so it rolls in under him, not into him
-            contact = contact_time(top, self.clearance + extra)
+            contact = self.tune.contact_time(top, self.clearance + extra)
             if gap <= speed * contact:
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, top, False
                 self.spin, self.extra_clear = grinder and bool(self.look.spin), extra
         else:
             over = max(HURDLE_H, top + 12) if grinder else HURDLE_H
-            if coming and gap <= speed * jump_time(over) / 2:
+            if coming and gap <= speed * self.tune.jump_time(over) / 2:
                 # Take off so it passes under us at the top of the jump.
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, over, True
 
@@ -420,7 +429,7 @@ class Hero:
         if box:
             gap = (self.x + 8) - (box[0] + 4)
             coming = gap * enemy.wrench[1] > 0
-            if coming and abs(gap) <= WRENCH_SPEED * jump_time(HURDLE_H) / 2 + 2:
+            if coming and abs(gap) <= enemy.wrench_speed * self.tune.jump_time(HURDLE_H) / 2 + 2:
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, HURDLE_H, True
 
     def _watch_pass(self, dt, enemy):
@@ -439,7 +448,7 @@ class Hero:
                 and -4 < self.x - (1 if gap > 0 else -1) < W - 12):
             self.state = "hunt"
             self.face(-1 if gap > 0 else 1, skid=False)
-            self.walk(dt, WALK_SPEED)
+            self.walk(dt, self.tune.WALK_SPEED)
         else:
             self.state = "watch"
             self.face(1 if gap > 0 else -1, skid=False)
@@ -458,7 +467,7 @@ class Hero:
             # A Spiny: back off till there's room behind it to come down after the spin jump.
             self.state = "hunt"
             self.face(-1 if walking.x > self.x else 1, skid=False)
-            self.walk(dt, WALK_SPEED)
+            self.walk(dt, self.tune.WALK_SPEED)
         elif self._shots_coming(walking):
             # A bone or magic still on its way over him: wait (ducked) till it's past before
             # going for the one who threw it, backing off if it comes too close meanwhile.
@@ -468,7 +477,7 @@ class Hero:
                     and not self.ducking and -4 < self.x + away < W - 12):
                 self.state = "hunt"
                 self.face(away, skid=False)
-                self.walk(dt, WALK_SPEED)
+                self.walk(dt, self.tune.WALK_SPEED)
             else:
                 self.state = "watch"
                 self.face(-away, skid=False)
@@ -482,7 +491,7 @@ class Hero:
                 self.state = "watch"      # let it come in a way first
             else:
                 self.state = "hunt"
-                self.walk(dt, HUNT_SPEED)
+                self.walk(dt, self.tune.HUNT_SPEED)
 
     def _kick_shell(self, dt, shell):
         """A shell (or a flipped Galoomba): kick it, at the Koopa that came out of it if
@@ -505,10 +514,10 @@ class Hero:
             if near and room:
                 self.state = "hunt"
                 self.face(-1 if n["x"] > self.x else 1, skid=False)
-                self.walk(dt, WALK_SPEED)
+                self.walk(dt, self.tune.WALK_SPEED)
             elif near and abs(shell.x - self.x) <= 17:
                 # backed up against the edge: kick the shell at it after all
-                self.state, self.timer, self.kick_t = "idle", random.uniform(1.5, 3), KICK_POSE
+                self.state, self.timer, self.kick_t = "idle", random.uniform(1.5, 3), self.tune.KICK_POSE
                 return "kick"
             else:
                 self.state = "watch"
@@ -518,9 +527,9 @@ class Hero:
             self.face(1 if gap > 0 else -1)
             if abs(gap) <= 17:
                 self.state, self.timer = "idle", random.uniform(1.5, 3)
-                self.kick_t = KICK_POSE
+                self.kick_t = self.tune.KICK_POSE
                 return "kick"
-            self.walk(dt, WALK_SPEED)
+            self.walk(dt, self.tune.WALK_SPEED)
 
     def _get_on(self, dt, leaving):
         """Nothing to do about an enemy: wait (for the minute), wander, or head off."""
@@ -542,7 +551,7 @@ class Hero:
         elif self.state == "walk":
             if self._blocked():
                 self.face(-self.dir)            # not into a Dry Bones walking off
-            self.walk(dt, WALK_SPEED)
+            self.walk(dt, self.tune.WALK_SPEED)
             if self.x < self.lo or self.x > self.hi:
                 self.x = clamp(self.x, self.lo, self.hi)
                 self.face(-self.dir)
@@ -550,7 +559,7 @@ class Hero:
                 self.state, self.timer = "idle", random.uniform(1, 4)
         elif self.timer <= 0:
             self.state, self.timer = "walk", random.uniform(2, 6)
-            self.trip = self.swimming and random.random() < SWIM_TRIP   # (under water: swim it)
+            self.trip = self.swimming and random.random() < self.tune.SWIM_TRIP   # (under water: swim it)
             if random.random() < 0.5:
                 self.face(-self.dir)
 
@@ -599,7 +608,7 @@ class Hero:
         """All the way down the pipe, or at the door long enough: the screen can go dark."""
         if self.state == "pipe":
             return self.sink >= art_height(self.look.pipe or self.look.stand) + 2
-        return self.state == "door" and self.exit_t >= DOOR_HOLD
+        return self.state == "door" and self.exit_t >= self.tune.DOOR_HOLD
 
     def draw(self, img, light):
         look = self.look
@@ -621,7 +630,7 @@ class Hero:
         elif self.kick_t > 0 and look.kick and not self.airborne:
             frame = look.kick
         elif self.airborne and self.spin:
-            frame = look.spin[int(self.anim / SPIN_FRAME) % len(look.spin)]
+            frame = look.spin[int(self.anim / self.tune.SPIN_FRAME) % len(look.spin)]
         elif self.airborne and look.jump:
             frame = look.jump
         elif self.skid > 0 and look.skid:
@@ -631,28 +640,28 @@ class Hero:
             # the stroke's frames, in step with the lift each stroke gives him
             frame = look.swim[min(int(self.stroke * len(look.swim)), len(look.swim) - 1)]
         elif look.run and (self.state == "exit" or (self.state == "hunt" and self.star > 0)):
-            frame = look.run[int(self.anim / (look.walk_frame_time * RUN_FRAME)) % len(look.run)]
+            frame = look.run[int(self.anim / (look.walk_frame_time * self.tune.RUN_FRAME)) % len(look.run)]
         elif self.sliding:
             frame = look.skid if (self.vx > 0) != (self.dir > 0) and look.skid else look.stand
         elif self.state in ("walk", "hunt", "kick", "enter", "exit", "shift", "to_exit") and look.walk:
             # (on ice his feet race; on the seabed they plod: SMW steps every 8 frames at that
             # pace against 6 at a walk)
-            ft = look.walk_frame_time * (ICE_STEPS if self.slippery else 1.35 if self.swimming else 1)
+            ft = look.walk_frame_time * (self.tune.ICE_STEPS if self.slippery else 1.35 if self.swimming else 1)
             frame = look.walk[int(self.anim / ft) % len(look.walk)]
         else:
             frame = look.stand
         im = frame.get(self.dir < 0, light)
         for dx, age in self.dust:
-            d = look.dust[min(int(age / DUST_FRAME), len(look.dust) - 1)]
+            d = look.dust[min(int(age / self.tune.DUST_FRAME), len(look.dust) - 1)]
             dim = d.get(False, light)
             img.paste(dim, (round(dx - d.w / 2), GROUND_Y - 2 - d.h // 2), dim)
         if self.star > 0:
             # flashing through the colours with the star (more slowly as it runs out)
-            k = int(self.anim / (STAR_FLASH if self.star > STAR_TAIL else STAR_FLASH * 3)) % 4
+            k = int(self.anim / (self.tune.STAR_FLASH if self.star > self.tune.STAR_TAIL else self.tune.STAR_FLASH * 3)) % 4
             if k:
                 im = _hue_shift(im, k * 64)
         img.paste(im, (int(self.x), GROUND_Y - frame.h - round(self.lift)), im)
-        if look.kick_fx and self.kick_t > KICK_POSE - KICK_FX and not self.airborne:
+        if look.kick_fx and self.kick_t > self.tune.KICK_POSE - self.tune.KICK_FX and not self.airborne:
             # the burst where his foot meets it, on the side he's kicking
             fx = look.kick_fx[0 if self.dir > 0 else -1]
             fim = fx.get(False, light)

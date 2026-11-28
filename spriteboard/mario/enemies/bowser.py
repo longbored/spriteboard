@@ -3,8 +3,16 @@ the hero's own clear, burn a while and vanish in a puff; he stands and looks up.
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import *  # noqa: F401,F403
 from .base import Enemy
+
+FLAME_FALL = 50.0     # px/s
+FLAME_GAP = 32 / 60   # s between one starting to fall and the next (SMW: one every 32 frames)
+FLAME_STEP = 32       # px on from one to the next, wrapping round the room (SMW: X + $20)
+FLAME_ROOM = 256      # px wide, the room they sweep across (one screen)
+FLAME_COUNT = 12      # how many he drops (SMW: one every 32 frames for 384 frames)
+FLAME_SWAY = 2        # px it zigzags either side as it falls (SMW: its X speed flips every 4 frames)
+FLAME_BURN = 128 / 60  # s each burns on the floor (SMW: $80 frames)
+FLAME_PUFF = 31 / 60 / 4  # s per frame of its puff (SMW: $1F frames for the 4 of it)
 
 
 class BowserFlames(Enemy):
@@ -36,7 +44,7 @@ class BowserFlames(Enemy):
             scene.step_aside(kind, float(spot))
             return None
         scene.pending = None
-        e = cls(kind, frames, False, room_x, 1, "flames")
+        e = cls(kind, frames, False, room_x, 1, "flames", tune=scene.tune)
         e.drop_flames(room_x, scene.flame_start)
         scene.flame_start = None
         return e

@@ -5,8 +5,23 @@ import math
 import random
 
 from ..scene import GROUND_Y, H, W
-from .common import *  # noqa: F401,F403
-from .common import _check, _touches, _visible  # noqa: F401
+from .common import CLEAR, SAFE_GAP
+from .common import _check
+
+BOO_GAP = 6           # px between a Boo and the hero's back when he turns round
+BOO_FREEZE = 1.5      # s it hides its face before floating off
+ZIGZAG_SPEED = 14.0   # px/s across and up or down (SMW: 60, twice a walker's speed)
+ZIGZAG_TOP = 44       # where it bounces back down, px over the ground (off the top)
+BALL_SPEED = 30.0     # px/s across (SMW: 90, a third more than a charging Chuck)
+THWIMP_HOP = (0.55, 20)  # s and px high, per hop
+# A Rip Van Fish (SMW, under water) swims in, settles on the seabed SAFE_GAP
+# from the hero, dozes a while (its Z's rising) and swims back off.
+DOZE_SPEED = 14.0     # px/s as it swims in (slowing to a stop) (SMW: 60, twice a walker's)
+DOZE_TIME = (3.0, 5.0)
+# Fliers and hoppers that pass by without being stomped (behaviour "arc" or
+# "hop"); their whole path is planned up front so it never touches the hero.
+ARC_GRAVITY = 60.0
+BOUNCE = (48, 1.1, 51)       # a Paratroopa's bounce: length px, seconds, height px (mostly off the top)
 
 
 def plan_arc(hx, h):

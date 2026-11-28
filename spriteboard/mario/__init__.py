@@ -21,11 +21,23 @@ drawn over it, and enemies use the level's indoor colours ("indoor":
 The panel is only 32 rows, with 7 of ground: to land on a 16px Goomba (or a
 24px Koopa) the hero goes partly off the top for a moment. A taller hero (SMW's
 22px Mario) jumps less high over its head, so as little as can be goes off.
+
+Where things are:
+
+    scene.py      MarioScene: the levels and their scenes, sending enemies in (each
+                  kind's class brings itself in), the minute sync, scene changes
+    hero.py       Hero: how he moves, and his ways of dealing with an enemy
+    enemies/      one class per kind of behaviour (see enemies/__init__.py); each
+                  says how it comes in, what it does, how it's drawn, what a stomp
+                  does to it, and what the hero should do about it (`response`)
+    planners.py   paths for things passing by, planned never to touch him
+    games.py      each game's tuning (SMW's from its disassembly; SMB1 and SMB3
+                  share it for now)
+    common.py     what all of it shares: SAFE_GAP and the geometry helpers
 """
-from ..scene import GROUND_Y, H, W  # noqa: F401
-from .common import *  # noqa: F401,F403
-from .common import _check, _hue_shift, _touches, _visible  # noqa: F401
+from ..scene import GROUND_Y, H, W  # noqa: F401  (for the tools)
+from .common import CLEAR, SAFE_GAP, _check, _hue_shift, _touches, _visible, arc, art_height, contact_f, edge_gap, minute_of  # noqa: F401
 from .enemies import Enemy, enemy_class, make_enemy  # noqa: F401
+from .games import Tuning, tuning  # noqa: F401
 from .hero import Hero  # noqa: F401
-from .planners import *  # noqa: F401,F403
 from .scene import MARIO_SKY, SCENES_FILE, THEME_FILE, MarioScene  # noqa: F401

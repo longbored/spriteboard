@@ -4,8 +4,17 @@ Monty Mole that bursts out of the ground."""
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import *  # noqa: F401,F403
-from .base import Enemy, arrive_a_way_off
+from ..common import arc, edge_gap, SAFE_GAP
+from .base import AIM_HOLD, THROW_HOLD, Enemy, arrive_a_way_off
+
+BONES_TIME = 4.5      # s a stomped Dry Bones lies in a heap before it gets up
+# A Monty Mole (SMW) shakes the dirt (32 frames, its two mound frames every 16), bursts
+# out (the game's four brick bits fly) in a hop, then runs at the hero (SMW: up to 90 px/s).
+MOLE_DIRT = 0.55
+MOLE_DIRT_FRAME = 0.27
+MOLE_POP = (0.6, 12)  # the hop out: seconds, px high
+MOLE_SPEED = 21.0
+MOLE_GAP = (26, 36)   # px from him it comes up at
 
 
 class Walker(Enemy):
@@ -50,11 +59,11 @@ class Walker(Enemy):
                     hero.step_to(edge)
                 return None
             side, dist = (1, W - hx) if edge < 0 else (-1, hx + ew)
-        lead = contact_time(h, hero.clearance) + (dist - takeoff(side)) / frames["_spec"].get("speed", ENEMY_SPEED)
+        lead = scene.tune.contact_time(h, hero.clearance) + (dist - takeoff(side)) / frames["_spec"].get("speed", scene.tune.ENEMY_SPEED)
         if left > lead:
             return None
         x, d = (-float(ew), 1) if side < 0 else (float(W), -1)     # (all of it off the side)
-        return cls(kind, frames, faces_left, x, d, behaviour)
+        return cls(kind, frames, faces_left, x, d, behaviour, tune=scene.tune)
 
 
 class DryBones(Walker):
@@ -134,7 +143,7 @@ class MontyMole(Enemy):
     def act(self, dt):
         for c in self.chunks:
             c[0] += c[2] * dt
-            c[3] -= GRAVITY * dt
+            c[3] -= self.tune.GRAVITY * dt
             c[1] += c[3] * dt
         self.chunks = [c for c in self.chunks if c[1] > -8]
         if self.state == "emerge":

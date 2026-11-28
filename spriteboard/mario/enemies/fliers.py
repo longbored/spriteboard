@@ -4,9 +4,25 @@ import math
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import *  # noqa: F401,F403
+from ..common import SAFE_GAP
 from ..planners import plan_overhead
 from .base import Enemy, arrive_a_way_off
+
+# A Swooper (SMW) hangs at the top, dives at the hero levelling out low (the game: its
+# fall slows to nothing in 128 frames while it picks up 60 px/s across), then flies on
+# at him like a Bullet Bill: stomped, or jumped clean over.
+SWOOP_HANG = (0.8, 1.8)  # s it hangs first
+SWOOP_TIME = 0.9      # s of the dive
+SWOOP_LIFT = 1.0      # px over the ground it flies on at
+SWOOP_SPEED = 14.0    # px/s (SMW: 60)
+SWOOP_FLAP = 0.067    # s a wing frame (SMW: every 4 frames)
+GRINDER_SPEED = 95.0  # px/s along its line: quick enough to jump clean over
+SUPER_GLIDE = 18.0    # px/s for a Super Koopa flying in level with the hero (one over his head flies faster)
+# A red Paratroopa (SMW) flies in low and hovers short of the hero: three stomps
+# (wings off, out of its shell, the shell kicked after it), or the star.
+PARA_SPEED = 14.0     # px/s (SMW: up to 60, slowing and speeding as it turns)
+PARA_HOVER = 6.0      # s it hovers before flying off again, if he doesn't come for it
+BULLET_SYNC_LATE = 0.3  # s later than the minute a Bullet Bill aims to land (he times that jump himself)
 
 
 class Bullet(Enemy):
@@ -31,10 +47,10 @@ class Bullet(Enemy):
         hx = scene.hero.x
         side = -1 if hx > W / 2 else 1
         dist = hx + 16 if side < 0 else W - hx
-        if left + BULLET_SYNC_LATE > dist / BULLET_SPEED or scene.hero.state != "idle":
+        if left + BULLET_SYNC_LATE > dist / scene.tune.BULLET_SPEED or scene.hero.state != "idle":
             return None
         x, d = (-16, 1) if side < 0 else (W, -1)
-        e = cls(kind, frames, faces_left, x, d, "bullet")
+        e = cls(kind, frames, faces_left, x, d, "bullet", tune=scene.tune)
         e.plan = "stomp"
         return e
 
@@ -64,7 +80,7 @@ class Grinder(Enemy):
         w = frames["walk"][0].w
         d = random.choice((1, -1))
         lead = GRINDER_SPEED * 0.8
-        e = cls(kind, frames, faces_left, -w - lead if d > 0 else W + lead, d, "grinder")
+        e = cls(kind, frames, faces_left, -w - lead if d > 0 else W + lead, d, "grinder", tune=scene.tune)
         e.lift = scene._grinder_lift()
         return e
 
@@ -89,17 +105,17 @@ class SuperKoopa(Enemy):
             plan = plan_overhead(hero.x, frames["walk"][0].h, w, hero.low, sp.get("speed", 34), sp.get("bob", 0))
             if plan:
                 path, seconds, d = plan
-                e = cls(kind, frames, faces_left, 0, d, "superkoopa")
+                e = cls(kind, frames, faces_left, 0, d, "superkoopa", tune=scene.tune)
                 e.follow(path, seconds)
                 return e
         # level with him, gliding in slowly enough for him to hop up and come down on it
         d = random.choice((1, -1))
-        e = cls(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "superkoopa")
+        e = cls(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "superkoopa", tune=scene.tune)
         e.speed, e.lift, e.flips = SUPER_GLIDE, 3.0, True
         return e
 
     def stomp(self):
-        self.state, self.vy, self.flips, self.still = "fall", FALL_POP, True, False
+        self.state, self.vy, self.flips, self.still = "fall", self.tune.FALL_POP, True, False
 
 
 class Swooper(Enemy):
@@ -162,7 +178,7 @@ class Paratroopa(Enemy):
     def flying_in(cls, scene, kind, frames, faces_left, d, stop):
         """One flying in from the d side to hover at stop."""
         w = frames["walk"][0].w
-        e = cls(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "fly")
+        e = cls(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "fly", tune=scene.tune)
         e.state, e.speed = "walk", PARA_SPEED
         e.hover = [stop, random.uniform(3, 5), 0.0]
         e.lift = e.hover[1]
