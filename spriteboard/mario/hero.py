@@ -401,10 +401,11 @@ class Hero:
             return self._run_into(dt, enemy)
         if enemy and enemy.sync_at and not enemy.popped and enemy.state == "walk":
             # Timed to the minute: wait for it; the scene says when to jump. (Something
-            # staying put out of his reach, or running late, he goes to meet.)
+            # staying put out of his reach, or running late (it won't be in reach when he
+            # has to take off), he goes to meet, just till it's on time.)
             toward = 1 if enemy.x > self.x else -1
             self.face(toward)
-            if (enemy.still or enemy.late) and not self.in_reach(enemy) and STAND_MIN < self.x + toward < STAND_MAX:
+            if ((enemy.still and not self.in_reach(enemy)) or enemy.late) and STAND_MIN < self.x + toward < STAND_MAX:
                 self.state = "hunt"
                 self.walk(dt, self.tune.WALK_SPEED)
             else:

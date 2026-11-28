@@ -7,9 +7,10 @@ import random
 from ...scene import GROUND_Y, H, W
 from ..common import art_height, frames
 from ..planners import (
+    BOO_GAP,
     hop_side, plan_arc, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
     plan_hops, plan_overhead, plan_swim, plan_thwimp, plan_zigzag)
-from .base import Enemy
+from .base import SKIP, Enemy
 from .fliers import PARA_SPEED
 
 
@@ -174,6 +175,36 @@ class Boo(Passer):
             hero.face(-hero.dir, skid=False)
             plan = plan_boo(hero.x, hero.dir, scene.tune.BOO_SPEED)
         return plan
+
+    @classmethod
+    def sync_rank(cls, behaviour):
+        return 6                                   # (a ghost house: nothing else to time)
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+        """One creeping up behind him to be there, hiding its face as he turns, right on
+        the minute: it drops the time as it does."""
+        hero, speed = scene.hero, scene.tune.BOO_SPEED
+        if hero.state != "idle":
+            return None
+
+        def creep(facing):                     # seconds to get in behind him, facing that way
+            behind = -facing
+            x0 = -16.0 if behind < 0 else float(W)
+            dist = abs(hero.x + behind * (16 + BOO_GAP) - x0)
+            return dist / speed if dist >= 12 else None
+        t = creep(hero.dir)
+        if t is None:
+            t = creep(-hero.dir)               # (plan turns him round first)
+        if t is None or left > t:
+            return None
+        plan = cls.plan(scene, frames, behaviour)
+        if plan is None:
+            return SKIP
+        path, seconds, d = plan
+        e = cls(kind, frames, faces_left, 0, d, behaviour, tune=scene.tune)
+        e.follow(path, seconds)
+        return e
 
 
 class Zigzag(Passer):

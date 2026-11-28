@@ -41,5 +41,6 @@ for hour, label, seed in ((20, "night", 3), (11, "day", 4)):
         prev=shown
     [print(x) for x in late]
     print(f"{label}: {dict(results)}; stomp landed {min(offsets):.2f}-{max(offsets):.2f}s after the minute")
-    pass #: f"{len(v)} ({max(v):.2f}s max)" for k,v in sorted(by_level.items())})
+    worst = sorted(((o, k) for k, v in by_level.items() for o in v), reverse=True)[:3]
+    print("    latest:", ", ".join(f"{k} {o:.2f}s" for o, k in worst))
     if late: print("    late:", late[:8])
