@@ -2869,7 +2869,7 @@
             }
         },
         "torpedo_ted_smw": {
-            "_comment": "SMW Torpedo Ted: zooms by just over the hero's head underwater, picking up speed as it goes (as in the game) and trailing bubbles, which follow it off (he ducks)",
+            "_comment": "SMW Torpedo Ted: zooms by just over the hero's head underwater, picking up speed as it goes (SMW: from its launcher, by 1/16 px a frame every 4 frames, to 2 px a frame; it comes on at 14, already going) and trailing bubbles, which follow it off (he ducks)",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
             "size": [32, 16],
             "faces": "left",
@@ -2890,7 +2890,8 @@
                     [30, 270, 19, 12]
                 ]
             },
-            "accel": 22
+            "accel": 13.1,
+            "top": 28
         },
         "boo_buddies_smw": {
             "_comment": "SMW Boo Buddies: three Boos in a line floating by over the hero's head (he ducks)",
@@ -2921,7 +2922,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "overhead",
-            "speed": 13,
+            "speed": 7,
             "bob": 2,
             "frames": {
                 "walk": [
@@ -2941,7 +2942,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "overhead",
-            "speed": 13,
+            "speed": 7,
             "bob": 2,
             "frames": {
                 "walk": [
@@ -2961,7 +2962,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "bubble",
-            "speed": 13,
+            "speed": 7,
             "bob": 2,
             "frames": {
                 "walk": [

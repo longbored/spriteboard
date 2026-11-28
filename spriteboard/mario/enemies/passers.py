@@ -1,6 +1,7 @@
 """Things that pass by along a path planned never to touch the hero (Cheep-Cheeps,
 Paratroopa hops, Boos, Bloopers, Thwimps...), and the leaping Cheep-Cheep that
 comes up into his feet."""
+import math
 import random
 
 from ...scene import GROUND_Y, H, W
@@ -37,7 +38,7 @@ class Passer(Enemy):
             trail = frames.get("trail")
             return plan_overhead(hero.x, h, w, hero.low, sp.get("speed", 12),
                                  sp.get("bob", 0), sp.get("followers", 0) * sp.get("lag", 0),
-                                 sp.get("accel", 0), 2 * trail[0].w + 2 if trail else 0)
+                                 sp.get("accel", 0), 2 * trail[0].w + 2 if trail else 0, sp.get("top"))
         if behaviour == "thwimp":
             return plan_thwimp(hero.x, h, hero.low)
         return plan_arc(hero.x, h, scene.tune.FISH_GRAVITY)
@@ -148,7 +149,7 @@ class Bubble(Passer):
     @classmethod
     def plan(cls, scene, frames, behaviour):
         sp = frames["_spec"]
-        return plan_bubble(scene.hero.x, frames["walk"][0].h, frames["walk"][0].w, sp.get("speed", 9), sp.get("bob", 0))
+        return plan_bubble(scene.hero.x, frames["walk"][0].h, frames["walk"][0].w, sp.get("speed", scene.tune.BUBBLE_SPEED), sp.get("bob", 0))
 
     def act(self, dt):
         if self.state == "path" and self.t + dt >= self.path_end:
@@ -173,7 +174,8 @@ class Bubble(Passer):
 
 class Leaper(Enemy):
     """A Cheep-Cheep leaping straight up from below the panel into the soles of the
-    hero's feet; it flips over and drops away."""
+    hero's feet (at the game's leap out of the water, under gravity; straight up and
+    under him is the panel's); it flips over and drops away."""
     BEHAVIOURS = ("leap",)
 
     def start(self):
@@ -203,13 +205,19 @@ class Leaper(Enemy):
         if left > 0.5 or scene.hero.state != "idle":
             return None
         e = cls(kind, frames, faces_left, scene.hero.x, random.choice((-1, 1)), "leap", tune=scene.tune)
-        e.t = (H - GROUND_Y) / scene.tune.LEAP_SPEED - left     # negative: still out of sight
+        e.t = e.reach_time(H - GROUND_Y) - left     # negative: still out of sight
         return e
+
+    def reach_time(self, rise):
+        """Seconds into its leap until it has come up `rise` px."""
+        v, g = self.tune.LEAP_SPEED, self.gravity
+        return (v - math.sqrt(max(v * v - 2 * g * rise, 0.0))) / g
 
     def act(self, dt):
         if self.state == "leap":
             self.t += dt
-            self.lift = self.lift0 + self.tune.LEAP_SPEED * self.t
+            t = max(self.t, 0.0)
+            self.lift = self.lift0 + self.tune.LEAP_SPEED * self.t - (self.gravity * t * t / 2 if self.t > 0 else 0.0)
 
     @property
     def gone(self):

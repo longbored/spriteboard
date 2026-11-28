@@ -83,7 +83,7 @@ class MarioScene(Scene):
                     frames["puff"] = smoke          # what a spin jump leaves of it
                 # the rest of its entry the enemy itself needs
                 frames["_spec"] = {k: v for k, v in spec.items()
-                                   if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "catches", "wingless", "stomped")}
+                                   if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "top", "catches", "wingless", "stomped")}
                 return frames
             frames = finish(cut_frames(spec["frames"]))
             # its colours indoors (SMB1's underground Goombas...): the same enemy otherwise
@@ -263,7 +263,7 @@ class MarioScene(Scene):
         star = getattr(getattr(self, "hero", None), "star", 0.0)    # what's left of a star carries on
         self.hero = Hero(random.choices(looks, weights)[0], lo, hi, self.heading, self.tune)
         self.hero.star = star
-        self.hero.swimming = bool(self.level["pieces"][self.piece_i][4] and self.hero.look.swim)
+        self.hero.swimming = bool(self.level["pieces"][self.piece_i][4] and self.hero.can("swim"))
         self.hero.slippery = bool(self.level.get("slippery"))
         palette = self.level["palette"] or self.palettes.get(game, MARIO_SKY)
         if palette is not self.SKY_PALETTE:            # this game's own day sky

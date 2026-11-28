@@ -16,7 +16,7 @@ SWOOP_TIME = 0.9      # s of the dive
 SWOOP_LIFT = 1.0      # px over the ground it flies on at
 SWOOP_SPEED = slowed(60)  # 14
 SWOOP_FLAP = 0.067    # s a wing frame (SMW: every 4 frames)
-GRINDER_SPEED = 95.0  # px/s along its line: quick enough to jump clean over
+GRINDER_SPEED = 95.0  # px/s along its line (SMW: 1.5 px a frame, 21 slowed: here quick enough to jump clean over)
 SUPER_SPEED = slowed(90)  # 21: a Super Koopa flying in, level with him or over his head (SMW: 1.5 px a frame)
 # A red Paratroopa (SMW) flies in low and hovers short of the hero: three stomps
 # (wings off, out of its shell, the shell kicked after it), or the star.

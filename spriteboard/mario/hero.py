@@ -62,7 +62,7 @@ class Hero:
 
     def pick_spin(self, enemy):
         """Whether to spin-jump onto this one (a Galoomba or Rex, now and then)."""
-        self.spin = bool(self.look.spin) and (
+        self.spin = self.can("spin") and (
             enemy.spec.get("spiky") or ("puff" in enemy.frames and not enemy.always_kick and not enemy.wingless
                                         and random.random() < SPIN_CHANCE))
 
@@ -72,6 +72,11 @@ class Hero:
         22px Mario), as each extra px of him is a px more off the top, but never
         less than HEAD_CLEAR (to be over it long enough to come in over it)."""
         return max(self.tune.HEAD_CLEAR, self.tune.CLEARANCE - (self.look.stand.h - 16))
+
+    def can(self, move):
+        """Whether he makes this move: his game has it (its tuning's MOVES) and his
+        sheet has the frames for it."""
+        return move in self.tune.MOVES and bool(getattr(self.look, move, None))
 
     @property
     def mid(self):
@@ -151,7 +156,7 @@ class Hero:
             return                          # ducked, he stays as he is till it's past
         if d != self.dir:
             self.dir = d
-            if skid and self.look.skid and not self.swimming:   # (never in water: SMW skids only on land)
+            if skid and self.can("skid") and not self.swimming:   # (never in water: SMW skids only on land)
                 self.skid = self.tune.SKID_TIME
 
     @property
@@ -235,7 +240,7 @@ class Hero:
             d[1] += dt
         self.dust = [d for d in self.dust if d[1] < self.tune.DUST_FRAME * max(len(self.look.dust), 1)]
         self.dust_t -= dt
-        if self.skid > 0 and not self.airborne and self.look.dust and self.dust_t <= 0:
+        if self.skid > 0 and not self.airborne and self.can("dust") and self.dust_t <= 0:
             self.dust.append([self.mid - self.dir * 5, 0.0])
             self.dust_t = self.tune.DUST_EVERY
         self.ducking = self._overhead(enemy)        # (even mid-skid)
@@ -255,7 +260,7 @@ class Hero:
         elif self.state == "exit":
             self.face(self.exit_dir)
             if not self._blocked():
-                self.walk(dt, self.tune.RUN_SPEED if self.look.run else self.tune.WALK_SPEED)    # off at a run
+                self.walk(dt, self.tune.RUN_SPEED if self.can("run") else self.tune.WALK_SPEED)    # off at a run
         elif self.state == "to_exit":
             # over to the middle of the door, or of the pipe's mouth
             kind, ex, ew = self.exit_to
@@ -468,7 +473,7 @@ class Hero:
             contact = self.tune.contact_time(top, self.clearance + extra)
             if gap <= speed * contact:
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, top, False
-                self.spin, self.extra_clear = grinder and bool(self.look.spin), extra
+                self.spin, self.extra_clear = grinder and self.can("spin"), extra
         else:
             over = max(HURDLE_H, top + 12) if grinder else HURDLE_H
             if coming and gap <= speed * self.tune.jump_time(over + self.clearance) / 2:
@@ -631,7 +636,7 @@ class Hero:
     def _look_up(self, enemy):
         """Something well over his head to watch: Bowser's fireballs coming down,
         or a hopper or flier passing high over him."""
-        if not self.look.look_up or self.airborne or not enemy:
+        if not self.can("look_up") or self.airborne or not enemy:
             return False
         if enemy.state == "flames":
             return enemy.falling
@@ -645,13 +650,13 @@ class Hero:
     @property
     def low(self):
         """How tall he can make himself for something to pass over: crouched if he can."""
-        return art_height(self.look.duck or self.look.stand)
+        return art_height(self.look.duck if self.can("duck") else self.look.stand)
 
     def _overhead(self, enemy):
         """Something passing by is right over him, low enough to touch his head
         standing but not crouched: duck (if he can)."""
         look = self.look
-        if not look.duck or self.airborne or not enemy:
+        if not self.can("duck") or self.airborne or not enemy:
             return False
         low, high = art_height(look.duck), art_height(look.stand) + 2
         for sx, slift, sd, age in enemy.shots:      # a bone, magic or a baseball coming over
@@ -690,24 +695,24 @@ class Hero:
             return
         if self.ducking:
             frame = look.duck
-        elif self.looking or (self.state == "door" and look.look_up):
+        elif self.looking or (self.state == "door" and self.can("look_up")):
             frame = look.look_up
-        elif self.kick_t > 0 and look.kick and not self.airborne:
+        elif self.kick_t > 0 and self.can("kick") and not self.airborne:
             frame = look.kick
         elif self.airborne and self.spin:
             frame = look.spin[int(self.anim / self.tune.SPIN_FRAME) % len(look.spin)]
         elif self.airborne and look.jump:
             frame = look.jump
-        elif self.skid > 0 and look.skid:
+        elif self.skid > 0 and self.can("skid"):
             frame = look.skid
         elif self.swimming and look.swim and (self.stroking or self.bob > 0):
             # strokes, faster as he goes along, slower treading water
             # the stroke's frames, in step with the lift each stroke gives him
             frame = look.swim[min(int(self.stroke * len(look.swim)), len(look.swim) - 1)]
-        elif look.run and (self.state == "exit" or (self.state == "hunt" and self.star > 0)):
+        elif self.can("run") and (self.state == "exit" or (self.state == "hunt" and self.star > 0)):
             frame = look.run[int(self.anim / (look.walk_frame_time * self.tune.RUN_FRAME)) % len(look.run)]
         elif self.sliding:
-            frame = look.skid if (self.vx > 0) != (self.dir > 0) and look.skid else look.stand
+            frame = look.skid if (self.vx > 0) != (self.dir > 0) and self.can("skid") else look.stand
         elif self.state in ("walk", "hunt", "kick", "enter", "exit", "shift", "to_exit") and look.walk:
             # (on ice his feet race; on the seabed they plod: SMW steps every 8 frames at that
             # pace against 6 at a walk)

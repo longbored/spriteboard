@@ -275,21 +275,33 @@ def plan_zigzag(hx, h, hh):
     return None
 
 
-def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0, accel=0.0, tail=0):
+def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0, accel=0.0, tail=0, top=None):
     """Something floating or zooming straight across just over the hero's head
     (low: his height ducked), bobbing bob px. after: s more for ones following
     it along the same path. accel: px/s/s it picks up speed by (Torpedo Ted,
-    from speed at first). tail: px of something trailing behind it (Torpedo
-    Ted's bubbles), still to go by once it's off. Returns (path, seconds,
-    direction) or None."""
+    from speed at first, up to top px/s). tail: px of something trailing behind
+    it (Torpedo Ted's bubbles), still to go by once it's off. Returns (path,
+    seconds, direction) or None."""
     d = random.choice((1, -1))
     x0 = -float(w) if d > 0 else float(W)
     lift0, phase = low + 2 + bob, random.uniform(0, 6.3)
 
+    t_top = (top - speed) / accel if accel and top else math.inf      # when it stops speeding up
+
+    def gone_by(t):
+        if t <= t_top:
+            return speed * t + accel * t * t / 2
+        return speed * t_top + accel * t_top * t_top / 2 + top * (t - t_top)
+
     def path(t):
-        return x0 + d * (speed * t + accel * t * t / 2), lift0 + bob * math.sin(phase + t * 2.2)
+        return x0 + d * gone_by(t), lift0 + bob * math.sin(phase + t * 2.2)
     span = W + w + 8 + tail
-    t_max = span / speed if not accel else (-speed + math.sqrt(speed * speed + 2 * accel * span)) / accel
+    if not accel:
+        t_max = span / speed
+    else:
+        t_max = (-speed + math.sqrt(speed * speed + 2 * accel * span)) / accel
+        if t_max > t_top:
+            t_max = t_top + (span - gone_by(t_top)) / top
     end = _check(path, h, hx, t_max=t_max + 0.05, clear=1, w=w, hh=low)
     if end and tail:
         end = t_max              # (it's past, but its trail is still going by)

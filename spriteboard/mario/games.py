@@ -16,6 +16,10 @@ from .common import air_time, contact_f, game_rise, pull, rising, slowed
 
 class Tuning:
     """Super Mario World (SMWDisX)."""
+    # The moves Mario has in this game (he makes one only if his sheet has its frames
+    # too): a spin jump, skidding (and its dust), his kick pose, running, looking up,
+    # ducking, swimming, sinking down a pipe.
+    MOVES = frozenset(("spin", "skid", "dust", "kick", "run", "look_up", "duck", "swim", "pipe"))
     CLEARANCE = 7         # how far above an enemy's head the jump peaks (for a 16px hero; less
                           # for a taller one, so less of him goes off the top: hero.clearance)
     SKID_TIME = 0.2
@@ -27,7 +31,7 @@ class Tuning:
     # A leaping Cheep-Cheep shoots straight up from below the panel at LEAP_SPEED
     # px/s into the soles of the hero's feet, which bumps him up BUMP_HEIGHT px; the
     # fish flips over and drops away.
-    LEAP_SPEED = 90.0     # (the panel's: SMW's leap from the water at 3 px a frame up)
+    LEAP_SPEED = rising(0x30)  # 125 px/s up as it leaps (SMW: 3 px a frame up out of the water, 24 px high)
     BUMP_HEIGHT = 4       # (it takes a jump's time for that height: jump_time)
     # Knocked out (run into with the star, or by a shell): flipped over, up and off the
     # bottom (SMW: 3 px a frame up and 1 across, which rises 24 px: here less, so it
@@ -37,6 +41,7 @@ class Tuning:
     KNOCK_SPEED = slowed(60)   # 14
     BULLET_SPEED = 70.0   # a Bullet Bill flies straight across at ground height (SMW: 2 px a
                           # frame, 28 slowed: here faster on purpose, so he can jump clean over it)
+    BUBBLE_SPEED = slowed(30)  # 7: a bubble with something in it (SMW: 1/2 px a frame)
     HEAD_CLEAR = 4        # px at least he clears a head by (a tall Mario too), so he's over it
                           # long enough to come in over it at his run speed
     KICK_POSE = 0.25      # s he holds his kick pose (SMW)
@@ -91,7 +96,7 @@ class Tuning:
     STAR_RUN = slowed(135)     # he runs at enemies with it
     STAR_FLASH = 0.05     # s per colour as he flashes (slower in its last STAR_TAIL s)
     STAR_TAIL = 2.0
-    ITEM_SPEED = 30.0     # a 1-up mushroom sliding along the ground (not yet checked against the game)
+    ITEM_SPEED = slowed(60)    # 14: a 1-up mushroom sliding along (SMW: 1/2 px a frame, doubled)
     # Things passing by (SMW's speeds, slowed like the rest)
     SWIM_SPEED = slowed(30)    # 7: a Cheep-Cheep or Blurp swimming across (SMW: 1/2 px a frame)
     BOO_SPEED = slowed(30)     # 7: a Boo creeping up (SMW: up to 1/2 px a frame)
@@ -124,11 +129,14 @@ class Tuning:
 
 
 class SMB1(Tuning):
-    """Super Mario Bros.: SMW's tuning for now."""
+    """Super Mario Bros.: SMW's tuning for now, but its own moves."""
+    MOVES = frozenset(("skid", "run", "duck", "swim", "pipe"))
 
 
 class SMB3(Tuning):
-    """Super Mario Bros. 3: SMW's tuning for now."""
+    """Super Mario Bros. 3: SMW's tuning for now, but its own moves (skid dust: to check
+    against its disassembly)."""
+    MOVES = frozenset(("skid", "kick", "run", "duck", "swim", "pipe"))
 
 
 TUNINGS = {"SMW": Tuning(), "SMB1": SMB1(), "SMB3": SMB3()}
