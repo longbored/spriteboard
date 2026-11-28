@@ -625,7 +625,7 @@ class MarioScene(Scene):
         e = self.enemy
         if e and e.sync_at and not e.popped:
             until = (e.sync_at - now).total_seconds()
-            e.late = until <= self.tune.contact_time(e.lift + e.height, self.hero.clearance)
+            e.late = e.state == "walk" and until <= self.tune.contact_time(e.lift + e.height, self.hero.clearance)
             if (e.state == "walk" and self.hero.state == "watch" and (e.still or not e.hover)
                     and until <= self.tune.contact_time(e.lift + e.height, self.hero.clearance)
                     and self.hero.in_reach(e)):      # (if it's late, he waits for it to come to him)
