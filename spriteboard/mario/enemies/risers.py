@@ -3,16 +3,17 @@ hatch in an airship's deck, and Wendy or Lemmy (or a puppet) out of a pipe."""
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import SAFE_GAP, frames
+from ..common import SAFE_GAP, frames, slowed
 from .base import SKIP, Enemy
 
 # A Rocky Wrench pops up out of a hatch in the airship's deck, throws a
 # spinning wrench along at chest height, which the hero hops over, and then
 # just sits there until the hero stomps it back down its hatch.
-POP_TIME = 0.4        # s to come up out of the deck (and to go back down)
-AIM_TIME = 0.7        # s before it throws
-THROW_TIME = 0.35     # s it holds the throwing pose
-WRENCH_SPEED = 40.0
+POP_TIME = 0.4           # s to come up out of a pipe (a Koopaling; not checked against SMW)
+WRENCH_POP = frames(22)  # a Rocky Wrench up out of the deck (SMB3: 1 px every 2 frames)
+AIM_TIME = frames(32)    # before it throws (SMB3: 32 frames)
+THROW_TIME = frames(32)  # it holds the throwing pose (SMB3: 32 frames)
+WRENCH_SPEED = slowed(60)    # 14 (SMB3: 1 px a frame)
 WRENCH_LIFT = 2       # the wrench cell's bottom edge above the ground (its art sits 4 px up)
 # Wendy (or a puppet of her) rises out of a pipe the hero isn't on (Wendy's
 # castle), taunts him for a while (a puppet just stands there) and goes back
@@ -24,6 +25,7 @@ TAUNT_FRAME = frames(4)    # a taunt, per frame (SMW: 4 frames each)
 
 class RisesUp(Enemy):
     """Up out of the floor (only what's above it shows), and back down once stomped."""
+    pop_time = POP_TIME   # s to come up out of the floor
     star_hits = False     # (the star doesn't reach it down there)
 
     def start(self):
@@ -39,7 +41,7 @@ class RisesUp(Enemy):
     @property
     def gone(self):
         if self.state == "hide":
-            return self.timer >= POP_TIME
+            return self.timer >= self.pop_time
         if self.state != "walk":
             return False
         return super().gone
@@ -50,6 +52,7 @@ class RockyWrench(RisesUp):
     at chest height (the hero hops it), then waits to be stomped back down."""
     BEHAVIOURS = ("wrench",)
     WATCHED = ("rise", "aim", "throw", "wait")
+    pop_time = WRENCH_POP
     wrench_speed = WRENCH_SPEED
 
     @classmethod
@@ -62,8 +65,8 @@ class RockyWrench(RisesUp):
         scene.pending = None
         hx = hero.x
         spots = [x for x in (hx - random.uniform(26, 38), hx + random.uniform(26, 38)) if 0 <= x <= W - 16]
-        if not spots:
-            scene.try_later()
+        if not spots:                       # (mid-panel, no hatch far enough off: he steps over to a side first)
+            scene.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
             return None
         x = random.choice(spots)
         return cls(kind, frames, faces_left, x, 1 if hx > x else -1, "wrench", tune=scene.tune)
@@ -71,8 +74,8 @@ class RockyWrench(RisesUp):
     def act(self, dt):
         self.timer += dt
         if self.state == "rise":
-            self.lift = min(-self.height + self.height * self.timer / POP_TIME, 0.0)
-            if self.timer >= POP_TIME:
+            self.lift = min(-self.height + self.height * self.timer / self.pop_time, 0.0)
+            if self.timer >= self.pop_time:
                 self.state, self.timer = "aim", 0.0
         elif self.state == "aim" and self.timer >= AIM_TIME:
             self.state, self.timer = "throw", 0.0
@@ -83,7 +86,7 @@ class RockyWrench(RisesUp):
         elif self.state == "wait" and self.wrench is None:
             self.state, self.still, self.walked = "walk", True, 999.0   # the hero comes for it now
         elif self.state == "hide":
-            self.lift = -self.height * self.timer / POP_TIME
+            self.lift = -self.height * self.timer / self.pop_time
         if self.wrench:
             w = self.wrench
             w[0] += w[1] * WRENCH_SPEED * dt
@@ -102,7 +105,7 @@ class RockyWrench(RisesUp):
 
     @property
     def frame(self):
-        if self.state == "hide" or (self.state == "rise" and self.timer < POP_TIME / 2):
+        if self.state == "hide" or (self.state == "rise" and self.timer < self.pop_time / 2):
             return self.frames["duck"]
         if self.state == "aim":
             return self.frames["aim"]

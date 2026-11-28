@@ -3,7 +3,7 @@ hour and a half in the evening and again in the morning, and count each minute c
 as landed by a stomp (with how long after the minute) or caught up late (nothing could
 be timed to it: ghost houses, and the scene after one).
 
-    .venv/bin/python tools/check_sync.py"""
+    .venv/bin/python tools/check_sync.py [--game SMB1]"""
 import sys, random, collections
 import os
 if os.environ.get("PYTHONHASHSEED") != "0":          # the same run every time (set order, string hashes)
@@ -17,9 +17,10 @@ import spriteboard.mario as mm
 from spriteboard.mario import MarioScene, minute_of
 from spriteboard.sheets import load_cast
 from spriteboard.weather import Weather
+GAME = sys.argv[sys.argv.index("--game") + 1] if "--game" in sys.argv else "SMW"
 for hour, label, seed in ((20, "night", 3), (11, "day", 4)):
     random.seed(seed)
-    c=load_cast(); sc=MarioScene(cast=[c['mario'],c['luigi']],lat=40.7128,lon=-74.0060,awake=(dtime(7),dtime(21)),lights_out=dtime(22,30),games=["SMW"])
+    c=load_cast(); sc=MarioScene(cast=[c['mario'],c['luigi']],lat=40.7128,lon=-74.0060,awake=(dtime(7),dtime(21)),lights_out=dtime(22,30),games=[GAME])
     sc.piece_seconds=90; sc.enemy_every=[5,15]
     start=datetime(2026,11,24,hour,0,17,tzinfo=ZoneInfo('America/Denver'))
     popped=[False]; orig=sc._clock_pop

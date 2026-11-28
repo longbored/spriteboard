@@ -193,6 +193,11 @@ def main():
     new = [n for n in results if n not in base]
     print(f"{len(results)} runs: {len(frames)} draw differently, {len(states)} differ only in state, "
           f"{len(missing)} missing, {len(new)} new")
+    if frames:
+        by_game = {}
+        for n in frames:
+            by_game[n.split(" | ")[0]] = by_game.get(n.split(" | ")[0], 0) + 1
+        print("  drawn differently, by game:", ", ".join(f"{g} {k}" for g, k in sorted(by_game.items())))
     for label, names in (("DRAWN DIFFERENTLY", frames), ("state only", states), ("missing", missing), ("new", new)):
         for n in names[:40]:
             print(f"  {label}: {n}")

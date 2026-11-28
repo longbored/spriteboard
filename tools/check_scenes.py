@@ -1,8 +1,8 @@
-"""Check every SMW scene with every enemy in its mix: send each in, watch it through,
+"""Check every scene of a game (SMW unless --game SMB1 / SMB3) with every enemy in its mix: send each in, watch it through,
 and flag anything odd (never comes in, never shows, touches the hero, a thrown shot
 hits him, he gets stuck, it's still going after 30 s, or an error).
 
-    .venv/bin/python tools/check_scenes.py [trials per scene and enemy, default 3]
+    .venv/bin/python tools/check_scenes.py [--game SMB1] [trials per scene and enemy, default 3]
 
 Prints the number of runs, then one line per (level, enemy) with anything flagged.
 ("never really on screen" for Bowser's fireballs is expected: their position is the
@@ -19,13 +19,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import spriteboard.mario as m
 from spriteboard.sheets import load_cast
 from spriteboard.weather import Weather
+args = sys.argv[1:]
+GAME = args[args.index("--game") + 1] if "--game" in args else "SMW"
+if "--game" in args:
+    del args[args.index("--game"):args.index("--game") + 2]
 cast = load_cast()
 random.seed(1)                      # (the scene's first clouds are random)
-sc = m.MarioScene(cast=[cast[n] for n in ("mario", "luigi")], lat=40.0, lon=-105.0, awake=(dtime(7), dtime(21)), lights_out=dtime(22, 30), games=["SMW"])
+sc = m.MarioScene(cast=[cast[n] for n in ("mario", "luigi")], lat=40.0, lon=-105.0, awake=(dtime(7), dtime(21)), lights_out=dtime(22, 30), games=[GAME])
 sc.auto = False
 w = Weather("clear", 10, 1.0, 50.0)
 t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("America/Denver"))
-TRIALS = int(sys.argv[1]) if len(sys.argv) > 1 else 3
+TRIALS = int(args[0]) if args else 3
 issues = collections.defaultdict(list); runs = 0
 for li, lv in enumerate(sc.levels):
     for pi in range(len(lv["pieces"])):

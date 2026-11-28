@@ -37,10 +37,10 @@ def slowed(game_px_s):
     return game_px_s * SLOWDOWN
 
 
-def rising(per_frame):
-    """A speed up or down from the game (SMW counts it in 1/16 px a frame) in px/s on
-    the panel."""
-    return per_frame / 16 * FPS * UP_SLOWDOWN
+def rising(per_frame, per_px=16):
+    """A speed up or down from the game in px/s on the panel. SMW and SMB3 count it in
+    1/16 px a frame (per_px 16); SMB1 in whole px (per_px 1)."""
+    return per_frame / per_px * FPS * UP_SLOWDOWN
 
 
 def pull(per_frame, per_px=16):
@@ -49,10 +49,11 @@ def pull(per_frame, per_px=16):
     return per_frame / per_px * FPS * FPS * AIR_SLOWDOWN
 
 
-def game_rise(speed, per_frame):
-    """How high (px) something launched at `speed` (1/16 px a frame up) rises in the game
-    under gravity `per_frame`: for checking a panel height against the game's."""
-    return (speed / 16) ** 2 / (2 * per_frame / 16)
+def game_rise(speed, per_frame, speed_px=16, per_px=16):
+    """How high (px) something launched at `speed` up rises in the game under gravity
+    `per_frame` (SMW and SMB3: both in 1/16 px a frame; SMB1: speed in whole px,
+    speed_px 1, gravity in 1/256, per_px 256)."""
+    return (speed / speed_px) ** 2 / (2 * per_frame / per_px)
 
 
 # Heights: the game's where they fit; where not, only as high as leaves at least

@@ -144,14 +144,76 @@ class Tuning:
 
 
 class SMB1(Tuning):
-    """Super Mario Bros.: SMW's tuning for now, but its own moves."""
+    """Super Mario Bros. (smbdis). Its speeds across are in 1/16 px a frame like SMW's;
+    up and down, whole px a frame and gravity in 1/256 px a frame per frame. What it
+    doesn't set is SMW's."""
     MOVES = frozenset(("skid", "run", "duck", "swim", "pipe"))
+    WALK_SPEED = slowed(90)    # 21 (SMB1: 1.5 px a frame, without B)
+    HUNT_SPEED = slowed(90)
+    RUN_SPEED = slowed(150)    # 35 (SMB1: 2.5 px a frame, with B)
+    SHELL_SPEED = slowed(180)  # 42 (SMB1: 3 px a frame)
+    SQUISH_TIME = 0.5          # a flattened Goomba (SMB1: 2 of its 21-frame timer ticks)
+    WALK_STEP = frames(5)      # his walk, per step (SMB1: every 5 frames at a walk)
+    RUN_STEP = frames(3)       # ...at a run (SMB1: every 3)
+    SEABED_SLOW = 60 / 90      # walking on the seabed (SMB1: 1 px a frame against his walk's 1.5)
+    SWIM_SLOW = 1.0            # swimming across (SMB1: 1.5 px a frame, his walk's)
+    # Gravity: SMB1 gives each kind of thing its own
+    GRAVITY = pull(0x3d, 256)       # 414 px/s/s: enemies falling, knocked out (SMB1: 61/256 px a frame per frame)
+    JUMP_GRAVITY = pull(0x20, 256)  # 217: Mario holding A (a standing jump; 66 px high in the game)
+    LET_GO = pull(0x70, 256)        # 760: Mario with A let go, as off a stomp
+    HOP_GRAVITY = pull(0x1c, 256)   # 190: a green Paratroopa's hops, the Starman's bounces
+    FISH_GRAVITY = pull(0x0d, 256)  # 88: a Cheep-Cheep flying up out of the water
+    WATER_GRAVITY = pull(0x3d, 256)  # (SMB1 doesn't change an enemy's gravity in water)
+    WATER_PACE = 1.0                 # (nor its speed)
+    FALL_CAP = rising(3, 1)          # 125 px/s (SMB1: enemies fall at 3 px a frame at most)
+    WATER_FALL_CAP = rising(3, 1)
+    KNOCK_RISE = game_rise(3, 0x3d, 1, 256)    # 19 px (SMB1: 3 px a frame up, 1 across)
+    BOUNCE_RISE = game_rise(4, 0x70, 1, 256)   # 18 px off a stomp (SMB1: 4 px a frame up, A or not)
+    LEAP_SPEED = rising(5, 1)        # 208 px/s (SMB1: a flying Cheep-Cheep leaps at 5 px a frame)
+    ARC_SPEED = (slowed(19), slowed(128))     # 4-30 px/s across (SMB1: 5/16 to 34/16 px a frame)
+    FLAME_SPEED = (slowed(75), slowed(75))    # 17.5: Bowser's flame (SMB1: 1.25 px a frame)
+    HOP_BOUNCE = (48, game_rise(3, 0x1c, 1, 256))   # 41 px high (SMB1: 3 px a frame up); 48 long
+                                                    # (the panel's: at its 30 px/s, slowed, it'd hop 9)
+    # The Starman (SMB1): 735 frames of it; it bounces at 3 px a frame up
+    STAR_TIME = 12.25
+    STAR_HOP = game_rise(3, 0x1c, 1, 256)     # 41 px (fit_height keeps it on the panel)
+    STAR_FLASH = frames(2)           # (SMB1: a palette every 2 frames, every 8 near the end)
+    STAR_FLASH_TAIL = frames(8)
+    STAR_TAIL = 2.8
 
 
 class SMB3(Tuning):
-    """Super Mario Bros. 3: SMW's tuning for now, but its own moves (skid dust: to check
-    against its disassembly)."""
+    """Super Mario Bros. 3 (captainsouthbird-smb3, cross-checked with segaloco-smb3). Its
+    speeds are in 1/16 px a frame like SMW's, and its enemies fall as SMW's do (3/16,
+    at most 4 px a frame; in water 1/16, at most 1). What it doesn't set is SMW's.
+    (Skid dust: to check.)"""
     MOVES = frozenset(("skid", "kick", "run", "duck", "swim", "pipe"))
+    WALK_SPEED = slowed(90)    # 21 (SMB3: 1.5 px a frame)
+    HUNT_SPEED = slowed(90)
+    RUN_SPEED = slowed(150)    # 35 (SMB3: 2.5 px a frame; 3.5 with the P-meter full)
+    SHELL_SPEED = slowed(180)  # 42 (SMB3: 3 px a frame)
+    SQUISH_TIME = frames(16)   # a flattened Goomba (SMB3: 16 frames)
+    KICK_POSE = frames(12)     # (SMB3: 12 frames)
+    SHELL_FRAME = frames(2)    # (SMB3: its spin, 2 frames a step)
+    WALK_STEP = frames(4)      # his walk, per step (SMB3: every 4 frames at his top walk)
+    RUN_STEP = frames(2)       # ...at a run (SMB3: every 2)
+    SEABED_SLOW = 30 / 90      # walking on the sea floor (SMB3: 1/2 px a frame)
+    SWIM_SLOW = 1.0            # swimming across (SMB3: 1.5 px a frame)
+    PIPE_SINK = rising(8)      # 21 px/s (SMB3: 1/2 px a frame, for 60 frames)
+    # Mario's jumps: SMB3 pulls at 1/16 while A is held and he's still rising faster than
+    # 2 px a frame, 5/16 otherwise. His jumps here are low, so one pull: the game's
+    # average over a standing jump with A held (71 px in 30 frames, 2.5/16)
+    JUMP_GRAVITY = pull(2 * 70.7 / 30 ** 2 * 16)   # 274 px/s/s
+    LET_GO = pull(5)           # 543: A let go, as off a stomp
+    BOUNCE_RISE = game_rise(0x40, 5)   # 26 px off a stomp (SMB3: 4 px a frame up, A let go)
+    BONES_TIME = 5.25          # a Dry Bones in a heap, shaking, and getting up (SMB3: 315 frames)
+    BOO_SPEED = slowed(60)     # 14 (SMB3: up to 1 px a frame)
+    SWIM_SPEED = slowed(60)    # 14: a red Cheep-Cheep swimming (SMB3: 1 px a frame)
+    # The Starman (SMB3): 448 frames of it; it bounces at 4 px a frame up
+    STAR_TIME = 7.47
+    STAR_HOP = game_rise(0x40, 3)      # 43 px (fit_height keeps it on the panel)
+    STAR_FLASH_TAIL = frames(4)        # (SMB3: a palette every frame, every 4 in the last 64)
+    STAR_TAIL = 64 / 60
 
 
 TUNINGS = {"SMW": Tuning(), "SMB1": SMB1(), "SMB3": SMB3()}
