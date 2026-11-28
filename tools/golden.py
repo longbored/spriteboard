@@ -8,7 +8,7 @@ The file defaults to .golden.json (not kept in git). Each run is seeded, so the 
 code always draws the same frames:
 
   - every enemy in every scene of every game (SMW, SMB1, SMB3): sent in, then
-    8 s of frames;
+    12 s of frames;
   - free-running play: each game for 15 minutes from just before a minute, by day
     and by night (spawning, the minute sync, scene changes, exits).
 
@@ -97,7 +97,7 @@ def enemy_runs(game, keep=None):
                         t += DT; sc.render(t0 + timedelta(seconds=t), WEATHER, DT)
                     if kind in sc.weights:
                         sc._spawn(kind)
-                    for _ in range(240):
+                    for _ in range(360):
                         t += DT
                         if sc.enemy is None and sc.pending and sc.hero.state == "idle":
                             sc._spawn(sc.pending)
