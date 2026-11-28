@@ -2675,18 +2675,23 @@
             }
         },
         "zigzag_smw": {
-            "_comment": "a Zigzag Lava Bubble (SMW, Lemmy's and Wendy's rooms): bounces through at 45 degrees, off the floor and back up; never touches the hero",
+            "_comment": "a Zigzag Lava Bubble (SMW, Lemmy's and Wendy's rooms): bounces through at 45 degrees, off the floor and back up; never touches the hero. The sheet's rows lead with the rounded end up-left (walk) and down-left (down), mirrored going right",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Fireball Enemies.png",
             "size": [16, 16],
             "transparent": [
                 [0, 158, 0],
                 [37, 104, 10]
             ],
+            "faces": "left",
             "behaviour": "zigzag",
             "frames": {
                 "walk": [
                     [112, 224],
                     [136, 224]
+                ],
+                "down": [
+                    [112, 248],
+                    [136, 248]
                 ]
             }
         },

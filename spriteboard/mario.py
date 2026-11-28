@@ -1437,6 +1437,11 @@ class Enemy:
                 im = ImageOps.flip(im)
             img.paste(im, (int(n["x"] + (16 - f.w) / 2), round(GROUND_Y - n["lift"] - f.h)), im)
         frame = self.frame
+        if self.kind_behaviour == "zigzag" and self.state == "path" and "down" in self.frames \
+                and self.path(self.t + 0.05)[1] < self.path(self.t)[1]:
+            # its rounded end leads: the sheet has a row going up-left and one going down-left
+            walk = self.frames["walk"]
+            frame = self.frames["down"][walk.index(frame) if frame in walk else 0]
         flip = (self.dir > 0) if self.faces_left else (self.dir < 0)
         if self.kind_behaviour == "chuck":
             flip = False                             # the sheet has him both ways...
@@ -1447,10 +1452,6 @@ class Enemy:
         im = frame.get(flip, light)
         if self.state == "fall" and self.flips:
             im = ImageOps.flip(im)
-        if self.kind_behaviour == "zigzag" and self.state == "path":
-            # its rounded end leads: the art goes up and right, flipped for the other ways
-            if self.path(self.t + 0.05)[1] < self.path(self.t)[1]:
-                im = ImageOps.flip(im)
         # wider frames (a heap of bones) stay centred under where the body was
         dx = (self.frames["walk"][0].w - frame.w) // 2
         if self.kind_behaviour in ("wrench", "pipe") and self.lift < 0:
