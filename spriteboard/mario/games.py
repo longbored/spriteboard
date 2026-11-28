@@ -103,6 +103,15 @@ class Tuning:
     # Things passing by (SMW's speeds, slowed like the rest)
     SWIM_SPEED = slowed(30)    # 7: a Cheep-Cheep or Blurp swimming across (SMW: 1/2 px a frame)
     BOO_SPEED = slowed(30)     # 7: a Boo creeping up (SMW: up to 1/2 px a frame)
+    # Things several games have, each its own way
+    WALK_FRAME = 8             # game frames per step of a walker (SMW: every 8; theme "anim" for others)
+    SHELL_FRAME = frames(4)    # a kicked shell spinning, per frame
+    BONES_TIME = 4.5           # s a stomped Dry Bones lies in a heap before it gets up
+    HOP_BOUNCE = (48, 51)      # a Paratroopa's bounce: px long, px high (mostly off the top; the panel's)
+    # A Cheep-Cheep flying past (SMW: 1.5-1.9 px a frame across, launched at 4.5 px a frame up
+    # under its own gravity, 1/16, so it rises 162 px: here only into view)
+    ARC_SPEED = (slowed(90), slowed(112))     # 21-26 px/s across
+    FLAME_SPEED = (90.0, 110.0)   # Bowser's flame roaring past (SMB1's; not yet checked)
     # Gravity (SMW: each frame it adds 3/16 px a frame down, for every sprite and for
     # Mario holding jump; 6/16 for Mario once he lets go; a flying Cheep-Cheep has its
     # own, 1/16. Under water it's 1/16, and sprites there move across at 3/4 speed.)

@@ -25,17 +25,14 @@ DOZE_SPEED = slowed(60)    # 14: a Rip Van Fish swimming in (slowing to a stop)
 DOZE_TIME = (3.0, 5.0)
 # Fliers and hoppers that pass by without being stomped (behaviour "arc" or
 # "hop"); their whole path is planned up front so it never touches the hero.
-# A Cheep-Cheep flying past (SMW: 1.5-1.9 px a frame across, launched at 4.5 px a frame
-# up under its own gravity, 1/16, so it rises 162 px: here only into view)
-ARC_SPEED = (slowed(90), slowed(112))     # 21-26 px/s across
-BOUNCE = (48, 51)        # a Paratroopa's bounce: length px, height px (mostly off the top; the panel's)
 
 
-def plan_arc(hx, h, gravity):
-    """A Cheep-Cheep flying past under `gravity`: up from under the bridge and away, or
-    down and in from above or a side. Returns (path, seconds, direction) or None."""
+def plan_arc(hx, h, gravity, speed):
+    """A Cheep-Cheep flying past under `gravity`, at `speed` (lo, hi) across: up from
+    under the bridge and away, or down and in from above or a side. Returns (path,
+    seconds, direction) or None."""
     for _ in range(60):
-        vx = random.uniform(*ARC_SPEED)
+        vx = random.uniform(*speed)
         if random.random() < 0.5:                      # up and away, peaking 1-36 px up
             x0 = random.uniform(-8, W - 8)
             d = 1 if x0 > hx else -1
@@ -137,10 +134,10 @@ def plan_football(x0, d, hx, hh):
     return path, t
 
 
-def plan_flame(hx, h, w):
+def plan_flame(hx, h, w, speed):
     """One of Bowser's flames roaring in from the right, passing just over the
     hero's head (at least 1 px clear, so nearly all of it shows) and off the left. Returns (path, seconds, direction) or None."""
-    speed = random.uniform(90, 110)
+    speed = random.uniform(*speed)
     lift = 16 + 1.6 + random.uniform(0, 1)           # its bottom edge, just above his head
 
     def path(t):
@@ -225,12 +222,12 @@ def hop_spot(d):
     return W / 2 - 8
 
 
-def plan_hops(hx, h, gravity, d=None, w=16, hh=16):
+def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16):
     """A Paratroopa (w wide) bouncing in from a side, clean over the hero (hh
-    tall, ducking if he can) in one of its (all alike) bounces, and off the
-    other side. Returns (path, seconds, direction) or None."""
+    tall, ducking if he can) in one of its (all alike) bounces, (length, height)
+    px, and off the other side. Returns (path, seconds, direction) or None."""
     d = d or hop_side(hx)
-    length, height = BOUNCE
+    length, height = bounce
     dur = air_time(height, gravity)
     # long enough that where it's over any of him, it's clear of his head
     span = (w + 16) / 2 + CLEAR                      # centre to centre, while over him

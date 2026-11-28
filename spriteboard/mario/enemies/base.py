@@ -37,8 +37,6 @@ THROW_HOLD = 0.3      # s it holds the throwing pose
 BOOM_FRAME = frames(2)  # a Bob-omb's explosion, per frame (SMW: its stars move every 2 frames)
 BOOM_TIME = frames(64)  # ...and how long it goes on
 PUFF_FRAME = frames(8)  # the puff of smoke a spin jump leaves, per frame (SMW: 8)
-# Walking and the like (SMW: most step every 8 frames; theme "anim" for others)
-WALK_FRAME = 8        # game frames per step
 
 SKIP = "skip"        # arrive_on_time: it can't be timed to the minute here
 
@@ -195,7 +193,7 @@ class Enemy:
     @property
     def step_time(self):
         """Seconds per step of its walk (or its flying, swimming...)."""
-        return frames(self.spec.get("anim", WALK_FRAME))
+        return frames(self.spec.get("anim", self.tune.WALK_FRAME))
 
     @property
     def top_y(self):

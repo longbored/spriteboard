@@ -22,7 +22,6 @@ KICK_BACK = 0.35      # s it shows its kick as it sends the shell back
 NAKED_HOP = game_rise(0x20, 3)  # 10.7 px: its hop as it comes round, and into its shell (SMW: 2 px a frame up)
 NAKED_BACK = 0.7      # how often it walks back to its shell (else off)
 NAKED_FRAME = frames(8)    # a Koopa out of its shell, per frame
-SHELL_FRAME = frames(4)    # a kicked shell spinning
 # A Rex (SMW) takes two stomps: the first squashes it (SHRINK_TIME in between)
 # into a small Rex that walks on faster; the second flattens it.
 SHRINK_TIME = 0.25
@@ -45,7 +44,7 @@ class Shelled(Walker):
             return self.frames["shell"]
         if self.state == "slide" and "spin" in self.frames:
             spin = self.frames["spin"]
-            return spin[int(self.anim / SHELL_FRAME) % len(spin)]
+            return spin[int(self.anim / self.tune.SHELL_FRAME) % len(spin)]
         if self.state in ("shell", "slide"):
             return self.frames["shell"]
         return super().frame

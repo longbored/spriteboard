@@ -7,7 +7,6 @@ from ...scene import GROUND_Y, W
 from ..common import arc, edge_gap, fit_height, frames, game_rise, launch, SAFE_GAP, slowed
 from .base import AIM_HOLD, THROW_HOLD, Enemy, arrive_a_way_off
 
-BONES_TIME = 4.5      # s a stomped Dry Bones lies in a heap before it gets up
 # A Monty Mole (SMW) shakes the dirt (32 frames, its two mound frames every 16), bursts
 # out (the game's four brick bits fly) in a hop, then runs at the hero (SMW: up to 90 px/s).
 MOLE_DIRT = 0.55
@@ -128,7 +127,7 @@ class DryBones(Walker):
                 self.state = "walk"
 
     def stomp(self):
-        self.state, self.timer = "crumble", BONES_TIME
+        self.state, self.timer = "crumble", self.tune.BONES_TIME
 
     @property
     def frame(self):
@@ -136,7 +135,7 @@ class DryBones(Walker):
             return self.frames[self.state]
         if self.state == "crumble":
             # falling apart, a heap of bones, a shake, and pulling itself together
-            t = BONES_TIME - self.timer
+            t = self.tune.BONES_TIME - self.timer
             if t < 0.25 or self.timer < 0.25:
                 return self.frames["collapse"]
             if self.timer < 1.25:

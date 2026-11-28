@@ -24,7 +24,7 @@ class Passer(Enemy):
     def plan(cls, scene, frames, behaviour):
         """Its path past the hero: (path, seconds, direction), or None. A Cheep-Cheep
         flying past."""
-        return plan_arc(scene.hero.x, frames["walk"][0].h, scene.tune.FISH_GRAVITY)
+        return plan_arc(scene.hero.x, frames["walk"][0].h, scene.tune.FISH_GRAVITY, scene.tune.ARC_SPEED)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):
@@ -99,7 +99,7 @@ class Flame(Passer):
 
     @classmethod
     def plan(cls, scene, frames, behaviour):
-        return plan_flame(scene.hero.x, frames["walk"][0].h, frames["walk"][0].w)
+        return plan_flame(scene.hero.x, frames["walk"][0].h, frames["walk"][0].w, scene.tune.FLAME_SPEED)
 
 
 class Blooper(Passer):
@@ -155,7 +155,7 @@ class Hopper(Passer):
     def plan(cls, scene, frames, behaviour):
         hero = scene.hero
         d = hop_side(hero.x)
-        return plan_hops(hero.x, frames["walk"][0].h, scene.tune.GRAVITY, d, frames["walk"][0].w, art_height(hero.look.stand))
+        return plan_hops(hero.x, frames["walk"][0].h, scene.tune.GRAVITY, scene.tune.HOP_BOUNCE, d, frames["walk"][0].w, art_height(hero.look.stand))
 
 
 class Boo(Passer):
