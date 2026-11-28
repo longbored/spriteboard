@@ -4,7 +4,7 @@ Monty Mole that bursts out of the ground."""
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import arc, edge_gap, SAFE_GAP, slowed
+from ..common import arc, edge_gap, launch, SAFE_GAP, slowed
 from .base import AIM_HOLD, THROW_HOLD, Enemy, arrive_a_way_off
 
 BONES_TIME = 4.5      # s a stomped Dry Bones lies in a heap before it gets up
@@ -12,7 +12,8 @@ BONES_TIME = 4.5      # s a stomped Dry Bones lies in a heap before it gets up
 # out (the game's four brick bits fly) in a hop, then runs at the hero (SMW: up to 90 px/s).
 MOLE_DIRT = 0.55
 MOLE_DIRT_FRAME = 0.27
-MOLE_POP = (0.6, 12)  # the hop out: seconds, px high
+MOLE_POP = 12         # px high, its hop out (SMW: 5 px a frame up, 67 px: here only so high)
+MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: the upper pair, the lower pair (the panel's)
 MOLE_SPEED = slowed(90)   # 21
 MOLE_GAP = (26, 36)   # px from him it comes up at
 
@@ -38,7 +39,8 @@ class Walker(Enemy):
         # or his), from where his run speed in the air lands him on it.
         hero = scene.hero
         hx, h, ew = hero.x, frames["walk"][0].h, frames["walk"][0].w
-        gap = hero.takeoff_gap(h, ew, frames["_spec"].get("speed", scene.tune.ENEMY_SPEED))
+        speed = frames["_spec"].get("speed", scene.tune.ENEMY_SPEED) * (scene.tune.WATER_PACE if scene.underwater else 1)
+        gap = hero.takeoff_gap(h, ew, speed)
         takeoff = lambda side: gap + (ew if side < 0 else 16)
         sides = [(-1, hx + ew), (1, W - hx)]               # (side, left edges apart at spawn)
         # (and where he can get over its middle to come down on it: a wide one, a Mechakoopa,
@@ -62,7 +64,7 @@ class Walker(Enemy):
             if hero.state == "idle":
                 hero.timer = max(hero.timer, 0.5)    # there: he waits for it, not off wandering
             side, dist = (1, W - hx) if edge < 0 else (-1, hx + ew)
-        lead = scene.tune.contact_time(h, hero.clearance) + (dist - takeoff(side)) / frames["_spec"].get("speed", scene.tune.ENEMY_SPEED)
+        lead = scene.tune.contact_time(h, hero.clearance) + (dist - takeoff(side)) / speed
         if left > lead:
             return None
         x, d = (-float(ew), 1) if side < 0 else (float(W), -1)     # (all of it off the side)
@@ -146,7 +148,7 @@ class MontyMole(Enemy):
     def act(self, dt):
         for c in self.chunks:
             c[0] += c[2] * dt
-            c[3] -= self.tune.GRAVITY * dt
+            c[3] -= self.gravity * dt
             c[1] += c[3] * dt
         self.chunks = [c for c in self.chunks if c[1] > -8]
         if self.state == "emerge":
@@ -155,15 +157,15 @@ class MontyMole(Enemy):
                 # out it bursts, bits of dirt flying, facing him
                 self.state, self.t = "popout", 0.0
                 cx = self.x + 4
+                upper, lower = (launch(up, self.gravity) for up in MOLE_DIRT_UP)
                 self.chunks = [[cx + ox, 4.0 + oy, vx, vy] for ox, oy, vx, vy in
-                               ((-2, 4, -12, 60), (6, 4, 12, 60), (-2, 0, -10, 35), (6, 0, 10, 35))]
+                               ((-2, 4, -12, upper), (6, 4, 12, upper), (-2, 0, -10, lower), (6, 0, 10, lower))]
                 if self.hero_x is not None:
                     self.dir = 1 if self.hero_x > self.x else -1
         elif self.state == "popout":
             self.t += dt
-            dur, high = MOLE_POP
-            f = min(self.t / dur, 1.0)
-            self.lift = high * arc(f)
+            f = min(self.t / self.tune.jump_time(MOLE_POP), 1.0)
+            self.lift = MOLE_POP * arc(f)
             if f >= 1:
                 self.state, self.lift, self.speed, self.walked = "walk", 0.0, MOLE_SPEED, 999.0
 

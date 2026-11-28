@@ -5,7 +5,7 @@ import math
 import random
 
 from ..scene import GROUND_Y, H, W
-from .common import CLEAR, SAFE_GAP, slowed
+from .common import CLEAR, SAFE_GAP, air_time, launch, pull, slowed
 from .common import _check
 
 BOO_GAP = 6           # px between a Boo and the hero's back when he turns round
@@ -13,49 +13,58 @@ BOO_FREEZE = 1.5      # s it hides its face before floating off
 ZIGZAG_SPEED = slowed(60)  # 14: across, and up or down at the same
 ZIGZAG_TOP = 44       # where it bounces back down, px over the ground (off the top)
 BALL_SPEED = slowed(90)    # 21: a Puntin' Chuck's football
-THWIMP_HOP = (0.55, 20)  # s and px high, per hop
+# A Thwimp's hop (SMW: 6 px a frame up and 1 across, gravity 3/16 going up and 8/16
+# coming down, so it rises slowly and drops fast): 96 px high and 50 across in the
+# game; here 20 high (the panel) and 36 across (at the game's slowed 1 px a frame it
+# would hop only 8 px at a time)
+THWIMP_HOP = (36, 20)    # px across and px high, per hop
+THWIMP_UP, THWIMP_DOWN = pull(3), pull(8)
 # A Rip Van Fish (SMW, under water) swims in, settles on the seabed SAFE_GAP
 # from the hero, dozes a while (its Z's rising) and swims back off.
 DOZE_SPEED = slowed(60)    # 14: a Rip Van Fish swimming in (slowing to a stop)
 DOZE_TIME = (3.0, 5.0)
 # Fliers and hoppers that pass by without being stomped (behaviour "arc" or
 # "hop"); their whole path is planned up front so it never touches the hero.
-ARC_GRAVITY = 60.0
-BOUNCE = (48, 1.1, 51)       # a Paratroopa's bounce: length px, seconds, height px (mostly off the top)
+# A Cheep-Cheep flying past (SMW: 1.5-1.9 px a frame across, launched at 4.5 px a frame
+# up under its own gravity, 1/16, so it rises 162 px: here only into view)
+ARC_SPEED = (slowed(90), slowed(112))     # 21-26 px/s across
+BOUNCE = (48, 51)        # a Paratroopa's bounce: length px, height px (mostly off the top; the panel's)
 
 
-def plan_arc(hx, h):
-    """A Cheep-Cheep flying past: up from under the bridge and away, or down and in
-    from above or a side. Returns (path, seconds, direction) or None."""
+def plan_arc(hx, h, gravity):
+    """A Cheep-Cheep flying past under `gravity`: up from under the bridge and away, or
+    down and in from above or a side. Returns (path, seconds, direction) or None."""
     for _ in range(60):
-        if random.random() < 0.5:                      # up and away
+        vx = random.uniform(*ARC_SPEED)
+        if random.random() < 0.5:                      # up and away, peaking 1-36 px up
             x0 = random.uniform(-8, W - 8)
             d = 1 if x0 > hx else -1
-            vx, lift0, vy0 = d * random.uniform(8, 28), -(H - GROUND_Y) - h, random.uniform(55, 85)
+            lift0 = -(H - GROUND_Y) - h
+            vx, vy0 = d * vx, launch(random.uniform(1, 36) - lift0, gravity)
         elif random.random() < 0.5:                    # down and in, from above
             x0 = random.uniform(-8, W - 8)
-            vx = random.choice((-1, 1)) * random.uniform(8, 25)
-            lift0, vy0 = float(GROUND_Y), random.uniform(-5, 15)
-        else:                                          # down and in, from a side
+            vx *= random.choice((-1, 1))
+            lift0, vy0 = float(GROUND_Y), random.choice((-1, 1)) * launch(random.uniform(0, 2), gravity)
+        else:                                          # down and in, from a side, peaking up to 5 px higher
             d = random.choice((-1, 1))
             x0 = -16.0 if d > 0 else float(W)
-            vx, lift0, vy0 = d * random.uniform(15, 30), random.uniform(12, 24), random.uniform(5, 25)
+            vx, lift0 = d * vx, random.uniform(12, 24)
+            vy0 = launch(random.uniform(0.2, 5), gravity)
 
         def path(t, x0=x0, vx=vx, lift0=lift0, vy0=vy0):
-            return x0 + vx * t, lift0 + vy0 * t - ARC_GRAVITY * t * t / 2
+            return x0 + vx * t, lift0 + vy0 * t - gravity * t * t / 2
         end = _check(path, h, hx)
         if end and end > 0.4:
             return path, end, (1 if vx > 0 else -1)
     return None
 
 
-def plan_swim(hx, h, speed=None, bob=0.0):
+def plan_swim(hx, h, speed, bob=0.0):
     """A Cheep-Cheep swimming straight across the seabed, as in the game, just
     over the hero's head: its belly 1 px above him. With only 8 rows above his
     head, its lower half shows. Returns (path, seconds, direction) or None."""
     d = random.choice((-1, 1))
     x0 = -16.0 if d > 0 else float(W)
-    speed = speed or random.uniform(9, 13)
     lift = 16 + 1 + bob
     phase = random.uniform(0, 6.3)
 
@@ -140,7 +149,7 @@ def plan_flame(hx, h, w):
     return (path, end, -1) if end else None
 
 
-def plan_boo(hx, hero_dir):
+def plan_boo(hx, hero_dir, speed):
     """A Boo creeping up behind the hero, as in the game: it drifts in from the
     side he has his back to until it's right behind him; he turns round, it
     covers its face and freezes, then floats up and away off the top.
@@ -151,7 +160,6 @@ def plan_boo(hx, hero_dir):
     stop = hx + behind * (16 + BOO_GAP)              # where it ends up, just behind him
     if abs(stop - x0) < 12:
         return None
-    speed = random.uniform(9, 12)
     arrive = abs(stop - x0) / speed
     d = 1 if stop > x0 else -1
     lift0 = random.uniform(4, 8)
@@ -217,12 +225,13 @@ def hop_spot(d):
     return W / 2 - 8
 
 
-def plan_hops(hx, h, d=None, w=16, hh=16):
+def plan_hops(hx, h, gravity, d=None, w=16, hh=16):
     """A Paratroopa (w wide) bouncing in from a side, clean over the hero (hh
     tall, ducking if he can) in one of its (all alike) bounces, and off the
     other side. Returns (path, seconds, direction) or None."""
     d = d or hop_side(hx)
-    length, dur, height = BOUNCE
+    length, height = BOUNCE
+    dur = air_time(height, gravity)
     # long enough that where it's over any of him, it's clear of his head
     span = (w + 16) / 2 + CLEAR                      # centre to centre, while over him
     need = (hh + CLEAR) / height                     # 4f(1-f) at least this there
@@ -311,7 +320,7 @@ def plan_thwimp(hx, h, low):
     """A Thwimp hopping in from a side, landing short of the hero, pausing, and
     mostly hopping back out the way it came (now and then on, clean over him).
     Returns (path, seconds, direction) or None."""
-    dur, height = THWIMP_HOP
+    step, height = THWIMP_HOP
     for d in random.sample((1, -1), 2):
         x0 = -16.0 if d > 0 else float(W)
         lo, hi = (2, hx - SAFE_GAP - 16) if d > 0 else (hx + 16 + SAFE_GAP, W - 18)
@@ -321,8 +330,9 @@ def plan_thwimp(hx, h, low):
         segs = []                                    # (start, end, from x, to x, height)
 
         def hops(xa, xb, hgt, n=None):
-            n = n or max(1, math.ceil(abs(xb - xa) / 36))
+            n = n or max(1, math.ceil(abs(xb - xa) / step))
             t = segs[-1][1] if segs else 0.0
+            dur = air_time(hgt, THWIMP_UP) / 2 + air_time(hgt, THWIMP_DOWN) / 2    # up slow, down fast
             for i in range(n):
                 a, b = xa + (xb - xa) * i / n, xa + (xb - xa) * (i + 1) / n
                 segs.append((t, t + dur, a, b, hgt))
@@ -343,7 +353,7 @@ def plan_thwimp(hx, h, low):
             for t0, t1, a, b, hgt in segs:
                 if t <= t1:
                     f = (t - t0) / (t1 - t0) if t1 > t0 else 0.0
-                    return a + (b - a) * f, hgt * 4 * f * (1 - f)
+                    return a + (b - a) * f, thwimp_lift(t - t0, hgt) if hgt else 0.0
             return segs[-1][3], 0.0
         end = _check(path, h, hx, t_max=segs[-1][1] + 0.1, hh=low)
         if not end and len(segs) > len(landing):     # couldn't clear him: back the way it came
@@ -355,7 +365,15 @@ def plan_thwimp(hx, h, low):
     return None
 
 
-def plan_fly(hx, h, w):
+def thwimp_lift(t, height):
+    """A Thwimp t s into a hop `height` px high: up slowly, down fast."""
+    up = math.sqrt(2 * height / THWIMP_UP)
+    if t <= up:
+        return launch(height, THWIMP_UP) * t - THWIMP_UP * t * t / 2
+    return max(height - THWIMP_DOWN * (t - up) ** 2 / 2, 0.0)
+
+
+def plan_fly(hx, h, w, speed):
     """A red Paratroopa (SMW) flying in low from a side, bobbing as it goes,
     turning back SAFE_GAP px short of the hero and flying off the way it came;
     never below the ground. Returns (path, seconds, direction) or None; the path
@@ -365,7 +383,7 @@ def plan_fly(hx, h, w):
         stop = hx - SAFE_GAP - w if d > 0 else hx + 16 + SAFE_GAP     # its left edge there
         if not -w / 2 < stop < W - w / 2:
             continue                                   # the hero's too near that side
-        speed, wait = random.uniform(14, 18), random.uniform(1.2, 2.2)
+        wait = random.uniform(1.2, 2.2)
         arrive = abs(stop - x0) / speed
         base, phase = random.uniform(4, 6), random.uniform(0, 6.3)
 

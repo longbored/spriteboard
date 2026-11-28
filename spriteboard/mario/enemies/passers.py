@@ -9,6 +9,7 @@ from ..planners import (
     hop_side, plan_arc, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
     plan_hops, plan_overhead, plan_swim, plan_thwimp, plan_zigzag)
 from .base import Enemy
+from .fliers import PARA_SPEED
 
 
 class Passer(Enemy):
@@ -25,13 +26,13 @@ class Passer(Enemy):
         if behaviour == "doze":
             return plan_doze(hero.x, h, w, art_height(hero.look.stand))
         if behaviour == "swim":
-            return plan_swim(hero.x, h, sp.get("speed"), sp.get("bob", 0))
+            return plan_swim(hero.x, h, sp.get("speed", scene.tune.SWIM_SPEED), sp.get("bob", 0))
         if behaviour == "flame":
             return plan_flame(hero.x, h, w)
         if behaviour == "blooper":
             return plan_blooper(hero.x, h)
         if behaviour == "fly":
-            return plan_fly(hero.x, h, w)
+            return plan_fly(hero.x, h, w, PARA_SPEED)
         if behaviour == "overhead":
             trail = frames.get("trail")
             return plan_overhead(hero.x, h, w, hero.low, sp.get("speed", 12),
@@ -39,7 +40,7 @@ class Passer(Enemy):
                                  sp.get("accel", 0), 2 * trail[0].w + 2 if trail else 0)
         if behaviour == "thwimp":
             return plan_thwimp(hero.x, h, hero.low)
-        return plan_arc(hero.x, h)
+        return plan_arc(hero.x, h, scene.tune.FISH_GRAVITY)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):
@@ -73,7 +74,7 @@ class Passer(Enemy):
         hx = scene.hero.x
         d = random.choice((-1, 1))
         x0 = -16.0 if d > 0 else float(W)
-        speed = 11.0
+        speed = frames["_spec"].get("speed", scene.tune.SWIM_SPEED)
         lead = abs(hx - x0) / speed
         if left > lead:
             return None
@@ -97,7 +98,7 @@ class Hopper(Passer):
     def plan(cls, scene, frames, behaviour):
         hero = scene.hero
         d = hop_side(hero.x)
-        return plan_hops(hero.x, frames["walk"][0].h, d, frames["walk"][0].w, art_height(hero.look.stand))
+        return plan_hops(hero.x, frames["walk"][0].h, scene.tune.GRAVITY, d, frames["walk"][0].w, art_height(hero.look.stand))
 
 
 class Boo(Passer):
@@ -112,10 +113,10 @@ class Boo(Passer):
     @classmethod
     def plan(cls, scene, frames, behaviour):
         hero = scene.hero
-        plan = plan_boo(hero.x, hero.dir)
+        plan = plan_boo(hero.x, hero.dir, scene.tune.BOO_SPEED)
         if plan is None:                       # his back's to a wall: turn round first
             hero.face(-hero.dir, skid=False)
-            plan = plan_boo(hero.x, hero.dir)
+            plan = plan_boo(hero.x, hero.dir, scene.tune.BOO_SPEED)
         return plan
 
 

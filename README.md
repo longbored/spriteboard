@@ -324,11 +324,36 @@ and the picker share:
   - Blue and yellow Koopas and Bob-ombs go 1.5 times as fast (`speed` in
     `mario.json`), and a squashed Rex twice as fast.
   - Shells go 40 px/s, Zigzag Lava Bubbles 14, bones and baseballs 21,
-    magic 28, and Super Koopas and Torpedo Ted 21–28.
+    magic 28, and Super Koopas and Torpedo Ted 21–28. Swimming Cheep-Cheeps,
+    Blurps and Boos go 7 (the game's 1/2 px a frame), red Paratroopas 14, and
+    Cheep-Cheeps flying past 21–26.
+  - **Gravity** is the game's (SMW: 3/16 px a frame each frame, for sprites and
+    for Mario holding jump), slowed by the square root of 7/30
+    (`AIR_SLOWDOWN`), so 326 px/s/s for everything. Things stay in the air
+    about twice as long as in the game, and arcs come out half as wide as the
+    game's rather than 4.3 times narrower. Where the game has its own gravity,
+    so does the panel: Mario's bounces off things fall at his let-go gravity
+    (twice as hard), a flying Cheep-Cheep falls at a third of it, a Thwimp rises
+    slowly and drops fast, and in water everything falls at a third of it.
+  - **Water and ice:** under water, enemies move across at 3/4 of their speed
+    (a Dry Bones in Vanilla Fortress), as in the game. On ice, a Koopa out of
+    its shell slides twice as far.
+  - **Heights:** every jump in the game is taller than the 32 px panel, so
+    heights are the panel's, each named against the game's in the code: the
+    star bounces 18 px (the game's 33), a Monty Mole hops out 12 (67), a
+    Thwimp hops 20 (96), a knocked-out enemy pops up 12 (24), and a Clappin'
+    Chuck's high jump is 8 (43). Mario bounces 12 px off a Spiny's back (the
+    game's), and only as high as his jump peaked when he bounces straight up.
+    A shell-less Koopa's hop is the game's 11 px.
 
   Short timings stay close to the game's own seconds. Things that differ from
   the game for the panel's sake:
   - Bullet Bills and the Grinder stay fast, so he can jump clean over them.
+  - A Thwimp hops 36 px at a time (at the game's speed slowed it would hop 8).
+  - His jumps start only as fast as gets him the height he needs (the game's
+    start at 5 px a frame and are cut short by letting go).
+  - Stomped things that fall (Super Koopas, Swoopers, Monty Moles, fish) just
+    drop, as in the game.
   - Wendy and Lemmy each go down with one stomp.
   - A kicked Galoomba or Bob-omb arcs away rather than skidding a few pixels
     and lying there.

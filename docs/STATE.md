@@ -64,6 +64,12 @@ research subagents and cross-checked:
   slowdown of 7/30 (`slowed()`), so a walker's 30 px/s is 7 here. Mario walks
   17.5 px/s (the game's 75) and runs 31.5 (135), and goes across no faster
   than his run in the air (his swim, 14, under water).
+- **Gravity:** the game's, slowed by the square root of the speed slowdown
+  (`AIR_SLOWDOWN`, `pull()` in common.py): 326 px/s/s, the same for everything
+  except where the game has its own (Mario's let-go bounces, flying Cheep-Cheeps,
+  Thwimps, water). Heights are the panel's where the game's won't fit, each named
+  against the game's. Under water enemies go 3/4 speed; on ice a shell-less Koopa
+  slides twice as long.
 - **Shapes:** jumps and bounces are parabolas. Shell-less Koopas slide out,
   sit dazed and hop back in. The blue one catches and kicks back shells. Rex
   takes two stomps; Chucks charge; the swim bob is a quick rise easing off,

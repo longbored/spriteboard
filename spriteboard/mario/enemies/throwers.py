@@ -10,10 +10,11 @@ from .base import AIM_HOLD, THROW_HOLD, Enemy
 APPEAR_TIME = 0.8     # s Magikoopa takes to fade in (and out)
 MAGI_WAIT = 3.0       # s he waits to be stomped before fading away
 CHUCK_RUN = slowed(90)    # 21: charging in and back off
-# Clappin' Chuck: little hops (SMW: up at 1/16 px a frame x16, one every 32 frames), and
-# now and then a high one, clapping at the top (SMW: x64, when Mario's well above him)
-CLAP_HOP = (0.5, 3)
-CLAP_JUMP = (0.8, 8)  # (only so high: he all but fills the panel)
+# Clappin' Chuck: little hops, one every 32 frames (SMW: 1 px a frame up), and now
+# and then a high one, clapping at the top (SMW: 4 px a frame up, when Mario's well above him)
+CLAP_EVERY = 32 / 60  # s from one little hop to the next
+CLAP_HOP = 3          # px (SMW: 2.7)
+CLAP_JUMP = 8         # px (SMW: 43; only so high here: he all but fills the panel)
 CLAP_ROUNDS = (2, 3)  # hops then a clap, this many times
 # Puntin' Chuck: kicks a football (SMW: one every 128 frames) that bounces clean over the hero
 PUNT_EVERY = 1.6      # s between kicks
@@ -69,7 +70,7 @@ class Magikoopa(Enemy):
             self.state, self.timer, self.still = "vanish", 0.0, False
 
     def stomp(self):
-        self.state, self.vy, self.flips, self.still = "fall", self.tune.FALL_POP, True, False
+        self.state, self.vy, self.flips, self.still = "fall", 0.0, True, False
 
     @property
     def gone(self):
@@ -161,13 +162,15 @@ class Chuck(Enemy):
                 self.look_for = random.uniform(*LOOK_TIME)
         elif self.state == "clap":
             # a round: two little hops, then a high one with a clap at the top
-            rnd = 2 * CLAP_HOP[0] + CLAP_JUMP[0]
+            hop, jump = self.tune.jump_time(CLAP_HOP), self.tune.jump_time(CLAP_JUMP)
+            rnd = 2 * CLAP_EVERY + jump
             k, u = divmod(self.timer, rnd)
-            if u < 2 * CLAP_HOP[0]:
-                self.lift, self.clapping = CLAP_HOP[1] * arc((u % CLAP_HOP[0]) / CLAP_HOP[0]), False
+            if u < 2 * CLAP_EVERY:
+                g = u % CLAP_EVERY
+                self.lift, self.clapping = (CLAP_HOP * arc(g / hop) if g < hop else 0.0), False
             else:
-                f = (u - 2 * CLAP_HOP[0]) / CLAP_JUMP[0]
-                self.lift, self.clapping = CLAP_JUMP[1] * arc(f), f > 0.4
+                f = (u - 2 * CLAP_EVERY) / jump
+                self.lift, self.clapping = CLAP_JUMP * arc(f), f > 0.4
             if k >= self.rounds:
                 self.state, self.timer, self.lift = "leave", 0.0, 0.0
         elif self.state == "punt":

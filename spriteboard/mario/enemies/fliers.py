@@ -17,7 +17,7 @@ SWOOP_LIFT = 1.0      # px over the ground it flies on at
 SWOOP_SPEED = slowed(60)  # 14
 SWOOP_FLAP = 0.067    # s a wing frame (SMW: every 4 frames)
 GRINDER_SPEED = 95.0  # px/s along its line: quick enough to jump clean over
-SUPER_GLIDE = 18.0    # px/s for a Super Koopa flying in level with the hero (one over his head flies faster)
+SUPER_SPEED = slowed(90)  # 21: a Super Koopa flying in, level with him or over his head (SMW: 1.5 px a frame)
 # A red Paratroopa (SMW) flies in low and hovers short of the hero: three stomps
 # (wings off, out of its shell, the shell kicked after it), or the star.
 PARA_SPEED = slowed(60)   # 14 (SMW: up to 60, slowing and speeding as it turns)
@@ -106,7 +106,7 @@ class SuperKoopa(Enemy):
         scene.pending = None
         sp, w = frames["_spec"], frames["walk"][0].w
         if random.random() < 0.5:
-            plan = plan_overhead(hero.x, frames["walk"][0].h, w, hero.low, sp.get("speed", 34), sp.get("bob", 0))
+            plan = plan_overhead(hero.x, frames["walk"][0].h, w, hero.low, sp.get("speed", SUPER_SPEED), sp.get("bob", 0))
             if plan:
                 path, seconds, d = plan
                 e = cls(kind, frames, faces_left, 0, d, "superkoopa", tune=scene.tune)
@@ -115,11 +115,11 @@ class SuperKoopa(Enemy):
         # level with him, gliding in slowly enough for him to hop up and come down on it
         d = random.choice((1, -1))
         e = cls(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "superkoopa", tune=scene.tune)
-        e.speed, e.lift, e.flips = SUPER_GLIDE, 3.0, True
+        e.speed, e.lift, e.flips = sp.get("speed", SUPER_SPEED), 3.0, True
         return e
 
     def stomp(self):
-        self.state, self.vy, self.flips, self.still = "fall", self.tune.FALL_POP, True, False
+        self.state, self.vy, self.flips, self.still = "fall", 0.0, True, False     # (SMW: it just drops)
 
 
 class Swooper(Enemy):

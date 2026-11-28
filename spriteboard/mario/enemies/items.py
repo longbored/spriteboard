@@ -29,8 +29,8 @@ class Star(Enemy):
         if self.state == "star":
             self.t += dt
             self.x += self.dir * self.tune.STAR_VX * dt
-            period, high = self.tune.STAR_BOUNCE
-            self.lift = high * arc((self.t % period) / period)
+            period = self.tune.jump_time(self.tune.STAR_HOP)
+            self.lift = self.tune.STAR_HOP * arc((self.t % period) / period)
 
     @property
     def frame(self):

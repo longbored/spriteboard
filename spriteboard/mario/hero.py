@@ -3,7 +3,7 @@ import math
 import random
 
 from ..scene import GROUND_Y, W, clamp
-from .common import KICK_GAP, SAFE_GAP, arc, art_height, contact_f, edge_gap
+from .common import KICK_GAP, SAFE_GAP, arc, art_height, contact_f, edge_gap, flight
 from .common import _hue_shift
 from .games import tuning
 
@@ -86,7 +86,8 @@ class Hero:
         w wide that's coming at him at `approach` px/s: so that, at his top speed, he
         lands over its middle, but never so close that he'd be into its side before
         he's up over its head."""
-        peak, total = h + self.clearance, self.tune.jump_time(h)
+        peak = h + self.clearance
+        total = self.tune.jump_time(peak)
         closing = self.top_speed + approach
         root = math.sqrt(max(0.0, 1 - h / peak))
         t_up, t_down = (1 - root) / 2 * total, (1 + root) / 2 * total   # past its head going up, and coming down
@@ -276,7 +277,8 @@ class Hero:
             event = self._deal_with(dt, enemy, leaving)
         elif self.state == "jump":
             h = self.jump_h
-            peak, total = h + self.clearance + self.extra_clear, self.tune.jump_time(h)
+            peak = h + self.clearance + self.extra_clear
+            total = self.tune.jump_time(peak)
             self.air_t += dt
             f = self.air_t / total
             self.lift = peak * arc(f)
@@ -309,17 +311,18 @@ class Hero:
                 self.state, self.lift, self.timer, self.extra_clear = "idle", 0.0, 0.5, 0
         elif self.state == "bump":
             self.air_t += dt
-            f = min(self.air_t / self.tune.BUMP_TIME, 1.0)
-            self.lift = self.tune.BUMP_HEIGHT * math.sin(math.pi * f)
+            f = min(self.air_t / self.tune.jump_time(self.tune.BUMP_HEIGHT), 1.0)
+            self.lift = self.tune.BUMP_HEIGHT * arc(f)
             if f >= 1:
                 self.state, self.lift, self.timer = "idle", 0.0, random.uniform(1, 2)
         elif self.state == "bounce" and self.rebound and enemy and enemy.small and enemy.state in ("shrink", "walk"):
             # Off a Rex's head and straight back down on its squashed self.
             self.air_t += dt
-            f = min(self.air_t / self.tune.BOUNCE_TIME, 1.0)
-            low = enemy.height
-            self.lift = (1 - f) * self.jump_h + f * low + (self.clearance + 1) * arc(f)
-            t_left = max(self.tune.BOUNCE_TIME - self.air_t, 0.05)
+            low, rise = enemy.height, min(self.tune.BOUNCE_RISE, self.clearance + 1)
+            dur = self.tune.bounce_time(rise, self.jump_h - low)
+            f = min(self.air_t / dur, 1.0)
+            self.lift = self.jump_h + flight(f * dur, rise, self.tune.LET_GO)
+            t_left = max(dur - self.air_t, 0.05)
             aim = enemy.x + enemy.v * t_left
             self.x += clamp((aim - self.x) / t_left, -self.top_speed, self.top_speed) * dt
             if f >= 1:
@@ -329,7 +332,7 @@ class Hero:
             # A spin jump goes right through what it kills, with hardly a bounce
             # (the game gives him 1/2 px a frame up): he just drops to the ground.
             self.air_t += dt
-            f = min(self.air_t / self.tune.SPIN_DROP, 1.0)
+            f = min(self.air_t / max(self.tune.bounce_time(0, self.jump_h), 0.05), 1.0)
             self.lift = self.jump_h * (1 - f * f)
             if f >= 1:
                 self.state, self.lift, self.timer, self.spin_drop = "idle", 0.0, random.uniform(0.8, 2), False
@@ -341,21 +344,24 @@ class Hero:
                 left = enemy.x - HEAP_GAP - 16
                 right = enemy.x + enemy.frame.w + HEAP_GAP
                 self.away = left if left + 4 > W - 12 - right else right
-            dur = self.tune.BOUNCE_TIME * (1.6 if self.high_bounce else 1)
+            # (the game's height off a Spiny's back or a Dry Bones' heap, to clear it on the
+            # way behind it; straight up and down, only as high as his jump peaked)
+            rise = self.tune.BOUNCE_RISE if self.away is not None else min(self.tune.BOUNCE_RISE, self.clearance + 1)
+            natural = self.tune.HIGH_BOUNCE[0] if self.high_bounce else self.tune.bounce_time(rise, self.jump_h)
+            dur = natural
             if self.away is not None:
-                # off to one side: as long as getting there at his top speed takes
+                # off to one side: as long as getting there at his top speed takes (a
+                # longer way floats him, the panel's: he never goes faster than his run)
                 if self.away_time is None:
                     self.away_time = max(dur, abs(clamp(self.away, -4, W - 12) - self.x) / self.top_speed)
                 dur = self.away_time
             f = min(self.air_t / dur, 1.0)
             if self.high_bounce:                     # off a Grinder: up while it rolls on under, then down
-                self.lift = (self.jump_h + 6 * math.sin(math.pi * f / 0.5) if f < 0.5
+                high = self.tune.HIGH_BOUNCE[1]
+                self.lift = (self.jump_h + high * math.sin(math.pi * f / 0.5) if f < 0.5
                              else self.jump_h * (1 - ((f - 0.5) / 0.5) ** 2))
             else:
-                # (higher off a Spiny's back or a Dry Bones' heap, to clear it on the way behind it:
-                # the game bounces him off at 3 px a frame)
-                rise = self.tune.BACK_BOUNCE if self.away is not None else self.clearance + 1
-                self.lift = (1 - f) * self.jump_h + rise * arc(f)
+                self.lift = self.jump_h + flight(f * natural, rise, self.tune.LET_GO)
             if self.away is not None:               # (or off a Spiny's back, to behind it)
                 to = clamp(self.away, -4, W - 12)
                 t_left = max(dur - self.air_t, 0.05)
@@ -460,7 +466,7 @@ class Hero:
                 self.spin, self.extra_clear = grinder and bool(self.look.spin), extra
         else:
             over = max(HURDLE_H, top + 12) if grinder else HURDLE_H
-            if coming and gap <= speed * self.tune.jump_time(over) / 2:
+            if coming and gap <= speed * self.tune.jump_time(over + self.clearance) / 2:
                 # Take off so it passes under us at the top of the jump.
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, over, True
 
@@ -482,7 +488,7 @@ class Hero:
         if box:
             gap = (self.x + 8) - (box[0] + 4)
             coming = gap * enemy.wrench[1] > 0
-            if coming and abs(gap) <= enemy.wrench_speed * self.tune.jump_time(HURDLE_H) / 2 + 2:
+            if coming and abs(gap) <= enemy.wrench_speed * self.tune.jump_time(HURDLE_H + self.clearance) / 2 + 2:
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, HURDLE_H, True
 
     def _watch_pass(self, dt, enemy):

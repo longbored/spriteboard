@@ -2493,7 +2493,7 @@
                 [0, 158, 0]
             ],
             "behaviour": "swim",
-            "speed": 8,
+            "speed": 7,
             "bob": 1.5,
             "frames": {
                 "walk": [

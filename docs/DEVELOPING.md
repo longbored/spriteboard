@@ -83,8 +83,14 @@ disassemblies, override the values that differ in `class SMB1(Tuning)` or
 each enemy, the scene), so an SMB1 Goomba walks at SMB1's `ENEMY_SPEED` while an
 SMW Galoomba walks at SMW's. Give speeds across as the game's, through
 `slowed()` (common.py: one shared slowdown of 7/30), so everything keeps the
-game's proportions and the games feel alike on the panel. Heights and
-up-and-down speeds aren't slowed: the sprites are full size.
+game's proportions and the games feel alike on the panel. Give gravity as the
+game's, through `pull()` (in 1/16 px a frame per frame, as the disassembly has
+it), which slows it by `AIR_SLOWDOWN` (the square root of the slowdown). Give a
+height rather than a launch speed, and work the speed and the time from it
+(`launch`, `air_time`, `jump_time`). Heights aren't scaled (the sprites are full
+size). Where a height or speed has to differ from the game's for the panel, say
+so next to it, with the game's value (`game_rise` gives a launch's height in
+the game).
 
 ## Checking a change
 

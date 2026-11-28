@@ -591,6 +591,7 @@ class MarioScene(Scene):
         # Walk off to the next scene only well clear of a minute change.
         leaving = self.auto and self.on_piece > self.piece_seconds and to_change > 30
         for e in self.walking_off:
+            e.water, e.slippery = bool(self.underwater), bool(self.level.get("slippery"))
             e.update(dt)
         self.walking_off = [e for e in self.walking_off if not e.gone]
         if self.enemy and self.enemy.state == "rebuilt":
@@ -601,6 +602,7 @@ class MarioScene(Scene):
         if self.enemy:
             self.enemy.hero_x, self.enemy.hero_dir = self.hero.x, self.hero.dir
             self.enemy.hero_h = art_height(self.hero.look.stand)
+            self.enemy.water, self.enemy.slippery = bool(self.underwater), bool(self.level.get("slippery"))
             self.enemy.update(dt)
             if self.enemy.gone:
                 if self.enemy.state == "puff" and self.enemy.clock_after:

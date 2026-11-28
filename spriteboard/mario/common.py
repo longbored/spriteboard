@@ -9,19 +9,53 @@ from ..scene import GROUND_Y, H, W
 
 # Speeds across: the game's px/s, all slowed alike for the 64 px panel, so everything
 # keeps the game's proportions (a walker's 30 px/s is 7 here, Mario's walk 17.5).
-# Heights aren't scaled (the sprites are full size), so up-and-down speeds aren't either.
 SLOWDOWN = 7 / 30
+# Up and down: heights aren't scaled (the sprites are full size), and every jump in the
+# game is far taller than the panel, so heights are the panel's (each one says so).
+# Gravity is the game's, slowed by the square root of SLOWDOWN (AIR_SLOWDOWN): things
+# stay in the air about twice as long as in the game, and arcs come out half as wide
+# as the game's rather than 4.3 times narrower. One choice, the same for everything.
+AIR_SLOWDOWN = math.sqrt(SLOWDOWN)
+FPS = 60              # the game's frames a second
 
 
 def slowed(game_px_s):
     """A speed across from the game (px/s at 60 frames a second), slowed for the panel."""
-    return game_px_s * 7 / 30
+    return game_px_s * SLOWDOWN
+
+
+def pull(per_frame):
+    """Gravity from the game (SMW counts it in 1/16 px a frame, added each frame) in
+    px/s/s on the panel."""
+    return per_frame / 16 * FPS * FPS * AIR_SLOWDOWN
+
+
+def game_rise(speed, per_frame):
+    """How high (px) something launched at `speed` (1/16 px a frame up) rises in the game
+    under gravity `per_frame`: for checking a panel height against the game's."""
+    return (speed / 16) ** 2 / (2 * per_frame / 16)
+
+
+def launch(height, gravity):
+    """The speed up (px/s) that rises `height` px under `gravity`."""
+    return math.sqrt(2 * max(height, 0.0) * gravity)
+
+
+def air_time(height, gravity, drop=0.0):
+    """Seconds up `height` px and back down past where it started by `drop` px."""
+    return math.sqrt(2 * max(height, 0.0) / gravity) + math.sqrt(2 * max(height + drop, 0.0) / gravity)
+
+
+def flight(t, height, gravity):
+    """Height (px, from where it started) t s into a throw up that rises `height` px."""
+    return launch(height, gravity) * t - gravity * t * t / 2
 
 
 KICK_GAP = 2          # px beside a stomped shell the hero comes down at (then steps up and kicks it)
 CLEAR = 3             # px kept between a passer-by and the hero
 SAFE_GAP = 14         # px the hero keeps between himself and an enemy he'd be hurt by
-                      # (he takes off for a stomp from here, and steers in over it)
+                      # (where things that pass by or stop short of him stay clear of him;
+                      # he takes off for a stomp from hero.takeoff_gap)
 
 
 def _hue_shift(im, by):
