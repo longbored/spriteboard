@@ -82,9 +82,15 @@ hand.
 
 ## Tuning a game
 
-`games.py`'s `Tuning` is Super Mario World's. To tune SMB1 or SMB3 from their
-disassemblies, override the values that differ in `class SMB1(Tuning)` or
-`class SMB3(Tuning)`. Everything reaches its game's tuning as `.tune` (the hero,
+`games.py`'s `Tuning` is Super Mario World's (SMWDisX); `class SMB1(Tuning)`
+(smbdis) and `class SMB3(Tuning)` (captainsouthbird-smb3, segaloco-smb3)
+override what differs. A game's dynamics go there: its numbers, its gravities
+(SMB1 gives Mario's jump, falling enemies and hoppers each their own:
+`JUMP_GRAVITY`, `GRAVITY`, `HOP_GRAVITY`, `LET_GO`), and its `MOVES`. Classes stay
+one per behaviour, shared by the games; a game gets a class of its own only when
+a kind behaves differently there, not just at other numbers (none needs one yet).
+SMB1 keeps up-and-down speeds in whole px a frame and gravity in 1/256: `pull`,
+`rising` and `game_rise` take the units. Everything reaches its game's tuning as `.tune` (the hero,
 each enemy, the scene), so an SMB1 Goomba walks at SMB1's `ENEMY_SPEED` while an
 SMW Galoomba walks at SMW's. Give speeds across as the game's, through
 `slowed()` (common.py: one shared slowdown of 7/30), so everything keeps the

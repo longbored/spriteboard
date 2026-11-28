@@ -313,7 +313,15 @@ and the picker share:
   (SMWDisX, a sister repo). All horizontal speeds are slowed by one shared
   factor of 7/30 (`slowed()` in `spriteboard/mario/common.py`), so a walker's
   30 px/s in the game is 7 here, and everything keeps the game's proportions:
-  - Mario walks at 17.5 px/s (the game's 75) and runs at 31.5 (135).
+  - Mario walks at 17.5 px/s (the game's 75) and runs at 31.5 (135); in SMB1
+    and SMB3, 21 and 35 (their 90 and 150).
+  - SMB1 and SMB3 follow their own disassemblies (smbdis; captainsouthbird-smb3
+    and segaloco-smb3) in `games.py`: Mario's speeds, jump gravities, stomp
+    bounce and step rates, the star (12 s in SMB1, 7.5 in SMB3), enemy gravity,
+    shells, how long a flattened Goomba stays, swimmers, Boos and the Rocky
+    Wrench. SMB1's jump pulls more gently than SMW's and its enemies fall
+    harder; SMB3 pulls gently only early in a jump, so its single pull here is
+    the game's average over a full one.
   - In the air he goes across no faster than his run (in the water, his swim:
     14), as the game keeps his speed from the ground. He clears a head by at
     least 4 px (`HEAD_CLEAR`), to be over it long enough. He takes off from

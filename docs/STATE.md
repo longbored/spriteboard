@@ -120,8 +120,12 @@ the user's check.
 
 ## Still open
 
-- **SMB1 and SMB3 tuning:** `games.py` gives them SMW's for now; their own
-  disassemblies go in `class SMB1(Tuning)` and `class SMB3(Tuning)`.
+- **SMB1 and SMB3 tuning:** filled in from smbdis and the SMB3 disassemblies
+  (captainsouthbird, segaloco): Mario's speeds, jump gravities, stomp bounce and
+  step rates, the star, enemy gravity, shells, squish times, swimmers, Boos and
+  the Rocky Wrench. Not yet: SMB3's skid dust, the Blooper's pushes, swimming
+  Cheep-Cheeps' wobble, a Koopa waking up in its shell (he always kicks it
+  first, so it never shows), and SMB3's airship minute (up to 0.6 s late).
 - **Pipes to leave by:** the exit works (tested on a Koopaling pipe), but no
   scene has a pipe with its mouth at the floor. Add `"exits"` to a level that
   has one.
