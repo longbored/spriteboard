@@ -10,6 +10,11 @@ from .base import Enemy
 class BowserFlames(Enemy):
     BEHAVIOURS = ("flames",)
 
+    def response(self, hero):
+        if self.state == "flames":
+            return "watch"                         # raining down either side of him: stand still
+        return super().response(hero)
+
     def start(self):
         self.state, self.timer = "flames", 0.0          # (where they fall: drop_flames)
         self.flames = []                                # [x, start delay]

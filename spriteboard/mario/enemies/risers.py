@@ -9,6 +9,7 @@ from .base import SKIP, Enemy
 
 class RisesUp(Enemy):
     """Up out of the floor (only what's above it shows), and back down once stomped."""
+    star_hits = False     # (the star doesn't reach it down there)
 
     def start(self):
         self.state, self.timer, self.lift = "rise", 0.0, -float(self.height)
@@ -33,6 +34,7 @@ class RockyWrench(RisesUp):
     """A Rocky Wrench (SMB3): up out of the hatch, aims, throws a spinning wrench along
     at chest height (the hero hops it), then waits to be stomped back down."""
     BEHAVIOURS = ("wrench",)
+    WATCHED = ("rise", "aim", "throw", "wait")
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):
@@ -106,6 +108,11 @@ class Koopaling(RisesUp):
     taunts him a while (or, if he's coming for her, waits to be stomped: `plan`) and
     goes back down; stomped, she shows she's hit and drops back in."""
     BEHAVIOURS = ("pipe",)
+
+    def response(self, hero):
+        if self.state != "walk":
+            return "watch_facing"                  # coming up, taunting him, hit or going back down
+        return super().response(hero)
 
     def start(self):
         self.taunt = None                                     # her taunt, while she's up

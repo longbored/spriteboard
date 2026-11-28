@@ -43,6 +43,7 @@ class Grinder(Enemy):
     """A Grinder (SMW) rolling along its line guide: the hero spin-bounces off it or
     jumps clean over; a stomp doesn't stop it."""
     BEHAVIOURS = ("grinder",)
+    rolls_on = True
 
     def start(self):
         self.state, self.speed = "fly", GRINDER_SPEED
@@ -105,6 +106,7 @@ class Swooper(Enemy):
     """A Swooper (SMW) hangs at the top, dives at the hero levelling out low, then
     flies on at him like a Bullet Bill."""
     BEHAVIOURS = ("swoop",)
+    WATCHED = ("hang", "swoop")
 
     def start(self):
         self.state, self.timer = "hang", random.uniform(*SWOOP_HANG)

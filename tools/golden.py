@@ -10,7 +10,9 @@ code always draws the same frames:
   - every enemy in every scene of every game (SMW, SMB1, SMB3): sent in, then
     12 s of frames;
   - free-running play: each game for 15 minutes from just before a minute, by day
-    and by night (spawning, the minute sync, scene changes, exits).
+    and by night (spawning, the minute sync, scene changes, exits);
+  - each level's first scene for 70 s over a minute change (its enemy timed to the
+    minute).
 
 Each run keeps two digests: of the frames drawn, and of the state (Mario's and the
 enemy's state, place and lift every frame). A state that differs while the frames
@@ -128,10 +130,38 @@ def free_runs(game, keep=None):
             yield name, f"ERROR {ex!r}"
 
 
+def minute_runs(game, keep=None):
+    """Each level's first scene for 70 s from just before a minute, staying there: the
+    enemy timed to the minute, and what comes after it."""
+    seed(game, "minute")
+    sc = scene(game)
+    sc.piece_seconds = 10 ** 9
+    for li, lv in enumerate(sc.levels):
+        name = f"{game} | {lv['name']} | minute"
+        if keep and name != keep:
+            continue
+        seed(game, "minute", li)
+        run = Run()
+        if keep:
+            run.states = []
+        start = datetime(2026, 11, 24, 12, 4, 40, tzinfo=TZ)
+        try:
+            sc.goto(li, 0); sc.enemy = None; sc.pending = None; sc.walking_off = []
+            sc.synced, sc.on_piece = None, 0.0
+            t, dt = 0.0, 0.05
+            while t < 70:
+                t += dt
+                run.frame(sc, sc.render(start + timedelta(seconds=t), WEATHER, dt))
+            yield name, run
+        except Exception as ex:
+            yield name, f"ERROR {ex!r}"
+
+
 def all_runs(keep=None):
     for game in ("SMW", "SMB1", "SMB3"):
         yield from enemy_runs(game, keep)
         yield from free_runs(game, keep)
+        yield from minute_runs(game, keep)
 
 
 def main():

@@ -635,7 +635,7 @@ class MarioScene(Scene):
                     self._clock_pop(now)
                 self.walking_off.append(e)
                 self.enemy, self.enemy_timer = None, random.uniform(*self.enemy_every)
-            elif e.kind_behaviour == "grinder":
+            elif e.rolls_on:
                 self.hero.high_bounce = True         # it rolls on under him
                 if first:
                     self._clock_pop(now)

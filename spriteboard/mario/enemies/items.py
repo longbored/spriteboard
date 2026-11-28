@@ -8,6 +8,9 @@ class OneUp(Enemy):
     """A 1-up mushroom sliding along the ground."""
     BEHAVIOURS = ("item",)
 
+    def response(self, hero):
+        return "fetch" if self.state == "item" else super().response(hero)
+
     def start(self):
         self.state = "item"
 
@@ -15,6 +18,9 @@ class OneUp(Enemy):
 class Star(Enemy):
     """The star (SMW), bouncing in."""
     BEHAVIOURS = ("star",)
+
+    def response(self, hero):
+        return "meet_star" if self.state == "star" else super().response(hero)
 
     def start(self):
         self.state, self.t = "star", 0.0

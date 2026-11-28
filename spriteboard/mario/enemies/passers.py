@@ -12,7 +12,7 @@ from .base import Enemy
 class Passer(Enemy):
     """Passes by along a planned path (`follow`, from the planners), and is gone at its end.
     These all happen around the hero, so only while he's standing still."""
-    BEHAVIOURS = ("arc", "hop", "swim", "doze", "flame", "float", "blooper", "fly", "overhead", "thwimp")
+    BEHAVIOURS = ("arc", "swim", "doze", "flame", "blooper", "fly", "overhead", "thwimp")
     ROOMY = ("doze", "fly", "thwimp")     # need room to one side of him (to land, settle, turn back)
 
     @classmethod
@@ -20,22 +20,12 @@ class Passer(Enemy):
         """Its path past the hero: (path, seconds, direction), or None."""
         hero, sp = scene.hero, frames["_spec"]
         h, w = frames["walk"][0].h, frames["walk"][0].w
-        if behaviour == "hop":
-            # A bounce clean over him standing, wherever he is: he just looks up as it goes over.
-            d = hop_side(hero.x)
-            return plan_hops(hero.x, h, d, w, art_height(hero.look.stand))
         if behaviour == "doze":
             return plan_doze(hero.x, h, w, art_height(hero.look.stand))
         if behaviour == "swim":
             return plan_swim(hero.x, h, sp.get("speed"), sp.get("bob", 0))
         if behaviour == "flame":
             return plan_flame(hero.x, h, w)
-        if behaviour == "float":
-            plan = plan_boo(hero.x, hero.dir)
-            if plan is None:                       # his back's to a wall: turn round first
-                hero.face(-hero.dir, skid=False)
-                plan = plan_boo(hero.x, hero.dir)
-            return plan
         if behaviour == "blooper":
             return plan_blooper(hero.x, h)
         if behaviour == "fly":
@@ -95,6 +85,38 @@ class Passer(Enemy):
         return e
 
 
+class Hopper(Passer):
+    """A Paratroopa bouncing clean over the hero standing, wherever he is: he just looks
+    up as it goes over."""
+    BEHAVIOURS = ("hop",)
+    hops_over = True
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        hero = scene.hero
+        d = hop_side(hero.x)
+        return plan_hops(hero.x, frames["walk"][0].h, d, frames["walk"][0].w, art_height(hero.look.stand))
+
+
+class Boo(Passer):
+    """A Boo creeping up behind the hero: he turns round only once it's there, and it
+    hides its face."""
+    BEHAVIOURS = ("float",)
+
+    @property
+    def noticed(self):
+        return self.path_frame == 1
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        hero = scene.hero
+        plan = plan_boo(hero.x, hero.dir)
+        if plan is None:                       # his back's to a wall: turn round first
+            hero.face(-hero.dir, skid=False)
+            plan = plan_boo(hero.x, hero.dir)
+        return plan
+
+
 class Zigzag(Passer):
     """A Zigzag Lava Bubble (SMW): its rounded end leads, at 45 degrees."""
     BEHAVIOURS = ("zigzag",)
@@ -118,6 +140,7 @@ class Bubble(Passer):
     drops out, flopping on the ground to be kicked."""
     BEHAVIOURS = ("bubble",)
     ROOMY = ("bubble",)                       # (it pops short of him, on one side)
+    WATCHED = ("drop",)                       # (the fish dropping out)
 
     @classmethod
     def plan(cls, scene, frames, behaviour):
@@ -154,6 +177,9 @@ class Leaper(Enemy):
         self.flips = True
         self.state, self.t = "leap", 0.0
         self.lift = self.lift0
+
+    def response(self, hero):
+        return "bump" if self.state == "leap" else super().response(hero)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):

@@ -12,6 +12,7 @@ class Magikoopa(Enemy):
     """Magikoopa: fades in a little way off, aims, throws his magic, then waits to be
     stomped or fades out (`plan`)."""
     BEHAVIOURS = ("magikoopa",)
+    WATCHED = ("appear", "aim", "throw", "vanish")
 
     def start(self):
         self.state, self.timer = "appear", 0.0
@@ -81,6 +82,7 @@ class Chuck(Enemy):
     pitching baseballs, hopping and clapping, punting footballs over the hero, or
     looking round), then charges back off the way he came."""
     BEHAVIOURS = ("chuck",)
+    WATCHED = ("appear", "aim", "windup", "throw", "leave", "clap", "punt", "kick", "look")
 
     def start(self):
         self.state, self.timer = "appear", 0.0

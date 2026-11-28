@@ -62,6 +62,10 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, gap):
 
 class Enemy:
     """What every enemy shares (and the 1-up and the star). Its subclasses are the kinds."""
+    WATCHED = ()          # its states the hero stands and watches (hopping anything it throws along the ground)
+    rolls_on = False      # stomped, it rolls on under him (a Grinder: he bounces off high)
+    hops_over = False     # it bounces clean over him (a Paratroopa): he doesn't duck or turn, just looks up
+    star_hits = True      # with the star, he runs into it
 
     def __init__(self, kind, frames, faces_left, x, direction, behaviour="walk"):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left
@@ -164,6 +168,28 @@ class Enemy:
     def on_screen(self):
         """At least 4 px of it in view."""
         return 4 - self.frame.w < self.x < W - 4
+
+    @property
+    def noticed(self):
+        """Whether the hero has seen it (and turns to it) as it passes by."""
+        return True
+
+    def response(self, hero):
+        """What the hero does about it now: the name of one of his ways of dealing with
+        things (Hero._<name>), or None for nothing (he wanders, waits or heads off)."""
+        if self.state == "slide":                  # a shell kicked back at him (by a blue Koopa)
+            return "stop_shell" if (self.x + 8 - (hero.x + 8)) * self.dir < 0 else None
+        if self.state == "fly":
+            return "time_jump"
+        if self.state in self.WATCHED:
+            return "watch_it"
+        if self.state == "path":
+            return "watch_pass"
+        if self.state == "walk" and self.on_screen:
+            return "go_for"
+        if self.state == "shell":
+            return "kick_shell"
+        return None
 
     @property
     def wrench_box(self):

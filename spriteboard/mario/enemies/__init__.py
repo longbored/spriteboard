@@ -12,11 +12,11 @@ from .bowser import BowserFlames
 from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
 from .walkers import DryBones, MontyMole, Walker
 from .items import OneUp, Star
-from .passers import Bubble, Leaper, Passer, Zigzag
+from .passers import Boo, Bubble, Hopper, Leaper, Passer, Zigzag
 from .risers import Koopaling, RockyWrench
 from .throwers import Chuck, Magikoopa
 
-CLASSES = (Walker, Passer, Zigzag, Bubble, Leaper, Bullet, Grinder, SuperKoopa, Swooper, DryBones, MontyMole,
+CLASSES = (Walker, Passer, Hopper, Boo, Zigzag, Bubble, Leaper, Bullet, Grinder, SuperKoopa, Swooper, DryBones, MontyMole,
            Magikoopa, Chuck, RockyWrench, Koopaling, BowserFlames, OneUp, Star)
 BY_BEHAVIOUR = {b: cls for cls in CLASSES for b in cls.BEHAVIOURS}
 

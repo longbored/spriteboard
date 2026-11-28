@@ -61,6 +61,12 @@ class DryBones(Walker):
     """A Dry Bones: stomped, it falls into a heap of bones, shakes, and gets up again
     (then walks off, harmless). Now and then one stops to throw a bone."""
     BEHAVIOURS = ("bones",)
+    WATCHED = ("aim", "throw")
+
+    def response(self, hero):
+        if self.state == "crumble":
+            return "step_back"                     # from the heap, so it can get up and go
+        return super().response(hero)
 
     def start(self):
         self.thrown_shot = False                              # it's thrown its bone
@@ -114,6 +120,7 @@ class MontyMole(Enemy):
     """A Monty Mole (SMW) shakes the dirt, bursts out (bits of dirt flying) in a hop,
     then runs at the hero."""
     BEHAVIOURS = ("mole",)
+    WATCHED = ("emerge", "popout")
 
     def start(self):
         self.state, self.timer = "emerge", MOLE_DIRT
