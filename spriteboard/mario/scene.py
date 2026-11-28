@@ -419,18 +419,15 @@ class MarioScene(Scene):
         if kind is None and self.to_change < SYNC_QUIET + 10:
             # nothing that takes a while to see off (a red Paratroopa's three stomps) just before
             # the quiet spell ahead of the minute
-            weights = {k: wt for k, wt in weights.items()
-                       if not self.enemy_kinds[k][0]["_spec"].get("wingless")} or weights
+            weights = {k: wt for k, wt in weights.items() if not self._class_of(k).LONG} or weights
         if kind is None and self.hero.star > 0:
             # with the star: only things on foot, for him to run into
-            walkers = {k: wt for k, wt in weights.items()
-                       if self.enemy_kinds[k][3] in ("walk", "bones")
-                       or self.enemy_kinds[k][0]["_spec"].get("wingless")}
+            walkers = {k: wt for k, wt in weights.items() if self._class_of(k).ON_FOOT}
             weights = walkers or weights
         if (kind is None and star and not self.underwater and not self.star_given and self.hero.star <= 0
                 and random.random() < star["chance"]
                 and self.to_change > SYNC_QUIET + self.tune.STAR_TIME + 10
-                and any(self.enemy_kinds[k][3] in ("walk", "bones") for k in weights)):
+                and any(self._class_of(k).ON_FOOT and not self._class_of(k).LONG for k in weights)):
             # the star, bouncing in from the side he's not at
             d = 1 if self.hero.x > W / 2 else -1
             self.enemy = make_enemy("star", star["frames"], False, -16 if d > 0 else W, d, "star", tune=self.tune)
@@ -512,7 +509,7 @@ class MarioScene(Scene):
         e = self.enemy
         h = e.frame.h
         tw, th = self._clock_size(self._clock_text(now))
-        if e.state == "fall" and e.flips:   # a Cheep-Cheep, right under the hero's feet
+        if e.pops_low:                      # a Cheep-Cheep, right under the hero's feet
             self.clock_pos = [e.x + 8 - tw / 2, float(H - th - 1)]
             self.clock_rise = CLOCK_RISE_FAST
         else:
@@ -594,7 +591,7 @@ class MarioScene(Scene):
             e.water, e.slippery = bool(self.underwater), bool(self.level.get("slippery"))
             e.update(dt)
         self.walking_off = [e for e in self.walking_off if not e.gone]
-        if self.enemy and self.enemy.state == "rebuilt":
+        if self.enemy and self.enemy.done:
             # Walks off away from the hero, and no longer holds up the next enemy.
             self.enemy.dir = 1 if self.enemy.x > self.hero.x else -1
             self.walking_off.append(self.enemy)
@@ -611,7 +608,7 @@ class MarioScene(Scene):
                 self.enemy_timer = random.uniform(*self.enemy_every)
         elif self.pending and self.hero.state == "idle" and not syncing and not self._clearing:
             if (to_change < SYNC_QUIET + 10 and self.pending in self.enemy_kinds
-                    and self.enemy_kinds[self.pending][0]["_spec"].get("wingless")):
+                    and self._class_of(self.pending).LONG):
                 self.pending = None              # (too near the minute now for its three stomps)
             else:
                 self._spawn(self.pending)

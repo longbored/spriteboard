@@ -23,6 +23,7 @@ class Walker(Enemy):
     stomp does to it comes from its frames and theme entry (a shell, flipped, squashed
     small, or spiky: not at all)."""
     BEHAVIOURS = ("walk",)
+    ON_FOOT = True
 
     def start(self):
         if "speed" in self.spec:
@@ -81,6 +82,21 @@ class DryBones(Walker):
         if self.state == "crumble":
             return "step_back"                     # from the heap, so it can get up and go
         return super().response(hero)
+
+    def star_prey(self, current=True):
+        if current and self.state in ("crumble", "rebuilt") and self.on_screen and self.star_hits:
+            return True
+        if not current and self.state == "rebuilt" and self.on_screen:
+            return True
+        return super().star_prey(current)
+
+    @property
+    def heap(self):
+        return self.state == "crumble"
+
+    @property
+    def done(self):
+        return self.state == "rebuilt"
 
     def start(self):
         self.thrown_shot = False                              # it's thrown its bone

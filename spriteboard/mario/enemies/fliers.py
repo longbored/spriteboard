@@ -169,6 +169,9 @@ class Paratroopa(Koopa):
     """A red Paratroopa (SMW): flies in low and hovers short of the hero. Three stomps:
     its wings off (a red Koopa, walking at him), out of its shell, the shell kicked
     after it."""
+    LONG = True
+    wingless = None       # (frames, faces_left) of it without its wings, while it has them
+    spin_jump = None
 
     @staticmethod
     def hover_plan(hero, frames):

@@ -8,7 +8,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, arc, fit_height, frames, game_rise, launch, slowed
+from ..common import KICK_GAP, KICK_REACH, SAFE_GAP, arc, edge_gap, fit_height, frames, game_rise, launch, slowed
 from .walkers import Walker
 
 # A Koopa out of its shell (SMW). It slides out of its shell, slowing to a stop (SMW:
@@ -55,6 +55,29 @@ class Koopa(Shelled):
     """A Koopa (SMW): stomped, it slides out of its shell, sits dazed, then walks back
     and hops in (a whole Koopa again) or walks off; a kicked shell knocks it out. A
     blue one catches a shell coming at it and kicks it back."""
+
+    always_kick = False   # the hero always kicks its shell at it (a red Paratroopa's, once it's a Koopa)
+
+    def response(self, hero):
+        n = self.naked
+        if self.state == "shell" and n:
+            if n["state"] in ("catch", "kick"):
+                return "watch_catch"                # a blue Koopa's got it under its foot
+            if n["state"] != "dead" and (
+                    not self.kick_plan
+                    or (abs(self.x - hero.x) > KICK_REACH and edge_gap(hero.x, n["x"], 16) < SAFE_GAP
+                        and (n["x"] - self.x) * (hero.x - self.x) > 0)):   # (on his side of it)
+                return "let_back_in"                 # the Koopa that came out of it
+        return super().response(hero)
+
+    @property
+    def koopa(self):
+        """The Koopa out of its shell: (x, what it's doing), or None."""
+        return (self.naked["x"], self.naked["state"]) if self.naked else None
+
+    @property
+    def spin_jump(self):
+        return None if self.always_kick else super().spin_jump
 
     def start(self):
         super().start()
@@ -241,6 +264,10 @@ class Rex(Walker):
     def _bounce_off(self, hero):
         hero.rebound = self.state == "shrink"      # down again on its small self
         super()._bounce_off(hero)
+
+    @property
+    def rebound_on(self):
+        return self.small and self.state in ("shrink", "walk")
 
     def star_hit(self, direction):
         super().star_hit(direction)

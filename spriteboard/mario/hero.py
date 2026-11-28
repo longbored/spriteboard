@@ -62,9 +62,8 @@ class Hero:
 
     def pick_spin(self, enemy):
         """Whether to spin-jump onto this one (a Galoomba or Rex, now and then)."""
-        self.spin = self.can("spin") and (
-            enemy.spec.get("spiky") or ("puff" in enemy.frames and not enemy.always_kick and not enemy.wingless
-                                        and random.random() < SPIN_CHANCE))
+        how = enemy.spin_jump
+        self.spin = self.can("spin") and (how == "always" or (how == "maybe" and random.random() < SPIN_CHANCE))
 
     @property
     def clearance(self):
@@ -116,9 +115,8 @@ class Hero:
 
     def _prey(self, enemy):
         """With the star: the nearest thing about on foot for him to run into."""
-        cands = [o for o in self.others if o.state in ("walk", "rebuilt") and o.on_screen]
-        if (enemy and enemy.state in ("walk", "shell", "crumble", "rebuilt") and enemy.on_screen
-                and enemy.star_hits):
+        cands = [o for o in self.others if o.star_prey(current=False)]
+        if enemy and enemy.star_prey():
             cands.append(enemy)
         return min(cands, key=lambda e: abs(e.x + e.frame.w / 2 - self.x - 8), default=None)
 
@@ -295,7 +293,7 @@ class Hero:
             # Steer so we come down on its head.
             land_f = contact_f(h, peak)
             t_left = max(land_f * total - self.air_t, 0.05)
-            target = walking or (enemy if enemy and enemy.state in ("fly", "slide") and not self.hurdle else None)
+            target = walking or (enemy if enemy and enemy.steer_onto and not self.hurdle else None)
             top = self.top_speed
             if self.hurdle:
                 vx = 0.0                            # straight up and down; it goes under us
@@ -325,7 +323,7 @@ class Hero:
             self.lift = self.tune.BUMP_HEIGHT * arc(f)
             if f >= 1:
                 self.state, self.lift, self.timer = "idle", 0.0, random.uniform(1, 2)
-        elif self.state == "bounce" and self.rebound and enemy and enemy.small and enemy.state in ("shrink", "walk"):
+        elif self.state == "bounce" and self.rebound and enemy and enemy.rebound_on:
             # Off a Rex's head and straight back down on its squashed self.
             self.air_t += dt
             low, rise = enemy.height, min(self.tune.BOUNCE_RISE, self.clearance + 1)
@@ -348,7 +346,7 @@ class Hero:
                 self.state, self.lift, self.timer, self.spin_drop = "idle", 0.0, random.uniform(0.8, 2), False
         elif self.state == "bounce":
             self.air_t += dt
-            if enemy and enemy.state == "crumble" and self.away is None:
+            if enemy and enemy.heap and self.away is None:
                 # Off a Dry Bones' heap and down just beside it, on the roomier side (as close as
                 # off anything else); he steps back clear of it while it lies there.
                 left = enemy.x - HEAP_GAP - HERO_W
@@ -563,43 +561,41 @@ class Hero:
                 self.state = "hunt"
                 self.walk(dt, self.tune.HUNT_SPEED)
 
-    def _kick_shell(self, dt, shell):
-        """A shell (or a flipped Galoomba): kick it, at the Koopa that came out of it if
-        that's about; or keep clear of that Koopa and let it get back in."""
-        if shell.naked and shell.naked["state"] in ("catch", "kick"):
-            self.state = "watch"                    # a blue Koopa's got it under its foot
-            self.face(1 if shell.x > self.x else -1, skid=False)
-        elif shell.naked and shell.naked["state"] != "dead" and (
-                not shell.kick_plan
-                or (abs(shell.x - self.x) > KICK_REACH and edge_gap(self.x, shell.naked["x"], 16) < SAFE_GAP
-                    and (shell.naked["x"] - shell.x) * (self.x - shell.x) > 0)):   # (on his side of it)
-            # The Koopa that came out of it: let it get back in (or, if it's near, keep clear of it).
-            n = shell.naked
-            self.face(1 if n["x"] > self.x else -1, skid=False)
-            near = edge_gap(self.x, n["x"], 16) < SAFE_GAP
-            if not near and n["state"] in ("back", "hop_in") and edge_gap(self.x, shell.x, 16) < SAFE_GAP:
-                n = {"x": shell.x}      # it'll be a whole Koopa there: clear of the shell, too
-                near = True
-            room = STAND_MIN < self.x - (1 if n["x"] > self.x else -1) < STAND_MAX
-            if near and room:
-                self.state = "hunt"
-                self.face(-1 if n["x"] > self.x else 1, skid=False)
-                self.walk(dt, self.tune.WALK_SPEED)
-            elif near and abs(shell.x - self.x) <= KICK_REACH:
-                # backed up against the edge: kick the shell at it after all
-                self.state, self.timer, self.kick_t = "idle", random.uniform(1.5, 3), self.tune.KICK_POSE
-                return "kick"
-            else:
-                self.state = "watch"
-        else:
-            gap = shell.x - self.x
-            self.state = "kick"
-            self.face(1 if gap > 0 else -1)
-            if abs(gap) <= KICK_REACH:
-                self.state, self.timer = "idle", random.uniform(1.5, 3)
-                self.kick_t = self.tune.KICK_POSE
-                return "kick"
+    def _watch_catch(self, dt, shell):
+        """A blue Koopa's got the shell under its foot: watch."""
+        self.state = "watch"
+        self.face(1 if shell.x > self.x else -1, skid=False)
+
+    def _let_back_in(self, dt, shell):
+        """The Koopa that came out of the shell: let it get back in (or, if it's near,
+        keep clear of it)."""
+        x, doing = shell.koopa
+        self.face(1 if x > self.x else -1, skid=False)
+        near = edge_gap(self.x, x, 16) < SAFE_GAP
+        if not near and doing in ("back", "hop_in") and edge_gap(self.x, shell.x, 16) < SAFE_GAP:
+            x, near = shell.x, True      # it'll be a whole Koopa there: clear of the shell, too
+        room = STAND_MIN < self.x - (1 if x > self.x else -1) < STAND_MAX
+        if near and room:
+            self.state = "hunt"
+            self.face(-1 if x > self.x else 1, skid=False)
             self.walk(dt, self.tune.WALK_SPEED)
+        elif near and abs(shell.x - self.x) <= KICK_REACH:
+            # backed up against the edge: kick the shell at it after all
+            self.state, self.timer, self.kick_t = "idle", random.uniform(1.5, 3), self.tune.KICK_POSE
+            return "kick"
+        else:
+            self.state = "watch"
+
+    def _kick_shell(self, dt, shell):
+        """A shell (or a flipped Galoomba): kick it."""
+        gap = shell.x - self.x
+        self.state = "kick"
+        self.face(1 if gap > 0 else -1)
+        if abs(gap) <= KICK_REACH:
+            self.state, self.timer = "idle", random.uniform(1.5, 3)
+            self.kick_t = self.tune.KICK_POSE
+            return "kick"
+        self.walk(dt, self.tune.WALK_SPEED)
 
     def _get_on(self, dt, leaving):
         """Nothing to do about an enemy: wait (for the minute), wander, or head off."""
@@ -638,7 +634,7 @@ class Hero:
         or a hopper or flier passing high over him."""
         if not self.can("look_up") or self.airborne or not enemy:
             return False
-        if enemy.state == "flames":
+        if enemy.falling is not None:
             return enemy.falling
         if enemy.state != "path":
             return False

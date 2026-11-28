@@ -83,6 +83,8 @@ class BowserFlames(Enemy):
     @property
     def falling(self):
         """Some are still coming down."""
+        if self.state != "flames":
+            return None
         return any(self.timer - d < (GROUND_Y + 4) / FLAME_FALL for _, d in self.flames)
 
     @property

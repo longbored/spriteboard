@@ -83,6 +83,7 @@ class Enemy:
     naked = None          # a Koopa out of its shell (shells.Koopa)
     small = False         # a Rex squashed small (shells.Rex)
     upside = False        # a Galoomba on its back (shells.Galoomba)
+    hover = None          # a red Paratroopa hovering: [where it stops, height, time there] (fliers.Paratroopa)
 
     def __init__(self, kind, frames, faces_left, x, direction, behaviour="walk", tune=None):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left
@@ -114,11 +115,8 @@ class Enemy:
         self.speed = None                                     # px/s, if not its state's usual
         self.path_frame = None
         self.fall_vx = 0.0                                    # px/s across as it falls away (hit by a star)
-        self.wingless = None                                  # a red Paratroopa: (frames, faces_left) of it without wings
-        self.hover = None                                     # ...hovering: [where it stops, height, time there]
         self.water = False                                    # in water (the scene keeps it up to date)
         self.slippery = False                                 # on ice (the scene keeps it up to date)
-        self.always_kick = False                              # ...once it's lost its wings: shell kicked at it
         self.start()
 
     def start(self):
@@ -239,8 +237,55 @@ class Enemy:
 
     @property
     def falling(self):
-        """Things are coming down that he watches (Bowser's fireballs)."""
+        """Whether things it drops are still coming down for him to look up at
+        (Bowser's fireballs); None if it drops nothing."""
+        return None
+
+    # --- what the hero asks of it --------------------------------------------
+    ON_FOOT = False       # it walks (with the star, the scene sends only these, for him to run into)
+    LONG = False          # it takes a while to see off (a red Paratroopa's three stomps)
+
+    @property
+    def spin_jump(self):
+        """Whether he spin-jumps onto it: "always" (off a Spiny's back), "maybe" (now
+        and then: what it leaves is a puff of smoke), or None."""
+        if self.spec.get("spiky"):
+            return "always"
+        return "maybe" if "puff" in self.frames else None
+
+    def star_prey(self, current=True):
+        """With the star, whether he'd run into it now (the enemy he's dealing with, or,
+        not current, one he's done with that's walking off)."""
+        if current:
+            return self.state in ("walk", "shell") and self.on_screen and self.star_hits
+        return self.state == "walk" and self.on_screen
+
+    @property
+    def steer_onto(self):
+        """Whether he steers his jump to come down on it as it moves (a Bullet Bill, a
+        shell kicked back at him)."""
+        return self.state in ("fly", "slide")
+
+    @property
+    def rebound_on(self):
+        """Whether, stomped, it's there to come straight back down on (a Rex, squashed)."""
         return False
+
+    @property
+    def heap(self):
+        """Whether it's lying in a heap he bounced off, to land beside (a Dry Bones)."""
+        return False
+
+    @property
+    def done(self):
+        """Whether it's done with and walks off, harmless (a Dry Bones back up)."""
+        return False
+
+    @property
+    def pops_low(self):
+        """Whether the clock comes up out of it from under the hero's feet (a Cheep-Cheep
+        that leapt into them, flipping over as it falls)."""
+        return self.state == "fall" and self.flips
 
     def act(self, dt):
         """Its own doings each frame. A walker has none."""
