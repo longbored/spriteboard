@@ -10,6 +10,7 @@ an existing one needs only the theme entry.
 from .base import SKIP, Enemy
 from .bowser import BowserFlames
 from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
+from .shells import Galoomba, Koopa, Rex, Shelled
 from .walkers import DryBones, MontyMole, Walker
 from .items import OneUp, Star
 from .passers import Boo, Bubble, Hopper, Leaper, Passer, Zigzag
@@ -21,15 +22,27 @@ CLASSES = (Walker, Passer, Hopper, Boo, Zigzag, Bubble, Leaper, Bullet, Grinder,
 BY_BEHAVIOUR = {b: cls for cls in CLASSES for b in cls.BEHAVIOURS}
 
 
-def enemy_class(behaviour, spec=None):
-    """The class for a behaviour named in the theme ("walk", or none: a plain walker)."""
-    if behaviour == "fly" and (spec or {}).get("wingless"):
+def enemy_class(behaviour, frames):
+    """The class for a behaviour named in the theme ("walk", or none: a walker, which
+    its theme entry says more about: frames, the enemy's cut frames with "_spec")."""
+    spec = frames.get("_spec", {})
+    if behaviour == "fly" and spec.get("wingless"):
         return Paratroopa          # (a red Paratroopa flies in and hovers; other "fly"ers pass by)
-    return BY_BEHAVIOUR.get(behaviour, Walker)
+    cls = BY_BEHAVIOUR.get(behaviour, Walker)
+    if cls is Walker:
+        if "naked_walk" in frames:
+            return Koopa           # slides out of its shell
+        if spec.get("stomped") == "shrink":
+            return Rex             # squashed small
+        if spec.get("stomped") == "flip":
+            return Galoomba        # flipped on its back
+        if "shell" in frames:
+            return Shelled         # a shell
+    return cls
 
 
 def make_enemy(kind, frames, faces_left, x, direction, behaviour="walk", tune=None):
     """An enemy of this kind (frames: its cut frames, with "_spec", its theme entry;
     tune: its game's tuning)."""
-    cls = enemy_class(behaviour, frames.get("_spec"))
+    cls = enemy_class(behaviour, frames)
     return cls(kind, frames, faces_left, x, direction, behaviour, tune=tune)

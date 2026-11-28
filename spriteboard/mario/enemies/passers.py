@@ -164,6 +164,9 @@ class Bubble(Passer):
             if self.lift <= 0:
                 self.lift, self.state = 0.0, "shell"     # flopping on the ground, to be kicked
 
+    def kick(self, direction):
+        self.throw(direction)                      # a flopping fish: up and away
+
     @property
     def frame(self):
         if self.flop and self.state != "boom":

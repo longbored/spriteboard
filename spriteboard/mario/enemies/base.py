@@ -24,7 +24,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, arc, fit_height, frames, game_rise, launch, slowed
+from ..common import KICK_GAP, fit_height, frames, launch
 from ..games import tuning
 
 # Things thrown over the hero's head (a Dry Bones' bone, Magikoopa's magic, a
@@ -34,28 +34,11 @@ SHOT_LIFT = 16
 SHOT_FRAME = frames(16 / 3)  # a spinning shot, per step (SMW: a bone's counter goes 1.5 a frame, a step every 8)
 AIM_HOLD = 0.5        # s a thrower holds its aim
 THROW_HOLD = 0.3      # s it holds the throwing pose
-# A Koopa out of its shell (SMW)
-# It slides out of its shell, slowing to a stop (SMW: out at 4 px a frame, slowing by
-# 2/16 px a frame each frame: 32 frames; on ice by 1/16, so twice as long)
-NAKED_SLIDE = 32 / 60  # s
-NAKED_SLIDE_SPEED = slowed(240)  # 56: at first, out from under the hero
-NAKED_DAZE = 1.4      # s it then sits dazed (SMW: 127 frames; a blue one only 32)
-CATCH_HOLD = 0.5      # s a blue shell-less Koopa holds a shell it's caught under its foot (SMW: 32 frames)
-KICK_BACK = 0.35      # s it shows its kick as it sends the shell back
-NAKED_HOP = game_rise(0x20, 3)  # 10.7 px: its hop as it comes round, and into its shell (SMW: 2 px a frame up)
-NAKED_BACK = 0.7      # how often it walks back to its shell (else off)
 BOOM_FRAME = frames(2)  # a Bob-omb's explosion, per frame (SMW: its stars move every 2 frames)
 BOOM_TIME = frames(64)  # ...and how long it goes on
-# A Rex (SMW) takes two stomps: the first squashes it (SHRINK_TIME in between)
-# into a small Rex that walks on faster; the second flattens it.
-SHRINK_TIME = 0.25
-SMALL_SPEED = 2.0     # times ENEMY_SPEED, for a squashed Rex (SMW: 60 px/s against 30)
 PUFF_FRAME = frames(8)  # the puff of smoke a spin jump leaves, per frame (SMW: 8)
 # Walking and the like (SMW: most step every 8 frames; theme "anim" for others)
 WALK_FRAME = 8        # game frames per step
-SMALL_FRAME = frames(4)    # a squashed Rex's quicker steps
-SHELL_FRAME = frames(4)    # a kicked shell spinning
-NAKED_FRAME = frames(8)    # a Koopa out of its shell
 
 SKIP = "skip"        # arrive_on_time: it can't be timed to the minute here
 
@@ -97,6 +80,9 @@ class Enemy:
     hops_over = False     # it bounces clean over him (a Paratroopa): he doesn't duck or turn, just looks up
     star_hits = True      # with the star, he runs into it
     wrench_speed = 0.0    # px/s of what it throws along the ground for him to hop (wrench_box)
+    naked = None          # a Koopa out of its shell (shells.Koopa)
+    small = False         # a Rex squashed small (shells.Rex)
+    upside = False        # a Galoomba on its back (shells.Galoomba)
 
     def __init__(self, kind, frames, faces_left, x, direction, behaviour="walk", tune=None):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left
@@ -114,8 +100,6 @@ class Enemy:
         self.clock_after = False              # pop the clock once its puff of smoke clears
         self.lift0 = -(H - GROUND_Y) - self.height            # just below the panel
         self.flips = False                                    # stomped fish flip over as they fall
-        self.upside = False                                   # a stomped Galoomba, on its back
-        self.small = False                                    # a Rex stomped once: squashed, faster
         self.kind_behaviour = behaviour
         self.still = False                                    # a walker that stays put (Rocky Wrench, once up)
         self.wrench = None                                    # Rocky Wrench's thrown wrench: [x, direction, age]
@@ -125,9 +109,6 @@ class Enemy:
         self.hero_h = 20                                     # how tall the hero is (the scene keeps it up to date)
         self.hero_x = None                                    # where the hero is (the scene keeps it up to date)
         self.hero_dir = 1                                     # ...and which way he faces
-        self.naked = None                                     # a shell-less Koopa out of its shell
-        self.reentered = False                                # ...that's been back in it once
-        self.kick_plan = True                                 # ...whether the hero kicks its shell at it
         self.flop = False                                     # a Cheep-Cheep out of its bubble, flopping
         self.throw_vx = None                                  # a kicked Bob-omb: so it lands at the far end
         self.speed = None                                     # px/s, if not its state's usual
@@ -205,8 +186,6 @@ class Enemy:
     def v(self):
         if self.still:
             return 0.0
-        if self.small and self.state == "walk":
-            return self.tune.ENEMY_SPEED * SMALL_SPEED * self.pace * self.dir
         if self.state == "fly" and self.speed:
             return self.speed * self.dir
         if self.state == "walk" and self.speed:
@@ -276,8 +255,6 @@ class Enemy:
             sh[0] += sh[2] * self.spec["shot"]["speed"] * dt
             sh[3] += dt
         self.shots = [sh for sh in self.shots if -12 < sh[0] < W + 12]
-        if self.naked:
-            self._update_naked(dt)
         if self.state == "boom":
             self.timer += dt
         if self.state == "squished":
@@ -294,10 +271,6 @@ class Enemy:
                 self.state, self.timer, self.lift = "boom", 0.0, -28.0    # a Bob-omb lands, and goes off
         if self.state == "puff":
             self.timer += dt
-        if self.state == "shrink":
-            self.timer -= dt
-            if self.timer <= 0:
-                self.state = "walk"                 # on again, small and quicker
         if self.state == "path":
             self.t += dt
             p = self.path(self.t)
@@ -317,82 +290,9 @@ class Enemy:
         if self.hero_x is not None:
             self.dir = 1 if self.hero_x > self.x else -1
 
-    def _update_naked(self, dt):
-        """A Koopa knocked out of its shell: slides out (behind the hero), then walks back and
-        hops in (it's a whole Koopa again) or walks off; a kicked shell knocks it out."""
-        n = self.naked
-        n["t"] += dt
-        speed = (self.speed or self.tune.ENEMY_SPEED) * self.pace
-        if n["state"] == "slide":
-            f = min(n["t"] / (NAKED_SLIDE * (2 if self.slippery else 1)), 1.0)
-            n["x"] += n["dir"] * NAKED_SLIDE_SPEED * (1 - f) * dt
-            # (it stops short of the edge, in view; never pulled back past where it started)
-            if n["dir"] > 0:
-                n["x"] = min(n["x"], max(W - 12.0, n.setdefault("x0", self.x)))
-            else:
-                n["x"] = max(n["x"], min(-4.0, n.setdefault("x0", self.x)))
-            if f >= 1:
-                n["state"], n["t"] = "dazed", 0.0
-        elif n["state"] == "dazed":
-            if n["t"] >= NAKED_DAZE * self.spec.get("daze", 1):     # a blue one comes to quicker
-                n["state"] = "back" if not self.reentered and random.random() < NAKED_BACK else "away"
-                n["t"], n["hop"] = 0.0, self.spec.get("daze", 1) == 1   # it hops as it comes round (not a blue one)
-                if n["state"] == "back" and self.state == "shell":
-                    n["dir"] = 1 if self.x > n["x"] else -1
-        elif n["state"] == "back":
-            if self.state == "shell":
-                n["dir"] = 1 if self.x > n["x"] else -1
-                if abs(n["x"] - self.x) < 10:
-                    n["state"], n["t"], n["from"] = "hop_in", 0.0, n["x"]   # it jumps into its shell
-                else:
-                    n["x"] += n["dir"] * speed * dt
-            else:
-                n["x"] += n["dir"] * speed * dt
-        elif n["state"] == "hop_in":
-            f = min(n["t"] / self.tune.jump_time(NAKED_HOP), 1.0)
-            n["x"] = n["from"] + (self.x - n["from"]) * f
-            n["lift"] = NAKED_HOP * arc(f)
-            if f >= 1:
-                # in it, and off it goes again as a whole Koopa, facing him (as in the game)
-                toward = n["dir"] if self.hero_x is None else (1 if self.hero_x > self.x else -1)
-                self.state, self.dir, self.naked, self.reentered = "walk", toward, None, True
-                return
-        elif n["state"] == "away":
-            n["x"] += n["dir"] * speed * dt
-        if n["state"] in ("back", "away") and n.get("hop"):
-            f = n["t"] / self.tune.jump_time(NAKED_HOP)
-            n["lift"] = NAKED_HOP * arc(f)
-            if f >= 1:
-                n["hop"], n["lift"] = False, 0.0
-        elif n["state"] == "dead":
-            n["x"] += n["dir"] * self.tune.KNOCK_SPEED * dt
-            n["vy"] = self.fall(n["vy"], dt)
-            n["lift"] += n["vy"] * dt
-            if n["lift"] < -(H - GROUND_Y) - 16:
-                self.naked = None
-                return
-        if (self.spec.get("catches") and self.state == "slide" and not n.get("caught")
-                and n["state"] in ("dazed", "back", "away") and (n["x"] - self.x) * self.dir > 0
-                and abs(n["x"] - self.x) < 18):
-            # A blue one stops the shell coming at it under its foot, then kicks it back
-            n["state"], n["t"], n["caught"], n["lift"], n["hop"] = "catch", 0.0, True, 0.0, False
-            n["dir"] = -self.dir
-            self.state, self.x = "shell", n["x"] - self.dir * 14
-            return
-        if n["state"] == "catch" and n["t"] >= CATCH_HOLD:
-            n["state"], n["t"] = "kick", 0.0
-            self.state, self.dir = "slide", n["dir"]       # back the way it came, at him
-        elif n["state"] == "kick" and n["t"] >= KICK_BACK:
-            n["state"], n["t"], n["dir"] = "away", 0.0, -n["dir"]   # and off it goes the other way
-        if self.state == "slide" and n["state"] not in ("dead", "catch", "kick") and abs(n["x"] - self.x) < 14:
-            # knocked out by its own shell: flipped over, up and off the bottom, carried along the shell's way
-            n["state"], n["vy"], n["lift"], n["dir"] = "dead", launch(fit_height(self.tune.KNOCK_RISE, self.height), self.gravity), 0.0, self.dir
-        if n["state"] in ("away", "back") and not -18 < n["x"] < W + 2:
-            self.naked = None
-
     @property
     def gone(self):
-        if self.shots or self.naked:
+        if self.shots:
             return False
         if self.state == "boom":
             return self.timer >= BOOM_TIME
@@ -419,25 +319,15 @@ class Enemy:
             return
         if self.spec.get("spiky"):
             return                                   # it walks on regardless
-        if "naked_walk" in self.frames and self.state == "walk":
-            # out of its shell it slides, away from the hero
-            away = self.hero_dir                     # on, away from him (he bounces back the way he came)
-            self.state = "shell"
-            self.naked = {"x": self.x, "dir": away, "state": "slide", "t": 0.0, "lift": 0.0, "vy": 0.0}
-            self.kick_plan = self.always_kick or random.random() < 0.5   # does the hero kick its shell at it?
-            return
         if self.state in ("leap", "fly"):
             self.state, self.vy = "fall", 0.0   # drops away (a fish flips over first)
-        elif "small" in self.frames and not self.small:
-            # a Rex: squashed down to its small self, which walks on
-            self.state, self.timer, self.small = "shrink", SHRINK_TIME, True
-            self.height = self.frames["small"][0].h
-        elif "flipped" in self.frames:
-            self.state, self.upside = "shell", True          # on its back, to be kicked like a shell
-        elif "shell" in self.frames:
-            self.state = "shell"
         else:
-            self.state, self.timer = "squished", self.tune.SQUISH_TIME
+            self._stomped()
+
+    def _stomped(self):
+        """What a stomp does to it (on foot): squashed flat. (A Koopa, a Galoomba, a Rex,
+        a shell: shells.py.)"""
+        self.state, self.timer = "squished", self.tune.SQUISH_TIME
 
     def stomped_by(self, hero):
         """Landed on by the hero: what it does (a stomp, or a spin jump's puff of smoke)
@@ -452,76 +342,52 @@ class Enemy:
             self.poof()
             return "now" if self.sync_at else "after"   # (timed to the minute: right on it)
         self.stomp()
-        hero.rebound = self.state == "shrink"      # a Rex: down again on its small self
-        n = self.naked
-        if n and n["state"] == "slide":
-            # Out of its shell it slides on, away from him; he bounces back the way he
-            # came, down just beside the shell (he steps back if the Koopa comes back to it).
-            side = 1 if hero.ground_x > self.x else -1
-            n["dir"] = -side
-            hero.away = self.x + 16 + KICK_GAP if side > 0 else self.x - 16 - KICK_GAP
-        elif self.state == "shell" and hero.away is None:
+        hero.rebound = False
+        self._bounce_off(hero)
+        return "now"
+
+    def _bounce_off(self, hero):
+        """Where the hero comes down after stomping it."""
+        if self.state == "shell" and hero.away is None:
             # A Buzzy Beetle's shell, a flipped Galoomba: the game bounces him off at
             # 3 px a frame, as off anything; down just beside it, the side he came from.
             side = 1 if hero.ground_x > self.x else -1
             hero.away = self.x + self.frame.w + KICK_GAP if side > 0 else self.x - 16 - KICK_GAP
         elif self.state == "fall" and hero.away is None:
             hero.away = hero.x                      # knocked away: the same bounce, straight up and down
-        return "now"
 
     def star_hit(self, direction):
         """Run into by the hero with the star: flipped over, up and away off the bottom."""
         self.star_shell = self.state == "shell" and "shell" in self.frames   # (an empty shell falls as one)
         self.state, self.vy, self.flips, self.still = "fall", launch(fit_height(self.tune.KNOCK_RISE, self.height, self.lift), self.gravity), True, False
-        self.fall_vx, self.naked, self.small = direction * self.tune.KNOCK_SPEED, None, False
+        self.fall_vx = direction * self.tune.KNOCK_SPEED
 
     def poof(self):
         """Spin-jumped on: gone in a puff of smoke."""
         self.state, self.timer = "puff", 0.0
 
     def kicked_by(self, hero):
-        """Kicked by the hero: at the Koopa that came out of it if that's about, else
-        away from him."""
-        if self.naked and self.naked["state"] != "dead":
-            self.kick(1 if self.naked["x"] > self.x else -1)
-        else:
-            self.kick(1 if self.x > hero.x else -1)
+        """Kicked by the hero: away from him."""
+        self.kick(1 if self.x > hero.x else -1)
 
     def kick(self, direction):
-        if self.upside or self.flop:
-            self.state, self.dir, self.vy = "thrown", direction, launch(self.tune.THROW_RISE, self.gravity)
-            if self.spec.get("explodes"):
-                # so it comes down at the far end of the panel, well away from him
-                land = W - 8 if direction > 0 else -8
-                self.throw_vx = direction * max(abs(land - self.x), 20) / (2 * self.vy / self.gravity)
-        else:
-            self.state, self.dir = "slide", direction
+        """Kicked: it slides away (a shell)."""
+        self.state, self.dir = "slide", direction
+
+    def throw(self, direction):
+        """Kicked up and away in an arc (a Galoomba on its back, a flopping fish)."""
+        self.state, self.dir, self.vy = "thrown", direction, launch(self.tune.THROW_RISE, self.gravity)
 
     @property
     def frame(self):
         if self.state == "boom":
             boom = self.frames["boom"]
             return boom[int(self.timer / BOOM_FRAME) % len(boom)]
-        if self.state == "fall" and getattr(self, "star_shell", False):
-            return self.frames["shell"]
-        if self.state == "slide" and "spin" in self.frames:
-            spin = self.frames["spin"]
-            return spin[int(self.anim / SHELL_FRAME) % len(spin)]
         if self.state == "squished":
             return self.frames["squished"]
         if self.state == "puff":
             puff = self.frames["puff"]
             return puff[min(int(self.timer / PUFF_FRAME), len(puff) - 1)]
-        if self.state == "shrink":
-            return self.frames["shrink"]
-        if self.small:
-            small = self.frames["small"]
-            return small[int(self.anim / SMALL_FRAME) % len(small)]
-        if self.upside:                             # still trying to walk, feet in the air
-            flipped = self.frames["flipped"]
-            return flipped[int(self.anim / self.step_time) % len(flipped)]
-        if self.state in ("shell", "slide"):
-            return self.frames["shell"]
         walk = self.frames["walk"]
         if self.path_frame is not None:
             return walk[self.path_frame % len(walk)]
@@ -577,21 +443,6 @@ class Enemy:
             f = spin[int(age / SHOT_FRAME) % len(spin)]
             im = f.get(sd > 0, light)
             img.paste(im, (int(sx - f.w / 2), round(GROUND_Y - slift - f.h)), im)
-        if self.naked:
-            n = self.naked
-            if n["state"] == "slide" and "naked_skid" in self.frames:
-                seq = [self.frames["naked_skid"]]     # lying flat as it slides out
-            elif n["state"] in ("catch", "kick") and "naked_kick" in self.frames:
-                seq = [self.frames["naked_kick"]] if n["state"] == "kick" else self.frames["naked_walk"][:1]
-            elif n["state"] in ("slide", "dazed", "dead"):
-                seq = self.frames["naked_slide"]      # sitting, dazed
-            else:
-                seq = self.frames["naked_walk"]
-            f = seq[int(n["t"] / NAKED_FRAME) % len(seq)]
-            im = f.get(n["dir"] > 0 if self.faces_left else n["dir"] < 0, light)
-            if n["state"] == "dead":
-                im = ImageOps.flip(im)
-            img.paste(im, (int(n["x"] + (16 - f.w) / 2), round(GROUND_Y - n["lift"] - f.h)), im)
         frame = self._body_frame()
         im = frame.get(self._flipped(), light)
         if self.state == "fall" and self.flips:

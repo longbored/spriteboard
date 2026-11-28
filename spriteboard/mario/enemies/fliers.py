@@ -6,6 +6,7 @@ import random
 from ...scene import GROUND_Y, W
 from ..common import slowed
 from ..planners import plan_overhead
+from .shells import Koopa
 from .base import Enemy, arrive_a_way_off
 
 # A Swooper (SMW) hangs at the top, dives at the hero levelling out low (the game: its
@@ -164,7 +165,7 @@ class Swooper(Enemy):
         return super().frame
 
 
-class Paratroopa(Enemy):
+class Paratroopa(Koopa):
     """A red Paratroopa (SMW): flies in low and hovers short of the hero. Three stomps:
     its wings off (a red Koopa, walking at him), out of its shell, the shell kicked
     after it."""

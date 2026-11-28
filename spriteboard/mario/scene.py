@@ -442,7 +442,7 @@ class MarioScene(Scene):
         frames, variants, faces_left, behaviour = self.enemy_kinds[kind]
         if self.indoor:
             frames = variants.get(self.level["indoor"], variants.get("underground", frames))
-        cls = enemy_class(behaviour, frames["_spec"])
+        cls = enemy_class(behaviour, frames)
         if not cls.available(self):
             # it can't come in this scene (no line for a Grinder): something else
             others = {k: w for k, w in weights.items() if self._class_of(k).available(self)}
@@ -451,14 +451,14 @@ class MarioScene(Scene):
                 return
             kind = random.choices(list(others), list(others.values()))[0]
             frames, variants, faces_left, behaviour = self.enemy_kinds[kind]
-            cls = enemy_class(behaviour, frames["_spec"])
+            cls = enemy_class(behaviour, frames)
         e = cls.arrive(self, kind, frames, faces_left, behaviour)
         if e is not None:
             self.enemy = e
 
     def _class_of(self, kind):
         frames, _, _, behaviour = self.enemy_kinds[kind]
-        return enemy_class(behaviour, frames["_spec"])
+        return enemy_class(behaviour, frames)
 
     def _free_pipes(self, near=None):
         """The pipes in view, at least half of each (this piece's window: [x,
@@ -566,7 +566,7 @@ class MarioScene(Scene):
         if self.indoor:
             frames = variants.get(self.level["indoor"], variants.get("underground", frames))
         left = (change - now).total_seconds() + SYNC_MARGIN    # until it should land
-        e = enemy_class(behaviour, frames["_spec"]).arrive_on_time(self, kind, frames, faces_left, behaviour, left)
+        e = enemy_class(behaviour, frames).arrive_on_time(self, kind, frames, faces_left, behaviour, left)
         if e is SKIP:
             return True
         if e is None:
