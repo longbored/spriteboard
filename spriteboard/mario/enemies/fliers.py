@@ -4,7 +4,7 @@ import math
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import SAFE_GAP
+from ..common import slowed
 from ..planners import plan_overhead
 from .base import Enemy, arrive_a_way_off
 
@@ -14,13 +14,13 @@ from .base import Enemy, arrive_a_way_off
 SWOOP_HANG = (0.8, 1.8)  # s it hangs first
 SWOOP_TIME = 0.9      # s of the dive
 SWOOP_LIFT = 1.0      # px over the ground it flies on at
-SWOOP_SPEED = 14.0    # px/s (SMW: 60)
+SWOOP_SPEED = slowed(60)  # 14
 SWOOP_FLAP = 0.067    # s a wing frame (SMW: every 4 frames)
 GRINDER_SPEED = 95.0  # px/s along its line: quick enough to jump clean over
 SUPER_GLIDE = 18.0    # px/s for a Super Koopa flying in level with the hero (one over his head flies faster)
 # A red Paratroopa (SMW) flies in low and hovers short of the hero: three stomps
 # (wings off, out of its shell, the shell kicked after it), or the star.
-PARA_SPEED = 14.0     # px/s (SMW: up to 60, slowing and speeding as it turns)
+PARA_SPEED = slowed(60)   # 14 (SMW: up to 60, slowing and speeding as it turns)
 PARA_HOVER = 6.0      # s it hovers before flying off again, if he doesn't come for it
 BULLET_SYNC_LATE = 0.3  # s later than the minute a Bullet Bill aims to land (he times that jump himself)
 
@@ -172,9 +172,11 @@ class Paratroopa(Enemy):
     @staticmethod
     def hover_plan(hero, frames):
         """Where it comes in from and hovers: (direction, stop) with all of it in view,
-        SAFE_GAP short of him; None if neither side has room."""
+        as far short of him as he takes off from to come down on it; None if neither
+        side has room."""
         hx, w = hero.x, frames["walk"][0].w
-        sides = [(d, hx - SAFE_GAP - w + 1 if d > 0 else hx + 16 + SAFE_GAP - 1) for d in (1, -1)]
+        gap = hero.takeoff_gap(frames["walk"][0].h + 5, w, 0.0)    # (it hovers 3-5 px up)
+        sides = [(d, hx - gap - w if d > 0 else hx + 16 + gap) for d in (1, -1)]
         sides = [(d, stop) for d, stop in sides if 0 <= stop <= W - w]
         return random.choice(sides) if sides else None
 
@@ -252,7 +254,9 @@ class Paratroopa(Enemy):
         hero.rebound = False
         side = 1 if hero.ground_x > self.x else -1
         self.dir = side
-        hero.away = self.x + self.frame.w + SAFE_GAP if side > 0 else self.x - 16 - SAFE_GAP
+        # (down just far enough off to take off again for it as it comes at him)
+        gap = hero.takeoff_gap(self.height, self.frame.w, self.tune.ENEMY_SPEED) + 2
+        hero.away = self.x + self.frame.w + gap if side > 0 else self.x - 16 - gap
         return "now"
 
     def lose_wings(self):

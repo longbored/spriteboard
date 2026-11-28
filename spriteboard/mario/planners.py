@@ -5,18 +5,18 @@ import math
 import random
 
 from ..scene import GROUND_Y, H, W
-from .common import CLEAR, SAFE_GAP
+from .common import CLEAR, SAFE_GAP, slowed
 from .common import _check
 
 BOO_GAP = 6           # px between a Boo and the hero's back when he turns round
 BOO_FREEZE = 1.5      # s it hides its face before floating off
-ZIGZAG_SPEED = 14.0   # px/s across and up or down (SMW: 60, twice a walker's speed)
+ZIGZAG_SPEED = slowed(60)  # 14: across, and up or down at the same
 ZIGZAG_TOP = 44       # where it bounces back down, px over the ground (off the top)
-BALL_SPEED = 30.0     # px/s across (SMW: 90, a third more than a charging Chuck)
+BALL_SPEED = slowed(90)    # 21: a Puntin' Chuck's football
 THWIMP_HOP = (0.55, 20)  # s and px high, per hop
 # A Rip Van Fish (SMW, under water) swims in, settles on the seabed SAFE_GAP
 # from the hero, dozes a while (its Z's rising) and swims back off.
-DOZE_SPEED = 14.0     # px/s as it swims in (slowing to a stop) (SMW: 60, twice a walker's)
+DOZE_SPEED = slowed(60)    # 14: a Rip Van Fish swimming in (slowing to a stop)
 DOZE_TIME = (3.0, 5.0)
 # Fliers and hoppers that pass by without being stomped (behaviour "arc" or
 # "hop"); their whole path is planned up front so it never touches the hero.

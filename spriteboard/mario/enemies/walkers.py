@@ -4,7 +4,7 @@ Monty Mole that bursts out of the ground."""
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import arc, edge_gap, SAFE_GAP
+from ..common import arc, edge_gap, SAFE_GAP, slowed
 from .base import AIM_HOLD, THROW_HOLD, Enemy, arrive_a_way_off
 
 BONES_TIME = 4.5      # s a stomped Dry Bones lies in a heap before it gets up
@@ -13,7 +13,7 @@ BONES_TIME = 4.5      # s a stomped Dry Bones lies in a heap before it gets up
 MOLE_DIRT = 0.55
 MOLE_DIRT_FRAME = 0.27
 MOLE_POP = (0.6, 12)  # the hop out: seconds, px high
-MOLE_SPEED = 21.0
+MOLE_SPEED = slowed(90)   # 21
 MOLE_GAP = (26, 36)   # px from him it comes up at
 
 
@@ -34,11 +34,12 @@ class Walker(Enemy):
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
         # From whichever side makes for a short, sure approach. He takes off
-        # SAFE_GAP px short of it (left edge to left edge: that plus its width,
-        # or his).
+        # takeoff_gap px short of it (left edge to left edge: that plus its width,
+        # or his), from where his run speed in the air lands him on it.
         hero = scene.hero
         hx, h, ew = hero.x, frames["walk"][0].h, frames["walk"][0].w
-        takeoff = lambda side: SAFE_GAP + (ew if side < 0 else 16)
+        gap = hero.takeoff_gap(h, ew, frames["_spec"].get("speed", scene.tune.ENEMY_SPEED))
+        takeoff = lambda side: gap + (ew if side < 0 else 16)
         sides = [(-1, hx + ew), (1, W - hx)]               # (side, left edges apart at spawn)
         # (and where he can get over its middle to come down on it: a wide one, a Mechakoopa,
         # coming from near him would be stomped half off the panel)
@@ -58,6 +59,8 @@ class Walker(Enemy):
                 if hero.state == "idle":
                     hero.step_to(edge)
                 return None
+            if hero.state == "idle":
+                hero.timer = max(hero.timer, 0.5)    # there: he waits for it, not off wandering
             side, dist = (1, W - hx) if edge < 0 else (-1, hx + ew)
         lead = scene.tune.contact_time(h, hero.clearance) + (dist - takeoff(side)) / frames["_spec"].get("speed", scene.tune.ENEMY_SPEED)
         if left > lead:

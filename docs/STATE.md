@@ -61,8 +61,9 @@ Behaviour follows the SMW disassembly (the sister repo `SMWDisX`), read by
 research subagents and cross-checked:
 
 - **Speeds:** horizontal speeds keep the game's ratios under one shared
-  slowdown of about 4.3, so a walker's 30 px/s is 7 here. Mario walks 14 px/s
-  (the game's 75) and runs 25 (135).
+  slowdown of 7/30 (`slowed()`), so a walker's 30 px/s is 7 here. Mario walks
+  17.5 px/s (the game's 75) and runs 31.5 (135), and goes across no faster
+  than his run in the air (his swim, 14, under water).
 - **Shapes:** jumps and bounces are parabolas. Shell-less Koopas slide out,
   sit dazed and hop back in. The blue one catches and kicks back shells. Rex
   takes two stomps; Chucks charge; the swim bob is a quick rise easing off,

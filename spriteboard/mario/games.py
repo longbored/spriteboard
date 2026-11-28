@@ -9,7 +9,7 @@ and SMB3 use SMW's for now.
 
 The hero, each enemy and the scene reach theirs as `.tune` (the current level's game).
 """
-from .common import contact_f
+from .common import contact_f, slowed
 
 
 class Tuning:
@@ -19,10 +19,10 @@ class Tuning:
     BOUNCE_TIME = 0.45
     SKID_TIME = 0.2
     SQUISH_TIME = 0.6
-    WALK_SPEED = 14.0     # (SMW: Mario walks 75 px/s, 2.5 times a Goomba's 30; walkers here go 7)
-    HUNT_SPEED = 18.0
-    ENEMY_SPEED = 7.0
-    SHELL_SPEED = 40.0     # (SMW: 172 px/s, 5.75 times a walker's 30; walkers here go 7)
+    WALK_SPEED = slowed(75)    # 17.5 (SMW: Mario walks 75 px/s, 2.5 times a Goomba's 30)
+    HUNT_SPEED = slowed(75)    # heading for an enemy: at a walk
+    ENEMY_SPEED = slowed(30)   # 7: a walker
+    SHELL_SPEED = slowed(172)  # 40
     # A leaping Cheep-Cheep shoots straight up from below the panel at LEAP_SPEED
     # px/s into the soles of the hero's feet, which bumps him up BUMP_HEIGHT px for
     # BUMP_TIME s; the fish flips over and drops away.
@@ -30,9 +30,10 @@ class Tuning:
     BUMP_HEIGHT = 4
     BUMP_TIME = 0.3
     FALL_POP = 25.0       # px/s upward as a flipped fish starts to fall
-    BULLET_SPEED = 70.0   # a Bullet Bill flies straight across at ground height
-    JUMP_VX = 80.0        # px/s at most he steers across in a jump (he goes up first, then over:
-                          # only once his feet are past its middle does he move in over it)
+    BULLET_SPEED = 70.0   # a Bullet Bill flies straight across at ground height (fast on purpose,
+                          # so he can jump clean over it)
+    HEAD_CLEAR = 4        # px at least he clears a head by (a tall Mario too), so he's over it
+                          # long enough to come in over it at his run speed
     KICK_POSE = 0.25      # s he holds his kick pose (SMW)
     KICK_FX = 0.15        # s the burst shows where his foot meets it (SMW)
     DUST_EVERY = 0.1      # s between puffs of dust as he skids (SMW)
@@ -43,12 +44,12 @@ class Tuning:
     PIPE_SINK = 30.0      # px/s
     DOOR_HOLD = 0.25      # s he stands at the door before it goes dark
     # Running (SMW): off the panel at the end of a scene, and after enemies with the star
-    RUN_SPEED = 25.0      # px/s (SMW: 135 against his walk's 75)
+    RUN_SPEED = slowed(135)    # 31.5 (SMW: 135 against his walk's 75); also his top speed in the air
     RUN_FRAME = 0.6       # times his walk's frame time
     # Under water (SMW) he stands and walks on the seabed, slowly (30 px/s against 75 on
     # land), and now and then swims a stretch instead, a little faster (60 px/s)
-    SEABED_SLOW = 0.4     # times his speed, walking on the seabed
-    SWIM_SLOW = 0.8       # ...swimming
+    SEABED_SLOW = 0.4     # times his walk, walking on the seabed (SMW: 30)
+    SWIM_SLOW = 0.8       # ...swimming (SMW: 60), also his top speed in the water
     SWIM_TRIP = 0.4       # how often a stroll of his is a swim instead
     SWIM_FRAME = 0.18     # s per frame of a stroke (3 frames)
     # Each stroke lifts him off the seabed and he sinks back (SMW: a stroke sets his speed to
@@ -71,9 +72,9 @@ class Tuning:
     # The star (SMW): bounces in, and once the hero has it he flashes and runs into
     # whatever's about, which flips over and falls away (SMW: 17 s of it).
     STAR_TIME = 15.0
-    STAR_VX = 14.0        # px/s across (SMW: 60)
+    STAR_VX = slowed(60)  # 14
     STAR_BOUNCE = (0.9, 18)  # s and px high per bounce (SMW: 56/16 px a frame up off each landing)
-    STAR_RUN = 24.0       # px/s he runs at enemies with it
+    STAR_RUN = slowed(135)     # he runs at enemies with it
     STAR_FLASH = 0.05     # s per colour as he flashes (slower in its last STAR_TAIL s)
     STAR_TAIL = 2.0
     ITEM_SPEED = 30.0     # a 1-up mushroom sliding along the ground

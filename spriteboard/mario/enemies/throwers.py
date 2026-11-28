@@ -3,13 +3,13 @@ and a Chuck's baseballs (or footballs, or none: a Chuck can clap or look round).
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import arc, SAFE_GAP
+from ..common import arc, SAFE_GAP, slowed
 from ..planners import plan_football
 from .base import AIM_HOLD, THROW_HOLD, Enemy
 
 APPEAR_TIME = 0.8     # s Magikoopa takes to fade in (and out)
 MAGI_WAIT = 3.0       # s he waits to be stomped before fading away
-CHUCK_RUN = 21.0      # px/s as he charges in and back off (SMW: a charging Chuck's 90)
+CHUCK_RUN = slowed(90)    # 21: charging in and back off
 # Clappin' Chuck: little hops (SMW: up at 1/16 px a frame x16, one every 32 frames), and
 # now and then a high one, clapping at the top (SMW: x64, when Mario's well above him)
 CLAP_HOP = (0.5, 3)

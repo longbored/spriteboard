@@ -81,8 +81,10 @@ hand.
 disassemblies, override the values that differ in `class SMB1(Tuning)` or
 `class SMB3(Tuning)`. Everything reaches its game's tuning as `.tune` (the hero,
 each enemy, the scene), so an SMB1 Goomba walks at SMB1's `ENEMY_SPEED` while an
-SMW Galoomba walks at SMW's. Keep the shared slowdown (about 4.3 for horizontal
-speeds) so the games feel alike on the panel.
+SMW Galoomba walks at SMW's. Give speeds across as the game's, through
+`slowed()` (common.py: one shared slowdown of 7/30), so everything keeps the
+game's proportions and the games feel alike on the panel. Heights and
+up-and-down speeds aren't slowed: the sprites are full size.
 
 ## Checking a change
 

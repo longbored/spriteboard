@@ -24,7 +24,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import SAFE_GAP, arc
+from ..common import KICK_GAP, arc, slowed
 from ..games import tuning
 
 # Things thrown over the hero's head (a Dry Bones' bone, Magikoopa's magic, a
@@ -36,7 +36,7 @@ AIM_HOLD = 0.5        # s a thrower holds its aim
 THROW_HOLD = 0.3      # s it holds the throwing pose
 # A Koopa out of its shell (SMW)
 NAKED_SLIDE = 0.9     # s a shell-less Koopa slides out of its shell, slowing to a stop
-NAKED_SLIDE_SPEED = 60.0  # (out from under the hero, clear of him) px/s at first
+NAKED_SLIDE_SPEED = slowed(240)  # 56: at first, out from under the hero (SMW: 4 px a frame)
 NAKED_DAZE = 1.4      # s it then sits dazed (SMW: 127 frames; a blue one only 32)
 CATCH_HOLD = 0.5      # s a blue shell-less Koopa holds a shell it's caught under its foot (SMW: 32 frames)
 KICK_BACK = 0.35      # s it shows its kick as it sends the shell back
@@ -48,7 +48,6 @@ BOOM_LOOPS = 2
 # into a small Rex that walks on faster; the second flattens it.
 SHRINK_TIME = 0.25
 SMALL_SPEED = 2.0     # times ENEMY_SPEED, for a squashed Rex (SMW: 60 px/s against 30)
-KICK_GAP = 2          # px beside a stomped shell the hero comes down at (then steps up and kicks it)
 PUFF_FRAME = 0.1      # s per frame of the puff of smoke
 
 SKIP = "skip"        # arrive_on_time: it can't be timed to the minute here
@@ -102,6 +101,7 @@ class Enemy:
         self.depth = random.uniform(20, 48)   # how far it comes in before the hero goes for it
         self.lift = 0.0                       # bottom edge, px above the ground line
         self.sync_at = None        # the minute change this one is timed to, if it is
+        self.late = False          # ...and it's not where it should be by now (the scene says)
         self.popped = False
         self.hit = False                      # stomped at least once (a Rex takes two)
         self.clock_after = False              # pop the clock once its puff of smoke clears
@@ -422,10 +422,10 @@ class Enemy:
         n = self.naked
         if n and n["state"] == "slide":
             # Out of its shell it slides on, away from him; he bounces back the way he
-            # came, clear of the shell for when the Koopa comes back to it.
+            # came, down just beside the shell (he steps back if the Koopa comes back to it).
             side = 1 if hero.ground_x > self.x else -1
             n["dir"] = -side
-            hero.away = self.x + 16 + SAFE_GAP if side > 0 else self.x - 16 - SAFE_GAP
+            hero.away = self.x + 16 + KICK_GAP if side > 0 else self.x - 16 - KICK_GAP
         elif self.state == "shell" and hero.away is None:
             # A Buzzy Beetle's shell, a flipped Galoomba: the game bounces him off at
             # 3 px a frame, as off anything; down just beside it, the side he came from.

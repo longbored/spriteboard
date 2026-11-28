@@ -311,9 +311,16 @@ and the picker share:
   (`boom`, the sheet's star patterns, colour-cycling).
 - **Tuned to the game:** speeds and timings follow the SMW disassembly
   (SMWDisX, a sister repo). All horizontal speeds are slowed by one shared
-  factor of about 4.3, so a walker's 30 px/s in the game is 7 here, and the
-  rest keep their ratios to that:
-  - Mario walks at 14 px/s (2.5 times a walker, in the game 75 px/s).
+  factor of 7/30 (`slowed()` in `spriteboard/mario/common.py`), so a walker's
+  30 px/s in the game is 7 here, and everything keeps the game's proportions:
+  - Mario walks at 17.5 px/s (the game's 75) and runs at 31.5 (135).
+  - In the air he goes across no faster than his run (in the water, his swim:
+    14), as the game keeps his speed from the ground. He clears a head by at
+    least 4 px (`HEAD_CLEAR`), to be over it long enough. He takes off from
+    the distance at which that speed brings him down on it (`takeoff_gap`), and
+    comes down with at least 5 px of his feet on it (`LAND_ON`). Bounces off to
+    one side take as long as that speed needs. Timed to the minute, he waits
+    for (or goes to meet) an enemy that's late, rather than lunging at it.
   - Blue and yellow Koopas and Bob-ombs go 1.5 times as fast (`speed` in
     `mario.json`), and a squashed Rex twice as fast.
   - Shells go 40 px/s, Zigzag Lava Bubbles 14, bones and baseballs 21,

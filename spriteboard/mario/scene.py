@@ -12,7 +12,7 @@ from PIL import Image
 from ..scene import GROUND_Y, SKY, Scene, W, H, clamp
 from ..sheets import SPRITES_DIR, _cut, load_cast
 from ..sprites import Sprite
-from .common import art_height, edge_gap, minute_of
+from .common import SLOWDOWN, art_height, edge_gap, minute_of
 from .enemies import SKIP, enemy_class, make_enemy
 from .games import tuning
 from .hero import Hero
@@ -23,7 +23,7 @@ CLOCK_RISE = 12.0     # px/s as the clock floats up out of a stomped enemy
 CLOCK_RISE_FAST = 45.0  # ...out of a fish under the hero's feet, so it doesn't sit on him
 WATER = (32, 56, 236)  # underwater background on the maps
 FADE_TIME = 0.5       # s to black, and back, leaving by a door or pipe (SMW: 15 steps, one every 2 frames)
-DRIFT_SCALE = 7 / 30  # a background layer's drift, slowed like everything else (SMW's 15 px/s fish: 3.5)
+DRIFT_SCALE = SLOWDOWN  # a background layer's drift, slowed like everything else (SMW's 15 px/s fish: 3.5)
 # The clock only turns over to a new minute when the hero lands on something
 # right as the minute changes. Before each minute no new enemies come for a
 # while, then one is sent in so the hero, waiting for it, lands on it on time.
@@ -625,8 +625,10 @@ class MarioScene(Scene):
         e = self.enemy
         if e and e.sync_at and not e.popped:
             until = (e.sync_at - now).total_seconds()
+            e.late = until <= self.tune.contact_time(e.lift + e.height, self.hero.clearance)
             if (e.state == "walk" and self.hero.state == "watch" and (e.still or not e.hover)
-                    and until <= self.tune.contact_time(e.lift + e.height, self.hero.clearance)):
+                    and until <= self.tune.contact_time(e.lift + e.height, self.hero.clearance)
+                    and self.hero.in_reach(e)):      # (if it's late, he waits for it to come to him)
                 self.hero.state, self.hero.air_t = "jump", 0.0       # timed to land on the minute
                 self.hero.jump_h, self.hero.hurdle = e.lift + e.height, False
                 self.hero.pick_spin(e)

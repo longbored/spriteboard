@@ -7,6 +7,18 @@ from PIL import Image
 
 from ..scene import GROUND_Y, H, W
 
+# Speeds across: the game's px/s, all slowed alike for the 64 px panel, so everything
+# keeps the game's proportions (a walker's 30 px/s is 7 here, Mario's walk 17.5).
+# Heights aren't scaled (the sprites are full size), so up-and-down speeds aren't either.
+SLOWDOWN = 7 / 30
+
+
+def slowed(game_px_s):
+    """A speed across from the game (px/s at 60 frames a second), slowed for the panel."""
+    return game_px_s * 7 / 30
+
+
+KICK_GAP = 2          # px beside a stomped shell the hero comes down at (then steps up and kicks it)
 CLEAR = 3             # px kept between a passer-by and the hero
 SAFE_GAP = 14         # px the hero keeps between himself and an enemy he'd be hurt by
                       # (he takes off for a stomp from here, and steers in over it)
