@@ -625,9 +625,11 @@ class MarioScene(Scene):
         if e and e.sync_at and not e.popped:
             until = (e.sync_at - now).total_seconds()
             # late: by the time he has to take off, it won't be near enough (he goes to meet it)
-            t_off = max(until - self.tune.contact_time(e.lift + e.height, self.hero.clearance), 0.0)
-            e.late = e.state == "walk" and not e.still and edge_gap(self.hero.x, e.x + e.v * t_off, e.frame.w) > (
-                self.hero.takeoff_gap(e.lift + e.height, e.frame.w, self.hero._approach(e)) + 1)
+            e.late = False
+            if e.state == "walk" and not e.still:
+                t_off = max(until - self.tune.contact_time(e.lift + e.height, self.hero.clearance), 0.0)
+                e.late = edge_gap(self.hero.x, e.x + e.v * t_off, e.frame.w) > (
+                    self.hero.takeoff_gap(e.lift + e.height, e.frame.w, self.hero._approach(e)) + 1)
             if (e.state == "walk" and self.hero.state == "watch" and (e.still or not e.hover)
                     and until <= self.tune.contact_time(e.lift + e.height, self.hero.clearance)
                     and self.hero.in_reach(e)):      # (if it's late, he waits for it to come to him)
