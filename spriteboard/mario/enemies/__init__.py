@@ -1,0 +1,34 @@
+"""The enemies, one class per kind of behaviour.
+
+An enemy's entry in the theme (`sprites/mario.json`, "enemies") names its
+`"behaviour"`; `make_enemy` builds the class registered for it. To add a kind of
+enemy that does something new: subclass `Enemy` (enemies/base.py) in the module
+that fits (or a new one), list its behaviour name(s) in `BEHAVIOURS`, add the class
+to `CLASSES` below, and give it an entry in the theme. A new enemy that behaves like
+an existing one needs only the theme entry.
+"""
+from .base import Enemy
+from .bowser import BowserFlames
+from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
+from .ground import DryBones, MontyMole
+from .items import OneUp, Star
+from .passers import Bubble, Leaper, Passer, Zigzag
+from .risers import Koopaling, RockyWrench
+from .throwers import Chuck, Magikoopa
+
+CLASSES = (Passer, Zigzag, Bubble, Leaper, Bullet, Grinder, SuperKoopa, Swooper, DryBones, MontyMole,
+           Magikoopa, Chuck, RockyWrench, Koopaling, BowserFlames, OneUp, Star)
+BY_BEHAVIOUR = {b: cls for cls in CLASSES for b in cls.BEHAVIOURS}
+
+
+def enemy_class(behaviour, spec=None):
+    """The class for a behaviour named in the theme ("walk", or none: a plain walker)."""
+    if behaviour == "fly" and (spec or {}).get("wingless"):
+        return Paratroopa          # (a red Paratroopa flies in and hovers; other "fly"ers pass by)
+    return BY_BEHAVIOUR.get(behaviour, Enemy)
+
+
+def make_enemy(kind, frames, faces_left, x, direction, behaviour="walk"):
+    """An enemy of this kind (frames: its cut frames, with "_spec", its theme entry)."""
+    cls = enemy_class(behaviour, frames.get("_spec"))
+    return cls(kind, frames, faces_left, x, direction, behaviour)

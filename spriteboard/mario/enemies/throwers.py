@@ -1,0 +1,178 @@
+"""Enemies that throw things over the hero's head, which he ducks: Magikoopa's magic
+and a Chuck's baseballs (or footballs, or none: a Chuck can clap or look round)."""
+import random
+
+from ...scene import GROUND_Y, W
+from ..common import *  # noqa: F401,F403
+from ..planners import plan_football
+from .base import Enemy
+
+
+class Magikoopa(Enemy):
+    """Magikoopa: fades in a little way off, aims, throws his magic, then waits to be
+    stomped or fades out (`plan`)."""
+    BEHAVIOURS = ("magikoopa",)
+
+    def start(self):
+        self.state, self.timer = "appear", 0.0
+        self.plan = random.choice(("stomp", "vanish"))    # what becomes of him
+
+    def act(self, dt):
+        self.timer += dt
+        if self.state == "appear" and self.timer >= APPEAR_TIME:
+            self.state, self.timer = "aim", 0.0
+        elif self.state == "aim" and self.timer >= AIM_HOLD:
+            self.state, self.timer = "throw", 0.0
+            self._throw()
+        elif self.state == "throw" and self.timer >= THROW_HOLD:
+            self.timer = 0.0
+            if self.plan == "stomp":
+                self.state, self.still, self.walked = "walk", True, 999.0    # the hero comes for him
+            else:
+                self.state = "vanish"
+        elif self.state == "walk" and self.timer >= MAGI_WAIT:
+            self.state, self.timer, self.still = "vanish", 0.0, False
+
+    def stomp(self):
+        self.state, self.vy, self.flips, self.still = "fall", FALL_POP, True, False
+
+    @property
+    def gone(self):
+        if self.shots or self.state in ("drop", "appear", "aim", "windup", "throw"):
+            return False
+        if self.state == "vanish":
+            return self.timer >= APPEAR_TIME / 2
+        return self.state == "fall" and self.lift < self.lift0 - 1
+
+    @property
+    def frame(self):
+        if self.state in ("appear", "vanish"):
+            seq = self.frames["appear"]
+            f = min(self.timer / (APPEAR_TIME if self.state == "appear" else APPEAR_TIME / 2), 1.0)
+            f = f if self.state == "appear" else 1 - f   # (SMW: fades out in half the time)
+            return seq[min(int(f * len(seq)), len(seq) - 1)]
+        if self.state == "aim":
+            aim = self.frames["aim"]
+            return aim[int(self.anim / 0.15) % len(aim)]
+        if self.state == "throw":
+            return self.frames["throw"][0]
+        return self.frames["walk"][0]
+
+
+class Chuck(Enemy):
+    """A Chuck (SMW): charges in from off the side to its edge, does his thing (`plan`:
+    pitching baseballs, hopping and clapping, punting footballs over the hero, or
+    looking round), then charges back off the way he came."""
+    BEHAVIOURS = ("chuck",)
+
+    def start(self):
+        self.state, self.timer = "appear", 0.0
+        self.plan = random.choice(("stomp", "vanish"))    # (the scene picks his plan)
+        self.balls = []                                       # footballs: [age, path]
+        self.clapping = False
+
+    @property
+    def v(self):
+        if self.state == "appear":
+            return self.dir * CHUCK_RUN                 # charging in
+        if self.state == "leave":
+            return -self.dir * CHUCK_RUN                # turned round, charging off the way he came
+        return super().v
+
+    def _punt(self):
+        """A football: off his foot, bouncing (higher over the hero, to clear him) and
+        on off the far side."""
+        w = self.frames["walk"][0].w
+        x0 = self.x + (w - 4 if self.dir > 0 else -12)
+        self.balls.append([0.0, plan_football(x0, self.dir, self.hero_x, self.hero_h)])
+
+    def act(self, dt):
+        self.timer += dt
+        if self.state == "appear":
+            if (self.x - self.target_x) * self.dir >= 0:     # in: he stops, and does his thing
+                self.x, self.timer = self.target_x, 0.0
+                self.state = {"clap": "clap", "pass": "punt", "lookout": "look"}.get(self.plan, "aim")
+                self.rounds = random.randint(*CLAP_ROUNDS)
+                self.punts = random.randint(*PUNT_COUNT)
+                self.look_for = random.uniform(*LOOK_TIME)
+        elif self.state == "clap":
+            # a round: two little hops, then a high one with a clap at the top
+            rnd = 2 * CLAP_HOP[0] + CLAP_JUMP[0]
+            k, u = divmod(self.timer, rnd)
+            if u < 2 * CLAP_HOP[0]:
+                self.lift, self.clapping = CLAP_HOP[1] * arc((u % CLAP_HOP[0]) / CLAP_HOP[0]), False
+            else:
+                f = (u - 2 * CLAP_HOP[0]) / CLAP_JUMP[0]
+                self.lift, self.clapping = CLAP_JUMP[1] * arc(f), f > 0.4
+            if k >= self.rounds:
+                self.state, self.timer, self.lift = "leave", 0.0, 0.0
+        elif self.state == "punt":
+            if self.timer >= PUNT_EVERY:
+                self.state, self.timer = "kick", 0.0
+                self._punt()
+        elif self.state == "kick":
+            if self.timer >= PUNT_KICK:
+                self.punts -= 1
+                self.state, self.timer = ("punt" if self.punts > 0 else "leave"), 0.0
+        elif self.state == "look":
+            if self.timer >= self.look_for:
+                self.state, self.timer = "leave", 0.0
+        elif self.state == "aim" and self.timer >= AIM_HOLD:
+            self.state, self.timer = "windup", 0.0
+        elif self.state == "windup" and self.timer >= WINDUP_HOLD:
+            self.state, self.timer = "throw", 0.0
+            self._throw()
+        elif self.state == "throw" and self.timer >= THROW_HOLD:
+            self.timer = 0.0
+            count = self.spec["shot"].get("count", 1)
+            if isinstance(count, list):             # (SMW: 2, 4, 5 or 6 a volley, by where it's placed)
+                count = self.volley = getattr(self, "volley", None) or random.choice(count)
+            self.state = "aim" if self.count < count else "leave"
+        for b in self.balls:
+            b[0] += dt
+        self.balls = [b for b in self.balls if b[0] < b[1][1]]
+
+    @property
+    def gone(self):
+        if self.shots or self.balls:
+            return False
+        return self.state == "leave" and (self.x < -self.frame.w - 1 or self.x > W + 1)
+
+    @property
+    def frame(self):
+        if self.state in ("appear", "leave") and "run" in self.frames:
+            run = self.frames["run"]
+            return run[int(self.anim / 0.1) % len(run)]
+        if self.state == "clap" and "clap" in self.frames:
+            return self.frames["clap"][2 if self.clapping else 1 if self.lift > 0.5 else 0]
+        if self.state in ("punt", "kick") and "punt" in self.frames:
+            return self.frames["punt"][1 if self.state == "kick" else 0]
+        if self.state == "look" and "look" in self.frames:
+            look = self.frames["look"]                  # his head sweeping one way and back
+            f = (self.timer / LOOK_SWEEP) % 2
+            f = f if f < 1 else 2 - f
+            return look[min(int(f * len(look)), len(look) - 1)]
+        side = "_r" if self.dir > 0 else ""
+        pose = {"windup": "windup", "throw": "throw"}.get(self.state, "hold")
+        return self.frames[pose + side][0]
+
+    def _draw_behind(self, img, light):
+        for age, (path, _) in self.balls:
+            # a football, tumbling end over end as it bounces along
+            ball = self.frames["football"]
+            bx, blift = path(age)
+            bim = ball.get(int(age / 0.15) % 2 == 1, light)
+            img.paste(bim, (round(bx), round(GROUND_Y - blift - ball.h)), bim)
+        if self.state == "kick" and self.timer < 0.15 and "kick_star" in self.frames:
+            ks = self.frames["kick_star"]
+            kim = ks.get(False, light)
+            fx = self.x + (self.frames["walk"][0].w - 6 if self.dir > 0 else -10)
+            img.paste(kim, (round(fx), GROUND_Y - ks.h - 2), kim)
+
+    def _flipped(self):
+        # the sheet has him both ways, but not running (facing left)
+        if self.state == "leave" and "run" in self.frames:
+            return -self.dir > 0                 # off the way he came
+        if self.state in ("appear", "punt", "kick") and "run" in self.frames:
+            return self.dir > 0                  # (charging in, or punting, facing him: those face left)
+        return False

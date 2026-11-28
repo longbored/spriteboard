@@ -25,7 +25,7 @@ The panel is only 32 rows, with 7 of ground: to land on a 16px Goomba (or a
 from ..scene import GROUND_Y, H, W  # noqa: F401
 from .common import *  # noqa: F401,F403
 from .common import _check, _hue_shift, _touches, _visible  # noqa: F401
-from .enemy import Enemy  # noqa: F401
+from .enemies import Enemy, enemy_class, make_enemy  # noqa: F401
 from .hero import Hero  # noqa: F401
 from .planners import *  # noqa: F401,F403
 from .scene import MARIO_SKY, SCENES_FILE, THEME_FILE, MarioScene  # noqa: F401

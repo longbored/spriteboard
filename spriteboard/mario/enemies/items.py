@@ -1,0 +1,40 @@
+"""Things the hero catches rather than stomps: the 1-up mushroom and the star."""
+from ...scene import W
+from ..common import *  # noqa: F401,F403
+from .base import Enemy
+
+
+class OneUp(Enemy):
+    """A 1-up mushroom sliding along the ground."""
+    BEHAVIOURS = ("item",)
+
+    def start(self):
+        self.state = "item"
+
+
+class Star(Enemy):
+    """The star (SMW), bouncing in."""
+    BEHAVIOURS = ("star",)
+
+    def start(self):
+        self.state, self.t = "star", 0.0
+
+    def act(self, dt):
+        if self.state == "star":
+            self.t += dt
+            self.x += self.dir * STAR_VX * dt
+            period, high = STAR_BOUNCE
+            self.lift = high * arc((self.t % period) / period)
+
+    @property
+    def frame(self):
+        if self.state == "star":
+            walk = self.frames["walk"]
+            return walk[int(self.anim / 0.06) % len(walk)]
+        return super().frame
+
+    @property
+    def gone(self):
+        if self.state == "star":
+            return self.x < -17 or self.x > W + 1
+        return super().gone

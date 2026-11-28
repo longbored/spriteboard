@@ -1,0 +1,67 @@
+"""Bowser's fireballs (his boss room): they fall in turn on every other floor tile,
+the hero's own clear, burn a while and vanish in a puff; he stands and looks up."""
+from ...scene import GROUND_Y, W
+from ..common import *  # noqa: F401,F403
+from .base import Enemy
+
+
+class BowserFlames(Enemy):
+    BEHAVIOURS = ("flames",)
+
+    def start(self):
+        self.state, self.timer = "flames", 0.0          # (where they fall: drop_flames)
+        self.flames = []                                # [x, start delay]
+
+    def act(self, dt):
+        if self.state == "flames":
+            self.timer += dt
+
+    def drop_flames(self, room_x, start):
+        """As in the game: the first lands on a floor tile `start` px across the room (a
+        multiple of 16), each next one 32 px on, wrapping round the room, one every 32
+        frames. room_x: where the room's left edge is on the panel."""
+        drops = []
+        for k in range(FLAME_COUNT):
+            fx = room_x + (start + FLAME_STEP * k) % FLAME_ROOM
+            if -16 < fx < W:
+                drops.append([fx, k * FLAME_GAP])
+        first = min(d for _, d in drops)
+        self.flames = [[fx, d - first + 0.3] for fx, d in drops]   # (timed from the first in view)
+
+    def flame_at(self, delay):
+        """Where one is: (lift, frame), or None once it's gone."""
+        t = self.timer - delay
+        start = float(GROUND_Y + 4)
+        fall = start / FLAME_FALL
+        if t < 0:
+            return start + 1, None                  # not dropped yet (off the top)
+        if t < fall + FLAME_BURN:
+            loop = self.frames["walk"]
+            return max(start - FLAME_FALL * t, 0.0), loop[int(self.anim / 0.08) % len(loop)]
+        puff = self.frames["vanish"]
+        i = int((t - fall - FLAME_BURN) / FLAME_PUFF)
+        return (0.0, puff[i]) if i < len(puff) else None
+
+    @property
+    def falling(self):
+        """Some are still coming down."""
+        return any(self.timer - d < (GROUND_Y + 4) / FLAME_FALL for _, d in self.flames)
+
+    @property
+    def gone(self):
+        if self.state == "flames":
+            return all(self.flame_at(d) is None for _, d in self.flames)
+        return super().gone
+
+    def draw(self, img, light):
+        if self.state != "flames":
+            return super().draw(img, light)
+        for fx, d in self.flames:
+            at = self.flame_at(d)
+            if at and at[1]:
+                lift, f = at
+                im = f.get(False, light)
+                if lift > 0:                        # zigzagging as it falls
+                    ph = ((self.timer - d) / 0.25) % 1.0
+                    fx += FLAME_SWAY * (4 * abs(ph - 0.5) - 1)
+                img.paste(im, (int(fx), round(GROUND_Y - lift - f.h)), im)

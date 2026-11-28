@@ -13,7 +13,7 @@ from ..scene import GROUND_Y, SKY, Scene, W, H, clamp
 from ..sheets import SPRITES_DIR, _cut, load_cast
 from ..sprites import Sprite
 from .common import *  # noqa: F401,F403
-from .enemy import Enemy
+from .enemies import make_enemy
 from .hero import Hero
 from .planners import *  # noqa: F401,F403
 
@@ -353,7 +353,7 @@ class MarioScene(Scene):
         if d is None:
             d = 1 if self.hero.x > W / 2 else -1 if self.hero.x < 20 else random.choice((-1, 1))
         x = -16 if d > 0 else W
-        self.enemy = Enemy("oneup", self.oneup["frames"], False, x, d, "item")
+        self.enemy = make_enemy("oneup", self.oneup["frames"], False, x, d, "item")
 
     def _paratroopa_plan(self, frames):
         """Where a red Paratroopa comes in from and hovers: (direction, stop) with all of it
@@ -366,7 +366,7 @@ class MarioScene(Scene):
     def _paratroopa(self, kind, frames, faces_left, d, stop):
         """A red Paratroopa flying in from the d side to hover at stop."""
         w = frames["walk"][0].w
-        e = Enemy(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "fly")
+        e = make_enemy(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "fly")
         e.state, e.speed = "walk", PARA_SPEED
         e.hover = [stop, random.uniform(3, 5), 0.0]
         e.lift = e.hover[1]
@@ -414,7 +414,7 @@ class MarioScene(Scene):
                 and any(self.enemy_kinds[k][3] in ("walk", "bones") for k in weights)):
             # the star, bouncing in from the side he's not at
             d = 1 if self.hero.x > W / 2 else -1
-            self.enemy = Enemy("star", star["frames"], False, -16 if d > 0 else W, d, "star")
+            self.enemy = make_enemy("star", star["frames"], False, -16 if d > 0 else W, d, "star")
             self.star_given = True                       # (one a scene at most)
             return
         if not weights:
@@ -439,7 +439,7 @@ class MarioScene(Scene):
                 return
             self.pending = None
             if behaviour == "leap":
-                self.enemy = Enemy(kind, frames, faces_left, self.hero.x, random.choice((-1, 1)), "leap")
+                self.enemy = make_enemy(kind, frames, faces_left, self.hero.x, random.choice((-1, 1)), "leap")
                 return
             h = frames["walk"][0].h
             if behaviour == "hop":
@@ -488,7 +488,7 @@ class MarioScene(Scene):
                 self.enemy_timer = 1.0
                 return
             path, seconds, d = plan
-            self.enemy = Enemy(kind, frames, faces_left, 0, d, behaviour)
+            self.enemy = make_enemy(kind, frames, faces_left, 0, d, behaviour)
             self.enemy.follow(path, seconds)
             return
         if behaviour == "fly" and frames["_spec"].get("wingless") in self.enemy_kinds:
@@ -515,12 +515,12 @@ class MarioScene(Scene):
                 plan = plan_overhead(self.hero.x, frames["walk"][0].h, w, self.hero.low, sp.get("speed", 34), sp.get("bob", 0))
                 if plan:
                     path, seconds, d = plan
-                    self.enemy = Enemy(kind, frames, faces_left, 0, d, "superkoopa")
+                    self.enemy = make_enemy(kind, frames, faces_left, 0, d, "superkoopa")
                     self.enemy.follow(path, seconds)
                     return
             # level with him, gliding in slowly enough for him to hop up and come down on it
             d = random.choice((1, -1))
-            e = Enemy(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "superkoopa")
+            e = make_enemy(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "superkoopa")
             e.speed, e.lift, e.flips = SUPER_GLIDE, 3.0, True
             self.enemy = e
             return
@@ -544,7 +544,7 @@ class MarioScene(Scene):
                 return
             self.pending = None
             x = random.choice(spots)
-            e = Enemy(kind, frames, faces_left, x, 1 if hx > x else -1, behaviour)
+            e = make_enemy(kind, frames, faces_left, x, 1 if hx > x else -1, behaviour)
             if behaviour == "swoop":
                 e.lift = float(GROUND_Y - frames["hang"].h)     # hanging from the top
             self.enemy = e
@@ -565,7 +565,7 @@ class MarioScene(Scene):
                 self.pending = kind
                 return
             self.pending = None
-            self.enemy = Enemy(kind, frames, False, room_x, 1, "flames")
+            self.enemy = make_enemy(kind, frames, False, room_x, 1, "flames")
             self.enemy.drop_flames(room_x, self.flame_start)
             self.flame_start = None
             return
@@ -584,7 +584,7 @@ class MarioScene(Scene):
                     self.pending = kind
                     return
                 x = random.choice(spots)
-                self.enemy = Enemy(kind, frames, faces_left, x, 1 if hx > x else -1, "magikoopa")
+                self.enemy = make_enemy(kind, frames, faces_left, x, 1 if hx > x else -1, "magikoopa")
             elif behaviour == "chuck":
                 # steps in at the edge further from him
                 left = hx + 8 > W / 2
@@ -595,7 +595,7 @@ class MarioScene(Scene):
                     return
                 # charging in from off the side, to stop at its edge
                 x, d = (-float(w), 1) if left else (float(W), -1)
-                self.enemy = Enemy(kind, frames, False, x, d, "chuck")
+                self.enemy = make_enemy(kind, frames, False, x, d, "chuck")
                 self.enemy.target_x = 0.0 if left else float(W - w)
                 # pitching, hopping and clapping, punting footballs, or just looking round;
                 # punting only with the hero over at the far edge, for the ball to clear him
@@ -609,7 +609,7 @@ class MarioScene(Scene):
                 # (starting well off the side, so he has time to see it coming and time his jump)
                 d = random.choice((1, -1))
                 lead = GRINDER_SPEED * 0.8
-                self.enemy = Enemy(kind, frames, faces_left, -w - lead if d > 0 else W + lead, d, "grinder")
+                self.enemy = make_enemy(kind, frames, faces_left, -w - lead if d > 0 else W + lead, d, "grinder")
                 self.enemy.lift = self._grinder_lift()
             return
         if behaviour == "pipe":
@@ -629,7 +629,7 @@ class MarioScene(Scene):
                 self.pending = kind
                 return
             x, w = random.choice(pipes)
-            self.enemy = Enemy(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, 1, "pipe")
+            self.enemy = make_enemy(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, 1, "pipe")
             return
         if behaviour == "wrench":
             # Up out of a hatch in the deck, a little way from the hero, facing him.
@@ -643,7 +643,7 @@ class MarioScene(Scene):
                 self.enemy_timer = 1.0
                 return
             x = random.choice(spots)
-            self.enemy = Enemy(kind, frames, faces_left, x, 1 if hx > x else -1, "wrench")
+            self.enemy = make_enemy(kind, frames, faces_left, x, 1 if hx > x else -1, "wrench")
             return
         # Either side, but not right on top of the hero.
         left = random.random() < 0.5
@@ -652,7 +652,7 @@ class MarioScene(Scene):
         elif not left and self.hero.x > W - 36:
             left = True
         x, d = (-16, 1) if left else (W, -1)
-        self.enemy = Enemy(kind, frames, faces_left, x, d, behaviour)
+        self.enemy = make_enemy(kind, frames, faces_left, x, d, behaviour)
 
     def _free_pipes(self, near=None):
         """The pipes in view, at least half of each (this piece's window: [x,
@@ -789,7 +789,7 @@ class MarioScene(Scene):
             if left > lead:
                 return False
             x, d = (-float(ew), 1) if side < 0 else (float(W), -1)     # (all of it off the side)
-            self.enemy = Enemy(kind, frames, faces_left, x, d, real)
+            self.enemy = make_enemy(kind, frames, faces_left, x, d, real)
         elif behaviour == "fly":
             # A red Paratroopa flying in to hover short of him, there in time for him to come
             # down on it on the minute (that first stomp, taking its wings, turns the clock).
@@ -818,7 +818,7 @@ class MarioScene(Scene):
             if left > POP_TIME + contact_time(h, self.hero.clearance) + 0.6 or self.hero.state != "idle":
                 return False
             x, w = random.choice(pipes)
-            self.enemy = Enemy(kind, frames, False, x + w / 2 - ew / 2, 1, "pipe")
+            self.enemy = make_enemy(kind, frames, False, x + w / 2 - ew / 2, 1, "pipe")
             self.enemy.plan = "stomp"
         elif behaviour == "bullet":
             # The hero stomps it as it reaches him: it comes from the far side so
@@ -828,14 +828,14 @@ class MarioScene(Scene):
             if left + BULLET_SYNC_LATE > dist / BULLET_SPEED or self.hero.state != "idle":
                 return False
             x, d = (-16, 1) if side < 0 else (W, -1)
-            self.enemy = Enemy(kind, frames, faces_left, x, d, "bullet")
+            self.enemy = make_enemy(kind, frames, faces_left, x, d, "bullet")
             self.enemy.plan = "stomp"
         elif behaviour == "leap":
             # Send it a little early, from further below, so it still reaches his
             # feet right on the minute: it covers (H - GROUND_Y) px on screen.
             if left > 0.5 or self.hero.state != "idle":
                 return False
-            self.enemy = Enemy(kind, frames, faces_left, hx, random.choice((-1, 1)), "leap")
+            self.enemy = make_enemy(kind, frames, faces_left, hx, random.choice((-1, 1)), "leap")
             self.enemy.t = (H - GROUND_Y) / LEAP_SPEED - left     # negative: still out of sight
         else:                                                   # swim: over his head on the minute
             d = random.choice((-1, 1))
@@ -849,7 +849,7 @@ class MarioScene(Scene):
 
             def path(t, x0=x0 + d * speed * (lead - start), d=d):
                 return x0 + d * speed * t, lift
-            self.enemy = Enemy(kind, frames, faces_left, 0, d)
+            self.enemy = make_enemy(kind, frames, faces_left, 0, d, real)
             self.enemy.follow(path, (W + 32) / speed)
         self.enemy.sync_at = change + timedelta(seconds=SYNC_MARGIN)
         return True
