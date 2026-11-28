@@ -47,6 +47,7 @@ MARIO_SKY = dict(SKY, day=((92, 148, 252), (92, 148, 252)))
 CLEARANCE = 7         # how far above an enemy's head the jump peaks (for a 16px hero; less
                       # for a taller one, so less of him goes off the top: hero.clearance)
 BOUNCE_TIME = 0.45
+KICK_GAP = 2          # px beside a stomped shell he comes down at (then steps up and kicks it)
 SKID_TIME = 0.2
 SQUISH_TIME = 0.6
 WALK_SPEED = 14.0     # (SMW: Mario walks 75 px/s, 2.5 times a Goomba's 30; walkers here go 7)
@@ -145,6 +146,21 @@ THROW_HOLD = 0.3      # s it holds the throwing pose
 APPEAR_TIME = 0.8     # s Magikoopa takes to fade in (and out)
 MAGI_WAIT = 3.0       # s he waits to be stomped before fading away
 CHUCK_STEP = 0.5      # s a Chuck takes to step in from the edge
+# A Swooper (SMW) hangs at the top, dives at the hero levelling out low (the game: its
+# fall slows to nothing in 128 frames while it picks up 60 px/s across), then flies on
+# at him like a Bullet Bill: stomped, or jumped clean over.
+SWOOP_HANG = (0.8, 1.8)  # s it hangs first
+SWOOP_TIME = 0.9      # s of the dive
+SWOOP_LIFT = 1.0      # px over the ground it flies on at
+SWOOP_SPEED = 14.0    # px/s (SMW: 60)
+SWOOP_FLAP = 0.067    # s a wing frame (SMW: every 4 frames)
+# A Monty Mole (SMW) shakes the dirt (32 frames, its two mound frames every 16), bursts
+# out (the game's four brick bits fly) in a hop, then runs at the hero (SMW: up to 90 px/s).
+MOLE_DIRT = 0.55
+MOLE_DIRT_FRAME = 0.27
+MOLE_POP = (0.6, 12)  # the hop out: seconds, px high
+MOLE_SPEED = 21.0
+MOLE_GAP = (26, 36)   # px from him it comes up at
 CHUCK_RUN = 21.0      # px/s as he charges in and back off (SMW: a charging Chuck's 90)
 # Clappin' Chuck: little hops (SMW: up at 1/16 px a frame x16, one every 32 frames), and
 # now and then a high one, clapping at the top (SMW: x64, when Mario's well above him)
@@ -721,6 +737,11 @@ class Enemy:
         self.wingless = None                                  # a red Paratroopa: (frames, faces_left) of it without wings
         self.hover = None                                     # ...hovering: [where it stops, height, time there]
         self.always_kick = False                              # ...once it's lost its wings: shell kicked at it
+        self.chunks = []                                      # a Monty Mole's bits of dirt: [x, lift, vx, vy]
+        if behaviour == "swoop":
+            self.state, self.timer = "hang", random.uniform(*SWOOP_HANG)
+        if behaviour == "mole":
+            self.state, self.timer = "emerge", MOLE_DIRT
         if behaviour == "bullet":
             self.state = "fly"
             self.plan = random.choice(("stomp", "over"))      # what the hero will do about it
@@ -783,6 +804,10 @@ class Enemy:
             self.state, self.flop, self.vy = "drop", True, 0.0
             self.x += (w - 16) / 2
             self.lift += 8
+        if self.kind_behaviour == "swoop":
+            self._update_swoop(dt)
+        if self.kind_behaviour == "mole":
+            self._update_mole(dt)
         if self.state == "drop":
             self.vy -= GRAVITY * dt
             self.lift += self.vy * dt
@@ -1124,7 +1149,50 @@ class Enemy:
             return self.x > W + 1 if self.dir > 0 else self.x < -self.frame.w - 1
         return self.x < -self.frame.w - 1 or self.x > W + 1
 
+    def _update_swoop(self, dt):
+        if self.state == "hang":
+            self.timer -= dt
+            if self.timer <= 0:
+                self.state, self.t, self.lift0 = "swoop", 0.0, self.lift
+        elif self.state == "swoop":
+            self.t += dt
+            f = min(self.t / SWOOP_TIME, 1.0)
+            # its fall slowing to nothing, while it speeds up across to full in the first half
+            self.lift = SWOOP_LIFT + (self.lift0 - SWOOP_LIFT) * (1 - f) ** 2
+            self.x += self.dir * SWOOP_SPEED * min(f / 0.5, 1.0) * dt
+            if f >= 1:
+                self.state, self.speed = "fly", SWOOP_SPEED
+                self.plan = random.choice(("stomp", "over"))
+
+    def _update_mole(self, dt):
+        for c in self.chunks:
+            c[0] += c[2] * dt
+            c[3] -= GRAVITY * dt
+            c[1] += c[3] * dt
+        self.chunks = [c for c in self.chunks if c[1] > -8]
+        if self.state == "emerge":
+            self.timer -= dt
+            if self.timer <= 0:
+                # out it bursts, bits of dirt flying, facing him
+                self.state, self.t = "popout", 0.0
+                cx = self.x + 4
+                self.chunks = [[cx + ox, 4.0 + oy, vx, vy] for ox, oy, vx, vy in
+                               ((-2, 4, -12, 60), (6, 4, 12, 60), (-2, 0, -10, 35), (6, 0, 10, 35))]
+                if self.hero_x is not None:
+                    self.dir = 1 if self.hero_x > self.x else -1
+        elif self.state == "popout":
+            self.t += dt
+            dur, high = MOLE_POP
+            f = min(self.t / dur, 1.0)
+            self.lift = high * arc(f)
+            if f >= 1:
+                self.state, self.lift, self.speed, self.walked = "walk", 0.0, MOLE_SPEED, 999.0
+
     def stomp(self):
+        if self.spec.get("stomped") == "fall":
+            # knocked out: over and down off the bottom (SMW: a Monty Mole, a Swooper)
+            self.state, self.vy, self.flips, self.still, self.speed = "fall", FALL_POP, True, False, None
+            return
         if self.wingless:
             self.lose_wings()
             return
@@ -1214,6 +1282,20 @@ class Enemy:
         if self.state == "star":
             walk = self.frames["walk"]
             return walk[int(self.anim / 0.06) % len(walk)]
+        if self.kind_behaviour == "swoop" and self.state in ("hang", "swoop", "fly"):
+            if self.state == "hang":
+                return self.frames["hang"]
+            walk = self.frames["walk"]
+            return walk[int(self.anim / SWOOP_FLAP) % len(walk)]
+        if self.kind_behaviour == "mole":
+            if self.state == "emerge":
+                dirt = self.frames["dirt"]
+                return dirt[int(self.anim / MOLE_DIRT_FRAME) % len(dirt)]
+            if self.state == "popout":
+                return self.frames["out"]
+            if self.state == "walk":
+                walk = self.frames["walk"]
+                return walk[int(self.anim / 0.1) % len(walk)]
         if self.state == "fall" and getattr(self, "star_shell", False):
             return self.frames["shell"]
         if self.kind_behaviour == "chuck":
@@ -1318,6 +1400,11 @@ class Enemy:
                 tx = self.x + (self.frames["walk"][0].w + k * t.w if self.dir < 0 else -(k + 1) * t.w)
                 im = t.get(self.dir > 0, light)
                 img.paste(im, (int(tx), round(self.top_y + (self.frame.h - t.h) / 2)), im)
+        for cx, clift, cvx, _ in self.chunks:
+            # a Monty Mole's dirt flying
+            ch = self.frames["chunk"]
+            cim = ch.get(cvx < 0, light)
+            img.paste(cim, (round(cx), round(GROUND_Y - clift - ch.h)), cim)
         for age, (path, _) in self.balls:
             # a football, tumbling end over end as it bounces along
             ball = self.frames["football"]
@@ -1360,6 +1447,10 @@ class Enemy:
         im = frame.get(flip, light)
         if self.state == "fall" and self.flips:
             im = ImageOps.flip(im)
+        if self.kind_behaviour == "zigzag" and self.state == "path":
+            # its rounded end leads: the art goes up and right, flipped for the other ways
+            if self.path(self.t + 0.05)[1] < self.path(self.t)[1]:
+                im = ImageOps.flip(im)
         # wider frames (a heap of bones) stay centred under where the body was
         dx = (self.frames["walk"][0].w - frame.w) // 2
         if self.kind_behaviour in ("wrench", "pipe") and self.lift < 0:
@@ -1592,7 +1683,7 @@ class Hero:
         elif self.state == "pipe":
             self.sink = min(self.sink + PIPE_SINK * dt, art_height(self.look.pipe or self.look.stand) + 2)
         elif self.state == "door":
-            self.exit_t += dt
+            self.exit_t += dt               # (looking up at it: up opens a door)
         elif self.state == "shift":                 # stepping over to make room for a hopper
             gap = self.shift_to - self.x
             if abs(gap) <= 0.5:
@@ -1671,7 +1762,7 @@ class Hero:
                 self.state = "watch"
                 self.face(1 if enemy.x + enemy.frame.w / 2 > self.x + 8 else -1, skid=False)
             elif enemy and enemy.state in ("rise", "aim", "throw", "wait", "appear", "vanish", "windup", "leave", "drop",
-                                           "clap", "punt", "kick", "look"):
+                                           "clap", "punt", "kick", "look", "hang", "swoop", "emerge", "popout"):
                 # A Rocky Wrench up out of its hatch: watch it, and hop its wrench.
                 self.state = "watch"
                 self.face(1 if enemy.x > self.x else -1, skid=False)
@@ -1949,7 +2040,7 @@ class Hero:
             return
         if self.ducking:
             frame = look.duck
-        elif self.looking:
+        elif self.looking or (self.state == "door" and look.look_up):
             frame = look.look_up
         elif self.kick_t > 0 and look.kick and not self.airborne:
             frame = look.kick
@@ -2032,7 +2123,7 @@ class MarioScene(Scene):
                 frames["puff"] = smoke          # what a spin jump leaves of it
             # the rest of its entry the enemy itself needs
             frames["_spec"] = {k: v for k, v in spec.items()
-                               if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "catches", "wingless")}
+                               if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "catches", "wingless", "stomped")}
             variants = {v: cut_frames(spec[v]) for v in ("underground", "castle") if v in spec}
             self.enemy_kinds[kind] = (frames, variants, spec.get("faces") == "left",
                                       spec.get("behaviour", "walk"))
@@ -2486,6 +2577,31 @@ class MarioScene(Scene):
             e.speed, e.lift, e.flips = SUPER_GLIDE, 3.0, True
             self.enemy = e
             return
+        if behaviour in ("swoop", "mole"):
+            # A Swooper hanging at the top a way off, or a Monty Mole coming up out of the
+            # ground a way off: both then come straight at him.
+            if self.hero.state != "idle":
+                self.pending = kind
+                return
+            hx, w = self.hero.x, frames["walk"][0].w
+            lo, hi = (24, 40) if behaviour == "swoop" else MOLE_GAP
+            spots = []
+            for d in (-1, 1):
+                for gap in range(lo, hi + 1, 2):
+                    x = hx + 16 + gap if d > 0 else hx - gap - w
+                    if 0 <= x <= W - w:
+                        spots.append(float(x))
+            if not spots:
+                self.hero.state, self.hero.shift_to = "shift", (W - 16 if hx + 8 > W / 2 else 0)
+                self.pending = kind
+                return
+            self.pending = None
+            x = random.choice(spots)
+            e = Enemy(kind, frames, faces_left, x, 1 if hx > x else -1, behaviour)
+            if behaviour == "swoop":
+                e.lift = float(GROUND_Y - frames["hang"].h)     # hanging from the top
+            self.enemy = e
+            return
         if behaviour == "flames":
             if self.hero.state != "idle":
                 self.pending = kind
@@ -2899,6 +3015,13 @@ class MarioScene(Scene):
                     side = 1 if self.hero.ground_x > e.x else -1
                     n["dir"] = -side
                     self.hero.away = e.x + 16 + SAFE_GAP if side > 0 else e.x - 16 - SAFE_GAP
+                elif e.state == "shell" and self.hero.away is None:
+                    # A Buzzy Beetle's shell, a flipped Galoomba: the game bounces him off at
+                    # 3 px a frame, as off anything; down just beside it, the side he came from.
+                    side = 1 if self.hero.ground_x > e.x else -1
+                    self.hero.away = e.x + e.frame.w + KICK_GAP if side > 0 else e.x - 16 - KICK_GAP
+                elif e.state == "fall" and self.hero.away is None:
+                    self.hero.away = self.hero.x         # knocked away: the same bounce, straight up and down
                 if first:
                     self._clock_pop(now)
         elif event == "star":
@@ -2986,13 +3109,6 @@ class MarioScene(Scene):
         img.paste(im, (0, 0), im)
         if self.snow_cover > 0.3 and not indoor:
             self._frost(img, 0, 0, im, light)
-        drift = self.drifts.get(self.level["pieces"][self.piece_i][5])
-        if drift:                    # (the game draws its fish over everything; here, behind the cast)
-            band, speed = drift
-            im = band.get(False, light)
-            x = -(int(self.t * -speed) % im.width) if speed < 0 else int(self.t * speed) % im.width - im.width
-            img.paste(im, (x, 0), im)
-            img.paste(im, (x + im.width, 0), im)
 
         self._update_cast(dt, now)
         for e in self.walking_off:
@@ -3009,6 +3125,13 @@ class MarioScene(Scene):
             for bx, by, age in self.bubbles:
                 x = round(bx + 0.8 * math.sin(age * 5) - im.width / 2)
                 img.paste(im, (x, round(by - im.height / 2)), im)
+        drift = self.drifts.get(self.level["pieces"][self.piece_i][5])
+        if drift:                    # (in front of everything, as the game draws its fish)
+            band, speed = drift
+            im = band.get(False, light)
+            x = -(int(self.t * -speed) % im.width) if speed < 0 else int(self.t * speed) % im.width - im.width
+            img.paste(im, (x, 0), im)
+            img.paste(im, (x + im.width, 0), im)
         self._update_precip(dt, weather)
         if not indoor:
             self._draw_precip(img, light)

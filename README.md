@@ -200,8 +200,8 @@ and the picker share:
   level vertically (it scrolls up and down with the stage) and drifts left at
   15 px/s. The build cuts the 512×32 band at the scene's rows into
   `scenes.json`'s `drift`, and the scene slides it left at 3.5 px/s (the
-  shared slowdown, `DRIFT_SCALE`), wrapping round. The game draws the fish in
-  front of everything; here they go behind Mario and the enemies. Our Soda
+  shared slowdown, `DRIFT_SCALE`), wrapping round. As in the game, the fish go
+  in front of everything, Mario and the enemies included. Our Soda
   Lake and Star World 2 scenes get one fish row at head height, a fish
   every 73 s or so. The Forest of Illusion 4 scene sits just below it and
   gets none.
@@ -345,6 +345,27 @@ and the picker share:
   in, slowing, and settles on the seabed SAFE_GAP from the hero, dozes a few
   seconds with its Z's (`zs`) rising over its head, then turns round and swims
   back off.
+- **Spike Top** (`spike_top_smw`; Donut Secret 2, Vanilla Dome 1 and 2): crawls
+  in like a Buzzy Beetle (the game's 30 px/s, so 7 here) but can't be stomped
+  (`spiky`, like the Spiny): the hero spin-jumps off its back, lands behind it,
+  and it crawls on. In the game it crawls round blocks, walls and ceilings
+  too; the panel only has the floor.
+- **Swooper** (`swooper_smw`, behaviour `swoop`; Vanilla Dome 1 and 2): hangs
+  from the top (`hang`) 24–40 px from the hero for a second or so, then dives
+  at him, its fall slowing to nothing while it picks up speed across (the
+  game: 128 frames, up to 60 px/s, here `SWOOP_TIME` 0.9 s and 14 px/s). It
+  levels out just off the ground and flies on at him like a Bullet Bill: he
+  stomps it (`"stomped": "fall"`: it drops away) or jumps clean over it.
+- **Monty Mole** (`monty_mole_smw`, behaviour `mole`; Cookie Mountain, Yoshi's
+  Island 2): the dirt mound (`dirt`) shakes 26–36 px from the hero for the
+  game's 32 frames, then it bursts out in a hop (`out`), four bits of dirt
+  (`chunk`) flying, and runs at him (the game's chasing kind tops out at
+  90 px/s, here 21). He stomps or spin-jumps it. The game also has a kind
+  that hops along without chasing; that one isn't used.
+- **The stomp bounce:** off anything, the game bounces Mario up at 3 px a
+  frame. Off a Buzzy Beetle's shell or a flipped Galoomba he comes down just
+  beside it (`KICK_GAP`), the side he came from, then kicks it. Off anything
+  knocked away he goes straight up and down.
 - **The star** (`star` under `games` → `SMW` in `mario.json`, `chance` of an
   ordinary enemy's turn): it bounces in from the side the hero isn't at, and
   he goes to meet it. With it he flashes through the colours (`STAR_FLASH`,
@@ -397,8 +418,8 @@ and the picker share:
   when one's all in view, he mostly leaves by it (`EXIT_CHANCE`). He walks to
   its middle. Down a pipe he faces out of the screen (`pipe` in
   `characters.json`) and sinks out of sight (`PIPE_SINK`; the game takes 32
-  frames). At a door he just stops (`DOOR_HOLD`; the game has no pose for it,
-  it just plays the door sound). Then the screen fades to black and back
+  frames). At a door he looks up (`look_up`, as the player presses up to open it)
+  for `DOOR_HOLD` (the game then plays the door sound). Then the screen fades to black and back
   (`FADE_TIME`; the game takes 30 frames each way) with the clock still
   showing, and he walks on in the next scene from either side. Doors: Donut
   Secret House (1/3) and Valley Ghost House (2/3). No scene has a pipe with

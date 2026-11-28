@@ -894,6 +894,7 @@
                 [560, 0, 48]
             ],
             "enemies": {
+                "spike_top_smw": 1.2,
                 "paratroopa_red_smw": 10,
                 "koopa_smw": 2,
                 "bobomb_smw": 1,
@@ -1404,6 +1405,7 @@
                 [1024, 0, 48]
             ],
             "enemies": {
+                "monty_mole_smw": 8,
                 "koopa_blue_smw": 4,
                 "koopa_red_smw": 1
             },
@@ -1640,6 +1642,8 @@
                 [880, 0, 48]
             ],
             "enemies": {
+                "spike_top_smw": 6,
+                "swooper_smw": 5,
                 "beetle_smw": 16,
                 "koopa_blue_smw": 2,
                 "paratroopa_red_smw": 2,
@@ -1658,6 +1662,8 @@
                 [560, 0, 48]
             ],
             "enemies": {
+                "spike_top_smw": 1,
+                "swooper_smw": 8,
                 "beetle_smw": 14
             },
             "background": "A1"
@@ -1753,6 +1759,7 @@
                 [1136, 0, 48]
             ],
             "enemies": {
+                "monty_mole_smw": 5,
                 "koopa_red_smw": 11,
                 "koopa_smw": 2
             },
@@ -2347,6 +2354,46 @@
                 "squished": [132, 46, 16, 8]
             },
             "stomped": "shrink"
+        },
+        "spike_top_smw": {
+            "_comment": "SMW Spike Top: crawls along like a Buzzy Beetle (30 px/s in the game), but spiked: no stomping it; the hero spin-jumps off its back (the game bounces him off, it lives) and lands behind it, and it crawls on",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [[0, 192, 192], [0, 158, 0]],
+            "spiky": true,
+            "frames": {
+                "walk": [[8, 240], [32, 240]]
+            }
+        },
+        "swooper_smw": {
+            "_comment": "SMW Swooper: hangs at the top a way off, dives at the hero levelling out low, and flies on at him: he stomps it (it drops away) or jumps clean over it",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
+            "size": [16, 16],
+            "transparent": [[0, 192, 192], [0, 158, 0]],
+            "behaviour": "swoop",
+            "stomped": "fall",
+            "spin": true,
+            "frames": {
+                "hang": [8, 104, 16, 16],
+                "walk": [[32, 104], [56, 104]]
+            }
+        },
+        "monty_mole_smw": {
+            "_comment": "SMW Monty Mole: the dirt shakes a way off, it bursts out in a hop (bits of dirt flying) and runs at the hero (SMW: up to 90 px/s); stomped, it drops away",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [[0, 192, 192], [0, 158, 0]],
+            "behaviour": "mole",
+            "stomped": "fall",
+            "spin": true,
+            "frames": {
+                "walk": [[8, 360], [32, 360]],
+                "out": [56, 360, 16, 16],
+                "dirt": [[128, 360, 16, 8], [152, 360, 16, 8]],
+                "chunk": [176, 360, 8, 8]
+            }
         },
         "beetle_smw": {
             "_comment": "SMW Buzzy Beetle (its teal shades are its own, not see-through)",
