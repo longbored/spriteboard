@@ -595,6 +595,10 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 Then open <http://localhost:8888>. That's the emulator's browser view, set up
 in `emulator_config.json`.
 
+To see it as the Pi shows it (SMW only), add `--config config.preview.json`
+(or start the `panel-preview` entry in `.claude/launch.json`, which opens it at
+noon in clear weather).
+
 Useful flags: `--time HH:MM`, `--date YYYY-MM-DD`, `--speed N`,
 `--weather clear|clouds|rain|snow|storm|fog`, `--intensity 1.4`,
 `--snow-cover 1`, `--theme mario|cottage`, `--cast mario,luigi` (or `wanderer`). `--snapshot out.png`

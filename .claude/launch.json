@@ -4,8 +4,24 @@
     {
       "name": "scene-picker",
       "runtimeExecutable": ".venv/bin/python",
-      "runtimeArgs": ["tools/scene_picker.py"],
+      "runtimeArgs": [
+        "tools/scene_picker.py"
+      ],
       "port": 8765
+    },
+    {
+      "name": "panel-preview",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": [
+        "main.py",
+        "--config",
+        "config.preview.json",
+        "--time",
+        "12:00",
+        "--weather",
+        "clear"
+      ],
+      "port": 8888
     }
   ]
 }

@@ -1,0 +1,4 @@
+{
+    "_comment": "For previewing on the Mac as the Pi shows it (SMW only): python main.py --config config.preview.json",
+    "games": ["SMW"]
+}
