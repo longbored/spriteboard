@@ -2116,16 +2116,19 @@ class MarioScene(Scene):
                 return {name: ([_cut(src, o, size, key) for o in origins]
                                if isinstance(origins[0], list) else _cut(src, origins, size, key))
                         for name, origins in origins_by_name.items()}
-            frames = cut_frames(spec["frames"])
-            if spec.get("stomped") == "flip":   # a Galoomba: on its back once stomped
-                frames["flipped"] = frames.get("knocked") or [     # (a Mechakoopa: knocked flat, key turning)
-                    Sprite.from_image(f.image.transpose(Image.FLIP_TOP_BOTTOM)) for f in frames["walk"]]
-            if (spec.get("stomped") in ("flip", "shrink") or spec.get("spin")) and smoke:
-                frames["puff"] = smoke          # what a spin jump leaves of it
-            # the rest of its entry the enemy itself needs
-            frames["_spec"] = {k: v for k, v in spec.items()
-                               if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "catches", "wingless", "stomped")}
-            variants = {v: cut_frames(spec[v]) for v in ("underground", "castle") if v in spec}
+            def finish(frames):
+                if spec.get("stomped") == "flip":   # a Galoomba: on its back once stomped
+                    frames["flipped"] = frames.get("knocked") or [     # (a Mechakoopa: knocked flat, key turning)
+                        Sprite.from_image(f.image.transpose(Image.FLIP_TOP_BOTTOM)) for f in frames["walk"]]
+                if (spec.get("stomped") in ("flip", "shrink") or spec.get("spin")) and smoke:
+                    frames["puff"] = smoke          # what a spin jump leaves of it
+                # the rest of its entry the enemy itself needs
+                frames["_spec"] = {k: v for k, v in spec.items()
+                                   if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "catches", "wingless", "stomped")}
+                return frames
+            frames = finish(cut_frames(spec["frames"]))
+            # its colours indoors (SMB1's underground Goombas...): the same enemy otherwise
+            variants = {v: finish(cut_frames(spec[v])) for v in ("underground", "castle") if v in spec}
             self.enemy_kinds[kind] = (frames, variants, spec.get("faces") == "left",
                                       spec.get("behaviour", "walk"))
 

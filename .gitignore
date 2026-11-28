@@ -4,3 +4,4 @@ config.json
 /*.png
 .DS_Store
 .playlist.json*
+.golden*.json
