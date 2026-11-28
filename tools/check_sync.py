@@ -5,6 +5,10 @@ be timed to it: ghost houses, and the scene after one).
 
     .venv/bin/python tools/check_sync.py"""
 import sys, random, collections
+import os
+if os.environ.get("PYTHONHASHSEED") != "0":          # the same run every time (set order, string hashes)
+    os.environ["PYTHONHASHSEED"] = "0"
+    os.execv(sys.executable, [sys.executable] + sys.argv)
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from datetime import datetime, time as dtime, timedelta

@@ -12,16 +12,25 @@ from ..scene import GROUND_Y, H, W
 SLOWDOWN = 7 / 30
 # Up and down: heights aren't scaled (the sprites are full size), and every jump in the
 # game is far taller than the panel, so heights are the panel's (each one says so).
-# Gravity is the game's, slowed by the square root of SLOWDOWN (AIR_SLOWDOWN): things
-# stay in the air about twice as long as in the game, and arcs come out half as wide
-# as the game's rather than 4.3 times narrower. One choice, the same for everything.
-AIR_SLOWDOWN = math.sqrt(SLOWDOWN)
+# Up and down, everything moves at the game's speed slowed by UP_SLOWDOWN (the 4th
+# root of SLOWDOWN, 0.695), and so falls under the game's gravity slowed by its square
+# (AIR_SLOWDOWN, 0.483): over the game's heights, things stay in the air 1.44 times as
+# long as in the game, and arcs come out half as wide as the game's rather than 4.3
+# times narrower. One choice, the same for everything.
+UP_SLOWDOWN = SLOWDOWN ** 0.25
+AIR_SLOWDOWN = UP_SLOWDOWN ** 2
 FPS = 60              # the game's frames a second
 
 
 def slowed(game_px_s):
     """A speed across from the game (px/s at 60 frames a second), slowed for the panel."""
     return game_px_s * SLOWDOWN
+
+
+def rising(per_frame):
+    """A speed up or down from the game (SMW counts it in 1/16 px a frame) in px/s on
+    the panel."""
+    return per_frame / 16 * FPS * UP_SLOWDOWN
 
 
 def pull(per_frame):
@@ -34,6 +43,18 @@ def game_rise(speed, per_frame):
     """How high (px) something launched at `speed` (1/16 px a frame up) rises in the game
     under gravity `per_frame`: for checking a panel height against the game's."""
     return (speed / 16) ** 2 / (2 * per_frame / 16)
+
+
+# Heights: the game's where they fit; where not, only as high as leaves at least
+# the bottom half of the thing on the panel. One rule for every jump, hop and bounce
+# that has a height in the game; those planned around the hero (his own jumps,
+# things passing over him) take what they need instead, and say so.
+
+
+def fit_height(game_h, sprite_h, lift=0.0):
+    """A height (px) from the game, for something sprite_h tall going up from `lift`
+    px off the ground: the game's, or as high as keeps its bottom half on the panel."""
+    return max(0.0, min(game_h, GROUND_Y - sprite_h / 2 - lift))
 
 
 def launch(height, gravity):

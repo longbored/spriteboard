@@ -11,7 +11,7 @@ and SMB3 use SMW's for now.
 
 The hero, each enemy and the scene reach theirs as `.tune` (the current level's game).
 """
-from .common import air_time, contact_f, pull, slowed
+from .common import air_time, contact_f, game_rise, pull, rising, slowed
 
 
 class Tuning:
@@ -33,7 +33,7 @@ class Tuning:
     # bottom (SMW: 3 px a frame up and 1 across, which rises 24 px: here less, so it
     # stays on the panel). Stomped ones that fall (SMW: a Super Koopa, a Swooper, a
     # Monty Mole) just drop, as in the game.
-    KNOCK_RISE = 12       # px (SMW: 24)
+    KNOCK_RISE = game_rise(0x30, 3)   # 24 px (common.fit_height keeps it on the panel)
     KNOCK_SPEED = slowed(60)   # 14
     BULLET_SPEED = 70.0   # a Bullet Bill flies straight across at ground height (SMW: 2 px a
                           # frame, 28 slowed: here faster on purpose, so he can jump clean over it)
@@ -46,7 +46,7 @@ class Tuning:
     # Leaving by a door or down a pipe: down a pipe he sinks out of sight facing out of
     # the screen (SMW: 1 px a frame for 32 frames); at a door he looks up (the player
     # presses up to open it); then the screen fades to black and back
-    PIPE_SINK = 30.0      # px/s
+    PIPE_SINK = rising(16)     # 42 px/s
     DOOR_HOLD = 0.25      # s he stands at the door before it goes dark
     # Running (SMW): off the panel at the end of a scene, and after enemies with the star
     RUN_SPEED = slowed(135)    # 31.5 (SMW: 135 against his walk's 75); also his top speed in the air
@@ -86,8 +86,8 @@ class Tuning:
     # whatever's about, which flips over and falls away (SMW: 17 s of it).
     STAR_TIME = 15.0
     STAR_VX = slowed(60)  # 14
-    STAR_HOP = 18         # px high, each bounce (SMW: 56/16 px a frame up off each landing,
-                          # 33 px: here only so high, to stay on the panel)
+    STAR_HOP = game_rise(0x38, 3)     # 33 px high, each bounce (SMW: 56/16 px a frame up off each
+                                      # landing; fit_height keeps it on the panel)
     STAR_RUN = slowed(135)     # he runs at enemies with it
     STAR_FLASH = 0.05     # s per colour as he flashes (slower in its last STAR_TAIL s)
     STAR_TAIL = 2.0
@@ -103,6 +103,8 @@ class Tuning:
     FISH_GRAVITY = pull(1)     # 109: a Cheep-Cheep flying past
     WATER_GRAVITY = pull(1)    # 109
     WATER_PACE = 0.75          # sprites in water, across
+    FALL_CAP = rising(0x40)    # 167 px/s: as fast as anything falls (SMW: 4 px a frame)
+    WATER_FALL_CAP = rising(0x10)   # 42 px/s in water (SMW: 1 px a frame)
 
     def jump_time(self, peak):
         """Seconds a jump that peaks `peak` px up takes, there and back. His jumps

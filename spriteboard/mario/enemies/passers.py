@@ -158,7 +158,7 @@ class Bubble(Passer):
             self.x += (w - 16) / 2
             self.lift += 8
         if self.state == "drop":
-            self.vy -= self.tune.GRAVITY * dt
+            self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
             if self.lift <= 0:
                 self.lift, self.state = 0.0, "shell"     # flopping on the ground, to be kicked

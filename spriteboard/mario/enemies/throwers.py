@@ -3,7 +3,7 @@ and a Chuck's baseballs (or footballs, or none: a Chuck can clap or look round).
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import arc, SAFE_GAP, slowed
+from ..common import arc, fit_height, game_rise, SAFE_GAP, slowed
 from ..planners import plan_football
 from .base import AIM_HOLD, THROW_HOLD, Enemy
 
@@ -13,8 +13,8 @@ CHUCK_RUN = slowed(90)    # 21: charging in and back off
 # Clappin' Chuck: little hops, one every 32 frames (SMW: 1 px a frame up), and now
 # and then a high one, clapping at the top (SMW: 4 px a frame up, when Mario's well above him)
 CLAP_EVERY = 32 / 60  # s from one little hop to the next
-CLAP_HOP = 3          # px (SMW: 2.7)
-CLAP_JUMP = 8         # px (SMW: 43; only so high here: he all but fills the panel)
+CLAP_HOP = game_rise(0x10, 3)    # 2.7 px
+CLAP_JUMP = game_rise(0x40, 3)   # 43 px (fit_height: he all but fills the panel, so only a little)
 CLAP_ROUNDS = (2, 3)  # hops then a clap, this many times
 # Puntin' Chuck: kicks a football (SMW: one every 128 frames) that bounces clean over the hero
 PUNT_EVERY = 1.6      # s between kicks
@@ -162,7 +162,8 @@ class Chuck(Enemy):
                 self.look_for = random.uniform(*LOOK_TIME)
         elif self.state == "clap":
             # a round: two little hops, then a high one with a clap at the top
-            hop, jump = self.tune.jump_time(CLAP_HOP), self.tune.jump_time(CLAP_JUMP)
+            high = fit_height(CLAP_JUMP, self.height)
+            hop, jump = self.tune.jump_time(CLAP_HOP), self.tune.jump_time(high)
             rnd = 2 * CLAP_EVERY + jump
             k, u = divmod(self.timer, rnd)
             if u < 2 * CLAP_EVERY:
@@ -170,7 +171,7 @@ class Chuck(Enemy):
                 self.lift, self.clapping = (CLAP_HOP * arc(g / hop) if g < hop else 0.0), False
             else:
                 f = (u - 2 * CLAP_EVERY) / jump
-                self.lift, self.clapping = CLAP_JUMP * arc(f), f > 0.4
+                self.lift, self.clapping = high * arc(f), f > 0.4
             if k >= self.rounds:
                 self.state, self.timer, self.lift = "leave", 0.0, 0.0
         elif self.state == "punt":

@@ -5,7 +5,7 @@ import math
 import random
 
 from ..scene import GROUND_Y, H, W
-from .common import CLEAR, SAFE_GAP, air_time, launch, pull, slowed
+from .common import CLEAR, SAFE_GAP, air_time, fit_height, launch, pull, slowed
 from .common import _check
 
 BOO_GAP = 6           # px between a Boo and the hero's back when he turns round
@@ -16,8 +16,8 @@ BALL_SPEED = slowed(90)    # 21: a Puntin' Chuck's football
 # A Thwimp's hop (SMW: 6 px a frame up and 1 across, gravity 3/16 going up and 8/16
 # coming down, so it rises slowly and drops fast): 96 px high and 50 across in the
 # game; here 20 high (the panel) and 36 across (at the game's slowed 1 px a frame it
-# would hop only 8 px at a time)
-THWIMP_HOP = (36, 20)    # px across and px high, per hop
+# would hop only 8 px at a time; its height as fit_height makes it)
+THWIMP_HOP = (36, 96)    # px across and px high (the game's), per hop
 THWIMP_UP, THWIMP_DOWN = pull(3), pull(8)
 # A Rip Van Fish (SMW, under water) swims in, settles on the seabed SAFE_GAP
 # from the hero, dozes a while (its Z's rising) and swims back off.
@@ -320,7 +320,7 @@ def plan_thwimp(hx, h, low):
     """A Thwimp hopping in from a side, landing short of the hero, pausing, and
     mostly hopping back out the way it came (now and then on, clean over him).
     Returns (path, seconds, direction) or None."""
-    step, height = THWIMP_HOP
+    step, height = THWIMP_HOP[0], fit_height(THWIMP_HOP[1], h)
     for d in random.sample((1, -1), 2):
         x0 = -16.0 if d > 0 else float(W)
         lo, hi = (2, hx - SAFE_GAP - 16) if d > 0 else (hx + 16 + SAFE_GAP, W - 18)

@@ -4,7 +4,7 @@ Monty Mole that bursts out of the ground."""
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import arc, edge_gap, launch, SAFE_GAP, slowed
+from ..common import arc, edge_gap, fit_height, game_rise, launch, SAFE_GAP, slowed
 from .base import AIM_HOLD, THROW_HOLD, Enemy, arrive_a_way_off
 
 BONES_TIME = 4.5      # s a stomped Dry Bones lies in a heap before it gets up
@@ -12,7 +12,7 @@ BONES_TIME = 4.5      # s a stomped Dry Bones lies in a heap before it gets up
 # out (the game's four brick bits fly) in a hop, then runs at the hero (SMW: up to 90 px/s).
 MOLE_DIRT = 0.55
 MOLE_DIRT_FRAME = 0.27
-MOLE_POP = 12         # px high, its hop out (SMW: 5 px a frame up, 67 px: here only so high)
+MOLE_POP = game_rise(0x50, 3)   # 67 px, its hop out (SMW: 5 px a frame up; fit_height keeps it on the panel)
 MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: the upper pair, the lower pair (the panel's)
 MOLE_SPEED = slowed(90)   # 21
 MOLE_GAP = (26, 36)   # px from him it comes up at
@@ -148,7 +148,7 @@ class MontyMole(Enemy):
     def act(self, dt):
         for c in self.chunks:
             c[0] += c[2] * dt
-            c[3] -= self.gravity * dt
+            c[3] = self.fall(c[3], dt)
             c[1] += c[3] * dt
         self.chunks = [c for c in self.chunks if c[1] > -8]
         if self.state == "emerge":
@@ -164,8 +164,9 @@ class MontyMole(Enemy):
                     self.dir = 1 if self.hero_x > self.x else -1
         elif self.state == "popout":
             self.t += dt
-            f = min(self.t / self.tune.jump_time(MOLE_POP), 1.0)
-            self.lift = MOLE_POP * arc(f)
+            high = fit_height(MOLE_POP, self.height)
+            f = min(self.t / self.tune.jump_time(high), 1.0)
+            self.lift = high * arc(f)
             if f >= 1:
                 self.state, self.lift, self.speed, self.walked = "walk", 0.0, MOLE_SPEED, 999.0
 

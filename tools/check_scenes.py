@@ -7,7 +7,11 @@ hits him, he gets stuck, it's still going after 30 s, or an error).
 Prints the number of runs, then one line per (level, enemy) with anything flagged.
 ("never really on screen" for Bowser's fireballs is expected: their position is the
 room's edge, off the panel.)"""
-import sys, random, collections, traceback
+import sys, random, collections, traceback, zlib
+import os
+if os.environ.get("PYTHONHASHSEED") != "0":          # the same run every time (set order, string hashes)
+    os.environ["PYTHONHASHSEED"] = "0"
+    os.execv(sys.executable, [sys.executable] + sys.argv)
 from datetime import datetime, time as dtime, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -16,6 +20,7 @@ import spriteboard.mario as m
 from spriteboard.sheets import load_cast
 from spriteboard.weather import Weather
 cast = load_cast()
+random.seed(1)                      # (the scene's first clouds are random)
 sc = m.MarioScene(cast=[cast[n] for n in ("mario", "luigi")], lat=40.0, lon=-105.0, awake=(dtime(7), dtime(21)), lights_out=dtime(22, 30), games=["SMW"])
 sc.auto = False
 w = Weather("clear", 10, 1.0, 50.0)
@@ -26,7 +31,7 @@ for li, lv in enumerate(sc.levels):
     for pi in range(len(lv["pieces"])):
         for kind in list(lv["enemies"]):
             for trial in range(TRIALS):
-                random.seed(hash((li, pi, kind, trial)) & 0xffff)
+                random.seed(zlib.crc32(repr((li, pi, kind, trial)).encode()))
                 try:
                     sc.goto(li, pi); sc.enemy = None; sc.pending = None; sc.walking_off = []
                     t = 0

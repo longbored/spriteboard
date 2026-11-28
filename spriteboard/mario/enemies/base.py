@@ -24,7 +24,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, arc, game_rise, launch, slowed
+from ..common import KICK_GAP, arc, fit_height, game_rise, launch, slowed
 from ..games import tuning
 
 # Things thrown over the hero's head (a Dry Bones' bone, Magikoopa's magic, a
@@ -185,6 +185,11 @@ class Enemy:
         """px/s/s down (a third as much in water, as in the game)."""
         return self.tune.WATER_GRAVITY if self.water else self.tune.GRAVITY
 
+    def fall(self, vy, dt):
+        """vy after dt s more of falling (never faster than the game lets things fall)."""
+        cap = self.tune.WATER_FALL_CAP if self.water else self.tune.FALL_CAP
+        return max(vy - self.gravity * dt, -cap)
+
     @property
     def pace(self):
         """What its speeds across are multiplied by: 3/4 in water (SMW: anything in
@@ -268,12 +273,12 @@ class Enemy:
         if self.state == "squished":
             self.timer -= dt
         if self.state == "fall":
-            self.vy -= self.gravity * dt
+            self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
             self.x += self.fall_vx * dt
         if self.state == "thrown":                  # a kicked Galoomba, arcing away
             self.x += (self.throw_vx if self.throw_vx is not None else self.dir * self.tune.THROW_SPEED) * dt
-            self.vy -= self.gravity * dt
+            self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
             if self.spec.get("explodes") and self.lift <= 0 and self.vy < 0:
                 self.state, self.timer, self.lift = "boom", 0.0, -28.0    # a Bob-omb lands, and goes off
@@ -351,7 +356,7 @@ class Enemy:
                 n["hop"], n["lift"] = False, 0.0
         elif n["state"] == "dead":
             n["x"] += n["dir"] * self.tune.KNOCK_SPEED * dt
-            n["vy"] -= self.gravity * dt
+            n["vy"] = self.fall(n["vy"], dt)
             n["lift"] += n["vy"] * dt
             if n["lift"] < -(H - GROUND_Y) - 16:
                 self.naked = None
@@ -371,7 +376,7 @@ class Enemy:
             n["state"], n["t"], n["dir"] = "away", 0.0, -n["dir"]   # and off it goes the other way
         if self.state == "slide" and n["state"] not in ("dead", "catch", "kick") and abs(n["x"] - self.x) < 14:
             # knocked out by its own shell: flipped over, up and off the bottom, carried along the shell's way
-            n["state"], n["vy"], n["lift"], n["dir"] = "dead", launch(self.tune.KNOCK_RISE, self.gravity), 0.0, self.dir
+            n["state"], n["vy"], n["lift"], n["dir"] = "dead", launch(fit_height(self.tune.KNOCK_RISE, self.height), self.gravity), 0.0, self.dir
         if n["state"] in ("away", "back") and not -18 < n["x"] < W + 2:
             self.naked = None
 
@@ -457,7 +462,7 @@ class Enemy:
     def star_hit(self, direction):
         """Run into by the hero with the star: flipped over, up and away off the bottom."""
         self.star_shell = self.state == "shell" and "shell" in self.frames   # (an empty shell falls as one)
-        self.state, self.vy, self.flips, self.still = "fall", launch(self.tune.KNOCK_RISE, self.gravity), True, False
+        self.state, self.vy, self.flips, self.still = "fall", launch(fit_height(self.tune.KNOCK_RISE, self.height, self.lift), self.gravity), True, False
         self.fall_vx, self.naked, self.small = direction * self.tune.KNOCK_SPEED, None, False
 
     def poof(self):
