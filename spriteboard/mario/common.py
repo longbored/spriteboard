@@ -72,6 +72,13 @@ def flight(t, height, gravity):
     return launch(height, gravity) * t - gravity * t * t / 2
 
 
+# The hero: x is his frame's left edge; his frame is HERO_W wide, with HERO_MID its
+# middle. He can stand as far out as STAND_MIN..STAND_MAX (4 px of his frame off
+# either side is blank), and kicks a shell whose left edge is within KICK_REACH of his.
+HERO_W = 16
+HERO_MID = 8
+STAND_MIN, STAND_MAX = -4, W - 12
+KICK_REACH = 17
 KICK_GAP = 2          # px beside a stomped shell the hero comes down at (then steps up and kicks it)
 CLEAR = 3             # px kept between a passer-by and the hero
 SAFE_GAP = 14         # px the hero keeps between himself and an enemy he'd be hurt by

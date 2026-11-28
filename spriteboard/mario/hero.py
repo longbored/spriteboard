@@ -3,7 +3,7 @@ import math
 import random
 
 from ..scene import GROUND_Y, W, clamp
-from .common import KICK_GAP, SAFE_GAP, arc, art_height, contact_f, edge_gap, flight
+from .common import HERO_MID, HERO_W, KICK_GAP, KICK_REACH, SAFE_GAP, STAND_MAX, STAND_MIN, arc, art_height, contact_f, edge_gap, flight
 from .common import _hue_shift
 from .games import tuning
 
@@ -74,6 +74,11 @@ class Hero:
         return max(self.tune.HEAD_CLEAR, self.tune.CLEARANCE - (self.look.stand.h - 16))
 
     @property
+    def mid(self):
+        """His middle, across."""
+        return self.x + HERO_MID
+
+    @property
     def top_speed(self):
         """His top speed across in the air: his run (the game keeps his speed from the
         ground; he's coming at it at a run), or his swimming speed in the water."""
@@ -91,7 +96,7 @@ class Hero:
         closing = self.top_speed + approach
         root = math.sqrt(max(0.0, 1 - h / peak))
         t_up, t_down = (1 - root) / 2 * total, (1 + root) / 2 * total   # past its head going up, and coming down
-        over_middle = closing * t_down - (w + 16) / 2
+        over_middle = closing * t_down - (w + HERO_W) / 2
         clear_of_side = closing * t_up
         return max(over_middle, clear_of_side, 1.0)
 
@@ -114,14 +119,14 @@ class Hero:
 
     def _shots_coming(self, e):
         """Something e threw (a bone, magic) is still to pass over him (or just has)."""
-        mid = self.x + 8
+        mid = self.mid
         return any((mid - sx) * sd > -14 and -12 < sx < W + 12 for sx, slift, sd, age in e.shots)
 
     @staticmethod
     def _behind(e):
         """Where he comes down behind a walker he's bounced off the back of (a Spiny):
         just clear of its back, as beside a shell; it walks on away from him."""
-        return e.x - 16 - KICK_GAP if e.dir > 0 else e.x + e.frame.w + KICK_GAP
+        return e.x - HERO_W - KICK_GAP if e.dir > 0 else e.x + e.frame.w + KICK_GAP
 
     def _blocked(self):
         """Something he's done with but mustn't touch is just ahead (a Dry Bones walking off)."""
@@ -231,7 +236,7 @@ class Hero:
         self.dust = [d for d in self.dust if d[1] < self.tune.DUST_FRAME * max(len(self.look.dust), 1)]
         self.dust_t -= dt
         if self.skid > 0 and not self.airborne and self.look.dust and self.dust_t <= 0:
-            self.dust.append([self.x + 8 - self.dir * 5, 0.0])
+            self.dust.append([self.mid - self.dir * 5, 0.0])
             self.dust_t = self.tune.DUST_EVERY
         self.ducking = self._overhead(enemy)        # (even mid-skid)
         self.looking = not self.ducking and self._look_up(enemy)
@@ -290,7 +295,7 @@ class Hero:
             if self.hurdle:
                 vx = 0.0                            # straight up and down; it goes under us
             elif target:
-                aim = target.x + (target.frame.w - 16) / 2 + target.v * t_left   # over its middle
+                aim = target.x + (target.frame.w - HERO_W) / 2 + target.v * t_left   # over its middle
                 vx = clamp((aim - self.x) / t_left, -top, top)
                 if self.lift < target.lift + target.height:
                     # not up over its head yet: no further than its side
@@ -341,9 +346,9 @@ class Hero:
             if enemy and enemy.state == "crumble" and self.away is None:
                 # Off a Dry Bones' heap and down just beside it, on the roomier side (as close as
                 # off anything else); he steps back clear of it while it lies there.
-                left = enemy.x - HEAP_GAP - 16
+                left = enemy.x - HEAP_GAP - HERO_W
                 right = enemy.x + enemy.frame.w + HEAP_GAP
-                self.away = left if left + 4 > W - 12 - right else right
+                self.away = left if left + 4 > STAND_MAX - right else right
             # (the game's height off a Spiny's back or a Dry Bones' heap, to clear it on the
             # way behind it; straight up and down, only as high as his jump peaked)
             rise = self.tune.BOUNCE_RISE if self.away is not None else min(self.tune.BOUNCE_RISE, self.clearance + 1)
@@ -353,7 +358,7 @@ class Hero:
                 # off to one side: as long as getting there at his top speed takes (a
                 # longer way floats him, the panel's: he never goes faster than his run)
                 if self.away_time is None:
-                    self.away_time = max(dur, abs(clamp(self.away, -4, W - 12) - self.x) / self.top_speed)
+                    self.away_time = max(dur, abs(clamp(self.away, STAND_MIN, STAND_MAX) - self.x) / self.top_speed)
                 dur = self.away_time
             f = min(self.air_t / dur, 1.0)
             if self.high_bounce:                     # off a Grinder: up while it rolls on under, then down
@@ -363,7 +368,7 @@ class Hero:
             else:
                 self.lift = self.jump_h + flight(f * natural, rise, self.tune.LET_GO)
             if self.away is not None:               # (or off a Spiny's back, to behind it)
-                to = clamp(self.away, -4, W - 12)
+                to = clamp(self.away, STAND_MIN, STAND_MAX)
                 t_left = max(dur - self.air_t, 0.05)
                 self.x += clamp((to - self.x) / t_left, -self.top_speed, self.top_speed) * dt
             else:
@@ -375,7 +380,7 @@ class Hero:
         self._slide(dt, enemy)
         self._swim(dt, enemy)
         if self.state not in ("enter", "exit"):
-            self.x = clamp(self.x, -4, W - 12)
+            self.x = clamp(self.x, STAND_MIN, STAND_MAX)
         self.ducking = self._overhead(enemy)
         self.looking = not self.ducking and self._look_up(enemy)
         return event
@@ -396,7 +401,7 @@ class Hero:
             # staying put out of his reach, or running late, he goes to meet.)
             toward = 1 if enemy.x > self.x else -1
             self.face(toward)
-            if (enemy.still or enemy.late) and not self.in_reach(enemy) and -4 < self.x + toward < W - 12:
+            if (enemy.still or enemy.late) and not self.in_reach(enemy) and STAND_MIN < self.x + toward < STAND_MAX:
                 self.state = "hunt"
                 self.walk(dt, self.tune.WALK_SPEED)
             else:
@@ -432,7 +437,7 @@ class Hero:
     def _run_into(self, dt, enemy):
         """With the star: run straight into it, and it's done for."""
         prey = self._prey(enemy)
-        self.face(1 if prey.x + prey.frame.w / 2 > self.x + 8 else -1, skid=False)
+        self.face(1 if prey.x + prey.frame.w / 2 > self.mid else -1, skid=False)
         if edge_gap(self.x, prey.x, prey.frame.w) < -2:
             self.prey, self.state = prey, "hunt"
             return "starkill"
@@ -452,8 +457,8 @@ class Hero:
         """A Bullet Bill: stand and time a jump onto it, or clean over it. (Or a Grinder
         rolling along its line: spin-bounce off it, or jump clean over.)"""
         speed, w = abs(bullet.v), bullet.frame.w
-        gap = abs(bullet.x + w / 2 - (self.x + 8))
-        coming = (bullet.x + w / 2 - (self.x + 8)) * bullet.dir < 0
+        gap = abs(bullet.x + w / 2 - self.mid)
+        coming = (bullet.x + w / 2 - self.mid) * bullet.dir < 0
         self.face(1 if bullet.x > self.x else -1, skid=False)
         self.state = "watch"
         top = bullet.lift + bullet.height
@@ -477,7 +482,7 @@ class Hero:
     def _watch_facing(self, dt, enemy):
         """Watch it, facing its middle (Wendy coming up out of her pipe, taunting him...)."""
         self.state = "watch"
-        self.face(1 if enemy.x + enemy.frame.w / 2 > self.x + 8 else -1, skid=False)
+        self.face(1 if enemy.x + enemy.frame.w / 2 > self.mid else -1, skid=False)
 
     def _watch_it(self, dt, enemy):
         """Watch it do its thing, and hop anything it throws along the ground (a Rocky
@@ -486,7 +491,7 @@ class Hero:
         self.face(1 if enemy.x > self.x else -1, skid=False)
         box = enemy.wrench_box
         if box:
-            gap = (self.x + 8) - (box[0] + 4)
+            gap = self.mid - (box[0] + 4)
             coming = gap * enemy.wrench[1] > 0
             if coming and abs(gap) <= enemy.wrench_speed * self.tune.jump_time(HURDLE_H + self.clearance) / 2 + 2:
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, HURDLE_H, True
@@ -504,7 +509,7 @@ class Hero:
         """Step back from the heap of bones so it can get up and go."""
         gap = enemy.x - self.x
         if (edge_gap(self.x, enemy.x, enemy.frame.w) < SAFE_GAP + 4
-                and -4 < self.x - (1 if gap > 0 else -1) < W - 12):
+                and STAND_MIN < self.x - (1 if gap > 0 else -1) < STAND_MAX):
             self.state = "hunt"
             self.face(-1 if gap > 0 else 1, skid=False)
             self.walk(dt, self.tune.WALK_SPEED)
@@ -522,7 +527,7 @@ class Hero:
     def _go_for(self, dt, walking):
         """Something on foot: let it come in a way, head for it, and jump on it from SAFE_GAP."""
         if walking.spec.get("spiky") and edge_gap(self.x, walking.x, walking.frame.w) <= SAFE_GAP + 2 \
-                and not -4 <= self._behind(walking) <= W - 12 and -4 < self.x - (1 if walking.x > self.x else -1) < W - 12:
+                and not STAND_MIN <= self._behind(walking) <= STAND_MAX and STAND_MIN < self.x - (1 if walking.x > self.x else -1) < STAND_MAX:
             # A Spiny: back off till there's room behind it to come down after the spin jump.
             self.state = "hunt"
             self.face(-1 if walking.x > self.x else 1, skid=False)
@@ -533,7 +538,7 @@ class Hero:
             gap = walking.x - self.x
             away = -1 if gap > 0 else 1
             if (edge_gap(self.x, walking.x, walking.frame.w) < SAFE_GAP - 2 and not walking.still
-                    and not self.ducking and -4 < self.x + away < W - 12):
+                    and not self.ducking and STAND_MIN < self.x + away < STAND_MAX):
                 self.state = "hunt"
                 self.face(away, skid=False)
                 self.walk(dt, self.tune.WALK_SPEED)
@@ -561,7 +566,7 @@ class Hero:
             self.face(1 if shell.x > self.x else -1, skid=False)
         elif shell.naked and shell.naked["state"] != "dead" and (
                 not shell.kick_plan
-                or (abs(shell.x - self.x) > 17 and edge_gap(self.x, shell.naked["x"], 16) < SAFE_GAP
+                or (abs(shell.x - self.x) > KICK_REACH and edge_gap(self.x, shell.naked["x"], 16) < SAFE_GAP
                     and (shell.naked["x"] - shell.x) * (self.x - shell.x) > 0)):   # (on his side of it)
             # The Koopa that came out of it: let it get back in (or, if it's near, keep clear of it).
             n = shell.naked
@@ -570,12 +575,12 @@ class Hero:
             if not near and n["state"] in ("back", "hop_in") and edge_gap(self.x, shell.x, 16) < SAFE_GAP:
                 n = {"x": shell.x}      # it'll be a whole Koopa there: clear of the shell, too
                 near = True
-            room = -4 < self.x - (1 if n["x"] > self.x else -1) < W - 12
+            room = STAND_MIN < self.x - (1 if n["x"] > self.x else -1) < STAND_MAX
             if near and room:
                 self.state = "hunt"
                 self.face(-1 if n["x"] > self.x else 1, skid=False)
                 self.walk(dt, self.tune.WALK_SPEED)
-            elif near and abs(shell.x - self.x) <= 17:
+            elif near and abs(shell.x - self.x) <= KICK_REACH:
                 # backed up against the edge: kick the shell at it after all
                 self.state, self.timer, self.kick_t = "idle", random.uniform(1.5, 3), self.tune.KICK_POSE
                 return "kick"
@@ -585,7 +590,7 @@ class Hero:
             gap = shell.x - self.x
             self.state = "kick"
             self.face(1 if gap > 0 else -1)
-            if abs(gap) <= 17:
+            if abs(gap) <= KICK_REACH:
                 self.state, self.timer = "idle", random.uniform(1.5, 3)
                 self.kick_t = self.tune.KICK_POSE
                 return "kick"
@@ -603,7 +608,7 @@ class Hero:
             self.state, self.exit_dir = "to_exit", random.choice((-1, 1))
         elif leaving:
             # Off by the nearer side, mostly; the next scene he walks on from the other.
-            near = 1 if self.x + 8 > W / 2 else -1
+            near = 1 if self.mid > W / 2 else -1
             side = near if random.random() < 0.75 else -near
             if any((o.x - self.x) * side > 0 for o in self.others):
                 side = -side                    # not off after a Dry Bones walking that way
@@ -725,4 +730,4 @@ class Hero:
             # the burst where his foot meets it, on the side he's kicking
             fx = look.kick_fx[0 if self.dir > 0 else -1]
             fim = fx.get(False, light)
-            img.paste(fim, (round(self.x + 8 + self.dir * 11 - fx.w / 2), GROUND_Y - 6 - fx.h // 2), fim)
+            img.paste(fim, (round(self.mid + self.dir * 11 - fx.w / 2), GROUND_Y - 6 - fx.h // 2), fim)

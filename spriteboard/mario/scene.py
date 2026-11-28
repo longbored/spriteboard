@@ -12,7 +12,7 @@ from PIL import Image
 from ..scene import GROUND_Y, SKY, Scene, W, H, clamp
 from ..sheets import SPRITES_DIR, _cut, load_cast
 from ..sprites import Sprite
-from .common import SLOWDOWN, art_height, edge_gap, minute_of
+from .common import SLOWDOWN, STAND_MAX, STAND_MIN, art_height, edge_gap, minute_of
 from .enemies import SKIP, enemy_class, make_enemy
 from .games import tuning
 from .hero import Hero
@@ -493,7 +493,7 @@ class MarioScene(Scene):
         for x0, w in self.level.get("pipes", []):
             x = x0 - px
             if 0 <= x + w / 2 <= W:
-                spots += [s for s in (x - 16 - 5, x + w + 5) if -4 <= s <= W - 12]
+                spots += [s for s in (x - 16 - 5, x + w + 5) if STAND_MIN <= s <= STAND_MAX]
         return min(spots, key=lambda s: abs(s - self.hero.x)) if spots else None
 
     def _pipe_spot(self):
@@ -503,7 +503,7 @@ class MarioScene(Scene):
         for x0, w in self.level.get("pipes", []):
             x = x0 - px
             if 0 <= x + w / 2 <= W:
-                spots += [s for s in (x - 16 - 10, x + w + 10) if -4 <= s <= W - 12]
+                spots += [s for s in (x - 16 - 10, x + w + 10) if STAND_MIN <= s <= STAND_MAX]
         return min(spots, key=lambda s: abs(s - self.hero.x)) if spots else None
 
     def _clock_pop(self, now):
