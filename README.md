@@ -324,31 +324,60 @@ and the picker share:
   - Blue and yellow Koopas and Bob-ombs go 1.5 times as fast (`speed` in
     `mario.json`), and a squashed Rex twice as fast.
   - Shells go 40 px/s, Zigzag Lava Bubbles 14, bones and baseballs 21,
-    magic 28, and Super Koopas and Torpedo Ted 21–28. Swimming Cheep-Cheeps,
-    Blurps and Boos go 7 (the game's 1/2 px a frame), red Paratroopas 14, and
-    Cheep-Cheeps flying past 21–26.
-  - **Gravity** is the game's (SMW: 3/16 px a frame each frame, for sprites and
-    for Mario holding jump), slowed by the square root of 7/30
-    (`AIR_SLOWDOWN`), so 326 px/s/s for everything. Things stay in the air
-    about twice as long as in the game, and arcs come out half as wide as the
-    game's rather than 4.3 times narrower. Where the game has its own gravity,
+    magic 28, and Super Koopas 21. Swimming Cheep-Cheeps, Blurps, Boos and
+    bubbles go 7 (the game's 1/2 px a frame); red Paratroopas, Boo Buddies,
+    Swoopers and the 1-up 14; Cheep-Cheeps flying past 21–26. Torpedo Ted
+    picks up speed at the game's rate to its 28.
+  - **Up and down**, everything moves at the game's speed × 0.695
+    (`UP_SLOWDOWN`, the fourth root of 7/30), and so falls under the game's
+    gravity × 0.483 (its square, `AIR_SLOWDOWN`): 326 px/s/s for sprites and
+    for Mario holding jump (SMW: 3/16 px a frame each frame). Things stay in
+    the air 1.44 times as long as in the game, and arcs come out half as wide
+    as the game's rather than 4.3 times narrower. Nothing falls faster than
+    the game's 4 px a frame (1 px in water), slowed alike, and he sinks down
+    a pipe at the game's 1 px a frame, slowed alike. Where the game has its own gravity,
     so does the panel: Mario's bounces off things fall at his let-go gravity
     (twice as hard), a flying Cheep-Cheep falls at a third of it, a Thwimp rises
     slowly and drops fast, and in water everything falls at a third of it.
   - **Water and ice:** under water, enemies move across at 3/4 of their speed
     (a Dry Bones in Vanilla Fortress), as in the game. On ice, a Koopa out of
     its shell slides twice as far.
-  - **Heights:** every jump in the game is taller than the 32 px panel, so
-    heights are the panel's, each named against the game's in the code: the
-    star bounces 18 px (the game's 33), a Monty Mole hops out 12 (67), a
-    Thwimp hops 20 (96), a knocked-out enemy pops up 12 (24), and a Clappin'
-    Chuck's high jump is 8 (43). Mario bounces 12 px off a Spiny's back (the
-    game's), and only as high as his jump peaked when he bounces straight up.
-    A shell-less Koopa's hop is the game's 11 px.
+  - **Heights** are the game's, where they fit; where not, one rule
+    (`fit_height`): only as high as keeps the bottom half of the thing on the
+    panel. No single percentage of the game's heights works (they run from
+    2.7 px to 162, and the small ones already fit), but this cap does. So a
+    16 px tall star, Monty Mole, Thwimp or knocked-out enemy goes 17 px up
+    (the game's 33, 67, 96 and 24), and a 28 px Chuck's clapping jump 11 (43).
+    A Chuck's little hop (2.7 px), a shell-less Koopa's hop (11) and Mario's
+    bounce off a Spiny's back (12) are the game's own. Arcs planned around
+    the hero take what they need instead: his own jumps, his straight-up
+    bounces (as high as his jump peaked), and things passing over him.
+  - **Animation:** each runs at the game's own rate, counted in its frames
+    (`frames()`), but never quicker than the panel draws (20 frames a
+    second). Walkers step every 8 game frames (0.13 s), a squashed Rex,
+    Monty Mole, kicked shell, Swooper, Super Koopa, Torpedo Ted's bubbles,
+    Bowser's fireballs and a Koopaling's taunt every 4, a Chuck charging
+    every 2, Blurps and Boo Buddies every 16. Mario walks at 6 frames a
+    step, runs at 3, races on ice at 2, and plods on the seabed at 8; he
+    spins in 2 frames a quarter turn and flashes with the star each frame
+    (4 at the end); his skid dust puffs every 4 frames.
 
   Short timings stay close to the game's own seconds. Things that differ from
   the game for the panel's sake:
-  - Bullet Bills and the Grinder stay fast, so he can jump clean over them.
+  - Bullet Bills and the Grinder stay fast, so he can jump clean over them
+    (the game's 28 and 21).
+  - The leaping Cheep-Cheep comes straight up under his feet (at the game's
+    speed and gravity: the game's leaps from the water toward Mario).
+  - Torpedo Ted comes on already going 14 (the game launches it from rest);
+    the game's tops out at half speed going left, a slip, so here it's 28
+    both ways.
+  - A bubble bobs only 2 px (the game's 18 would take it into him).
+  - His swimming strokes are paced to his slowed swim (0.54 s, the game's
+    0.27).
+  - Anything the game animates quicker than 3 frames (his star flash, spin,
+    ice steps, a charging Chuck) goes at the panel's 20 a second.
+  - Walkers' feet step at the game's rate while they go 4.3 times slower, so
+    they take smaller steps than in the game.
   - A Thwimp hops 36 px at a time (at the game's speed slowed it would hop 8).
   - His jumps start only as fast as gets him the height he needs (the game's
     start at 5 px a frame and are cut short by letting go).

@@ -12,7 +12,7 @@ The theme is the `spriteboard/mario/` package:
 |---|---|
 | `scene.py` | `MarioScene`: loads the theme and the built scenes, picks the next enemy from the level's mix, the minute sync, leaving and the next scene, drawing a frame. |
 | `hero.py` | `Hero`: his moves (walking, running, jumps and bounces, swimming, ice, ducking, looking up, pipes and doors), and his ways of dealing with an enemy (`_go_for`, `_kick_shell`, `_time_jump`, `_watch_pass`...). |
-| `enemies/` | One class per kind of behaviour. `base.py` has what every enemy shares; `walkers.py` (Goombas, Koopas, Rexes, Dry Bones, Monty Moles), `passers.py` (things passing by on a planned path), `fliers.py` (Bullet Bills, the Grinder, Super Koopas, Swoopers, the red Paratroopa), `throwers.py` (Magikoopa, Chucks), `risers.py` (Rocky Wrench, Wendy and Lemmy), `bowser.py`, `items.py` (the 1-up and the star). |
+| `enemies/` | One class per kind of behaviour. `base.py` has what every enemy shares; `walkers.py` (plain walkers, Dry Bones, Monty Moles), `shells.py` (walkers a stomp changes: shells, Koopas out of their shells, Galoombas on their backs, Rexes squashed; picked from the theme entry by `enemy_class`), `passers.py` (a class per kind of thing passing by on a planned path: swimmers, Thwimps, Boos...), `fliers.py` (Bullet Bills, the Grinder, Super Koopas, Swoopers, the red Paratroopa), `throwers.py` (Magikoopa, Chucks), `risers.py` (Rocky Wrench, Wendy and Lemmy), `bowser.py`, `items.py` (the 1-up and the star). |
 | `planners.py` | Paths for things that pass by, planned up front never to touch him. |
 | `games.py` | Each game's tuning: speeds, jumps, gravity, swimming, ice, the star. |
 | `common.py` | `SAFE_GAP`, `CLEAR`, and the geometry helpers (jump arcs, gaps, what touches what). |
@@ -69,6 +69,11 @@ its shell, and `"stomped": "flip"`, `"shrink"` or `"fall"`, `"spiky"` and
 4. Its own numbers go at the top of its module, with the game's value in the
    comment (SMW's from SMWDisX).
 
+**What the hero asks an enemy** (rather than reading its state): `response`,
+`spin_jump`, `star_prey`, `steer_onto`, `rebound_on`, `heap`, `done`,
+`pops_low`, `falling`, and the class flags `ON_FOOT` and `LONG`. Override these
+in the new class rather than teaching the hero or the scene about it.
+
 ## Adding a level or scene
 
 Use the scene picker (`tools/scene_picker.py`), then `tools/build_scenes.py`;
@@ -87,10 +92,13 @@ game's proportions and the games feel alike on the panel. Give gravity as the
 game's, through `pull()` (in 1/16 px a frame per frame, as the disassembly has
 it), which slows it by `AIR_SLOWDOWN` (the square root of the slowdown). Give a
 height rather than a launch speed, and work the speed and the time from it
-(`launch`, `air_time`, `jump_time`). Heights aren't scaled (the sprites are full
-size). Where a height or speed has to differ from the game's for the panel, say
-so next to it, with the game's value (`game_rise` gives a launch's height in
-the game).
+(`launch`, `air_time`, `jump_time`). Heights are the game's (`game_rise` gives a
+launch's height in the game), passed through `fit_height` so they stay on the
+panel. Speeds up or down that aren't from gravity go through `rising()`.
+Animation rates are in the game's frames, through `frames()`. Which moves Mario
+has is the game's `MOVES` (the hero checks `can(move)`). Where anything has to
+differ from the game's for the panel, say so next to it, with the game's value,
+and add it to the README's list of differences.
 
 ## Checking a change
 
