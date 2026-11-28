@@ -2307,7 +2307,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "fly",
+            "behaviour": "hover",
             "frames": {
                 "walk": [
                     [32, 488, 22, 28],

@@ -169,6 +169,7 @@ class Paratroopa(Koopa):
     """A red Paratroopa (SMW): flies in low and hovers short of the hero. Three stomps:
     its wings off (a red Koopa, walking at him), out of its shell, the shell kicked
     after it."""
+    BEHAVIOURS = ("hover",)
     LONG = True
     wingless = None       # (frames, faces_left) of it without its wings, while it has them
     spin_jump = None
@@ -188,7 +189,7 @@ class Paratroopa(Koopa):
     def flying_in(cls, scene, kind, frames, faces_left, d, stop):
         """One flying in from the d side to hover at stop."""
         w = frames["walk"][0].w
-        e = cls(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "fly", tune=scene.tune)
+        e = cls(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "hover", tune=scene.tune)
         e.state, e.speed = "walk", PARA_SPEED
         e.hover = [stop, random.uniform(3, 5), 0.0]
         e.lift = e.hover[1]
@@ -268,7 +269,7 @@ class Paratroopa(Koopa):
         next stomp knocks it out of its shell, which he kicks after it)."""
         frames, faces_left = self.wingless
         self.frames, self.faces_left, self.wingless, self.hover = frames, faces_left, None, None
-        self.kind_behaviour, self.speed, self.still, self.lift = "walk", None, False, 0.0
+        self.speed, self.still, self.lift = None, False, 0.0
         self.height = frames["walk"][0].h
         self.walked = 999.0
         self.always_kick = True

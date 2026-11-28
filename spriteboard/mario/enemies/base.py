@@ -101,7 +101,6 @@ class Enemy:
         self.clock_after = False              # pop the clock once its puff of smoke clears
         self.lift0 = -(H - GROUND_Y) - self.height            # just below the panel
         self.flips = False                                    # stomped fish flip over as they fall
-        self.kind_behaviour = behaviour
         self.still = False                                    # a walker that stays put (Rocky Wrench, once up)
         self.wrench = None                                    # Rocky Wrench's thrown wrench: [x, direction, age]
         self.spec = frames.get("_spec", {})                   # the rest of its entry in the theme

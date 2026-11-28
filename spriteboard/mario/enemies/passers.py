@@ -16,32 +16,14 @@ from .fliers import PARA_SPEED
 class Passer(Enemy):
     """Passes by along a planned path (`follow`, from the planners), and is gone at its end.
     These all happen around the hero, so only while he's standing still."""
-    BEHAVIOURS = ("arc", "swim", "doze", "flame", "blooper", "fly", "overhead", "thwimp")
-    ROOMY = ("doze", "fly", "thwimp")     # need room to one side of him (to land, settle, turn back)
+    BEHAVIOURS = ("arc",)
+    ROOMY = False         # it needs room to one side of him (to land, settle, turn back)
 
     @classmethod
     def plan(cls, scene, frames, behaviour):
-        """Its path past the hero: (path, seconds, direction), or None."""
-        hero, sp = scene.hero, frames["_spec"]
-        h, w = frames["walk"][0].h, frames["walk"][0].w
-        if behaviour == "doze":
-            return plan_doze(hero.x, h, w, art_height(hero.look.stand))
-        if behaviour == "swim":
-            return plan_swim(hero.x, h, sp.get("speed", scene.tune.SWIM_SPEED), sp.get("bob", 0))
-        if behaviour == "flame":
-            return plan_flame(hero.x, h, w)
-        if behaviour == "blooper":
-            return plan_blooper(hero.x, h)
-        if behaviour == "fly":
-            return plan_fly(hero.x, h, w, PARA_SPEED)
-        if behaviour == "overhead":
-            trail = frames.get("trail")
-            return plan_overhead(hero.x, h, w, hero.low, sp.get("speed", 12),
-                                 sp.get("bob", 0), sp.get("followers", 0) * sp.get("lag", 0),
-                                 sp.get("accel", 0), 2 * trail[0].w + 2 if trail else 0, sp.get("top"))
-        if behaviour == "thwimp":
-            return plan_thwimp(hero.x, h, hero.low)
-        return plan_arc(hero.x, h, scene.tune.FISH_GRAVITY)
+        """Its path past the hero: (path, seconds, direction), or None. A Cheep-Cheep
+        flying past."""
+        return plan_arc(scene.hero.x, frames["walk"][0].h, scene.tune.FISH_GRAVITY)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):
@@ -51,7 +33,7 @@ class Passer(Enemy):
             return None
         scene.pending = None
         plan = cls.plan(scene, frames, behaviour)
-        if plan is None and behaviour in cls.ROOMY:
+        if plan is None and cls.ROOMY:
             # standing mid-panel, he steps over towards the nearer side first
             spot = 38.0 if hero.x + 8 > W / 2 else 10.0
             if abs(hero.x - spot) > 0.5:
@@ -65,9 +47,19 @@ class Passer(Enemy):
         e.follow(path, seconds)
         return e
 
+
+class Swimmer(Passer):
+    """A Cheep-Cheep or Blurp swimming past over his head."""
+    BEHAVIOURS = ("swim",)
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        sp = frames["_spec"]
+        return plan_swim(scene.hero.x, frames["walk"][0].h, sp.get("speed", scene.tune.SWIM_SPEED), sp.get("bob", 0))
+
     @classmethod
     def sync_rank(cls, behaviour):
-        return 5 if behaviour == "swim" else None     # (the seabed: nothing else to stomp)
+        return 5                                   # (the seabed: nothing else to stomp)
 
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
@@ -87,6 +79,69 @@ class Passer(Enemy):
         e = cls(kind, frames, faces_left, 0, d, behaviour, tune=scene.tune)
         e.follow(path, (W + 32) / speed)
         return e
+
+
+class Dozer(Passer):
+    """A Rip Van Fish: swims in, dozes on the seabed a way off, swims off."""
+    BEHAVIOURS = ("doze",)
+    ROOMY = True
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        h, w = frames["walk"][0].h, frames["walk"][0].w
+        return plan_doze(scene.hero.x, h, w, art_height(scene.hero.look.stand))
+
+
+class Flame(Passer):
+    """One of Bowser's flames (SMB1) roaring past over his head."""
+    BEHAVIOURS = ("flame",)
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        return plan_flame(scene.hero.x, frames["walk"][0].h, frames["walk"][0].w)
+
+
+class Blooper(Passer):
+    """A Blooper pulsing in, bobbing in front of him, and away."""
+    BEHAVIOURS = ("blooper",)
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        return plan_blooper(scene.hero.x, frames["walk"][0].h)
+
+
+class Flier(Passer):
+    """A red Paratroopa flying in low, turning back short of him."""
+    BEHAVIOURS = ("fly",)
+    ROOMY = True
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        return plan_fly(scene.hero.x, frames["walk"][0].h, frames["walk"][0].w, PARA_SPEED)
+
+
+class Overhead(Passer):
+    """Something floating or zooming by just over his head (he ducks)."""
+    BEHAVIOURS = ("overhead",)
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        hero, sp = scene.hero, frames["_spec"]
+        h, w = frames["walk"][0].h, frames["walk"][0].w
+        trail = frames.get("trail")
+        return plan_overhead(hero.x, h, w, hero.low, sp.get("speed", scene.tune.BUBBLE_SPEED),
+                             sp.get("bob", 0), sp.get("followers", 0) * sp.get("lag", 0),
+                             sp.get("accel", 0), 2 * trail[0].w + 2 if trail else 0, sp.get("top"))
+
+
+class Thwimp(Passer):
+    """A Thwimp hopping in, and mostly back out."""
+    BEHAVIOURS = ("thwimp",)
+    ROOMY = True
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        return plan_thwimp(scene.hero.x, frames["walk"][0].h, scene.hero.low)
 
 
 class Hopper(Passer):
@@ -143,7 +198,7 @@ class Bubble(Passer):
     """A bubble floating in (SMW): it pops short of the hero and the Cheep-Cheep in it
     drops out, flopping on the ground to be kicked."""
     BEHAVIOURS = ("bubble",)
-    ROOMY = ("bubble",)                       # (it pops short of him, on one side)
+    ROOMY = True                              # (it pops short of him, on one side)
     WATCHED = ("drop",)                       # (the fish dropping out)
 
     @classmethod

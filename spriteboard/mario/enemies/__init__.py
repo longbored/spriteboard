@@ -13,12 +13,14 @@ from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
 from .shells import Galoomba, Koopa, Rex, Shelled
 from .walkers import DryBones, MontyMole, Walker
 from .items import OneUp, Star
-from .passers import Boo, Bubble, Hopper, Leaper, Passer, Zigzag
+from .passers import (Blooper, Boo, Bubble, Dozer, Flame, Flier, Hopper, Leaper, Overhead, Passer, Swimmer,
+                      Thwimp, Zigzag)
 from .risers import Koopaling, RockyWrench
 from .throwers import Chuck, Magikoopa
 
-CLASSES = (Walker, Passer, Hopper, Boo, Zigzag, Bubble, Leaper, Bullet, Grinder, SuperKoopa, Swooper, DryBones, MontyMole,
-           Magikoopa, Chuck, RockyWrench, Koopaling, BowserFlames, OneUp, Star)
+CLASSES = (Walker, Passer, Swimmer, Dozer, Flame, Blooper, Flier, Overhead, Thwimp, Hopper, Boo, Zigzag, Bubble,
+           Leaper, Bullet, Grinder, SuperKoopa, Swooper, Paratroopa, DryBones, MontyMole, Magikoopa, Chuck,
+           RockyWrench, Koopaling, BowserFlames, OneUp, Star)
 BY_BEHAVIOUR = {b: cls for cls in CLASSES for b in cls.BEHAVIOURS}
 
 
@@ -26,8 +28,6 @@ def enemy_class(behaviour, frames):
     """The class for a behaviour named in the theme ("walk", or none: a walker, which
     its theme entry says more about: frames, the enemy's cut frames with "_spec")."""
     spec = frames.get("_spec", {})
-    if behaviour == "fly" and spec.get("wingless"):
-        return Paratroopa          # (a red Paratroopa flies in and hovers; other "fly"ers pass by)
     cls = BY_BEHAVIOUR.get(behaviour, Walker)
     if cls is Walker:
         if "naked_walk" in frames:
