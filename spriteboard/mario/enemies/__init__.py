@@ -7,16 +7,16 @@ that fits (or a new one), list its behaviour name(s) in `BEHAVIOURS`, add the cl
 to `CLASSES` below, and give it an entry in the theme. A new enemy that behaves like
 an existing one needs only the theme entry.
 """
-from .base import Enemy
+from .base import SKIP, Enemy
 from .bowser import BowserFlames
 from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
-from .ground import DryBones, MontyMole
+from .walkers import DryBones, MontyMole, Walker
 from .items import OneUp, Star
 from .passers import Bubble, Leaper, Passer, Zigzag
 from .risers import Koopaling, RockyWrench
 from .throwers import Chuck, Magikoopa
 
-CLASSES = (Passer, Zigzag, Bubble, Leaper, Bullet, Grinder, SuperKoopa, Swooper, DryBones, MontyMole,
+CLASSES = (Walker, Passer, Zigzag, Bubble, Leaper, Bullet, Grinder, SuperKoopa, Swooper, DryBones, MontyMole,
            Magikoopa, Chuck, RockyWrench, Koopaling, BowserFlames, OneUp, Star)
 BY_BEHAVIOUR = {b: cls for cls in CLASSES for b in cls.BEHAVIOURS}
 
@@ -25,7 +25,7 @@ def enemy_class(behaviour, spec=None):
     """The class for a behaviour named in the theme ("walk", or none: a plain walker)."""
     if behaviour == "fly" and (spec or {}).get("wingless"):
         return Paratroopa          # (a red Paratroopa flies in and hovers; other "fly"ers pass by)
-    return BY_BEHAVIOUR.get(behaviour, Enemy)
+    return BY_BEHAVIOUR.get(behaviour, Walker)
 
 
 def make_enemy(kind, frames, faces_left, x, direction, behaviour="walk"):

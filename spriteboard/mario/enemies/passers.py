@@ -1,21 +1,107 @@
 """Things that pass by along a path planned never to touch the hero (Cheep-Cheeps,
 Paratroopa hops, Boos, Bloopers, Thwimps...), and the leaping Cheep-Cheep that
 comes up into his feet."""
+import random
+
+from ...scene import GROUND_Y, H, W
 from ..common import *  # noqa: F401,F403
+from ..planners import *  # noqa: F401,F403
 from .base import Enemy
 
 
 class Passer(Enemy):
-    """Passes by along a planned path (`follow`, from the planners), and is gone at its end."""
+    """Passes by along a planned path (`follow`, from the planners), and is gone at its end.
+    These all happen around the hero, so only while he's standing still."""
     BEHAVIOURS = ("arc", "hop", "swim", "doze", "flame", "float", "blooper", "fly", "overhead", "thwimp")
+    ROOMY = ("doze", "fly", "thwimp")     # need room to one side of him (to land, settle, turn back)
 
-    def start(self):
-        pass
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        """Its path past the hero: (path, seconds, direction), or None."""
+        hero, sp = scene.hero, frames["_spec"]
+        h, w = frames["walk"][0].h, frames["walk"][0].w
+        if behaviour == "hop":
+            # A bounce clean over him standing, wherever he is: he just looks up as it goes over.
+            d = hop_side(hero.x)
+            return plan_hops(hero.x, h, d, w, art_height(hero.look.stand))
+        if behaviour == "doze":
+            return plan_doze(hero.x, h, w, art_height(hero.look.stand))
+        if behaviour == "swim":
+            return plan_swim(hero.x, h, sp.get("speed"), sp.get("bob", 0))
+        if behaviour == "flame":
+            return plan_flame(hero.x, h, w)
+        if behaviour == "float":
+            plan = plan_boo(hero.x, hero.dir)
+            if plan is None:                       # his back's to a wall: turn round first
+                hero.face(-hero.dir, skid=False)
+                plan = plan_boo(hero.x, hero.dir)
+            return plan
+        if behaviour == "blooper":
+            return plan_blooper(hero.x, h)
+        if behaviour == "fly":
+            return plan_fly(hero.x, h, w)
+        if behaviour == "overhead":
+            trail = frames.get("trail")
+            return plan_overhead(hero.x, h, w, hero.low, sp.get("speed", 12),
+                                 sp.get("bob", 0), sp.get("followers", 0) * sp.get("lag", 0),
+                                 sp.get("accel", 0), 2 * trail[0].w + 2 if trail else 0)
+        if behaviour == "thwimp":
+            return plan_thwimp(hero.x, h, hero.low)
+        return plan_arc(hero.x, h)
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        hero = scene.hero
+        if hero.state != "idle":
+            scene.hold(kind)                      # it comes once he stops
+            return None
+        scene.pending = None
+        plan = cls.plan(scene, frames, behaviour)
+        if plan is None and behaviour in cls.ROOMY:
+            # standing mid-panel, he steps over towards the nearer side first
+            spot = 38.0 if hero.x + 8 > W / 2 else 10.0
+            if abs(hero.x - spot) > 0.5:
+                scene.step_aside(kind, spot)
+                return None
+        if plan is None:
+            scene.try_later()
+            return None
+        path, seconds, d = plan
+        e = cls(kind, frames, faces_left, 0, d, behaviour)
+        e.follow(path, seconds)
+        return e
+
+    @classmethod
+    def sync_rank(cls, behaviour):
+        return 5 if behaviour == "swim" else None     # (the seabed: nothing else to stomp)
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+        """A swimmer over his head on the minute: it drops the time as it passes."""
+        hx = scene.hero.x
+        d = random.choice((-1, 1))
+        x0 = -16.0 if d > 0 else float(W)
+        speed = 11.0
+        lead = abs(hx - x0) / speed
+        if left > lead:
+            return None
+        lift = 16 + 1
+        start = left
+
+        def path(t, x0=x0 + d * speed * (lead - start), d=d):
+            return x0 + d * speed * t, lift
+        e = cls(kind, frames, faces_left, 0, d, behaviour)
+        e.follow(path, (W + 32) / speed)
+        return e
 
 
 class Zigzag(Passer):
     """A Zigzag Lava Bubble (SMW): its rounded end leads, at 45 degrees."""
     BEHAVIOURS = ("zigzag",)
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        return plan_zigzag(scene.hero.x, frames["walk"][0].h, scene.hero.low)
 
     def _body_frame(self):
         frame = self.frame
@@ -31,6 +117,12 @@ class Bubble(Passer):
     """A bubble floating in (SMW): it pops short of the hero and the Cheep-Cheep in it
     drops out, flopping on the ground to be kicked."""
     BEHAVIOURS = ("bubble",)
+    ROOMY = ("bubble",)                       # (it pops short of him, on one side)
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        sp = frames["_spec"]
+        return plan_bubble(scene.hero.x, frames["walk"][0].h, frames["walk"][0].w, sp.get("speed", 9), sp.get("bob", 0))
 
     def act(self, dt):
         if self.state == "path" and self.t + dt >= self.path_end:
@@ -62,6 +154,28 @@ class Leaper(Enemy):
         self.flips = True
         self.state, self.t = "leap", 0.0
         self.lift = self.lift0
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        if scene.hero.state != "idle":
+            scene.hold(kind)
+            return None
+        scene.pending = None
+        return cls(kind, frames, faces_left, scene.hero.x, random.choice((-1, 1)), behaviour)
+
+    @classmethod
+    def sync_rank(cls, behaviour):
+        return 3
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+        # Send it a little early, from further below, so it still reaches his
+        # feet right on the minute: it covers (H - GROUND_Y) px on screen.
+        if left > 0.5 or scene.hero.state != "idle":
+            return None
+        e = cls(kind, frames, faces_left, scene.hero.x, random.choice((-1, 1)), "leap")
+        e.t = (H - GROUND_Y) / LEAP_SPEED - left     # negative: still out of sight
+        return e
 
     def act(self, dt):
         if self.state == "leap":

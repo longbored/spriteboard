@@ -27,9 +27,41 @@ from PIL import ImageOps
 from ...scene import GROUND_Y, H, W
 from ..common import *  # noqa: F401,F403
 
+SKIP = "skip"        # arrive_on_time: it can't be timed to the minute here
+
+
+def spots_a_way_off(hx, w, lo, hi):
+    """Where something w wide can come up lo..hi px from the hero (either side, all of
+    it in view), every 2 px."""
+    spots = []
+    for d in (-1, 1):
+        for gap in range(lo, hi + 1, 2):
+            x = hx + 16 + gap if d > 0 else hx - gap - w
+            if 0 <= x <= W - w:
+                spots.append(float(x))
+    return spots
+
+
+def arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, gap):
+    """One appearing gap (lo, hi) px from the hero, facing him (a Monty Mole coming up
+    out of the ground, a Swooper hanging at the top); with no room for it either side,
+    he steps over to one first."""
+    hero = scene.hero
+    if hero.state != "idle":
+        scene.hold(kind)
+        return None
+    hx, w = hero.x, frames["walk"][0].w
+    spots = spots_a_way_off(hx, w, *gap)
+    if not spots:
+        scene.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
+        return None
+    scene.pending = None
+    x = random.choice(spots)
+    return cls(kind, frames, faces_left, x, 1 if hx > x else -1, behaviour)
+
 
 class Enemy:
-    """A walker (Goomba, Koopa, Rex...): on from a side, across, and off."""
+    """What every enemy shares (and the 1-up and the star). Its subclasses are the kinds."""
 
     def __init__(self, kind, frames, faces_left, x, direction, behaviour="walk"):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left
@@ -70,9 +102,44 @@ class Enemy:
         self.start()
 
     def start(self):
-        """Its first state. A walker: walking (a fast one at its own speed)."""
-        if "speed" in self.spec:
-            self.speed = self.spec["speed"]                   # a fast walker (SMW's blue and yellow Koopas, Bob-ombs)
+        """Its first state (once the shared attributes are set)."""
+
+    # --- coming in -------------------------------------------------------------
+    # The scene picks a kind from the level's mix, then asks its class to bring one
+    # in (`arrive`); before a minute change it asks the class of the kind it picked
+    # to bring one in timed to land on the minute (`arrive_on_time`).
+
+    @classmethod
+    def available(cls, scene):
+        """Whether one can come in this scene at all (a Grinder needs its line in view)."""
+        return True
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        """One coming in now: on from either side, but not right on top of the hero.
+        Returns it, or None if it isn't coming yet (the class has told the scene why:
+        `scene.hold`, `scene.step_aside`, `scene.try_later`)."""
+        hero = scene.hero
+        left = random.random() < 0.5
+        if left and hero.x < 20:
+            left = False
+        elif not left and hero.x > W - 36:
+            left = True
+        x, d = (-16, 1) if left else (W, -1)
+        return cls(kind, frames, faces_left, x, d, behaviour)
+
+    @classmethod
+    def sync_rank(cls, behaviour):
+        """Whether it can be timed to land on the minute, and how much the scene would
+        rather send it (0 first); None if it can't."""
+        return None
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+        """One coming in timed for the hero to land on it `left` s from now: it, None
+        if it's too soon to send it (ask again next frame), or SKIP if it can't be
+        timed here (the clock catches up late instead)."""
+        return SKIP
 
     def follow(self, path, seconds):
         """Pass by along a planned path (x, lift) = path(t) for `seconds`."""

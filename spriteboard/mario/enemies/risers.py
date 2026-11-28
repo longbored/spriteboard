@@ -4,7 +4,7 @@ import random
 
 from ...scene import GROUND_Y, W
 from ..common import *  # noqa: F401,F403
-from .base import Enemy
+from .base import SKIP, Enemy
 
 
 class RisesUp(Enemy):
@@ -33,6 +33,22 @@ class RockyWrench(RisesUp):
     """A Rocky Wrench (SMB3): up out of the hatch, aims, throws a spinning wrench along
     at chest height (the hero hops it), then waits to be stomped back down."""
     BEHAVIOURS = ("wrench",)
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        """Up out of a hatch in the deck, a little way from the hero, facing him."""
+        hero = scene.hero
+        if hero.state != "idle":
+            scene.hold(kind)
+            return None
+        scene.pending = None
+        hx = hero.x
+        spots = [x for x in (hx - random.uniform(26, 38), hx + random.uniform(26, 38)) if 0 <= x <= W - 16]
+        if not spots:
+            scene.try_later()
+            return None
+        x = random.choice(spots)
+        return cls(kind, frames, faces_left, x, 1 if hx > x else -1, "wrench")
 
     def act(self, dt):
         self.timer += dt
@@ -95,6 +111,49 @@ class Koopaling(RisesUp):
         self.taunt = None                                     # her taunt, while she's up
         super().start()
         self.plan = random.choice(("stomp", "wait"))      # what the hero does about her
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        """Up out of a pipe he isn't on at all."""
+        if scene.hero.state != "idle":
+            scene.hold(kind)
+            return None
+        scene.pending = None
+        pipes = scene._free_pipes()
+        if not pipes:
+            # he's on (or by) every pipe in view: step over to leave one clear, then she comes
+            spot = scene._clear_of_a_pipe()
+            if spot is None:
+                scene.try_later()
+                return None
+            scene.step_aside(kind, spot)
+            return None
+        x, w = random.choice(pipes)
+        return cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, 1, "pipe")
+
+    @classmethod
+    def sync_rank(cls, behaviour):
+        return 2
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+        """Up out of a pipe a jump away from him, in time to be stomped on the minute."""
+        hero = scene.hero
+        pipes = scene._free_pipes(near=(4, SAFE_GAP + 6))
+        if not pipes:
+            # Step over to a jump away from a pipe first (or, with none, the clock catches up).
+            spot = scene._pipe_spot()
+            if spot is None:
+                return SKIP
+            if hero.state == "idle":
+                hero.step_to(spot)
+            return None
+        if left > POP_TIME + contact_time(frames["walk"][0].h, hero.clearance) + 0.6 or hero.state != "idle":
+            return None
+        x, w = random.choice(pipes)
+        e = cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, 1, "pipe")
+        e.plan = "stomp"
+        return e
 
     def act(self, dt):
         self.timer += dt

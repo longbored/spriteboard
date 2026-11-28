@@ -84,6 +84,10 @@ class Hero:
         return any(0 <= edge_gap(self.x, o.x, o.frame.w) < SAFE_GAP and (o.x - self.x) * self.dir > 0
                    for o in self.others)
 
+    def step_to(self, spot):
+        """Step over to spot (to make room for what's coming), then stand there."""
+        self.state, self.shift_to = "shift", spot
+
     @property
     def airborne(self):
         return self.state in ("jump", "bounce", "bump")

@@ -3,8 +3,10 @@ Grinder, Super Koopas, Swoopers, and the red Paratroopa that hovers short of him
 import math
 import random
 
+from ...scene import GROUND_Y, W
 from ..common import *  # noqa: F401,F403
-from .base import Enemy
+from ..planners import plan_overhead
+from .base import Enemy, arrive_a_way_off
 
 
 class Bullet(Enemy):
@@ -18,6 +20,24 @@ class Bullet(Enemy):
         self.state = "fly"
         self.plan = random.choice(("stomp", "over"))      # what the hero will do about it
 
+    @classmethod
+    def sync_rank(cls, behaviour):
+        return 4                                  # (an airship: nothing on foot)
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+        # The hero stomps it as it reaches him: it comes from the far side so
+        # he has time to turn, and lands a little after the change.
+        hx = scene.hero.x
+        side = -1 if hx > W / 2 else 1
+        dist = hx + 16 if side < 0 else W - hx
+        if left + BULLET_SYNC_LATE > dist / BULLET_SPEED or scene.hero.state != "idle":
+            return None
+        x, d = (-16, 1) if side < 0 else (W, -1)
+        e = cls(kind, frames, faces_left, x, d, "bullet")
+        e.plan = "stomp"
+        return e
+
 
 class Grinder(Enemy):
     """A Grinder (SMW) rolling along its line guide: the hero spin-bounces off it or
@@ -28,6 +48,25 @@ class Grinder(Enemy):
         self.state, self.speed = "fly", GRINDER_SPEED
         self.plan = random.choice(("stomp", "over"))      # spin-bounce off it, or jump clean over
 
+    @classmethod
+    def available(cls, scene):
+        return scene._grinder_lift() is not None          # its line is in this scene
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        """Along its line, in from a side (starting well off the side, so he has time to
+        see it coming and time his jump)."""
+        if scene.hero.state != "idle":
+            scene.hold(kind)
+            return None
+        scene.pending = None
+        w = frames["walk"][0].w
+        d = random.choice((1, -1))
+        lead = GRINDER_SPEED * 0.8
+        e = cls(kind, frames, faces_left, -w - lead if d > 0 else W + lead, d, "grinder")
+        e.lift = scene._grinder_lift()
+        return e
+
     def stomp(self):
         return                                   # it rolls on regardless
 
@@ -37,8 +76,26 @@ class SuperKoopa(Enemy):
     (stomped: it drops away)."""
     BEHAVIOURS = ("superkoopa",)
 
-    def start(self):
-        pass
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        hero = scene.hero
+        if hero.state != "idle":
+            scene.hold(kind)
+            return None
+        scene.pending = None
+        sp, w = frames["_spec"], frames["walk"][0].w
+        if random.random() < 0.5:
+            plan = plan_overhead(hero.x, frames["walk"][0].h, w, hero.low, sp.get("speed", 34), sp.get("bob", 0))
+            if plan:
+                path, seconds, d = plan
+                e = cls(kind, frames, faces_left, 0, d, "superkoopa")
+                e.follow(path, seconds)
+                return e
+        # level with him, gliding in slowly enough for him to hop up and come down on it
+        d = random.choice((1, -1))
+        e = cls(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "superkoopa")
+        e.speed, e.lift, e.flips = SUPER_GLIDE, 3.0, True
+        return e
 
     def stomp(self):
         self.state, self.vy, self.flips, self.still = "fall", FALL_POP, True, False
@@ -51,6 +108,14 @@ class Swooper(Enemy):
 
     def start(self):
         self.state, self.timer = "hang", random.uniform(*SWOOP_HANG)
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        """Hanging from the top a way off from him."""
+        e = arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, (24, 40))
+        if e:
+            e.lift = float(GROUND_Y - frames["hang"].h)
+        return e
 
     def act(self, dt):
         if self.state == "hang":
@@ -82,8 +147,61 @@ class Paratroopa(Enemy):
     its wings off (a red Koopa, walking at him), out of its shell, the shell kicked
     after it."""
 
-    def start(self):
-        pass
+    @staticmethod
+    def hover_plan(hero, frames):
+        """Where it comes in from and hovers: (direction, stop) with all of it in view,
+        SAFE_GAP short of him; None if neither side has room."""
+        hx, w = hero.x, frames["walk"][0].w
+        sides = [(d, hx - SAFE_GAP - w + 1 if d > 0 else hx + 16 + SAFE_GAP - 1) for d in (1, -1)]
+        sides = [(d, stop) for d, stop in sides if 0 <= stop <= W - w]
+        return random.choice(sides) if sides else None
+
+    @classmethod
+    def flying_in(cls, scene, kind, frames, faces_left, d, stop):
+        """One flying in from the d side to hover at stop."""
+        w = frames["walk"][0].w
+        e = cls(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "fly")
+        e.state, e.speed = "walk", PARA_SPEED
+        e.hover = [stop, random.uniform(3, 5), 0.0]
+        e.lift = e.hover[1]
+        wf, _, wl, _ = scene.enemy_kinds[frames["_spec"]["wingless"]]
+        e.wingless = (wf, wl)
+        return e
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        """In low from the side with room, to hover SAFE_GAP short of him."""
+        hero = scene.hero
+        if hero.state != "idle":
+            scene.hold(kind)
+            return None
+        scene.pending = None
+        plan = cls.hover_plan(hero, frames)
+        if plan is None:                             # step over towards a side first
+            scene.step_aside(kind, 38.0 if hero.x + 8 > W / 2 else 10.0)
+            return None
+        return cls.flying_in(scene, kind, frames, faces_left, *plan)
+
+    @classmethod
+    def sync_rank(cls, behaviour):
+        return 1
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+        # Flying in to hover short of him, there in time for him to come down on it on
+        # the minute (that first stomp, taking its wings, turns the clock).
+        hero = scene.hero
+        if hero.state != "idle":
+            return None
+        plan = cls.hover_plan(hero, frames)
+        if plan is None:
+            hero.step_to(38.0 if hero.x + 8 > W / 2 else 10.0)
+            return None
+        d, stop = plan
+        x0 = -float(frames["walk"][0].w) if d > 0 else float(W)
+        if left > abs(stop - x0) / PARA_SPEED + 1.5:
+            return None
+        return cls.flying_in(scene, kind, frames, faces_left, d, stop)
 
     def act(self, dt):
         if self.hover and self.state == "walk":

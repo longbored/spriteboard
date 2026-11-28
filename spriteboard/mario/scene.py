@@ -13,7 +13,7 @@ from ..scene import GROUND_Y, SKY, Scene, W, H, clamp
 from ..sheets import SPRITES_DIR, _cut, load_cast
 from ..sprites import Sprite
 from .common import *  # noqa: F401,F403
-from .enemies import make_enemy
+from .enemies import SKIP, enemy_class, make_enemy
 from .hero import Hero
 from .planners import *  # noqa: F401,F403
 
@@ -204,6 +204,8 @@ class MarioScene(Scene):
         self.clock_pos = None       # None: the corner; else [x, y] while it floats up
         self.shown = None           # the time on the clock (it turns over on a stomp)
         self.synced = None          # the minute change an enemy has been sent in for
+        self.flame_start = None     # where Bowser's fireballs start (kept while he steps over to a gap)
+        self.chuck_plan = None      # a Chuck's plan, kept while the hero steps over for it
         self._start_piece()
 
     @staticmethod
@@ -355,24 +357,20 @@ class MarioScene(Scene):
         x = -16 if d > 0 else W
         self.enemy = make_enemy("oneup", self.oneup["frames"], False, x, d, "item")
 
-    def _paratroopa_plan(self, frames):
-        """Where a red Paratroopa comes in from and hovers: (direction, stop) with all of it
-        in view, SAFE_GAP short of him; None if neither side has room."""
-        hx, w = self.hero.x, frames["walk"][0].w
-        sides = [(d, hx - SAFE_GAP - w + 1 if d > 0 else hx + 16 + SAFE_GAP - 1) for d in (1, -1)]
-        sides = [(d, stop) for d, stop in sides if 0 <= stop <= W - w]
-        return random.choice(sides) if sides else None
+    # --- what an enemy's class can ask of the scene as it comes in -------------------
 
-    def _paratroopa(self, kind, frames, faces_left, d, stop):
-        """A red Paratroopa flying in from the d side to hover at stop."""
-        w = frames["walk"][0].w
-        e = make_enemy(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "fly")
-        e.state, e.speed = "walk", PARA_SPEED
-        e.hover = [stop, random.uniform(3, 5), 0.0]
-        e.lift = e.hover[1]
-        wf, _, wl, _ = self.enemy_kinds[frames["_spec"]["wingless"]]
-        e.wingless = (wf, wl)
-        return e
+    def hold(self, kind):
+        """It comes once the hero is standing still."""
+        self.pending = kind
+
+    def step_aside(self, kind, spot):
+        """The hero steps over to spot to make room for it, then it comes."""
+        self.hero.step_to(spot)
+        self.pending = kind
+
+    def try_later(self):
+        """No room for it now: something (maybe it) in a second."""
+        self.enemy_timer = 1.0
 
     def _exits_in_view(self):
         """The level's doors and pipes ([kind, x, width] on the stage) all in this scene."""
@@ -423,236 +421,23 @@ class MarioScene(Scene):
         frames, variants, faces_left, behaviour = self.enemy_kinds[kind]
         if self.indoor:
             frames = variants.get(self.level["indoor"], variants.get("underground", frames))
-        if behaviour == "grinder" and self._grinder_lift() is None:
-            # no line for it in this scene: something else
-            others = {k: w for k, w in weights.items() if self.enemy_kinds[k][3] != "grinder"}
+        cls = enemy_class(behaviour, frames["_spec"])
+        if not cls.available(self):
+            # it can't come in this scene (no line for a Grinder): something else
+            others = {k: w for k, w in weights.items() if self._class_of(k).available(self)}
             if not others:
                 self.enemy_timer = 1.0
                 return
             kind = random.choices(list(others), list(others.values()))[0]
             frames, variants, faces_left, behaviour = self.enemy_kinds[kind]
-        if behaviour in ("leap", "arc", "hop", "swim", "doze", "flame", "float", "blooper", "fly", "zigzag",
-                         "overhead", "bubble", "thwimp") and not frames["_spec"].get("wingless"):
-            # These all happen around the hero, so only while he's standing still.
-            if self.hero.state != "idle":
-                self.pending = kind               # it comes once he stops
-                return
-            self.pending = None
-            if behaviour == "leap":
-                self.enemy = make_enemy(kind, frames, faces_left, self.hero.x, random.choice((-1, 1)), "leap")
-                return
-            h = frames["walk"][0].h
-            if behaviour == "hop":
-                # A bounce clean over him standing, wherever he is: he just looks up as it goes over.
-                d = hop_side(self.hero.x)
-                plan = plan_hops(self.hero.x, h, d, frames["walk"][0].w, art_height(self.hero.look.stand))
-            elif behaviour == "doze":
-                plan = plan_doze(self.hero.x, h, frames["walk"][0].w, art_height(self.hero.look.stand))
-            elif behaviour == "swim":
-                plan = plan_swim(self.hero.x, h, frames["_spec"].get("speed"), frames["_spec"].get("bob", 0))
-            elif behaviour == "flame":
-                plan = plan_flame(self.hero.x, h, frames["walk"][0].w)
-            elif behaviour == "float":
-                plan = plan_boo(self.hero.x, self.hero.dir)
-                if plan is None:                       # his back's to a wall: turn round first
-                    self.hero.face(-self.hero.dir, skid=False)
-                    plan = plan_boo(self.hero.x, self.hero.dir)
-            elif behaviour == "blooper":
-                plan = plan_blooper(self.hero.x, h)
-            elif behaviour == "fly":
-                plan = plan_fly(self.hero.x, h, frames["walk"][0].w)
-            elif behaviour == "zigzag":
-                plan = plan_zigzag(self.hero.x, h, self.hero.low)
-            elif behaviour == "overhead":
-                sp = frames["_spec"]
-                trail = frames.get("trail")
-                plan = plan_overhead(self.hero.x, h, frames["walk"][0].w, self.hero.low, sp.get("speed", 12),
-                                     sp.get("bob", 0), sp.get("followers", 0) * sp.get("lag", 0),
-                                     sp.get("accel", 0), 2 * trail[0].w + 2 if trail else 0)
-            elif behaviour == "bubble":
-                sp = frames["_spec"]
-                plan = plan_bubble(self.hero.x, h, frames["walk"][0].w, sp.get("speed", 9), sp.get("bob", 0))
-            elif behaviour == "thwimp":
-                plan = plan_thwimp(self.hero.x, h, self.hero.low)
-            else:
-                plan = plan_arc(self.hero.x, h)
-            if plan is None and behaviour in ("bubble", "thwimp", "doze", "fly"):
-                # These need room to one side of him (to land, settle or pop short of him):
-                # standing mid-panel, he steps over towards the nearer side first.
-                spot = 38.0 if self.hero.x + 8 > W / 2 else 10.0
-                if abs(self.hero.x - spot) > 0.5:
-                    self.hero.state, self.hero.shift_to = "shift", spot
-                    self.pending = kind
-                    return
-            if plan is None:
-                self.enemy_timer = 1.0
-                return
-            path, seconds, d = plan
-            self.enemy = make_enemy(kind, frames, faces_left, 0, d, behaviour)
-            self.enemy.follow(path, seconds)
-            return
-        if behaviour == "fly" and frames["_spec"].get("wingless") in self.enemy_kinds:
-            # A red Paratroopa: flies in low from the side with room and hovers SAFE_GAP short of him.
-            if self.hero.state != "idle":
-                self.pending = kind
-                return
-            self.pending = None
-            plan = self._paratroopa_plan(frames)
-            if plan is None:                             # step over towards a side first
-                self.hero.state, self.hero.shift_to = "shift", (38.0 if self.hero.x + 8 > W / 2 else 10.0)
-                self.pending = kind
-                return
-            self.enemy = self._paratroopa(kind, frames, faces_left, *plan)
-            return
-        if behaviour == "superkoopa":
-            # Flying in, either just over his head (he ducks) or level with him (he jumps on it).
-            if self.hero.state != "idle":
-                self.pending = kind
-                return
-            self.pending = None
-            sp, w = frames["_spec"], frames["walk"][0].w
-            if random.random() < 0.5:
-                plan = plan_overhead(self.hero.x, frames["walk"][0].h, w, self.hero.low, sp.get("speed", 34), sp.get("bob", 0))
-                if plan:
-                    path, seconds, d = plan
-                    self.enemy = make_enemy(kind, frames, faces_left, 0, d, "superkoopa")
-                    self.enemy.follow(path, seconds)
-                    return
-            # level with him, gliding in slowly enough for him to hop up and come down on it
-            d = random.choice((1, -1))
-            e = make_enemy(kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "superkoopa")
-            e.speed, e.lift, e.flips = SUPER_GLIDE, 3.0, True
+            cls = enemy_class(behaviour, frames["_spec"])
+        e = cls.arrive(self, kind, frames, faces_left, behaviour)
+        if e is not None:
             self.enemy = e
-            return
-        if behaviour in ("swoop", "mole"):
-            # A Swooper hanging at the top a way off, or a Monty Mole coming up out of the
-            # ground a way off: both then come straight at him.
-            if self.hero.state != "idle":
-                self.pending = kind
-                return
-            hx, w = self.hero.x, frames["walk"][0].w
-            lo, hi = (24, 40) if behaviour == "swoop" else MOLE_GAP
-            spots = []
-            for d in (-1, 1):
-                for gap in range(lo, hi + 1, 2):
-                    x = hx + 16 + gap if d > 0 else hx - gap - w
-                    if 0 <= x <= W - w:
-                        spots.append(float(x))
-            if not spots:
-                self.hero.state, self.hero.shift_to = "shift", (W - 16 if hx + 8 > W / 2 else 0)
-                self.pending = kind
-                return
-            self.pending = None
-            x = random.choice(spots)
-            e = make_enemy(kind, frames, faces_left, x, 1 if hx > x else -1, behaviour)
-            if behaviour == "swoop":
-                e.lift = float(GROUND_Y - frames["hang"].h)     # hanging from the top
-            self.enemy = e
-            return
-        if behaviour == "flames":
-            if self.hero.state != "idle":
-                self.pending = kind
-                return
-            # They come down 32 px apart on the floor tiles: he stands in a 16 px gap between two.
-            room_x = -self.level["pieces"][self.piece_i][5][1]          # the room's left edge on the panel
-            if getattr(self, "flame_start", None) is None:
-                self.flame_start = 16 * random.randrange(FLAME_ROOM // 16)
-            gap = [px for px in range(-4, W - 11)
-                   if (px - room_x - self.flame_start - 16) % FLAME_STEP == 0]
-            spot = min(gap, key=lambda px: abs(px - self.hero.x))
-            if abs(self.hero.x - spot) > 0.5:
-                self.hero.state, self.hero.shift_to = "shift", float(spot)
-                self.pending = kind
-                return
-            self.pending = None
-            self.enemy = make_enemy(kind, frames, False, room_x, 1, "flames")
-            self.enemy.drop_flames(room_x, self.flame_start)
-            self.flame_start = None
-            return
-        if behaviour in ("magikoopa", "chuck", "grinder"):
-            if self.hero.state != "idle":
-                self.pending = kind
-                return
-            self.pending = None
-            hx, w = self.hero.x, frames["walk"][0].w
-            if behaviour == "magikoopa":
-                # fades in a little way off, facing him
-                spots = [x for x in (hx - SAFE_GAP - w - random.uniform(0, 6), hx + 16 + SAFE_GAP + random.uniform(0, 6))
-                         if 0 <= x <= W - w]
-                if not spots:                       # step over to one side first, then he comes
-                    self.hero.state, self.hero.shift_to = "shift", (W - 16 if hx + 8 > W / 2 else 0)
-                    self.pending = kind
-                    return
-                x = random.choice(spots)
-                self.enemy = make_enemy(kind, frames, faces_left, x, 1 if hx > x else -1, "magikoopa")
-            elif behaviour == "chuck":
-                # steps in at the edge further from him
-                left = hx + 8 > W / 2
-                if (hx if left else W - 16 - hx) < w + SAFE_GAP:
-                    # step over towards the other side first, then he comes
-                    self.hero.state, self.hero.shift_to = "shift", (W - 16 if left else 0)
-                    self.pending = kind
-                    return
-                # charging in from off the side, to stop at its edge
-                x, d = (-float(w), 1) if left else (float(W), -1)
-                self.enemy = make_enemy(kind, frames, False, x, d, "chuck")
-                self.enemy.target_x = 0.0 if left else float(W - w)
-                # pitching, hopping and clapping, punting footballs, or just looking round;
-                # punting only with the hero over at the far edge, for the ball to clear him
-                self.enemy.plan = getattr(self, "chuck_plan", None) or random.choice(("pitch", "clap", "pass", "lookout"))
-                self.chuck_plan = None
-                far = W - 16 if left else 0
-                if self.enemy.plan == "pass" and abs(hx - far) > 1:
-                    self.enemy, self.chuck_plan, self.pending = None, "pass", kind
-                    self.hero.state, self.hero.shift_to = "shift", float(far)
-            else:                                    # a Grinder along its line, in from a side
-                # (starting well off the side, so he has time to see it coming and time his jump)
-                d = random.choice((1, -1))
-                lead = GRINDER_SPEED * 0.8
-                self.enemy = make_enemy(kind, frames, faces_left, -w - lead if d > 0 else W + lead, d, "grinder")
-                self.enemy.lift = self._grinder_lift()
-            return
-        if behaviour == "pipe":
-            # Up out of a pipe he isn't on at all.
-            if self.hero.state != "idle":
-                self.pending = kind
-                return
-            self.pending = None
-            pipes = self._free_pipes()
-            if not pipes:
-                # he's on (or by) every pipe in view: step over to leave one clear, then she comes
-                spot = self._clear_of_a_pipe()
-                if spot is None:
-                    self.enemy_timer = 1.0
-                    return
-                self.hero.state, self.hero.shift_to = "shift", spot
-                self.pending = kind
-                return
-            x, w = random.choice(pipes)
-            self.enemy = make_enemy(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, 1, "pipe")
-            return
-        if behaviour == "wrench":
-            # Up out of a hatch in the deck, a little way from the hero, facing him.
-            if self.hero.state != "idle":
-                self.pending = kind
-                return
-            self.pending = None
-            hx = self.hero.x
-            spots = [x for x in (hx - random.uniform(26, 38), hx + random.uniform(26, 38)) if 0 <= x <= W - 16]
-            if not spots:
-                self.enemy_timer = 1.0
-                return
-            x = random.choice(spots)
-            self.enemy = make_enemy(kind, frames, faces_left, x, 1 if hx > x else -1, "wrench")
-            return
-        # Either side, but not right on top of the hero.
-        left = random.random() < 0.5
-        if left and self.hero.x < 20:
-            left = False
-        elif not left and self.hero.x > W - 36:
-            left = True
-        x, d = (-16, 1) if left else (W, -1)
-        self.enemy = make_enemy(kind, frames, faces_left, x, d, behaviour)
+
+    def _class_of(self, kind):
+        frames, _, _, behaviour = self.enemy_kinds[kind]
+        return enemy_class(behaviour, frames["_spec"])
 
     def _free_pipes(self, near=None):
         """The pipes in view, at least half of each (this piece's window: [x,
@@ -721,26 +506,27 @@ class MarioScene(Scene):
         self.clock_pos[1] = max(self.clock_pos[1] - self.clock_rise * dt, 1.0)
 
     def _sync_kind(self):
-        """What to send in for the minute change: a walker if the level has any,
-        else its leaping Cheep-Cheeps, else (an airship) a cannonball or Bullet
-        Bill, else (the seabed) a swimmer."""
-        weights = self.weights
-        for wanted in ("walk", "fly", "pipe", "leap", "bullet", "swim"):
-            kinds = {k: w for k, w in weights.items()
-                     if self.enemy_kinds[k][3] in ((wanted, "bones") if wanted == "walk" else (wanted,))}
-            if wanted == "fly":                     # a red Paratroopa: stomped as it hovers
-                kinds = {k: w for k, w in kinds.items() if self.enemy_kinds[k][0]["_spec"].get("wingless")}
-            if wanted == "walk":
-                # not a Spiny, if there's anything else: timed to the minute, he can't first back
-                # off to make room behind it for coming down off its back
-                kinds = {k: w for k, w in kinds.items() if not self.enemy_kinds[k][0]["_spec"].get("spiky")} or kinds
-            if kinds:
-                return random.choices(list(kinds), list(kinds.values()))[0], wanted
-        return None, None
+        """What to send in for the minute change: the kind its class would most rather
+        time (sync_rank: a walker if the level has any, else a red Paratroopa, a pipe
+        Koopaling, its leaping Cheep-Cheeps, a Bullet Bill, a swimmer), or None."""
+        ranked = {}
+        for k, w in self.weights.items():
+            rank = self._class_of(k).sync_rank(self.enemy_kinds[k][3])
+            if rank is not None:
+                ranked.setdefault(rank, {})[k] = w
+        if not ranked:
+            return None
+        kinds = ranked[min(ranked)]
+        if min(ranked) == 0:
+            # not a Spiny, if there's anything else: timed to the minute, he can't first back
+            # off to make room behind it for coming down off its back
+            kinds = {k: w for k, w in kinds.items() if not self.enemy_kinds[k][0]["_spec"].get("spiky")} or kinds
+        return random.choices(list(kinds), list(kinds.values()))[0]
 
     def _send_for_minute(self, now, change):
-        """Send in the enemy for the minute change, if it's time; True once sent.
-        On the hour it's a 1-up instead, caught right as the hour changes."""
+        """Send in the enemy for the minute change, if it's time; True once sent (or if
+        nothing can be timed to it). On the hour it's a 1-up instead, caught right as
+        the hour changes."""
         if change.minute == 0 and self.oneup and not self.underwater:
             hx = self.hero.x
             sides = [(-1, hx + 16), (1, W - hx)]
@@ -752,106 +538,20 @@ class MarioScene(Scene):
             self._spawn_oneup(1 if side < 0 else -1)
             self.enemy.sync_at = change + timedelta(seconds=SYNC_MARGIN)
             return True
-        kind, behaviour = self._sync_kind()
+        kind = self._sync_kind()
         if kind is None:
             return True
-        frames, variants, faces_left, real = self.enemy_kinds[kind]
+        frames, variants, faces_left, behaviour = self.enemy_kinds[kind]
         if self.indoor:
             frames = variants.get(self.level["indoor"], variants.get("underground", frames))
-        hx, h, ew = self.hero.x, frames["walk"][0].h, frames["walk"][0].w
         left = (change - now).total_seconds() + SYNC_MARGIN    # until it should land
-        if behaviour == "walk":
-            # From whichever side makes for a short, sure approach. He takes off
-            # SAFE_GAP px short of it (left edge to left edge: that plus its width,
-            # or his).
-            takeoff = lambda side: SAFE_GAP + (ew if side < 0 else 16)
-            sides = [(-1, hx + ew), (1, W - hx)]               # (side, left edges apart at spawn)
-            # (and where he can get over its middle to come down on it: a wide one, a Mechakoopa,
-            # coming from near him would be stomped half off the panel)
-            reach = lambda side: (hx + 16 + SAFE_GAP + (ew - 16) / 2 <= W - 12 if side > 0
-                                  else hx - SAFE_GAP - ew / 2 - 8 >= -4)
-            ok = [sd for sd in sides if sd[1] >= takeoff(sd[0]) + 10 and reach(sd[0])] or \
-                 [sd for sd in sides if sd[1] >= takeoff(sd[0]) + 10] or sides
-            # not in by the side something's still walking off at
-            leaving_by = {o.dir for o in self.walking_off if -o.frame.w < o.x < W}
-            ok = [sd for sd in ok if sd[0] not in leaving_by] or ok
-            side, dist = min(ok, key=lambda sd: sd[1])
-            if frames["_spec"].get("spiky"):
-                # A Spiny (a level with nothing else): he comes down off its back behind it, so it
-                # comes all the way across from the far side, with him over at the near edge first.
-                edge = -4.0 if hx + 8 < W / 2 else W - 12.0
-                if abs(hx - edge) > 0.5:
-                    if self.hero.state == "idle":
-                        self.hero.state, self.hero.shift_to = "shift", edge
-                    return False
-                side, dist = (1, W - hx) if edge < 0 else (-1, hx + ew)
-            lead = contact_time(h, self.hero.clearance) + (dist - takeoff(side)) / frames["_spec"].get("speed", ENEMY_SPEED)
-            if left > lead:
-                return False
-            x, d = (-float(ew), 1) if side < 0 else (float(W), -1)     # (all of it off the side)
-            self.enemy = make_enemy(kind, frames, faces_left, x, d, real)
-        elif behaviour == "fly":
-            # A red Paratroopa flying in to hover short of him, there in time for him to come
-            # down on it on the minute (that first stomp, taking its wings, turns the clock).
-            if self.hero.state != "idle":
-                return False
-            plan = self._paratroopa_plan(frames)
-            if plan is None:
-                self.hero.state, self.hero.shift_to = "shift", (38.0 if hx + 8 > W / 2 else 10.0)
-                return False
-            d, stop = plan
-            x0 = -float(ew) if d > 0 else float(W)
-            if left > abs(stop - x0) / PARA_SPEED + 1.5:
-                return False
-            self.enemy = self._paratroopa(kind, frames, faces_left, d, stop)
-        elif behaviour == "pipe":
-            # Up out of a pipe a jump away from him, in time to be stomped on the minute.
-            pipes = self._free_pipes(near=(4, SAFE_GAP + 6))
-            if not pipes:
-                # Step over to a jump away from a pipe first (or, with none, the clock catches up).
-                spot = self._pipe_spot()
-                if spot is None:
-                    return True
-                if self.hero.state == "idle":
-                    self.hero.state, self.hero.shift_to = "shift", spot
-                return False
-            if left > POP_TIME + contact_time(h, self.hero.clearance) + 0.6 or self.hero.state != "idle":
-                return False
-            x, w = random.choice(pipes)
-            self.enemy = make_enemy(kind, frames, False, x + w / 2 - ew / 2, 1, "pipe")
-            self.enemy.plan = "stomp"
-        elif behaviour == "bullet":
-            # The hero stomps it as it reaches him: it comes from the far side so
-            # he has time to turn, and lands a little after the change.
-            side = -1 if hx > W / 2 else 1
-            dist = hx + 16 if side < 0 else W - hx
-            if left + BULLET_SYNC_LATE > dist / BULLET_SPEED or self.hero.state != "idle":
-                return False
-            x, d = (-16, 1) if side < 0 else (W, -1)
-            self.enemy = make_enemy(kind, frames, faces_left, x, d, "bullet")
-            self.enemy.plan = "stomp"
-        elif behaviour == "leap":
-            # Send it a little early, from further below, so it still reaches his
-            # feet right on the minute: it covers (H - GROUND_Y) px on screen.
-            if left > 0.5 or self.hero.state != "idle":
-                return False
-            self.enemy = make_enemy(kind, frames, faces_left, hx, random.choice((-1, 1)), "leap")
-            self.enemy.t = (H - GROUND_Y) / LEAP_SPEED - left     # negative: still out of sight
-        else:                                                   # swim: over his head on the minute
-            d = random.choice((-1, 1))
-            x0 = -16.0 if d > 0 else float(W)
-            speed = 11.0
-            lead = abs(hx - x0) / speed
-            if left > lead:
-                return False
-            lift = 16 + 1
-            start = left
-
-            def path(t, x0=x0 + d * speed * (lead - start), d=d):
-                return x0 + d * speed * t, lift
-            self.enemy = make_enemy(kind, frames, faces_left, 0, d, real)
-            self.enemy.follow(path, (W + 32) / speed)
-        self.enemy.sync_at = change + timedelta(seconds=SYNC_MARGIN)
+        e = enemy_class(behaviour, frames["_spec"]).arrive_on_time(self, kind, frames, faces_left, behaviour, left)
+        if e is SKIP:
+            return True
+        if e is None:
+            return False
+        self.enemy = e
+        e.sync_at = change + timedelta(seconds=SYNC_MARGIN)
         return True
 
     def _update_cast(self, dt, now):

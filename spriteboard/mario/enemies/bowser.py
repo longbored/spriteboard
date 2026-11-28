@@ -1,5 +1,7 @@
 """Bowser's fireballs (his boss room): they fall in turn on every other floor tile,
 the hero's own clear, burn a while and vanish in a puff; he stands and looks up."""
+import random
+
 from ...scene import GROUND_Y, W
 from ..common import *  # noqa: F401,F403
 from .base import Enemy
@@ -11,6 +13,28 @@ class BowserFlames(Enemy):
     def start(self):
         self.state, self.timer = "flames", 0.0          # (where they fall: drop_flames)
         self.flames = []                                # [x, start delay]
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        """They come down 32 px apart on the floor tiles: he stands in a 16 px gap between two."""
+        hero = scene.hero
+        if hero.state != "idle":
+            scene.hold(kind)
+            return None
+        room_x = -scene.level["pieces"][scene.piece_i][5][1]          # the room's left edge on the panel
+        if scene.flame_start is None:
+            scene.flame_start = 16 * random.randrange(FLAME_ROOM // 16)
+        gap = [px for px in range(-4, W - 11)
+               if (px - room_x - scene.flame_start - 16) % FLAME_STEP == 0]
+        spot = min(gap, key=lambda px: abs(px - hero.x))
+        if abs(hero.x - spot) > 0.5:
+            scene.step_aside(kind, float(spot))
+            return None
+        scene.pending = None
+        e = cls(kind, frames, False, room_x, 1, "flames")
+        e.drop_flames(room_x, scene.flame_start)
+        scene.flame_start = None
+        return e
 
     def act(self, dt):
         if self.state == "flames":

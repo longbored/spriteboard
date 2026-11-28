@@ -1,13 +1,63 @@
-"""Walkers with more to them: the Dry Bones that falls apart (and throws bones), and
-the Monty Mole that bursts out of the ground."""
+"""Things on foot coming at the hero to be stomped: plain walkers (Goombas, Koopas,
+Rexes, Spinies...), the Dry Bones that falls apart (and throws bones), and the
+Monty Mole that bursts out of the ground."""
 import random
 
-from ...scene import GROUND_Y
+from ...scene import GROUND_Y, W
 from ..common import *  # noqa: F401,F403
-from .base import Enemy
+from .base import Enemy, arrive_a_way_off
 
 
-class DryBones(Enemy):
+class Walker(Enemy):
+    """A walker (Goomba, Koopa, Rex, Spiny...): on from a side, across, and off. What a
+    stomp does to it comes from its frames and theme entry (a shell, flipped, squashed
+    small, or spiky: not at all)."""
+    BEHAVIOURS = ("walk",)
+
+    def start(self):
+        if "speed" in self.spec:
+            self.speed = self.spec["speed"]                   # a fast walker (SMW's blue and yellow Koopas, Bob-ombs)
+
+    @classmethod
+    def sync_rank(cls, behaviour):
+        return 0                                  # the first choice for the minute
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+        # From whichever side makes for a short, sure approach. He takes off
+        # SAFE_GAP px short of it (left edge to left edge: that plus its width,
+        # or his).
+        hero = scene.hero
+        hx, h, ew = hero.x, frames["walk"][0].h, frames["walk"][0].w
+        takeoff = lambda side: SAFE_GAP + (ew if side < 0 else 16)
+        sides = [(-1, hx + ew), (1, W - hx)]               # (side, left edges apart at spawn)
+        # (and where he can get over its middle to come down on it: a wide one, a Mechakoopa,
+        # coming from near him would be stomped half off the panel)
+        reach = lambda side: (hx + 16 + SAFE_GAP + (ew - 16) / 2 <= W - 12 if side > 0
+                              else hx - SAFE_GAP - ew / 2 - 8 >= -4)
+        ok = [sd for sd in sides if sd[1] >= takeoff(sd[0]) + 10 and reach(sd[0])] or \
+             [sd for sd in sides if sd[1] >= takeoff(sd[0]) + 10] or sides
+        # not in by the side something's still walking off at
+        leaving_by = {o.dir for o in scene.walking_off if -o.frame.w < o.x < W}
+        ok = [sd for sd in ok if sd[0] not in leaving_by] or ok
+        side, dist = min(ok, key=lambda sd: sd[1])
+        if frames["_spec"].get("spiky"):
+            # A Spiny (a level with nothing else): he comes down off its back behind it, so it
+            # comes all the way across from the far side, with him over at the near edge first.
+            edge = -4.0 if hx + 8 < W / 2 else W - 12.0
+            if abs(hx - edge) > 0.5:
+                if hero.state == "idle":
+                    hero.step_to(edge)
+                return None
+            side, dist = (1, W - hx) if edge < 0 else (-1, hx + ew)
+        lead = contact_time(h, hero.clearance) + (dist - takeoff(side)) / frames["_spec"].get("speed", ENEMY_SPEED)
+        if left > lead:
+            return None
+        x, d = (-float(ew), 1) if side < 0 else (float(W), -1)     # (all of it off the side)
+        return cls(kind, frames, faces_left, x, d, behaviour)
+
+
+class DryBones(Walker):
     """A Dry Bones: stomped, it falls into a heap of bones, shakes, and gets up again
     (then walks off, harmless). Now and then one stops to throw a bone."""
     BEHAVIOURS = ("bones",)
@@ -69,6 +119,11 @@ class MontyMole(Enemy):
         self.state, self.timer = "emerge", MOLE_DIRT
         self.chunks = []                                      # bits of dirt: [x, lift, vx, vy]
 
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        """Up out of the ground a way off from him, facing him."""
+        return arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, MOLE_GAP)
+
     def act(self, dt):
         for c in self.chunks:
             c[0] += c[2] * dt
@@ -111,3 +166,4 @@ class MontyMole(Enemy):
             ch = self.frames["chunk"]
             cim = ch.get(cvx < 0, light)
             img.paste(cim, (round(cx), round(GROUND_Y - clift - ch.h)), cim)
+

@@ -17,6 +17,23 @@ class Magikoopa(Enemy):
         self.state, self.timer = "appear", 0.0
         self.plan = random.choice(("stomp", "vanish"))    # what becomes of him
 
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        """Fades in a little way off, facing him."""
+        hero = scene.hero
+        if hero.state != "idle":
+            scene.hold(kind)
+            return None
+        scene.pending = None
+        hx, w = hero.x, frames["walk"][0].w
+        spots = [x for x in (hx - SAFE_GAP - w - random.uniform(0, 6), hx + 16 + SAFE_GAP + random.uniform(0, 6))
+                 if 0 <= x <= W - w]
+        if not spots:                       # step over to one side first, then he comes
+            scene.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
+            return None
+        x = random.choice(spots)
+        return cls(kind, frames, faces_left, x, 1 if hx > x else -1, "magikoopa")
+
     def act(self, dt):
         self.timer += dt
         if self.state == "appear" and self.timer >= APPEAR_TIME:
@@ -70,6 +87,34 @@ class Chuck(Enemy):
         self.plan = random.choice(("stomp", "vanish"))    # (the scene picks his plan)
         self.balls = []                                       # footballs: [age, path]
         self.clapping = False
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        """Charging in from off the side further from him, to stop at its edge."""
+        hero = scene.hero
+        if hero.state != "idle":
+            scene.hold(kind)
+            return None
+        scene.pending = None
+        hx, w = hero.x, frames["walk"][0].w
+        left = hx + 8 > W / 2
+        if (hx if left else W - 16 - hx) < w + SAFE_GAP:
+            # step over towards the other side first, then he comes
+            scene.step_aside(kind, W - 16 if left else 0)
+            return None
+        x, d = (-float(w), 1) if left else (float(W), -1)
+        e = cls(kind, frames, False, x, d, "chuck")
+        e.target_x = 0.0 if left else float(W - w)
+        # pitching, hopping and clapping, punting footballs, or just looking round;
+        # punting only with the hero over at the far edge, for the ball to clear him
+        e.plan = scene.chuck_plan or random.choice(("pitch", "clap", "pass", "lookout"))
+        scene.chuck_plan = None
+        far = W - 16 if left else 0
+        if e.plan == "pass" and abs(hx - far) > 1:
+            scene.chuck_plan = "pass"
+            scene.step_aside(kind, float(far))
+            return None
+        return e
 
     @property
     def v(self):
