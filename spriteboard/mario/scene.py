@@ -12,14 +12,13 @@ from PIL import Image
 from ..scene import GROUND_Y, SKY, Scene, W, H, clamp
 from ..sheets import SPRITES_DIR, _cut, load_cast
 from ..sprites import Sprite
-from .common import art_height, edge_gap, minute_of, SAFE_GAP
+from .common import art_height, edge_gap, minute_of
 from .enemies import SKIP, enemy_class, make_enemy
 from .games import tuning
 from .hero import Hero
 
 log = logging.getLogger(__name__)
 
-KICK_GAP = 2          # px beside a stomped shell he comes down at (then steps up and kicks it)
 CLOCK_RISE = 12.0     # px/s as the clock floats up out of a stomped enemy
 CLOCK_RISE_FAST = 45.0  # ...out of a fish under the hero's feet, so it doesn't sit on him
 WATER = (32, 56, 236)  # underwater background on the maps
@@ -647,52 +646,17 @@ class MarioScene(Scene):
             event = None
         if event == "stomp":
             self.hero.extra_clear = 0
-            first = not self.enemy.hit              # a Rex's second stomp doesn't pop the clock again
-            self.enemy.popped = self.enemy.hit = True
             e = self.enemy
-            if e.spec.get("spiky"):
-                # off its back and down behind it; it walks on, done with
-                self.hero.away = self.hero._behind(e)
-                if first:
-                    self._clock_pop(now)
-                self.walking_off.append(e)
+            first = not e.hit                       # a Rex's second stomp doesn't pop the clock again
+            e.popped = e.hit = True
+            clock = e.stomped_by(self.hero)          # what it does, and where he bounces
+            if clock == "after":
+                e.clock_after = first                # the clock comes out as its smoke clears
+            elif first:
+                self._clock_pop(now)
+            if clock == "walks_off":
+                self.walking_off.append(e)           # (a Spiny: on it walks, done with)
                 self.enemy, self.enemy_timer = None, random.uniform(*self.enemy_every)
-            elif e.rolls_on:
-                self.hero.high_bounce = True         # it rolls on under him
-                if first:
-                    self._clock_pop(now)
-            elif self.hero.spin and "puff" in self.enemy.frames:
-                self.hero.spin_drop = True
-                self.enemy.poof()                    # the clock comes out as the smoke clears...
-                if first and e.sync_at:
-                    self._clock_pop(now)             # ...unless it's timed to the minute: right on it
-                else:
-                    self.enemy.clock_after = first
-            else:
-                had_wings = self.enemy.wingless is not None
-                self.enemy.stomp()
-                self.hero.rebound = self.enemy.state == "shrink"   # a Rex: down again on its small self
-                if had_wings:
-                    # its wings off, it drops and walks on at him: he bounces back the way he came
-                    side = 1 if self.hero.ground_x > e.x else -1
-                    e.dir = side
-                    self.hero.away = e.x + e.frame.w + SAFE_GAP if side > 0 else e.x - 16 - SAFE_GAP
-                n = e.naked
-                if n and n["state"] == "slide":
-                    # Out of its shell it slides on, away from him; he bounces back the way he
-                    # came, clear of the shell for when the Koopa comes back to it.
-                    side = 1 if self.hero.ground_x > e.x else -1
-                    n["dir"] = -side
-                    self.hero.away = e.x + 16 + SAFE_GAP if side > 0 else e.x - 16 - SAFE_GAP
-                elif e.state == "shell" and self.hero.away is None:
-                    # A Buzzy Beetle's shell, a flipped Galoomba: the game bounces him off at
-                    # 3 px a frame, as off anything; down just beside it, the side he came from.
-                    side = 1 if self.hero.ground_x > e.x else -1
-                    self.hero.away = e.x + e.frame.w + KICK_GAP if side > 0 else e.x - 16 - KICK_GAP
-                elif e.state == "fall" and self.hero.away is None:
-                    self.hero.away = self.hero.x         # knocked away: the same bounce, straight up and down
-                if first:
-                    self._clock_pop(now)
         elif event == "star":
             # his for a while, but over well before the next minute's enemy comes
             self.hero.star = max(3.0, min(self.tune.STAR_TIME, self.to_change - SYNC_QUIET - 1))
@@ -705,11 +669,7 @@ class MarioScene(Scene):
             if p is self.enemy and first:
                 self._clock_pop(now)
         elif event == "kick":
-            e = self.enemy
-            if e.naked and e.naked["state"] != "dead":
-                e.kick(1 if e.naked["x"] > e.x else -1)    # at the Koopa that came out of it
-            else:
-                e.kick(1 if e.x > self.hero.x else -1)
+            self.enemy.kicked_by(self.hero)
         self._update_clock(dt, now)
         for p in self.popups:
             p[2] -= LABEL_RISE * dt

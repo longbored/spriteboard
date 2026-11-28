@@ -24,7 +24,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import arc
+from ..common import SAFE_GAP, arc
 from ..games import tuning
 
 # Things thrown over the hero's head (a Dry Bones' bone, Magikoopa's magic, a
@@ -48,6 +48,7 @@ BOOM_LOOPS = 2
 # into a small Rex that walks on faster; the second flattens it.
 SHRINK_TIME = 0.25
 SMALL_SPEED = 2.0     # times ENEMY_SPEED, for a squashed Rex (SMW: 60 px/s against 30)
+KICK_GAP = 2          # px beside a stomped shell the hero comes down at (then steps up and kicks it)
 PUFF_FRAME = 0.1      # s per frame of the puff of smoke
 
 SKIP = "skip"        # arrive_on_time: it can't be timed to the minute here
@@ -404,6 +405,36 @@ class Enemy:
         else:
             self.state, self.timer = "squished", self.tune.SQUISH_TIME
 
+    def stomped_by(self, hero):
+        """Landed on by the hero: what it does (a stomp, or a spin jump's puff of smoke)
+        and where he bounces to. Returns when the clock comes out of it: "now",
+        "after" (once its smoke clears), or "walks_off" (now, and it walks on, done
+        with: a Spiny)."""
+        if self.spec.get("spiky"):
+            hero.away = hero._behind(self)          # off its back and down behind it
+            return "walks_off"
+        if hero.spin and "puff" in self.frames:
+            hero.spin_drop = True
+            self.poof()
+            return "now" if self.sync_at else "after"   # (timed to the minute: right on it)
+        self.stomp()
+        hero.rebound = self.state == "shrink"      # a Rex: down again on its small self
+        n = self.naked
+        if n and n["state"] == "slide":
+            # Out of its shell it slides on, away from him; he bounces back the way he
+            # came, clear of the shell for when the Koopa comes back to it.
+            side = 1 if hero.ground_x > self.x else -1
+            n["dir"] = -side
+            hero.away = self.x + 16 + SAFE_GAP if side > 0 else self.x - 16 - SAFE_GAP
+        elif self.state == "shell" and hero.away is None:
+            # A Buzzy Beetle's shell, a flipped Galoomba: the game bounces him off at
+            # 3 px a frame, as off anything; down just beside it, the side he came from.
+            side = 1 if hero.ground_x > self.x else -1
+            hero.away = self.x + self.frame.w + KICK_GAP if side > 0 else self.x - 16 - KICK_GAP
+        elif self.state == "fall" and hero.away is None:
+            hero.away = hero.x                      # knocked away: the same bounce, straight up and down
+        return "now"
+
     def star_hit(self, direction):
         """Run into by the hero with the star: flipped over, up and away off the bottom."""
         self.star_shell = self.state == "shell" and "shell" in self.frames   # (an empty shell falls as one)
@@ -413,6 +444,14 @@ class Enemy:
     def poof(self):
         """Spin-jumped on: gone in a puff of smoke."""
         self.state, self.timer = "puff", 0.0
+
+    def kicked_by(self, hero):
+        """Kicked by the hero: at the Koopa that came out of it if that's about, else
+        away from him."""
+        if self.naked and self.naked["state"] != "dead":
+            self.kick(1 if self.naked["x"] > self.x else -1)
+        else:
+            self.kick(1 if self.x > hero.x else -1)
 
     def kick(self, direction):
         if self.upside or self.flop:

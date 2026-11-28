@@ -38,7 +38,9 @@ mixes, exits, pipes...), the enemies (sheet frames and settings, and each one's
    (`enemy.response(hero)`, the name of one of his ways of dealing with things)
    and does it. With nothing to do, he wanders, waits for the minute, or heads
    off.
-5. Handles what he did (a stomp, a kick, the star) and pops the clock.
+5. Handles what he did. A stomp goes to the enemy's `stomped_by(hero)`, which
+   does what the stomp does to it and where he bounces, and says when the clock
+   comes out of it. A kick goes to `kicked_by(hero)`. Then the clock pops.
 
 ## Adding an enemy
 
@@ -58,7 +60,7 @@ its shell, and `"stomped": "flip"`, `"shrink"` or `"fall"`, `"spiky"` and
    - `start()`: its first state.
    - `act(dt)`: what it does each frame.
    - `frame`: which frame shows.
-   - `stomp()`, `gone`.
+   - `stomp()`, `stomped_by(hero)` (the stomp, and where he bounces), `gone`.
    - Drawing hooks: `_draw_behind`, `_draw_front`, `_body_frame`, `_flipped`, `_shown`.
    - `arrive(...)`: how it comes in. The default is on from a side.
    - `response(hero)`: what he does about it. The base maps its state, and its

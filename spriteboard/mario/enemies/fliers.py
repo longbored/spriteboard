@@ -87,6 +87,10 @@ class Grinder(Enemy):
     def stomp(self):
         return                                   # it rolls on regardless
 
+    def stomped_by(self, hero):
+        hero.high_bounce = True                  # it rolls on under him
+        return "now"
+
 
 class SuperKoopa(Enemy):
     """A Super Koopa (SMW) flying in, over his head (he ducks) or level with him
@@ -239,6 +243,17 @@ class Paratroopa(Enemy):
             self.lose_wings()
             return
         super().stomp()
+
+    def stomped_by(self, hero):
+        if not self.wingless:
+            return super().stomped_by(hero)
+        # its wings off, it drops and walks on at him: he bounces back the way he came
+        self.lose_wings()
+        hero.rebound = False
+        side = 1 if hero.ground_x > self.x else -1
+        self.dir = side
+        hero.away = self.x + self.frame.w + SAFE_GAP if side > 0 else self.x - 16 - SAFE_GAP
+        return "now"
 
     def lose_wings(self):
         """Its wings gone, it drops to the ground a red Koopa, and walks on at him (the

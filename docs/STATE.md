@@ -109,9 +109,6 @@ the user's check.
 
 - **SMB1 and SMB3 tuning:** `games.py` gives them SMW's for now; their own
   disassemblies go in `class SMB1(Tuning)` and `class SMB3(Tuning)`.
-- **What a stomp leads to** (where he bounces to, the clock, a Spiny walking on)
-  is still worked out in the scene's `_update_cast` by asking what the enemy is.
-  It could move into each class, as its `response` has.
 - **Pipes to leave by:** the exit works (tested on a Koopaling pipe), but no
   scene has a pipe with its mouth at the floor. Add `"exits"` to a level that
   has one.
