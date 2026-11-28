@@ -206,6 +206,18 @@ def build_smw(theme):
         a[np.all(a[..., :3] == smw.PLACEHOLDER, axis=2)] = (*fill, 255) if fill else 0
         return Image.fromarray(a)
 
+    def fish_band(top):
+        """The fish layer's 512x32 band at stage rows top..top+32 (it repeats every
+        512 down, lying on the level), or None if no fish are in it."""
+        x, y, w, h = bgs[smw.FISH]["frames"][0]
+        panel = sheet(bgs[smw.FISH]["sheet"]).crop((x, y, x + w, y + h))
+        band = Image.new("RGBA", (w, H))
+        for oy in range(-(top % h), H, h):
+            band.paste(panel, (0, oy))
+        a = np.array(band)
+        a[np.all(a[..., :3] == smw.PLACEHOLDER, axis=2)] = 0
+        return Image.fromarray(a) if a[..., 3].any() else None
+
     for level in theme["levels"]:
         if level.get("game") != "SMW":
             continue
@@ -232,6 +244,14 @@ def build_smw(theme):
                            "bg": refs[len(fgs):], "fps": bg["fps"], "bg_at": [bx, by],
                            "background": "black" if bg["indoor"] else "sky",
                            "underwater": bool(level.get("underwater"))})
+            if smw.fish_layer(level["sheet"]):
+                band = fish_band(top)
+                if band is not None:     # the fish across the whole layer, 8 cells wide
+                    refs = []
+                    for c in range(band.width // W):
+                        refs.append([len(cells) % 16 * W, len(cells) // 16 * H])
+                        cells.append(band.crop((c * W, 0, c * W + W, H)))
+                    scenes[-1].update(drift=refs, drift_speed=-smw.FISH_DRIFT)
             if steps:                    # "fg" is its first step
                 scenes[-1].update(fg_steps=refs[:len(fgs)], fg_fps=smw.TILE_FPS)
     if cells:

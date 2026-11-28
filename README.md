@@ -139,7 +139,7 @@ and the picker share:
 
 - **The backgrounds:** the two sheets in `SMW/Backgrounds/` are grids of
   512-wide panels, each a whole background that repeats across. The animated
-  sheet has one background per row, its 4 frames side by side (shown at 6 fps).
+  sheet has one background per row, its 4 frames side by side (shown at 7.5 fps, the game's every 8 frames).
   The exception is Arches (`A17`): its row is the arches, then the wall
   torches' two flame frames on their own, so `tools/smw_arches.py` draws each
   flame frame over the arches into `Arches (lit).png`, a two-frame background.
@@ -192,6 +192,19 @@ and the picker share:
   the few tall stages where the game puts it lower (`smw_levels.json`). So a
   scene shows just the background around it on the map, and the picker's map,
   preview and the panel agree. A level's `bg_shift` `[dx, dy]` nudges it.
+- **The fish:** the still sheet's "Stars" panel (`S82`) is really SMW's layer 3
+  fish: the whole 512×512 layer 3 tilemap of little fish, as the game draws
+  it. The game shows it in three levels (tileset 9 with layer 3 setting 3,
+  from SMWDisX's `Layer3Ptr`): Soda Lake, Star World 2 and Forest of Illusion
+  4's water (`smw.FISH_LEVELS`). The fish don't animate. The layer lies on the
+  level vertically (it scrolls up and down with the stage) and drifts left at
+  15 px/s. The build cuts the 512×32 band at the scene's rows into
+  `scenes.json`'s `drift`, and the scene slides it left at 3.5 px/s (the
+  shared slowdown, `DRIFT_SCALE`), wrapping round. The game draws the fish in
+  front of everything; here they go behind Mario and the enemies. Our Soda
+  Lake and Star World 2 scenes get one fish row at head height, a fish
+  every 73 s or so. The Forest of Illusion 4 scene sits just below it and
+  gets none.
 - **Building:** SMW scenes aren't matched against a tileset. The build cuts
   each scene's stage window and background window (every frame) into
   `SMW/scenes.png`, and `scenes.json` points at them.

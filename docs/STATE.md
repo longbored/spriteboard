@@ -71,6 +71,9 @@ research subagents and cross-checked:
   fireballs (one every 32 frames, burning 128 frames, a 31-frame puff, on the
   room's 32 px tile grid), the 32-frame pipe, 30-frame fades, and animated
   tiles and backgrounds at 7.5 fps (every 8 frames).
+- **The background fish:** SMW's layer 3 fish (the "Stars" panel, S82) drift
+  left behind the cast in the levels the game gives them, at the level's own
+  heights (Soda Lake and Star World 2 frame a row).
 - **Where things appear:** Rexes only in Chocolate Island 1, 2, 4 and 5;
   swimmers and the bubbles only where the game has them; open water gets only
   swimmers; ice from the game's own slippery level table.
@@ -80,6 +83,7 @@ research subagents and cross-checked:
   - A kicked Galoomba or Bob-omb arcs away.
   - The football is planned to clear Mario.
   - The Clappin' Chuck's high clap jump is capped at 8 px.
+  - The background fish pass behind Mario and the enemies (the game draws them in front).
 
 ## How changes are checked
 
@@ -108,10 +112,6 @@ the user's check.
 - **Candles:** they flicker (1-2-3-2) in the castle-pillar backgrounds (A11 to
   A15), but only Ludwig's Castle (1/3) frames one. The Arches background with
   its torches (A17, `tools/smw_arches.py`) isn't used by any scene.
-- **The background fish:** SMW's underwater fish are a layer 3 background
-  (the "Stars" panel, S82) that drifts sideways at about 15 px/s and doesn't
-  animate. They aren't drawn yet, and which levels have them needs each
-  level's layer 3 setting.
 - **Berries:** they play 1-2-3-2-1 as the sheet says. (The game steps four
   berry graphics, 1-2-3-4, but the rip has three.)
 - **Ghost houses** can't sync the minute (only Boos there), so the clock

@@ -99,6 +99,7 @@ RUN_FRAME = 0.6       # times his walk's frame time
 # Swimming (SMW, under water): strokes instead of steps, and slower
 # Under water (SMW) he stands and walks on the seabed, slowly (30 px/s against 75 on
 # land), and now and then swims a stretch instead, a little faster (60 px/s)
+DRIFT_SCALE = 7 / 30  # a background layer's drift, slowed like everything else (SMW's 15 px/s fish: 3.5)
 SEABED_SLOW = 0.4     # times his speed, walking on the seabed
 SWIM_SLOW = 0.8       # ...swimming
 SWIM_TRIP = 0.4       # how often a stroll of his is a swim instead
@@ -2036,7 +2037,7 @@ class MarioScene(Scene):
             self.enemy_kinds[kind] = (frames, variants, spec.get("faces") == "left",
                                       spec.get("behaviour", "walk"))
 
-        built = {}
+        built, self.drifts = {}, {}
         scenes_file = theme_file.parent / SCENES_FILE.name
         if scenes_file.exists():                     # scenes built from the tileset
             data = json.loads(scenes_file.read_text())
@@ -2049,6 +2050,11 @@ class MarioScene(Scene):
                                   ([Sprite.from_image(cut(b)) for b in sc["bg"]], sc.get("fps", 0)),
                                   ([Sprite.from_image(cut(f)) for f in sc["fg_steps"]], sc["fg_fps"])
                                   if "fg_steps" in sc else None)
+                    if "drift" in sc:            # a layer drifting across in front (SMW's fish)
+                        band = Image.new("RGBA", (W * len(sc["drift"]), H))
+                        for i, xy in enumerate(sc["drift"]):
+                            band.paste(cut(xy), (i * W, 0))
+                        self.drifts[key] = (Sprite.from_image(band), sc["drift_speed"] * DRIFT_SCALE)
                     continue
                 tiles = sheet(sc.get("tileset") or data["tileset"])
                 built[key] = (self._from_tiles(tiles, sc, sheet), sc["underwater"], sc["background"] == "black",
@@ -2980,6 +2986,13 @@ class MarioScene(Scene):
         img.paste(im, (0, 0), im)
         if self.snow_cover > 0.3 and not indoor:
             self._frost(img, 0, 0, im, light)
+        drift = self.drifts.get(self.level["pieces"][self.piece_i][5])
+        if drift:                    # (the game draws its fish over everything; here, behind the cast)
+            band, speed = drift
+            im = band.get(False, light)
+            x = -(int(self.t * -speed) % im.width) if speed < 0 else int(self.t * speed) % im.width - im.width
+            img.paste(im, (x, 0), im)
+            img.paste(im, (x + im.width, 0), im)
 
         self._update_cast(dt, now)
         for e in self.walking_off:

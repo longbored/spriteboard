@@ -48,7 +48,7 @@ _STILL_NAMES = [
     ["Castle wall (blue)", "Castle wall (grey)", "Castle wall (olive)", "Castle windows (dark)"],
     ["Mesh (light)", "Mesh (blue)", "Floating bricks", None],
     ["Silhouettes (dark)", "Silhouettes (red)", "Rubble", "Cloud strips (dark)"],
-    ["Cloud strips (purple)", "Water", "Stars", None],
+    ["Cloud strips (purple)", "Water", "Stars (layer 3 fish)", None],
 ]
 _ANIM_NAMES = ["Crystals (purple)", "Cave (brown)", "Cave (blue)", "Night sky", "Night sky (black ground)",
                "Ghost lights (green)", "Ghost lights (blue)", "Ghost lights (tan)", "Ghost lights (navy)",
@@ -244,6 +244,21 @@ SLIPPERY = {"10B", "12D", "1BF", "1C2", "1C3"}
 
 def slippery(sheet):
     return (LEVELS.get(sheet, {}).get("level") or "").upper() in SLIPPERY
+
+
+# The underwater levels whose layer 3 is the fish (SMWDisX Layer3Ptr: tileset 9 with
+# the level's layer 3 setting 3, DATA_05F200 bits 6-7): Soda Lake, Star World 2 and
+# Forest of Illusion 4's water. The fish are the "Stars" panel (S82), the 512x512
+# layer 3 tilemap as the game draws it. They don't animate: the layer sits on the
+# level vertically (it scrolls with layer 1) and drifts left 15 px/s (DATA_05CBEB,
+# $40/256 px a frame), in front of everything.
+FISH_LEVELS = {"011", "130", "1C1"}
+FISH = "S82"
+FISH_DRIFT = 15.0                     # px/s in the game, leftward
+
+
+def fish_layer(sheet):
+    return (LEVELS.get(sheet, {}).get("level") or "").upper() in FISH_LEVELS
 
 
 REX_LEVELS = ("Chocolate Island 1", "Chocolate Island 2", "Chocolate Island 4", "Chocolate Island 5")
