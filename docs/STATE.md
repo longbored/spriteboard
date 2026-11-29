@@ -92,6 +92,9 @@ from SMW in `games.py`; the numbers below are SMW's.
   swimmers; ice from the game's own slippery level table. Castles and ghost
   houses get what the game puts there (Bony Beetles, Fishbones, net Koopas,
   the Fishin' Boo), with a Dry Bones kept in each castle to time the minute.
+  Net Koopas climb only where the scene shows the fence (the level's
+  `"nets"`): Iggy's Castle 1's full fence and its left-hand chunk, and the
+  edge of Ludwig's Castle 3's fence across the top.
 - **Left different on purpose,** for the panel's sake: the README lists them
   all ("Things that differ from the game for the panel's sake"), and the code
   names each next to the game's value.
@@ -101,15 +104,15 @@ from SMW in `games.py`; the numbers below are SMW's.
 Every change to movement is run through:
 
 - **`tools/check_scenes.py`** (`--game SMB1` or `SMB3` for those): every enemy
-  in every scene, three times each. The last runs: SMW 1,026, SMB1 225, SMB3
+  in every scene, three times each. The last runs: SMW 1,068, SMB1 225, SMB3
   228, nothing flagged (the Bowser fireballs' "never really on screen" is
   expected).
 - **`tools/check_sync.py`** (`--game` too): an hour and a half evening and
   morning. The last runs: every minute (90 of 90, both times, in all three
-  games) landed by a stomp; SMW and SMB1 within 0.10–0.20 s of the minute,
-  SMB3 within 0.6 s (its airship's Bullet Bills aim 0.3 s late on purpose).
+  games) landed by a stomp; SMW within 0.10–0.30 s of the minute (the 0.30
+  one a daytime Wendy's Castle 3), SMB1 within 0.10–0.20 s, SMB3 within 0.6 s (its airship's Bullet Bills aim 0.3 s late on purpose).
 - **`tools/golden.py`:** for changes meant to look the same: a fingerprint of
-  every frame over 607 seeded runs, recorded before and compared after. Every
+  every frame over 621 seeded runs, recorded before and compared after. Every
   refactor (the package, the enemy classes, the per-game tuning) was checked
   with it, step by step: every frame the same.
 - **Filmstrips:** rendered frames of the thing that changed, looked at by eye
@@ -127,6 +130,9 @@ the user's check.
   (straight and wavy), floating spike balls, Big Boos, Boo Blocks. Para-Goombas
   are also in Donut Plains 4, and both parachuters in Chocolate Island 5's main
   part, neither of which has a scene yet.
+- **Mario on the fence (an idea):** a scene that's fence from top to bottom,
+  with Mario climbing it himself and dealing with the net Koopas there
+  (in the game he punches them through the fence from the other side).
 - **A stunned Bob-omb blinks** in the game (the sheet has the frames); ours
   doesn't yet.
 - **SMB1 and SMB3 tuning:** filled in from smbdis and the SMB3 disassemblies
