@@ -24,7 +24,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, air_time, fit_height, frames, launch
+from ..common import KICK_GAP, air_time, art_height, fit_height, frames, launch
 from ..games import tuning
 
 # Things thrown over the hero's head (a Dry Bones' bone, Magikoopa's magic, a
@@ -483,14 +483,31 @@ class Enemy:
     def _draw_front(self, img, light):
         """What it draws over its body."""
 
+    shot_span = 6         # px either side of its middle a shot reaches across
+
+    def shot_hits(self, sx, slift, hx, hlift, hh):
+        """Whether a shot of its at sx, slift px up, would hurt the hero at hx, hlift
+        px up, hh tall (his drawn part, 2 px in from each side of his frame)."""
+        f = self.frames[self.spec["shot"]["frames"]][0]
+        return sx - f.w / 2 < hx + 14 and sx + f.w / 2 > hx + 2 and slift < hlift + hh and slift + art_height(f) > hlift
+
+    def shot_hop(self, slift):
+        """How high he hops to clear a shot of its flying slift px up, or None if it's
+        one he ducks (or that clears him)."""
+        return None
+
+    def _draw_shot(self, img, light, sx, slift, sd, age):
+        """One thing it threw, centred across on sx, its bottom slift px up: spinning."""
+        spin = self.frames[self.spec["shot"]["frames"]]
+        f = spin[int(age / SHOT_FRAME) % len(spin)]
+        im = f.get(sd > 0, light)
+        img.paste(im, (int(sx - f.w / 2), round(GROUND_Y - slift - f.h)), im)
+
     def draw(self, img, light):
         self._draw_path_extras(img, light)
         self._draw_behind(img, light)
         for sx, slift, sd, age in self.shots:
-            spin = self.frames[self.spec["shot"]["frames"]]
-            f = spin[int(age / SHOT_FRAME) % len(spin)]
-            im = f.get(sd > 0, light)
-            img.paste(im, (int(sx - f.w / 2), round(GROUND_Y - slift - f.h)), im)
+            self._draw_shot(img, light, sx, slift, sd, age)
         frame = self._body_frame()
         im = frame.get(self._flipped(), light)
         if self.state == "fall" and self.flips:

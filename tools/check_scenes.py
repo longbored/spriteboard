@@ -67,9 +67,8 @@ for li, lv in enumerate(sc.levels):
                                 touch += 1
                             hh = m.art_height(h.look.duck) if h.ducking else m.art_height(h.look.stand)
                             if e.shots:
-                                f = e.frames[e.spec["shot"]["frames"]][0]
                                 for sx, sl, sd, age in e.shots:
-                                    if sx - f.w/2 < h.x+14 and sx + f.w/2 > h.x+2 and sl < h.lift+hh and sl + m.art_height(f) > h.lift:
+                                    if e.shot_hits(sx, sl, h.x, h.lift, hh):
                                         shot_hits += 1
                         for o in sc.walking_off:
                             if -o.frame.w < o.x < m.W and h.lift < 3 and m.edge_gap(h.x, o.x, o.frame.w) < -1:

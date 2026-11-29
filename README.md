@@ -416,6 +416,14 @@ and the picker share:
   - **Wendy and Lemmy:** they sink back down their pipes twice as fast as
     they rise.
   - **Magikoopa:** he fades out in half the time he takes to fade in.
+    His magic is the sheet's drawn spell: a circle, a diamond and a triangle
+    circling each other (16 steps a turn, a step every 2 frames), all one
+    colour, red, green, yellow, blue (a colour every 4 frames), as in the
+    game. Cast close to Mario, it passes over his head and he ducks; the top
+    of its turn is off the top of the panel. Cast from the far end of the
+    panel, it comes along at his feet, fully in view, and he leaps forward
+    over its middle at his run (in the game only its middle hurts; the
+    shapes circling it may brush him).
   - **Bowser's fireballs:** they zigzag as they fall, one about every third
     of a second.
 - **Rip Van Fish** (`rip_van_fish_smw`, behaviour `doze`, open water): swims

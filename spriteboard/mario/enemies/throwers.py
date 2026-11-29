@@ -3,7 +3,7 @@ and a Chuck's baseballs (or footballs, or none: a Chuck can clap or look round).
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import arc, fit_height, frames, game_rise, SAFE_GAP, slowed
+from ..common import arc, edge_gap, fit_height, frames, game_rise, SAFE_GAP, slowed
 from ..planners import plan_football
 from .base import AIM_HOLD, THROW_HOLD, Enemy
 
@@ -26,15 +26,52 @@ LOOK_TIME = (1.8, 3.0)
 WINDUP_HOLD = 0.25    # s a Chuck winds up
 
 
+# Magikoopa's magic (SMW): a circle, a diamond and a triangle circling a common middle
+# (16 steps to a turn, a step every 2 frames), all one colour, red, green, yellow,
+# blue, a colour every 4 frames. The sheet has every step in every colour ("magic":
+# colour by colour, 16 steps each, cut tight; the shot's "at": where each step's cut
+# sits in the 24 px square around the middle). Cast close to him, it passes with its
+# lowest point just over his ducked head (the top of its turn is off the top of the
+# panel), and he ducks. Cast from the far end of the panel, it comes along at his feet
+# (MAGIC_LOW: the bottom of its square, a little into the floor) and he hops over its
+# middle (in the game only its middle hurts; the shapes circling it may brush him).
+MAGIC_BOX = 24
+MAGIC_LOW = -8
+MAGIC_FAR = 20         # px apart at least, to cast it low
+
+
 class Magikoopa(Enemy):
     """Magikoopa: fades in a little way off, aims, throws his magic, then waits to be
     stomped or fades out (`plan`)."""
     BEHAVIOURS = ("magikoopa",)
     WATCHED = ("appear", "aim", "throw", "vanish")
+    shot_span = 12
+
+    def _draw_shot(self, img, light, sx, slift, sd, age):
+        steps, at = self.frames[self.spec["shot"]["frames"]], self.spec["shot"]["at"]
+        step, colour = int(age / frames(2)) % 16, int(age / frames(4)) % 4
+        f, (dx, dy) = steps[colour * 16 + step], at[step]
+        im = f.get(False, light)
+        img.paste(im, (round(sx - MAGIC_BOX / 2 + dx), round(GROUND_Y - slift - MAGIC_BOX + dy)), im)
 
     def start(self):
         self.state, self.timer = "appear", 0.0
         self.plan = random.choice(("stomp", "vanish"))    # what becomes of him
+        self.low = False                                  # casting at his feet (from far off)
+
+    def _throw(self):
+        super()._throw()
+        if self.low:
+            self.shots[-1][1] = MAGIC_LOW
+
+    def shot_hits(self, sx, slift, hx, hlift, hh):
+        # (only its middle hurts, as in the game: 8 px square, the shapes circle it)
+        mid = slift + MAGIC_BOX / 2
+        return sx - 4 < hx + 14 and sx + 4 > hx + 2 and mid - 4 < hlift + hh and mid + 4 > hlift
+
+    def shot_hop(self, slift):
+        """How high he hops to clear one of its shots (its middle), or None to duck it."""
+        return slift + MAGIC_BOX / 2 + 6 if slift < 0 else None    # (just over its middle)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):
@@ -45,6 +82,12 @@ class Magikoopa(Enemy):
             return None
         scene.pending = None
         hx, w = hero.x, frames["walk"][0].w
+        # from the far end of the panel (casting at his feet), now and then, if he's over at the other
+        far = float(W - w) if hx + 8 < W / 2 else 0.0
+        if edge_gap(hx, far, w) >= MAGIC_FAR and random.random() < 0.5:
+            e = cls(kind, frames, faces_left, far, 1 if hx > far else -1, "magikoopa", tune=scene.tune)
+            e.low = True
+            return e
         spots = [x for x in (hx - SAFE_GAP - w - random.uniform(0, 6), hx + 16 + SAFE_GAP + random.uniform(0, 6))
                  if 0 <= x <= W - w]
         if not spots:                       # step over to one side first, then he comes
