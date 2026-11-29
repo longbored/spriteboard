@@ -883,6 +883,7 @@
             ],
             "enemies": {
                 "spike_top_smw": 1.2,
+                "beetle_smw": 1.2,
                 "paratroopa_red_smw": 10,
                 "koopa_smw": 2,
                 "bobomb_smw": 1,
@@ -1121,7 +1122,9 @@
                 "koopa_red_smw": 2,
                 "koopa_smw": 2,
                 "paratroopa_smw": 2,
-                "paratroopa_red_smw": 1
+                "paratroopa_red_smw": 1,
+                "beetle_smw": 2,
+                "spike_top_smw": 1.5
             },
             "background": "S23",
             "slippery": true
