@@ -220,7 +220,7 @@ class Koopa(Shelled):
 
 class Galoomba(Walker):
     """A Galoomba (SMW), a Bob-omb, a Mechakoopa: stomped, it's flipped on its back,
-    feet kicking, and he kicks it away in an arc (a Bob-omb goes off where it lands)."""
+    feet kicking, and he kicks it away in an arc."""
 
     def start(self):
         super().start()
@@ -232,10 +232,6 @@ class Galoomba(Walker):
 
     def kick(self, direction):
         self.throw(direction)
-        if self.spec.get("explodes"):
-            # so it comes down at the far end of the panel, well away from him
-            land = W - 8 if direction > 0 else -8
-            self.throw_vx = direction * max(abs(land - self.x), 20) / (2 * self.vy / self.gravity)
 
     @property
     def frame(self):
@@ -243,6 +239,42 @@ class Galoomba(Walker):
             flipped = self.frames["flipped"]
             return flipped[int(self.anim / self.step_time) % len(flipped)]
         return super().frame
+
+
+# A Bob-omb (SMW): stomped, its fuse is lit (255 frames); kicked, it goes on burning,
+# and it goes off wherever it is when the fuse runs out (the explosion: 64 frames,
+# BOOM_TIME). (A Bob-omb left walking lights its own after 255 frames in the game;
+# here he always deals with it first.)
+BOMB_FUSE = frames(255)
+
+
+class BobOmb(Galoomba):
+    """A Bob-omb: as a Galoomba, but stomped, its fuse is lit. He kicks it away to the
+    far end of the panel, where it lies kicking its feet till it goes off."""
+    WATCHED = ("lying", "boom")
+
+    def start(self):
+        super().start()
+        self.fuse = None                                      # s left to burn, once lit
+
+    def _stomped(self):
+        super()._stomped()
+        self.fuse = BOMB_FUSE
+
+    def kick(self, direction):
+        super().kick(direction)
+        # so it comes down at the far end of the panel, well away from him
+        land = W - 16.0 if direction > 0 else 0.0           # (all of it in view: it lies there a while)
+        self.throw_vx = direction * abs(land - self.x) / (2 * self.vy / self.gravity)
+
+    def act(self, dt):
+        super().act(dt)
+        if self.state == "thrown" and self.lift <= 0 and self.vy < 0:
+            self.state, self.lift, self.vy = "lying", 0.0, 0.0      # down, on its back, still burning
+        if self.fuse is not None and self.state != "boom":
+            self.fuse -= dt
+            if self.fuse <= 0:
+                self.state, self.timer, self.lift = "boom", 0.0, self.lift - 28.0    # it goes off
 
 
 class Rex(Walker):

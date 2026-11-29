@@ -10,7 +10,7 @@ an existing one needs only the theme entry.
 from .base import SKIP, Enemy
 from .bowser import BowserFlames
 from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
-from .shells import Galoomba, Koopa, Rex, Shelled
+from .shells import BobOmb, Galoomba, Koopa, Rex, Shelled
 from .walkers import DryBones, MontyMole, Walker
 from .items import OneUp, Star
 from .passers import (Blooper, Boo, Bubble, Dozer, Flame, Flier, Hopper, Leaper, Overhead, Passer, Swimmer,
@@ -35,7 +35,7 @@ def enemy_class(behaviour, frames):
         if spec.get("stomped") == "shrink":
             return Rex             # squashed small
         if spec.get("stomped") == "flip":
-            return Galoomba        # flipped on its back
+            return BobOmb if spec.get("explodes") else Galoomba     # flipped on its back
         if "shell" in frames:
             return Shelled         # a shell
     return cls

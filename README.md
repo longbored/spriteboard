@@ -314,8 +314,11 @@ and the picker share:
   foot and kicks it back at him (`naked_kick`), and he stomps it to a stop. In
   the game it's the blue shell-less Koopa that does this. Masked Koopas
   spin away (`spin`) when kicked. A Bob-omb (`explodes`) is stomped like a
-  Galoomba; kicked, it lands at the far end of the panel and explodes there
-  (`boom`, the sheet's star patterns, colour-cycling).
+  Galoomba, which lights its fuse (the game's 255 frames, 4.25 s); kicked, it
+  lands at the far end of the panel and lies there kicking its feet while he
+  watches, and goes off when the fuse runs out (`boom`, the sheet's star
+  patterns, colour-cycling, 64 frames). In the game a Bob-omb left walking
+  lights its own fuse; here he always deals with it first.
 - **Tuned to the game:** speeds and timings follow the SMW disassembly
   (SMWDisX, a sister repo). All horizontal speeds are slowed by one shared
   factor of 7/30 (`slowed()` in `spriteboard/mario/common.py`), so a walker's

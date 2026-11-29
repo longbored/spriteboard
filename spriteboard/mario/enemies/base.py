@@ -315,8 +315,6 @@ class Enemy:
             self.x += (self.throw_vx if self.throw_vx is not None else self.dir * self.tune.THROW_SPEED) * dt
             self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
-            if self.spec.get("explodes") and self.lift <= 0 and self.vy < 0:
-                self.state, self.timer, self.lift = "boom", 0.0, -28.0    # a Bob-omb lands, and goes off
         if self.state == "puff":
             self.timer += dt
         if self.state == "path":
