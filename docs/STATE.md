@@ -40,25 +40,29 @@ each feature; this is the overview.
   Torpedo Ted, Thwimps...); some do their own thing (Chucks, Magikoopa, Wendy
   and Lemmy, Bowser's fireballs). Nothing new comes in while an enemy that's
   been dealt with is still walking off.
-- **Mario:** keeps 14 px (`SAFE_GAP`) from anything that would hurt him. He
-  stomps, spin-jumps (a puff), kicks shells, ducks under things passing over,
+- **Mario:** keeps 14 px (`SAFE_GAP`) from anything that would hurt him, and
+  takes off for a stomp from as far off as his run in the air brings him down
+  on it (`takeoff_gap`). He stomps, spin-jumps (a puff), kicks shells, ducks under things passing over,
   looks up at things well over him, and catches the star (15 s of running into
-  enemies, carried on into the next scene). He walks, runs off the panel, swims
+  enemies in SMW, 12 in SMB1, 7.5 in SMB3, carried on into the next scene). He walks, runs off the panel, swims
   and walks on the seabed under water, and slides on ice.
 - **The minute:** the clock only turns over when Mario lands on something.
   From 15 s before the minute nothing new comes, then one enemy is sent in
   timed so the stomp lands right on the minute. That's a walker, a red
-  Paratroopa, a pipe Koopaling, a leaping fish, a Bullet Bill or a swimmer,
-  whichever the level has. If nothing could be timed, the clock catches up 6 s
-  late.
+  Paratroopa, a pipe Koopaling, a leaping fish, a Bullet Bill, a swimmer, or
+  in a ghost house a Boo creeping up behind him, whichever the level has. One
+  that's behind schedule, he walks to meet, just till it's on time. If nothing
+  could be timed, the clock catches up 6 s late.
 - **Leaving:** after `piece_minutes`, and not within 30 s of the minute, Mario
   runs off a side, or leaves by a door or pipe in view (the screen fades to
   black and back). The next scene comes from the playlist (a saved shuffle).
 
 ## Tuned to the game
 
-Behaviour follows the SMW disassembly (the sister repo `SMWDisX`), read by
-research subagents and cross-checked:
+Behaviour follows each game's disassembly (sister repos: `SMWDisX` for SMW,
+`smbdis` for SMB1, `captainsouthbird-smb3` and `segaloco-smb3` for SMB3), read
+by research subagents and cross-checked. SMB1 and SMB3 override what differs
+from SMW in `games.py`; the numbers below are SMW's.
 
 - **Speeds:** horizontal speeds keep the game's ratios under one shared
   slowdown of 7/30 (`slowed()`), so a walker's 30 px/s is 7 here. Mario walks
@@ -72,10 +76,6 @@ research subagents and cross-checked:
   enemies go 3/4 speed; on ice a shell-less Koopa slides twice as long.
 - **Animation:** the game's rates in its frames (`frames()`), floored at the
   panel's 20 frames a second; the README lists where it differs.
-- **Minute sync:** every minute lands by a stomp in `check_sync` (90/90 by night
-  and by day, 0.10-0.20 s after the minute); in ghost houses a Boo creeps up
-  behind him on the minute, and a timed enemy that's behind schedule is met
-  early.
 - **Shapes:** jumps and bounces are parabolas. Shell-less Koopas slide out,
   sit dazed and hop back in. The blue one catches and kicks back shells. Rex
   takes two stomps; Chucks charge; the swim bob is a quick rise easing off,
@@ -90,28 +90,26 @@ research subagents and cross-checked:
 - **Where things appear:** Rexes only in Chocolate Island 1, 2, 4 and 5;
   swimmers and the bubbles only where the game has them; open water gets only
   swimmers; ice from the game's own slippery level table.
-- **Left different on purpose,** for the panel's sake:
-  - Bullet Bills and the Grinder stay fast, so Mario can jump clean over them.
-  - Wendy and Lemmy go down in one stomp.
-  - A kicked Galoomba or Bob-omb arcs away.
-  - The football is planned to clear Mario.
-  - The Clappin' Chuck's high clap jump is capped at 8 px.
+- **Left different on purpose,** for the panel's sake: the README lists them
+  all ("Things that differ from the game for the panel's sake"), and the code
+  names each next to the game's value.
 
 ## How changes are checked
 
 Every change to movement is run through:
 
-- **`tools/check_scenes.py`:** every enemy in every SMW scene, a few times
-  each. The last full run was about 670 runs with nothing flagged (the Bowser
-  fireballs' "never really on screen" is expected).
-- **`tools/check_sync.py`:** an hour and a half evening and morning. The last
-  run: 80 of 90 minutes (evening) and 78 of 90 (morning) landed by a stomp, all
-  0.10–0.15 s after the minute. The rest are ghost houses (nothing to time) and
-  the scene after one.
+- **`tools/check_scenes.py`** (`--game SMB1` or `SMB3` for those): every enemy
+  in every scene, three times each. The last runs: SMW 1,026, SMB1 225, SMB3
+  228, nothing flagged (the Bowser fireballs' "never really on screen" is
+  expected).
+- **`tools/check_sync.py`** (`--game` too): an hour and a half evening and
+  morning. The last runs: every minute (90 of 90, both times, in all three
+  games) landed by a stomp; SMW and SMB1 within 0.10–0.20 s of the minute,
+  SMB3 within 0.6 s (its airship's Bullet Bills aim 0.3 s late on purpose).
 - **`tools/golden.py`:** for changes meant to look the same: a fingerprint of
-  every frame over 607 seeded runs, recorded before and compared after. The
-  refactor into the package was checked with it, step by step: every frame the
-  same.
+  every frame over 607 seeded runs, recorded before and compared after. Every
+  refactor (the package, the enemy classes, the per-game tuning) was checked
+  with it, step by step: every frame the same.
 - **Filmstrips:** rendered frames of the thing that changed, looked at by eye
   before deploying.
 
@@ -138,8 +136,6 @@ the user's check.
   its torches (A17, `tools/smw_arches.py`) isn't used by any scene.
 - **Berries:** they play 1-2-3-2-1 as the sheet says. (The game steps four
   berry graphics, 1-2-3-4, but the rip has three.)
-- **Ghost houses** can't sync the minute (only Boos there), so the clock
-  catches up 6 s late in them.
 - **Tall enemies:** Mario goes briefly off the top of the panel landing on a
   Koopa, Rex or Dry Bones, and a green Paratroopa is mostly out of view as it
   bounces over him; the panel's 25 rows above the ground can't fit more.

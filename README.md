@@ -77,9 +77,12 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   15 s of each minute no new enemies come; then the hero stops, one is sent in
   from the side that gives the right timing, and he jumps so he lands on it
   0.1 s after the minute. On 2-3 it's a Cheep-Cheep up into his feet; on the
-  airship, a cannonball or Bullet Bill he stomps (about half a second late); on the
-  seabed, the fish passing over his head drops the new time. If that ever fails,
-  the clock catches up 6 s late rather than stay wrong. The hero only walks off
+  airship, a cannonball or Bullet Bill he stomps (up to 0.6 s late); on the
+  seabed, the fish passing over his head drops the new time; in a ghost house,
+  a Boo creeps up behind him and drops it as he turns and it hides. If what's
+  sent in falls behind schedule (he was busy when it should have set off), he
+  walks to meet it, just till it's on time. If that ever fails, the clock
+  catches up 6 s late rather than stay wrong. The hero only walks off
   to the next scene well clear of a minute change.
 - **1-ups:** on the hour, a 1-up mushroom slides in instead and the hero catches
   it right as the hour changes: "1UP" floats up and the new time comes with it.
@@ -251,9 +254,10 @@ and the picker share:
   Spiny timed to the minute (a level with nothing else) comes all the way
   across from the far side with him at the near edge, so there's room behind
   it for him to come down. The hero keeps `SAFE_GAP` (14 px) between himself and an
-  enemy he'd be hurt by touching: he takes off for a stomp from there (also
-  when the jump is timed to the minute), goes straight up until his feet are
-  past its middle, then steers in over it. While something he's done with is still walking off (a Dry Bones back on
+  enemy he'd be hurt by touching. He takes off for a stomp from as far off as
+  his run in the air brings him down on it (`takeoff_gap`, also when the jump
+  is timed to the minute), never so close that he'd be into its side before
+  he's up over its head, and steers in over its middle. While something he's done with is still walking off (a Dry Bones back on
   its feet, a Spiny), nothing new comes in till it's gone, and one timed to
   the minute comes from the other side. Off a Dry Bones' heap he comes
   down just beside it (`HEAP_GAP`, on the roomier side) and steps back clear
@@ -291,7 +295,7 @@ and the picker share:
   `shot.chance`), Magikoopa's magic (he fades in, casts, then is stomped or
   fades out) and a Chuck's baseballs (he steps in at the far edge, throws
   `shot.count`, then turns round and charges back off the way he came, `run`; the sheet has him both ways, so `_r` frames
-  face right). Torpedo Ted (underwater, picking up speed as it goes, `accel`, as in the
+  face right). Torpedo Ted (underwater, picking up speed as it goes, `accel` up to `top`, as in the
   game, and staying till its trail of bubbles is off too), the Boo Buddies and
   bubbles with a Goomba or Bob-omb go straight over him; a Cheep-Cheep's
   bubble pops short of him and he kicks the fish away. A Thwimp hops in,
@@ -365,10 +369,11 @@ and the picker share:
     second). Walkers step every 8 game frames (0.13 s), a squashed Rex,
     Monty Mole, kicked shell, Swooper, Super Koopa, Torpedo Ted's bubbles,
     Bowser's fireballs and a Koopaling's taunt every 4, a Chuck charging
-    every 2, Blurps and Boo Buddies every 16. Mario walks at 6 frames a
-    step, runs at 3, races on ice at 2, and plods on the seabed at 8; he
-    spins in 2 frames a quarter turn and flashes with the star each frame
-    (4 at the end); his skid dust puffs every 4 frames.
+    every 2, Blurps and Boo Buddies every 16 (an enemy's `anim`, if not 8).
+    Mario walks at 6 frames a step, runs at 3, races on ice at 2, and plods
+    on the seabed at 8; he spins in 2 frames a quarter turn and flashes with
+    the star each frame (4 at the end); his skid dust puffs every 4 frames.
+    (SMW's; SMB1 and SMB3 have their own, in `games.py`.)
 
   Short timings stay close to the game's own seconds. Things that differ from
   the game for the panel's sake:
@@ -496,7 +501,7 @@ and the picker share:
 - **The star** carries on into the next scene with whatever time is left.
 - **Red Paratroopas** can be the enemy timed to the minute: one flies in to
   hover short of him in time for the first stomp to land on it.
-- **Red Paratroopas** (`wingless`: what it is without its wings) fly in low
+- **Red Paratroopas** (`"behaviour": "hover"`; `wingless`: what it is without its wings) fly in low
   and hover SAFE_GAP short of the hero, all in view. Three stomps see one
   off: the first takes its wings and it drops as a red Koopa that walks at him
   (he bounces back clear), the second knocks it out of its shell, and he
@@ -560,16 +565,18 @@ and the picker share:
 
 ## Checking it: the simulations
 
-Two scripts run the scene without the panel, faster than real time:
+Two scripts run the scene without the panel, faster than real time. Both are
+for SMW unless given `--game SMB1` or `--game SMB3`, and give the same run
+every time:
 
-- `.venv/bin/python tools/check_scenes.py [trials]` sends every enemy in every
-  SMW scene's mix in, a few times each, and flags anything odd: never comes
-  in, touches the hero, a thrown shot hits him, he gets stuck, or it's still
-  going after 30 s.
-- `.venv/bin/python tools/check_sync.py` runs the SMW scenes for an hour and a
-  half, evening and morning, and counts each minute change as landed by a
-  stomp (and how long after the minute) or caught up late. Only ghost houses,
-  and the scene after one, should catch up late.
+- `.venv/bin/python tools/check_scenes.py [--game G] [trials]` sends every
+  enemy in every scene's mix in, a few times each, and flags anything odd:
+  never comes in, touches the hero, a thrown shot hits him, he gets stuck, or
+  it's still going after 30 s.
+- `.venv/bin/python tools/check_sync.py [--game G]` runs the scenes for an
+  hour and a half, evening and morning, and counts each minute change as
+  landed by a stomp (and how long after the minute) or caught up late, and
+  names the latest ones. Every minute should land by a stomp.
 
 Run both after a change to how anything moves, before deploying. For a change
 meant to look the same (moving code around), `tools/golden.py record` before and
