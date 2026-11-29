@@ -262,9 +262,13 @@ class FishinBoo(Passer):
 # they face out, and climb by lower down, behind him.
 class Climber(Passer):
     """A net Koopa climbing across the fence, in front (facing away: over his head,
-    he ducks) or behind it (facing out, behind him), only on a fence in the scene and
-    never below its mesh. Where the fence stops short of the far side, it climbs to
-    its end, turns round to the fence's other side and climbs back out."""
+    he ducks) or behind it (facing out, behind him), only on a fence in the scene.
+    The game turns it round once the middle of its body (its side check, 16 px down
+    its 32) would leave the mesh, so it hangs at most half below the fence's edge:
+    where that edge is over his head (Ludwig's), it comes down that far, short of
+    him ducked, and he ducks whichever side it's on. Where the fence stops short of
+    the far side, it climbs to its end, turns round to the fence's other side and
+    climbs back out."""
     BEHAVIOURS = ("climb",)
 
     @classmethod
@@ -273,7 +277,7 @@ class Climber(Passer):
 
     def start(self):
         super().start()
-        self.start_behind, self.turn_at = False, None
+        self.start_behind, self.turn_at, self.overhead = False, None, False
 
     @property
     def behind(self):
@@ -282,7 +286,7 @@ class Climber(Passer):
 
     @property
     def ducked_under(self):
-        return not self.behind
+        return self.overhead or not self.behind
 
     @property
     def passes_behind(self):
@@ -294,6 +298,7 @@ class Climber(Passer):
         e = super().arrive(scene, kind, frames, faces_left, "climb_behind" if behind else behaviour)
         if e is not None:
             e.start_behind, e.turn_at = behind, getattr(e.path, "turn_at", None)
+            e.overhead = cls._overhead_fence(scene)
         return e
 
     @classmethod
@@ -305,8 +310,10 @@ class Climber(Passer):
         if net is None:
             return None
         left, right, lift = net
+        if cls._overhead_fence(scene):            # half below its edge, short of him ducked
+            lift = max(hero.low + 2, lift - h // 2)
         if left <= 0 and right >= W - 1:          # a fence right across
-            if behaviour == "climb_behind":       # its feet on the bottom of the mesh
+            if behaviour == "climb_behind":       # its feet on the bottom of the mesh (or under it)
                 d = random.choice((1, -1))
                 x0 = -float(w) if d > 0 else float(W)
                 return (lambda t: (x0 + d * speed * t, float(lift))), (W + w) / speed, d
@@ -326,6 +333,12 @@ class Climber(Passer):
             return turn_x - d * (s - reach), y, None, -d
         path.turn_at = reach / speed
         return path, 2 * reach / speed, d
+
+    @staticmethod
+    def _overhead_fence(scene):
+        """The fence's edge is over his head (he's under it, not in front of it)."""
+        net = scene._net()
+        return net is not None and net[2] >= art_height(scene.hero.look.stand)
 
     @property
     def frame(self):
