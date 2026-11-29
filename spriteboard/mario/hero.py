@@ -31,7 +31,6 @@ class Hero:
         self.air_t = self.lift = 0.0
         self.jump_h = 16           # height of whatever we're jumping onto
         self.hurdle = False        # jumping over something rather than onto it
-        self.hurdle_vx = 0.0       # ...going across as he does (over it, the way it's coming from)
         self.hold = False          # stand and wait (for the enemy timed to the minute)
         self.spin = False          # this jump is a spin jump (SMW, onto a Galoomba)
         self.swimming = False      # under water (SMW): strokes, not steps
@@ -297,7 +296,7 @@ class Hero:
             target = walking or (enemy if enemy and enemy.steer_onto and not self.hurdle else None)
             top = self.top_speed
             if self.hurdle:
-                vx = self.hurdle_vx                 # (mostly straight up and down; it goes under us)
+                vx = 0.0                            # straight up and down; it goes under us
             elif target:
                 aim = target.x + (target.frame.w - HERO_W) / 2 + target.v * t_left   # over its middle
                 vx = clamp((aim - self.x) / t_left, -top, top)
@@ -318,7 +317,6 @@ class Hero:
                 event = "stomp"
             elif f >= 1:
                 self.state, self.lift, self.timer, self.extra_clear = "idle", 0.0, 0.5, 0
-                self.hurdle_vx = 0.0
         elif self.state == "bump":
             self.air_t += dt
             f = min(self.air_t / self.tune.jump_time(self.tune.BUMP_HEIGHT), 1.0)
@@ -490,36 +488,11 @@ class Hero:
         self.state = "watch"
         self.face(1 if enemy.x + enemy.frame.w / 2 > self.mid else -1, skid=False)
 
-    def _hop_shots(self, enemy):
-        """Something it threw coming at him low (Magikoopa's magic cast at his feet):
-        hop it, so it passes under him at the top of the hop: forward over it, the way
-        it's coming from, at his run (it's slow and wide: straight up, he'd come down on
-        it before it had passed). True if he's hopped."""
-        if self.airborne or not enemy.shots:
-            return False
-        speed = enemy.spec["shot"]["speed"]
-        for sx, slift, sd, age in enemy.shots:
-            over = enemy.shot_hop(slift)
-            if over is None:
-                continue
-            gap = self.mid - sx
-            toward = -1 if gap > 0 else 1
-            air = self.tune.jump_time(over + self.clearance)
-            room = STAND_MIN <= self.x + toward * self.top_speed * air <= STAND_MAX
-            if gap * sd > 0 and room and abs(gap) <= (speed + self.top_speed) * air / 2 + 2:
-                self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, over, True
-                self.hurdle_vx = toward * self.top_speed
-                self.face(toward, skid=False)
-                return True
-        return False
-
     def _watch_it(self, dt, enemy):
         """Watch it do its thing, and hop anything it throws along the ground (a Rocky
-        Wrench's wrench, Magikoopa's magic cast low)."""
+        Wrench's wrench)."""
         self.state = "watch"
         self.face(1 if enemy.x > self.x else -1, skid=False)
-        if self._hop_shots(enemy):
-            return
         box = enemy.wrench_box
         if box:
             gap = self.mid - (box[0] + 4)
@@ -563,8 +536,6 @@ class Hero:
             self.state = "hunt"
             self.face(-1 if walking.x > self.x else 1, skid=False)
             self.walk(dt, self.tune.WALK_SPEED)
-        elif self._hop_shots(walking):
-            pass
         elif self._shots_coming(walking):
             # A bone or magic still on its way over him: wait (ducked) till it's past before
             # going for the one who threw it, backing off if it comes too close meanwhile.

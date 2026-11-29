@@ -421,9 +421,9 @@ and the picker share:
     colour, red, green, yellow, blue (a colour every 4 frames), as in the
     game. Cast close to Mario, it passes over his head and he ducks; the top
     of its turn is off the top of the panel. Cast from the far end of the
-    panel, it comes along at his feet, fully in view, and he leaps forward
-    over its middle at his run (in the game only its middle hurts; the
-    shapes circling it may brush him).
+    panel, it's aimed at the floor just short of him and bursts in a puff of
+    smoke where it hits (in the game the magic vanishes on touching anything
+    solid). Either way it never touches him.
   - **Bowser's fireballs:** they zigzag as they fall, one about every third
     of a second.
 - **Rip Van Fish** (`rip_van_fish_smw`, behaviour `doze`, open water): swims

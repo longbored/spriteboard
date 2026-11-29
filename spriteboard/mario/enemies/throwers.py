@@ -5,7 +5,7 @@ import random
 from ...scene import GROUND_Y, W
 from ..common import arc, edge_gap, fit_height, frames, game_rise, SAFE_GAP, slowed
 from ..planners import plan_football
-from .base import AIM_HOLD, THROW_HOLD, Enemy
+from .base import AIM_HOLD, PUFF_FRAME, THROW_HOLD, Enemy
 
 APPEAR_TIME = 0.8     # s Magikoopa takes to fade in (and out)
 MAGI_WAIT = 3.0       # s he waits to be stomped before fading away
@@ -32,12 +32,15 @@ WINDUP_HOLD = 0.25    # s a Chuck winds up
 # colour by colour, 16 steps each, cut tight; the shot's "at": where each step's cut
 # sits in the 24 px square around the middle). Cast close to him, it passes with its
 # lowest point just over his ducked head (the top of its turn is off the top of the
-# panel), and he ducks. Cast from the far end of the panel, it comes along at his feet
-# (MAGIC_LOW: the bottom of its square, a little into the floor) and he hops over its
-# middle (in the game only its middle hurts; the shapes circling it may brush him).
+# panel), and he ducks. Cast from the far end of the panel, it's aimed at the floor
+# just short of him and comes down at it; it bursts in a puff of smoke where it hits
+# (SMW: the magic vanishes on touching anything solid), never touching him. (Across at
+# the game's speed, slowed; down at whatever keeps it on its line.)
 MAGIC_BOX = 24
-MAGIC_LOW = -8
-MAGIC_FAR = 20         # px apart at least, to cast it low
+MAGIC_ART = (-13, 11)  # px across from its middle its drawing reaches, either way
+MAGIC_FAR = 20         # px apart at least, to cast it at the floor
+MAGIC_BURST = -4       # the bottom of its square when it hits the floor (its lowest shapes on it)
+MAGIC_CLEAR = 2        # px short of him it bursts
 
 
 class Magikoopa(Enemy):
@@ -54,24 +57,35 @@ class Magikoopa(Enemy):
         im = f.get(False, light)
         img.paste(im, (round(sx - MAGIC_BOX / 2 + dx), round(GROUND_Y - slift - MAGIC_BOX + dy)), im)
 
+    def _draw_front(self, img, light):
+        smoke = self.frames.get("smoke")
+        for bx, age in self.bursts:
+            f = smoke[min(int(age / PUFF_FRAME), len(smoke) - 1)]
+            im = f.get(False, light)
+            img.paste(im, (round(bx - f.w / 2), GROUND_Y - f.h), im)
+
     def start(self):
         self.state, self.timer = "appear", 0.0
         self.plan = random.choice(("stomp", "vanish"))    # what becomes of him
-        self.low = False                                  # casting at his feet (from far off)
+        self.low = False                                  # casting at the floor short of him (from far off)
+        self.drop = 0.0                                   # ...px down a px across, to hit it there
+        self.bursts = []                                  # puffs of smoke where it hit the floor: [x, age]
 
     def _throw(self):
         super()._throw()
-        if self.low:
-            self.shots[-1][1] = MAGIC_LOW
+        if self.low and self.hero_x is not None:
+            # aimed so its nearest drawn edge comes down MAGIC_CLEAR short of his
+            hand, start = self.shots[-1][0], self.shots[-1][1]
+            if self.dir < 0:
+                target = self.hero_x + 15 + MAGIC_CLEAR - MAGIC_ART[0]
+            else:
+                target = self.hero_x + 1 - MAGIC_CLEAR - MAGIC_ART[1]
+            self.drop = (start - MAGIC_BURST) / max(abs(hand - target), 1.0)
 
     def shot_hits(self, sx, slift, hx, hlift, hh):
-        # (only its middle hurts, as in the game: 8 px square, the shapes circle it)
-        mid = slift + MAGIC_BOX / 2
-        return sx - 4 < hx + 14 and sx + 4 > hx + 2 and mid - 4 < hlift + hh and mid + 4 > hlift
-
-    def shot_hop(self, slift):
-        """How high he hops to clear one of its shots (its middle), or None to duck it."""
-        return slift + MAGIC_BOX / 2 + 6 if slift < 0 else None    # (just over its middle)
+        # (any of its drawing: the square its shapes circle in)
+        return (sx + MAGIC_ART[0] < hx + 14 and sx + MAGIC_ART[1] > hx + 2
+                and slift < hlift + hh and slift + MAGIC_BOX > hlift)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):
@@ -98,6 +112,16 @@ class Magikoopa(Enemy):
 
     def act(self, dt):
         self.timer += dt
+        for b in self.bursts:
+            b[1] += dt
+        self.bursts = [b for b in self.bursts if b[1] < PUFF_FRAME * len(self.frames.get("smoke", ()))]
+        if self.low:
+            speed = self.spec["shot"]["speed"]
+            for sh in self.shots:
+                sh[1] -= self.drop * speed * dt
+                if sh[1] <= MAGIC_BURST:            # it hits the floor: gone in a puff
+                    self.bursts.append([sh[0], 0.0])
+            self.shots = [sh for sh in self.shots if sh[1] > MAGIC_BURST]
         if self.state == "appear" and self.timer >= APPEAR_TIME:
             self.state, self.timer = "aim", 0.0
         elif self.state == "aim" and self.timer >= AIM_HOLD:
@@ -117,7 +141,7 @@ class Magikoopa(Enemy):
 
     @property
     def gone(self):
-        if self.shots or self.state in ("drop", "appear", "aim", "windup", "throw"):
+        if self.shots or self.bursts or self.state in ("drop", "appear", "aim", "windup", "throw"):
             return False
         if self.state == "vanish":
             return self.timer >= APPEAR_TIME / 2

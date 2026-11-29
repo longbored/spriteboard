@@ -491,10 +491,6 @@ class Enemy:
         f = self.frames[self.spec["shot"]["frames"]][0]
         return sx - f.w / 2 < hx + 14 and sx + f.w / 2 > hx + 2 and slift < hlift + hh and slift + art_height(f) > hlift
 
-    def shot_hop(self, slift):
-        """How high he hops to clear a shot of its flying slift px up, or None if it's
-        one he ducks (or that clears him)."""
-        return None
 
     def _draw_shot(self, img, light, sx, slift, sd, age):
         """One thing it threw, centred across on sx, its bottom slift px up: spinning."""

@@ -81,6 +81,8 @@ class MarioScene(Scene):
                         Sprite.from_image(f.image.transpose(Image.FLIP_TOP_BOTTOM)) for f in frames["walk"]]
                 if (spec.get("stomped") in ("flip", "shrink") or spec.get("spin")) and smoke:
                     frames["puff"] = smoke          # what a spin jump leaves of it
+                if spec.get("shot") and smoke:
+                    frames["smoke"] = smoke         # what a thrown thing leaves where it hits
                 # the rest of its entry the enemy itself needs
                 frames["_spec"] = {k: v for k, v in spec.items()
                                    if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "top", "anim", "catches", "wingless", "stomped")}
