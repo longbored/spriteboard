@@ -78,6 +78,7 @@ class Enemy:
     hops_over = False     # it bounces clean over him (a Paratroopa): he doesn't duck or turn, just looks up
     star_hits = True      # with the star, he runs into it
     ducked_under = True   # passing low over him, he ducks under it
+    passes_behind = False  # it goes by behind him, out of his way (a net Koopa behind the fence)
     wrench_speed = 0.0    # px/s of what it throws along the ground for him to hop (wrench_box)
     naked = None          # a Koopa out of its shell (shells.Koopa)
     small = False         # a Rex squashed small (shells.Rex)

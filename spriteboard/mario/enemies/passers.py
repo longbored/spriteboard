@@ -7,7 +7,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import _touches, art_height, fit_height, frames, game_rise, launch, slowed
+from ..common import SLOWDOWN, _check, _touches, art_height, fit_height, frames, game_rise, launch, slowed
 from ..planners import (
     BOO_GAP,
     hop_side, plan_arc, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
@@ -145,6 +145,165 @@ class Thwimp(Passer):
     @classmethod
     def plan(cls, scene, frames, behaviour):
         return plan_thwimp(scene.hero.x, frames["walk"][0].h, scene.hero.low)
+
+
+# A Fishbone (SMW, castle water): swims in spurts, speeding up for 48 frames (by 1/16
+# px a frame every other frame, to 1 px a frame), then easing off for 48 (by 1/16 every
+# 4); its tail wags (a frame every 2) as it speeds up, and now and then it blinks.
+def fishbone_path(x0, d, lift, seconds):
+    """[(x, frame)] a game frame, its spurts slowed like every speed across."""
+    out, x, v, t, speeding, blink = [], x0, 0, 0, True, 0
+    for n in range(int(seconds * 60)):
+        if speeding:
+            if n % 2 and v < 16:
+                v += 1
+        elif n % 4 == 0 and v > 0:
+            v -= 1
+        t += 1
+        if t >= 48:
+            speeding, t = not speeding, 0
+        if n % 128 == 0 and random.random() < 0.5:
+            blink = 12
+        blink = max(blink - 1, 0)
+        x += d * v / 16 * SLOWDOWN
+        f = (n // 2) % 2 if speeding else 0
+        out.append((x, f + (2 if blink else 0)))
+    return out
+
+
+class Fishbone(Swimmer):
+    """A Fishbone swimming past over his head in spurts."""
+    BEHAVIOURS = ("fishbone",)
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        hx, w = scene.hero.x, frames["walk"][0].w
+        d = random.choice((-1, 1))
+        x0 = -float(w) if d > 0 else float(W)
+        lift = 16 + 1
+        steps = fishbone_path(x0, d, lift, 30)
+        end = next((n for n, (x, _) in enumerate(steps) if not -w - 1 < x < W + 1), len(steps) - 1) / 60
+
+        def path(t):
+            x, f = steps[min(int(t * 60), len(steps) - 1)]
+            return x, lift, f
+        return (path, end, d) if _check(path, frames["walk"][0].h, hx, t_max=end, clear=1, w=w) else None
+
+    @classmethod
+    def sync_rank(cls, behaviour):
+        return None
+
+    @property
+    def frame(self):
+        if self.state == "path" and self.path_frame is not None and self.path_frame >= 2:
+            return self.frames["blink"][self.path_frame - 2]
+        return super().frame
+
+
+# The Fishin' Boo (SMW): it chases Mario, speeding up toward him by 1/16 px a frame per
+# frame, to 2 px a frame, so it overshoots and swings back and forth over him. Only its
+# flame shows here, on its line (the Boo, 71 px above it, is off the top): it comes in,
+# swings over him a while (he ducks), and is reeled up out of sight (the panel's).
+FISHIN_ACCEL = slowed(225)     # 52.5 px/s/s
+FISHIN_TOP = slowed(120)       # 28 px/s
+FISHIN_DANCE = (5.0, 8.0)      # s it swings about before it's reeled up (the panel's)
+FISHIN_REEL = 30.0             # px/s up as it's reeled in (the panel's)
+FISHIN_FLAME = frames(4)       # per frame of the flame
+
+
+class FishinBoo(Passer):
+    """The Fishin' Boo's flame on its line, swinging over the hero."""
+    BEHAVIOURS = ("fishin",)
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        hero = scene.hero
+        w, h = frames["walk"][0].w, frames["walk"][0].h
+        mid = hero.x + 8
+        d = random.choice((-1, 1))
+        x, v = (-float(w) if d > 0 else float(W)), d * FISHIN_TOP
+        low, dance = hero.low + 2, random.uniform(*FISHIN_DANCE)
+        steps, dt, t = [], 1 / 60, 0.0
+        while True:
+            toward = 1 if mid > x + w / 2 else -1
+            v = max(-FISHIN_TOP, min(FISHIN_TOP, v + toward * FISHIN_ACCEL * dt))
+            x += v * dt
+            lift = low + (FISHIN_REEL * (t - dance) if t > dance else 0.0)
+            steps.append((x, lift))
+            t += dt
+            if lift > GROUND_Y + 2 or t > 30:
+                break
+        end = len(steps) / 60
+
+        def path(t):
+            sx, sl = steps[min(int(t * 60), len(steps) - 1)]
+            return sx, sl
+        return (path, end, d) if _check(path, h, hero.x, t_max=end, clear=1, w=w, hh=hero.low) else None
+
+    @property
+    def frame(self):
+        walk = self.frames["walk"]
+        return walk[int(self.anim / FISHIN_FLAME) % len(walk)]
+
+    def _draw_behind(self, img, light):
+        if self.state != "path":
+            return
+        line = self.frames["line"]
+        im = line.get(False, light)
+        x, y = round(self.x + self.frame.w / 2), round(self.top_y)
+        while y > 0:
+            img.paste(im, (x, y - line.h), im)
+            y -= line.h
+
+
+# Net Koopas (SMW, Iggy's and Ludwig's Castles): they climb across the fence, at 1/2 px
+# a frame (a red one; a green one at 1). In front of it they face away, and climb by
+# over his head (he ducks: only their legs show, the panel being so low); behind it
+# they face out, and climb by lower down, behind him.
+CLIMB_BEHIND_LIFT = -6         # px: low enough to show all of one behind the fence
+
+
+class Climber(Passer):
+    """A net Koopa climbing across the fence, in front (over his head) or behind him."""
+    BEHAVIOURS = ("climb",)
+
+    def start(self):
+        super().start()
+        self.behind = False
+
+    @property
+    def ducked_under(self):
+        return not self.behind
+
+    @property
+    def passes_behind(self):
+        return self.behind
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        behind = random.random() < 0.5
+        e = super().arrive(scene, kind, frames, faces_left, "climb_behind" if behind else behaviour)
+        if e is not None:
+            e.behind = behind
+        return e
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        hero, sp = scene.hero, frames["_spec"]
+        h, w = frames["walk"][0].h, frames["walk"][0].w
+        speed = sp.get("speed", 7)
+        if behaviour == "climb_behind":
+            d = random.choice((1, -1))
+            x0 = -float(w) if d > 0 else float(W)
+            return (lambda t: (x0 + d * speed * t, float(CLIMB_BEHIND_LIFT))), (W + w) / speed, d
+        return plan_overhead(hero.x, h, w, hero.low, speed)
+
+    @property
+    def frame(self):
+        if self.behind:
+            seq = self.frames["behind"]
+            return seq[int(self.anim / self.step_time) % len(seq)]
+        return super().frame
 
 
 class Hopper(Passer):

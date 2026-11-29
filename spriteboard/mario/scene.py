@@ -584,6 +584,7 @@ class MarioScene(Scene):
                 or (minute_of(self.shown) != minute_of(now) and now.second >= SYNC_LATE)):
             self.shown = now
         syncing = self.auto and to_change < SYNC_QUIET and self.synced != change
+        self.hero.hurry = syncing
         self.hero.hold = self.auto and (
             (syncing and to_change < SYNC_HOLD)
             or (self.enemy is not None and self.enemy.sync_at is not None and not self.enemy.popped))

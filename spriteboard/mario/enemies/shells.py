@@ -8,7 +8,8 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, KICK_REACH, SAFE_GAP, arc, edge_gap, fit_height, frames, game_rise, launch, slowed
+from ..common import KICK_GAP, KICK_REACH, SAFE_GAP, SLOWDOWN, arc, edge_gap, fit_height, frames, game_rise, launch, rising, slowed
+from .base import arrive_a_way_off
 from .walkers import Walker
 
 # A Koopa out of its shell (SMW). It slides out of its shell, slowing to a stop (SMW:
@@ -62,7 +63,7 @@ class Koopa(Shelled):
         if self.state == "shell" and n:
             if n["state"] in ("catch", "kick"):
                 return "watch_catch"                # a blue Koopa's got it under its foot
-            if n["state"] != "dead" and (
+            if n["state"] != "dead" and not hero.hurry and (
                     not self.kick_plan
                     or (abs(self.x - hero.x) > KICK_REACH and edge_gap(hero.x, n["x"], 16) < SAFE_GAP
                         and (n["x"] - self.x) * (hero.x - self.x) > 0)):   # (on his side of it)
@@ -275,6 +276,63 @@ class BobOmb(Galoomba):
             self.fuse -= dt
             if self.fuse <= 0:
                 self.state, self.timer, self.lift = "boom", 0.0, self.lift - 28.0    # it goes off
+
+
+# Parachuting (SMW's Para-Goomba and Para-Bomb): it floats down, 1 px every 2 frames,
+# swinging (its swing goes 0..15 and back, a step every 2 frames; across at up to 14/16
+# px a frame, slowed), a way off from the hero; landed, it's a Galoomba or a Bob-omb.
+PARA_FALL = rising(8)                       # 21 px/s down
+PARA_SWING = (0, 2, 4, 6, 8, 10, 12, 14, 14, 12, 10, 8, 6, 4, 2, 0)   # 1/16 px a frame across
+PARA_GAP = (24, 40)                         # px from him it comes down
+
+
+class Parachuting:
+    """Floats down on its parachute, swinging, then walks at him (mixed into the class
+    of what it is once it lands)."""
+
+    @classmethod
+    def sync_rank(cls, behaviour):
+        return None
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        e = arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, PARA_GAP)
+        if e is not None:
+            e.state, e.lift, e.swing_t = "float", float(GROUND_Y), 0.0
+        return e
+
+    def act(self, dt):
+        if self.state == "float":
+            self.swing_t += dt
+            n = int(self.swing_t * 30)               # a swing step every 2 frames
+            p, back = n % 16, (n // 16) % 2
+            vx = PARA_SWING[p] / 16 * 60 * SLOWDOWN * (-1 if back else 1)
+            self.x += vx * dt
+            self.lift -= PARA_FALL * dt
+            if self.lift <= 0:
+                # down: off with the parachute, and at him
+                self.state, self.lift, self.walked = "walk", 0.0, 999.0
+                self._face_hero()
+            return
+        super().act(dt)
+
+    @property
+    def frame(self):
+        if self.state == "float":
+            n = int(self.swing_t * 30)
+            p = n % 16 if (n // 16) % 2 == 0 else 15 - n % 16
+            return self.frames["parachute"][p // 2]
+        return super().frame
+
+
+class ParaGaloomba(Parachuting, Galoomba):
+    BEHAVIOURS = ("parachute",)
+    WATCHED = ("float",)
+
+
+class ParaBobOmb(Parachuting, BobOmb):
+    BEHAVIOURS = ("parachute",)
+    WATCHED = ("float", "lying", "boom")
 
 
 class Rex(Walker):

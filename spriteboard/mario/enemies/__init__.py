@@ -10,17 +10,18 @@ an existing one needs only the theme entry.
 from .base import SKIP, Enemy
 from .bowser import BowserFlames
 from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
-from .shells import BobOmb, Galoomba, Koopa, Rex, Shelled
-from .walkers import DryBones, MontyMole, Walker
+from .shells import BobOmb, Galoomba, Koopa, ParaBobOmb, ParaGaloomba, Rex, Shelled
+from .walkers import BonyBeetle, DryBones, MontyMole, Walker
 from .items import OneUp, Star
-from .passers import (Blooper, Boo, Bubble, Dozer, Flame, Flier, Hopper, Leaper, Overhead, Passer, Swimmer,
-                      Thwimp, Zigzag)
+from .passers import (Blooper, Boo, Bubble, Climber, Dozer, Fishbone, FishinBoo, Flame, Flier, Hopper, Leaper,
+                      Overhead, Passer, Swimmer, Thwimp, Zigzag)
 from .risers import Koopaling, RockyWrench
 from .throwers import Chuck, Magikoopa
 
 CLASSES = (Walker, Passer, Swimmer, Dozer, Flame, Blooper, Flier, Overhead, Thwimp, Hopper, Boo, Zigzag, Bubble,
            Leaper, Bullet, Grinder, SuperKoopa, Swooper, Paratroopa, DryBones, MontyMole, Magikoopa, Chuck,
-           RockyWrench, Koopaling, BowserFlames, OneUp, Star)
+           RockyWrench, Koopaling, BowserFlames, OneUp, Star, BonyBeetle, Fishbone, FishinBoo, Climber,
+           ParaGaloomba)
 BY_BEHAVIOUR = {b: cls for cls in CLASSES for b in cls.BEHAVIOURS}
 
 
@@ -29,6 +30,8 @@ def enemy_class(behaviour, frames):
     its theme entry says more about: frames, the enemy's cut frames with "_spec")."""
     spec = frames.get("_spec", {})
     cls = BY_BEHAVIOUR.get(behaviour, Walker)
+    if cls is ParaGaloomba and spec.get("explodes"):
+        return ParaBobOmb      # (a Para-Bomb)
     if cls is Walker:
         if "naked_walk" in frames:
             return Koopa           # slides out of its shell

@@ -145,6 +145,45 @@ class DryBones(Walker):
         return super().frame
 
 
+# A Bony Beetle (SMW): a Dry Bones that doesn't throw, but every 512 frames stops for
+# 160: it stands 48, puts its spikes up over 8, holds them up 96 (it can't be stomped
+# then: he waits), and takes them down over 8. Stomped otherwise, it falls apart.
+BEETLE_EVERY = frames(512)
+BEETLE_SPIKES = (48, 8, 96, 8)     # game frames: standing, spikes going up, up, coming down
+
+
+class BonyBeetle(DryBones):
+    """A Bony Beetle: walks like a Dry Bones; now and then stops and puts its spikes up."""
+    BEHAVIOURS = ("bonybeetle",)
+    WATCHED = ("spiky",)
+
+    def start(self):
+        super().start()
+        self.spike_in = random.uniform(1.0, BEETLE_EVERY)   # s till it next puts its spikes up
+
+    def act(self, dt):
+        super().act(dt)
+        if self.state == "walk" and not self.still:
+            self.spike_in -= dt
+            # (only well away from him, and never one timed to the minute)
+            if (self.spike_in <= 0 and not self.sync_at and self.on_screen and self.hero_x is not None
+                    and edge_gap(self.hero_x, self.x, self.frames["walk"][0].w) > SAFE_GAP + 10):
+                self.state, self.timer = "spiky", 0.0
+        elif self.state == "spiky":
+            self.timer += dt
+            if self.timer >= frames(sum(BEETLE_SPIKES)):
+                self.state, self.spike_in = "walk", BEETLE_EVERY
+
+    @property
+    def frame(self):
+        if self.state == "spiky":
+            f, (stand, rise, up, _) = self.timer * 60, BEETLE_SPIKES
+            if f < stand:
+                return self.frames["walk"][0]
+            return self.frames["spikes"][1 if stand + rise <= f < stand + rise + up else 0]
+        return super().frame
+
+
 class MontyMole(Enemy):
     """A Monty Mole (SMW) shakes the dirt, bursts out (bits of dirt flying) in a hop,
     then runs at the hero."""

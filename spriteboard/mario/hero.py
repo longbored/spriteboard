@@ -32,6 +32,7 @@ class Hero:
         self.jump_h = 16           # height of whatever we're jumping onto
         self.hurdle = False        # jumping over something rather than onto it
         self.hold = False          # stand and wait (for the enemy timed to the minute)
+        self.hurry = False         # the minute's coming: no waiting about on what's here
         self.spin = False          # this jump is a spin jump (SMW, onto a Galoomba)
         self.swimming = False      # under water (SMW): strokes, not steps
         self.slippery = False      # on ice (SMW): slow to get going, slides to a stop

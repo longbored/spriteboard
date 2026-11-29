@@ -578,10 +578,7 @@
             "pieces": [
                 [2320, 0, 48]
             ],
-            "enemies": {
-                "boo_smw": 1,
-                "boo_buddies_smw": 1
-            },
+            "enemies": {"boo_smw": 1, "boo_buddies_smw": 1, "fishin_boo_smw": 1},
             "background": "A10"
         },
         {
@@ -765,16 +762,7 @@
             "pieces": [
                 [80, 0, 48]
             ],
-            "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1,
-                "bobomb_smw": 1,
-                "spiny_smw": 0.7,
-                "masked_koopa_green_smw": 0.4,
-                "masked_koopa_red_smw": 0.3,
-                "chuck_smw": 0.5,
-                "rex": 2
-            },
+            "enemies": {"goomba_smw": 3, "koopa_smw": 1, "bobomb_smw": 1, "spiny_smw": 0.7, "masked_koopa_green_smw": 0.4, "masked_koopa_red_smw": 0.3, "chuck_smw": 0.5, "rex": 2, "para_goomba_smw": 0.5, "para_bobomb_smw": 0.3},
             "background": "S33"
         },
         {
@@ -1328,9 +1316,7 @@
             "pieces": [
                 [416, 0, 48]
             ],
-            "enemies": {
-                "drybones_smw": 1
-            },
+            "enemies": {"drybones_smw": 1, "bony_beetle_smw": 2},
             "background": "A14"
         },
         {
@@ -1343,9 +1329,7 @@
                 [48, 0, 48],
                 [128, 0, 48, 120]
             ],
-            "enemies": {
-                "drybones_smw": 1
-            },
+            "enemies": {"drybones_smw": 1, "net_koopa_green_smw": 1, "net_koopa_red_smw": 0.5},
             "background": "S52"
         },
         {
@@ -1694,9 +1678,7 @@
             "pieces": [
                 [224, 0, 48]
             ],
-            "enemies": {
-                "drybones_smw": 2
-            },
+            "enemies": {"drybones_smw": 2, "bony_beetle_smw": 2, "fishbone_smw": 1},
             "underwater": true,
             "background": "S50",
             "day_sky": [0, 96, 184]
@@ -1744,9 +1726,7 @@
                 [1776, 0, 48],
                 [1424, 0, 48]
             ],
-            "enemies": {
-                "drybones_smw": 1
-            },
+            "enemies": {"drybones_smw": 1, "net_koopa_green_smw": 1, "net_koopa_red_smw": 0.5},
             "background": "A12"
         },
         {
@@ -1815,6 +1795,184 @@
         }
     ],
     "enemies": {
+        "bony_beetle_smw": {
+            "_comment": "SMW Bony Beetle (Ludwig's Castle, Vanilla Fortress): walks like a Dry Bones, and every so often stops and puts its spikes up (it can't be stomped then); stomped, it falls into a heap and gets up again",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "bonybeetle",
+            "frames": {
+                "walk": [
+                    [13, 68, 16, 16],
+                    [34, 68, 16, 16]
+                ],
+                "spikes": [
+                    [76, 68, 16, 16],
+                    [97, 68, 16, 16]
+                ],
+                "collapse": [16, 183, 24, 16],
+                "pile": [45, 183, 24, 16],
+                "shake": [
+                    [75, 183, 24, 16],
+                    [45, 183, 24, 16]
+                ]
+            }
+        },
+        "fishbone_smw": {
+            "_comment": "SMW Fishbone (the water in Vanilla Fortress): swims past over the hero's head in spurts, wagging its tail as it speeds up and gliding, now and then blinking",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "size": [24, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "fishbone",
+            "frames": {
+                "walk": [
+                    [14, 19, 24, 16],
+                    [46, 19, 24, 16]
+                ],
+                "blink": [
+                    [78, 19, 24, 16],
+                    [110, 19, 24, 16]
+                ]
+            }
+        },
+        "fishin_boo_smw": {
+            "_comment": "SMW Fishin' Boo (Choco-Ghost House): only its flame on its line shows, the Boo up out of view; it swings back and forth over the hero (he ducks) and is reeled up out of sight",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Fishin' Boo.png",
+            "size": [16, 16],
+            "transparent": [
+                [0, 158, 0],
+                [255, 0, 255]
+            ],
+            "behaviour": "fishin",
+            "frames": {
+                "walk": [
+                    [109, 239, 16, 16],
+                    [127, 239, 16, 16],
+                    [145, 239, 16, 16],
+                    [163, 239, 16, 16]
+                ],
+                "line": [44, 62, 1, 24]
+            }
+        },
+        "net_koopa_green_smw": {
+            "_comment": "SMW green net Koopa (Iggy's and Ludwig's Castles): climbs across the fence, in front of it (facing away, over the hero's head: he ducks) or behind it (facing out, lower down, behind him)",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [16, 32],
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "climb",
+            "speed": 14,
+            "frames": {
+                "walk": [
+                    [128, 48, 16, 32],
+                    [144, 48, 16, 32]
+                ],
+                "behind": [
+                    [128, 80, 16, 32],
+                    [144, 80, 16, 32]
+                ]
+            }
+        },
+        "net_koopa_red_smw": {
+            "_comment": "SMW red net Koopa: as the green, at half its speed",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "size": [16, 32],
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "behaviour": "climb",
+            "speed": 7,
+            "frames": {
+                "walk": [
+                    [32, 48, 16, 32],
+                    [48, 48, 16, 32]
+                ],
+                "behind": [
+                    [32, 80, 16, 32],
+                    [48, 80, 16, 32]
+                ]
+            }
+        },
+        "para_goomba_smw": {
+            "_comment": "SMW Para-Goomba (Chocolate Island 5, Donut Plains 4): floats down on its parachute, swinging, a way off from the hero; landed, it's a Galoomba",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "stomped": "flip",
+            "behaviour": "parachute",
+            "frames": {
+                "walk": [
+                    [11, 18],
+                    [35, 18]
+                ],
+                "parachute": [
+                    [178, 58, 23, 29],
+                    [206, 58, 21, 30],
+                    [231, 58, 20, 31],
+                    [256, 58, 18, 31],
+                    [279, 58, 18, 31],
+                    [301, 58, 20, 31],
+                    [325, 58, 21, 30],
+                    [349, 58, 23, 29]
+                ]
+            }
+        },
+        "para_bobomb_smw": {
+            "_comment": "SMW Para-Bomb (Chocolate Island 5): floats down on its parachute, swinging, a way off from the hero; landed, it's a Bob-omb",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "stomped": "flip",
+            "explodes": true,
+            "speed": 10.5,
+            "spin": true,
+            "behaviour": "parachute",
+            "frames": {
+                "walk": [
+                    [11, 82],
+                    [35, 82]
+                ],
+                "parachute": [
+                    [180, 20, 23, 29],
+                    [206, 20, 21, 30],
+                    [231, 20, 19, 31],
+                    [254, 20, 17, 31],
+                    [275, 20, 17, 31],
+                    [296, 20, 19, 31],
+                    [318, 20, 21, 30],
+                    [342, 20, 23, 29]
+                ],
+                "boom": [
+                    [11, 202, 71, 72],
+                    [84, 276, 71, 72],
+                    [157, 350, 71, 72],
+                    [230, 424, 71, 72],
+                    [303, 202, 71, 72],
+                    [376, 276, 71, 72],
+                    [449, 350, 71, 72],
+                    [522, 424, 71, 72]
+                ]
+            }
+        },
         "goomba": {
             "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],

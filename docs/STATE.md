@@ -89,7 +89,9 @@ from SMW in `games.py`; the numbers below are SMW's.
   heights (Soda Lake and Star World 2 frame a row).
 - **Where things appear:** Rexes only in Chocolate Island 1, 2, 4 and 5;
   swimmers and the bubbles only where the game has them; open water gets only
-  swimmers; ice from the game's own slippery level table.
+  swimmers; ice from the game's own slippery level table. Castles and ghost
+  houses get what the game puts there (Bony Beetles, Fishbones, net Koopas,
+  the Fishin' Boo), with a Dry Bones kept in each castle to time the minute.
 - **Left different on purpose,** for the panel's sake: the README lists them
   all ("Things that differ from the game for the panel's sake"), and the code
   names each next to the game's value.
@@ -118,6 +120,15 @@ the user's check.
 
 ## Still open
 
+- **More castle and ghost house enemies:** what the game puts there that we
+  don't draw yet (from the Lunar Magic table, most common first). Castles:
+  Ball 'n' Chains, Thwomps, the wooden spike pillars, Sparky, falling spikes,
+  the free Grinder, Bouncin' Chucks, Ninjis, Hotheads. Ghost houses: Eeries
+  (straight and wavy), floating spike balls, Big Boos, Boo Blocks. Para-Goombas
+  are also in Donut Plains 4, and both parachuters in Chocolate Island 5's main
+  part, neither of which has a scene yet.
+- **A stunned Bob-omb blinks** in the game (the sheet has the frames); ours
+  doesn't yet.
 - **SMB1 and SMB3 tuning:** filled in from smbdis and the SMB3 disassemblies
   (captainsouthbird, segaloco): Mario's speeds, jump gravities, stomp bounce and
   step rates, the star, enemy gravity, shells, squish times, swimmers, Boos and

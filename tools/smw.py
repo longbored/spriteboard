@@ -217,13 +217,15 @@ KINDS = {
     0x03: "koopa_yellow_smw", 0x07: "koopa_yellow_smw", 0xDD: "koopa_yellow_smw",
     0x08: "paratroopa_smw", 0x09: "paratroopa_smw", 0x0C: "paratroopa_smw",
     0x0A: "paratroopa_red_smw", 0x0B: "paratroopa_red_smw",
-    0x0F: "goomba_smw", 0x10: "goomba_smw", 0x3F: "goomba_smw",
+    0x0F: "goomba_smw", 0x10: "goomba_smw", 0x3F: "para_goomba_smw", 0x40: "para_bobomb_smw",
     0x11: "beetle_smw", 0xAB: "rex", 0x37: "boo_smw", 0x30: "drybones_smw", 0x32: "drybones_smw",
     0x15: "cheep_smw_swim", 0x16: "cheep_smw_swim", 0x17: "cheep_smw", 0x18: "cheep_smw",
     0x1C: "bullet_smw", 0x9F: "bullet_smw",
     0x0D: "bobomb_smw", 0x13: "spiny_smw", 0x14: "spiny_smw", 0x1F: "magikoopa_smw",
     0x27: "thwimp_smw", 0x44: "torpedo_ted_smw", 0xC2: "blurp_smw", 0x3D: "rip_van_fish_smw", 0xA2: "mechakoopa_smw",
     0x2E: "spike_top_smw", 0xBE: "swooper_smw", 0x4D: "monty_mole_smw", 0x4E: "monty_mole_smw",
+    0x31: "bony_beetle_smw", 0xAA: "fishbone_smw", 0xAE: "fishin_boo_smw",
+    0x22: "net_koopa_green_smw", 0x24: "net_koopa_green_smw", 0x23: "net_koopa_red_smw", 0x25: "net_koopa_red_smw",
 }
 FALLBACK_ENEMIES = {"goomba_smw": 3, "koopa_smw": 1}
 
@@ -263,7 +265,7 @@ def fish_layer(sheet):
 
 
 REX_LEVELS = ("Chocolate Island 1", "Chocolate Island 2", "Chocolate Island 4", "Chocolate Island 5")
-SWIMMERS = {"cheep_smw_swim", "torpedo_ted_smw", "blurp_smw", "rip_van_fish_smw"}     # only for scenes under water
+SWIMMERS = {"cheep_smw_swim", "torpedo_ted_smw", "blurp_smw", "rip_van_fish_smw", "fishbone_smw"}     # only for scenes under water
 # Under water (out of a ghost house or castle) only the swimmers: Mario can't
 # jump there as he does on land, so nothing he'd stomp.
 WATER_ENEMIES = {"cheep_smw_swim": 2, "blurp_smw": 2, "rip_van_fish_smw": 1}

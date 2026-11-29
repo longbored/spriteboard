@@ -63,7 +63,7 @@ for li, lv in enumerate(sc.levels):
                             # touching him on foot (walkers, shells sliding at him)
                             if e.state in ("walk",) and not e.still and e.on_screen and h.lift < 3 and m.edge_gap(h.x, e.x, e.frame.w) < -1:
                                 touch += 1
-                            if e.state == "path" and m._touches(e.x, e.lift, e.frame.h, h.x, 0, e.frame.w, m.art_height(h.look.duck if h.ducking else h.look.stand)) and h.lift < 3:
+                            if e.state == "path" and not e.passes_behind and m._touches(e.x, e.lift, e.frame.h, h.x, 0, e.frame.w, m.art_height(h.look.duck if h.ducking else h.look.stand)) and h.lift < 3:
                                 touch += 1
                             hh = m.art_height(h.look.duck) if h.ducking else m.art_height(h.look.stand)
                             if e.shots:

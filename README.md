@@ -521,8 +521,28 @@ and the picker share:
   (he bounces back clear), the second knocks it out of its shell, and he
   always kicks the shell after it. Or he runs into it with the star. None
   come in just before the quiet spell ahead of the minute.
+- **Castles and ghost houses** (where the game has them):
+  - **Bony Beetles** (Ludwig's Castle 1, Vanilla Fortress 1) walk like Dry
+    Bones, and every 512 frames stop and put their spikes up for 96 (he
+    waits: they can't be stomped then, and a timed one never does);
+    stomped, they fall into a heap and get up again.
+  - **Fishbones** (Vanilla Fortress 1, under water) swim past over his head
+    in spurts, wagging their tails as they speed up and now and then
+    blinking (the game's 48 frames speeding up, 48 easing off).
+  - **The Fishin' Boo** (Choco-Ghost House 1): only its flame on its line
+    shows (the Boo is off the top). It chases him as in the game, so it
+    swings back and forth over his head (he ducks), and after a while it's
+    reeled up out of sight (the panel's).
+  - **Net Koopas** (Iggy's Castle 1, Ludwig's Castle 3) climb across the
+    fence (a red one at 1/2 px a frame, a green one at 1): in front of it,
+    facing away, over his head (he ducks; on so low a panel only their legs
+    show), or behind it, facing out, lower down and behind him.
+- **Para-Goombas and Para-Bombs** (Chocolate Island 5) float down on their
+  parachutes a way off from him, swinging as in the game (1 px every 2
+  frames down), and once down they're a Galoomba or a Bob-omb.
 - **The star** comes at most once a scene, and while he has it only enemies
-  on foot come in.
+  on foot come in. With the minute near, he kicks a shell rather than wait
+  for its Koopa to get back in.
 - **Effects** (bottom left of SMW's Mario sheet, in `characters.json`): a
   little puff of `dust` at his feet as he skids round, the `kick_fx` burst
   where his foot meets a shell or Galoomba (the one for the way he's
