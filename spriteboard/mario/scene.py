@@ -154,6 +154,7 @@ class MarioScene(Scene):
                                 "enemies": level.get("enemies", {"goomba": 1}),
                                 "pipes": level.get("pipes", []),          # Wendy's castle
                                 "grinder_line": level.get("grinder_line"),
+                                "nets": level.get("nets", []),
                                 "one_of": level.get("one_of"),
                                 "exits": level.get("exits", []),          # doors and pipes he can leave by
                                 "slippery": level.get("slippery", False),   # ice (SMW)
@@ -484,6 +485,16 @@ class MarioScene(Scene):
         if x1 < px + 8 or x0 > px + W - 8 or not top <= y < top + GROUND_Y:
             return None
         return GROUND_Y - (y - top) - 16
+
+    def _net_lift(self):
+        """How high a net Koopa's feet can come down to, px over the ground, on a fence
+        ("nets": [[x0, x1, y], ...] on the stage, y its mesh's bottom row) right across
+        this scene; None if no fence spans it."""
+        _, px, top = self.level["pieces"][self.piece_i][5]
+        for x0, x1, y in self.level.get("nets", ()):
+            if x0 <= px and px + W - 1 <= x1 and top <= y < top + GROUND_Y:
+                return GROUND_Y - 1 - (y - top)
+        return None
 
     def _clear_of_a_pipe(self):
         """Where the hero could stand, nearest him, 4 px clear of some pipe in view."""

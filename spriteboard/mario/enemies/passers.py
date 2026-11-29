@@ -260,12 +260,14 @@ class FishinBoo(Passer):
 # a frame (a red one; a green one at 1). In front of it they face away, and climb by
 # over his head (he ducks: only their legs show, the panel being so low); behind it
 # they face out, and climb by lower down, behind him.
-CLIMB_BEHIND_LIFT = -6         # px: low enough to show all of one behind the fence
-
-
 class Climber(Passer):
-    """A net Koopa climbing across the fence, in front (over his head) or behind him."""
+    """A net Koopa climbing across the fence, in front (over his head) or behind him,
+    only where a fence spans the scene, and never lower than its mesh goes."""
     BEHAVIOURS = ("climb",)
+
+    @classmethod
+    def available(cls, scene):
+        return scene._net_lift() is not None
 
     def start(self):
         super().start()
@@ -292,11 +294,14 @@ class Climber(Passer):
         hero, sp = scene.hero, frames["_spec"]
         h, w = frames["walk"][0].h, frames["walk"][0].w
         speed = sp.get("speed", 7)
-        if behaviour == "climb_behind":
+        net = scene._net_lift()
+        if net is None:
+            return None
+        if behaviour == "climb_behind":         # its feet on the bottom of the mesh
             d = random.choice((1, -1))
             x0 = -float(w) if d > 0 else float(W)
-            return (lambda t: (x0 + d * speed * t, float(CLIMB_BEHIND_LIFT))), (W + w) / speed, d
-        return plan_overhead(hero.x, h, w, hero.low, speed)
+            return (lambda t: (x0 + d * speed * t, float(net))), (W + w) / speed, d
+        return plan_overhead(hero.x, h, w, max(hero.low, net - 2), speed)
 
     @property
     def frame(self):

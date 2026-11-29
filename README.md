@@ -533,10 +533,13 @@ and the picker share:
     shows (the Boo is off the top). It chases him as in the game, so it
     swings back and forth over his head (he ducks), and after a while it's
     reeled up out of sight (the panel's).
-  - **Net Koopas** (Iggy's Castle 1, Ludwig's Castle 3) climb across the
-    fence (a red one at 1/2 px a frame, a green one at 1): in front of it,
-    facing away, over his head (he ducks; on so low a panel only their legs
-    show), or behind it, facing out, lower down and behind him.
+  - **Net Koopas** (Iggy's Castle 1) climb across the fence (a red one at
+    1/2 px a frame, a green one at 1), only where it spans the whole scene
+    (the level's "nets": [x0, x1, y] on the stage, y the mesh's bottom row)
+    and never below its mesh: in front of it, facing away, over his head (he
+    ducks; on so low a panel only their legs show), or behind it, facing out,
+    feet on the bottom of the mesh, behind him. (Ludwig's Castle 3 has them
+    in the game, but none of our scenes there shows its fence.)
 - **Para-Goombas and Para-Bombs** (Chocolate Island 5) float down on their
   parachutes a way off from him, swinging as in the game (1 px every 2
   frames down), and once down they're a Galoomba or a Bob-omb.
