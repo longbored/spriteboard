@@ -1329,7 +1329,8 @@
                 [48, 0, 48],
                 [128, 0, 48, 120]
             ],
-            "enemies": {"drybones_smw": 1},
+            "enemies": {"drybones_smw": 1, "net_koopa_green_smw": 1, "net_koopa_red_smw": 0.5},
+            "nets": [[37, 113, 1002]],
             "background": "S52"
         },
         {

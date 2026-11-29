@@ -486,15 +486,22 @@ class MarioScene(Scene):
             return None
         return GROUND_Y - (y - top) - 16
 
-    def _net_lift(self):
-        """How high a net Koopa's feet can come down to, px over the ground, on a fence
-        ("nets": [[x0, x1, y], ...] on the stage, y its mesh's bottom row) right across
-        this scene; None if no fence spans it."""
+    def _net(self):
+        """The fence a net Koopa can climb in this scene ("nets": [[x0, x1, y], ...] on the
+        stage, y its mesh's bottom row): (left, right, lift) on the panel, lift how high
+        its feet can come down to, px over the ground. Only a fence reaching a side (for
+        one to climb in from) with some of it in view; one right across first. None if
+        there isn't one."""
         _, px, top = self.level["pieces"][self.piece_i][5]
+        found = []
         for x0, x1, y in self.level.get("nets", ()):
-            if x0 <= px and px + W - 1 <= x1 and top <= y < top + GROUND_Y:
-                return GROUND_Y - 1 - (y - top)
-        return None
+            left, right = x0 - px, x1 - px
+            if not top <= y < top + GROUND_Y or right < 4 or left > W - 5:
+                continue
+            if left <= 0 or right >= W - 1:
+                found.append((left, right, GROUND_Y - 1 - (y - top)))
+        found.sort(key=lambda n: not (n[0] <= 0 and n[1] >= W - 1))
+        return found[0] if found else None
 
     def _clear_of_a_pipe(self):
         """Where the hero could stand, nearest him, 4 px clear of some pipe in view."""

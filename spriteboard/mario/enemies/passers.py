@@ -7,7 +7,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import SLOWDOWN, _check, _touches, art_height, fit_height, frames, game_rise, launch, slowed
+from ..common import SLOWDOWN, _check, _touches, art_height, edge_gap, fit_height, frames, game_rise, launch, slowed
 from ..planners import (
     BOO_GAP,
     hop_side, plan_arc, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
@@ -261,17 +261,24 @@ class FishinBoo(Passer):
 # over his head (he ducks: only their legs show, the panel being so low); behind it
 # they face out, and climb by lower down, behind him.
 class Climber(Passer):
-    """A net Koopa climbing across the fence, in front (over his head) or behind him,
-    only where a fence spans the scene, and never lower than its mesh goes."""
+    """A net Koopa climbing across the fence, in front (facing away: over his head,
+    he ducks) or behind it (facing out, behind him), only on a fence in the scene and
+    never below its mesh. Where the fence stops short of the far side, it climbs to
+    its end, turns round to the fence's other side and climbs back out."""
     BEHAVIOURS = ("climb",)
 
     @classmethod
     def available(cls, scene):
-        return scene._net_lift() is not None
+        return scene._net() is not None
 
     def start(self):
         super().start()
-        self.behind = False
+        self.start_behind, self.turn_at = False, None
+
+    @property
+    def behind(self):
+        turned = self.turn_at is not None and getattr(self, "t", 0.0) >= self.turn_at
+        return self.start_behind != turned
 
     @property
     def ducked_under(self):
@@ -286,7 +293,7 @@ class Climber(Passer):
         behind = random.random() < 0.5
         e = super().arrive(scene, kind, frames, faces_left, "climb_behind" if behind else behaviour)
         if e is not None:
-            e.behind = behind
+            e.start_behind, e.turn_at = behind, getattr(e.path, "turn_at", None)
         return e
 
     @classmethod
@@ -294,14 +301,31 @@ class Climber(Passer):
         hero, sp = scene.hero, frames["_spec"]
         h, w = frames["walk"][0].h, frames["walk"][0].w
         speed = sp.get("speed", 7)
-        net = scene._net_lift()
+        net = scene._net()
         if net is None:
             return None
-        if behaviour == "climb_behind":         # its feet on the bottom of the mesh
-            d = random.choice((1, -1))
-            x0 = -float(w) if d > 0 else float(W)
-            return (lambda t: (x0 + d * speed * t, float(net))), (W + w) / speed, d
-        return plan_overhead(hero.x, h, w, max(hero.low, net - 2), speed)
+        left, right, lift = net
+        if left <= 0 and right >= W - 1:          # a fence right across
+            if behaviour == "climb_behind":       # its feet on the bottom of the mesh
+                d = random.choice((1, -1))
+                x0 = -float(w) if d > 0 else float(W)
+                return (lambda t: (x0 + d * speed * t, float(lift))), (W + w) / speed, d
+            return plan_overhead(hero.x, h, w, max(hero.low, lift - 2), speed)
+        # a fence from one side only: in from that side, to its end and back
+        d = 1 if left <= 0 else -1
+        x0 = -float(w) if d > 0 else float(W)
+        turn_x = float(right - w + 1) if d > 0 else float(left)
+        reach = abs(turn_x - x0)
+        under = edge_gap(hero.x, left, right - left + 1) < 4     # he's below the fence
+        y = float(max(hero.low + 2, lift) if under else lift)
+
+        def path(t):
+            s = speed * t
+            if s < reach:
+                return x0 + d * s, y, None, d
+            return turn_x - d * (s - reach), y, None, -d
+        path.turn_at = reach / speed
+        return path, 2 * reach / speed, d
 
     @property
     def frame(self):
