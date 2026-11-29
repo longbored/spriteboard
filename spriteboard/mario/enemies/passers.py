@@ -4,8 +4,10 @@ comes up into his feet."""
 import math
 import random
 
+from PIL import ImageOps
+
 from ...scene import GROUND_Y, H, W
-from ..common import art_height, frames
+from ..common import _touches, art_height, fit_height, frames, game_rise, launch, slowed
 from ..planners import (
     BOO_GAP,
     hop_side, plan_arc, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
@@ -225,33 +227,91 @@ class Zigzag(Passer):
         return frame
 
 
+# A bubble with a Cheep-Cheep in it (SMW): it floats in and pops when it touches
+# the hero (or after its timer runs out: 255 counts, one every 2 frames, flashing for
+# the last 96). The fish drops out and flops about on the ground (each time it lands it
+# hops again, a random way, and now and then flips over), till he kicks it away.
+BUBBLE_TIME = 510 / 60     # s before it pops by itself
+BUBBLE_FLASH = 192 / 60    # ...flashing for the last this many s
+FLOP_SPEEDS = [slowed(abs(v) * 60 / 16) for v in (0x08, 0x10, 0x04, 0x14)]   # 3.5-17.5 px/s across, a hop
+FLOP_HOPS = [game_rise(v, 3) for v in (0x20, 0x18, 0x30, 0x28)]               # 11, 6, 24, 17 px up
+FLOP_WATCH = 1.5           # s he watches it flop before kicking it (the panel's)
+KICKED_UP = game_rise(0x20, 3)   # 11 px: kicked, it's knocked up and away, upside down
+
+
 class Bubble(Passer):
-    """A bubble floating in (SMW): it pops short of the hero and the Cheep-Cheep in it
-    drops out, flopping on the ground to be kicked."""
+    """A bubble floating in (SMW) with a Cheep-Cheep in it: it pops when it touches the
+    hero, and the fish drops out and flops about till he kicks it away."""
     BEHAVIOURS = ("bubble",)
-    ROOMY = True                              # (it pops short of him, on one side)
     WATCHED = ("drop",)                       # (the fish dropping out)
+    ducked_under = False                      # (he lets it come to him)
 
     @classmethod
     def plan(cls, scene, frames, behaviour):
         sp = frames["_spec"]
-        return plan_bubble(scene.hero.x, frames["walk"][0].h, frames["walk"][0].w, sp.get("speed", scene.tune.BUBBLE_SPEED), sp.get("bob", 0))
+        return plan_bubble(scene.hero.x, frames["walk"][0].w, sp.get("speed", scene.tune.BUBBLE_SPEED),
+                           sp.get("bob", 0), BUBBLE_TIME)
+
+    def start(self):
+        super().start()
+        self.flop_t, self.hop_vx, self.upside_down = 0.0, 0.0, False
+
+    def response(self, hero):
+        if self.state == "shell" and self.flop_t < FLOP_WATCH:
+            return "watch_it"                       # it flops about a while first
+        return super().response(hero)
+
+    def _touching_hero(self):
+        """Its bubble against the hero (as tall as he stands)."""
+        if self.hero_x is None:
+            return False
+        f = self.frames["walk"][0]
+        return _touches(self.x, self.lift - self.hero_lift, f.h, self.hero_x, 0, f.w, self.hero_h)
+
+    def _pop(self):
+        """The bubble pops: the fish drops out."""
+        w = self.frames["walk"][0].w
+        self.state, self.flop, self.vy = "drop", True, 0.0
+        self.x += (w - 16) / 2
+        self.lift += 8
 
     def act(self, dt):
-        if self.state == "path" and self.t + dt >= self.path_end:
-            # the bubble pops: the fish drops out
-            w = self.frames["walk"][0].w
-            self.state, self.flop, self.vy = "drop", True, 0.0
-            self.x += (w - 16) / 2
-            self.lift += 8
+        if self.state == "path" and (self._touching_hero() or self.t + dt >= self.path_end):
+            self._pop()
         if self.state == "drop":
             self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
             if self.lift <= 0:
-                self.lift, self.state = 0.0, "shell"     # flopping on the ground, to be kicked
+                self.lift, self.state, self.vy = 0.0, "shell", 0.0     # on the ground, flopping
+        elif self.state == "shell":
+            self.flop_t += dt
+            if self.lift <= 0 and self.vy <= 0:
+                self._hop()
+            self.x += self.hop_vx * dt
+            if not 0 <= self.x <= W - 16:            # (off a wall it turns back, as in the game)
+                self.x, self.hop_vx = min(max(self.x, 0.0), W - 16.0), -self.hop_vx
+            self.vy = self.fall(self.vy, dt)
+            self.lift = max(self.lift + self.vy * dt, 0.0)
+
+    def _hop(self):
+        """Landed: up again, a random way (never into him), now and then flipping over."""
+        self.vy = launch(fit_height(random.choice(FLOP_HOPS), 16), self.gravity)
+        vx = random.choice(FLOP_SPEEDS) * random.choice((-1, 1))
+        if self.hero_x is not None:
+            land = self.x + vx * self.hop_time(self.vy ** 2 / (2 * self.gravity))
+            if abs(land - self.hero_x) < 18 or (land - self.hero_x) * (self.x - self.hero_x) < 0:
+                vx = -vx                             # (that'd take it into him: the other way)
+        self.hop_vx = vx
+        if random.random() < 0.5:
+            self.upside_down = not self.upside_down
+        if random.random() < 0.5:
+            self.dir = 1 if vx > 0 else -1
 
     def kick(self, direction):
-        self.throw(direction)                      # a flopping fish: up and away
+        # (SMW: kicked, it's knocked out: up at 2 px a frame and 1 across, upside down)
+        self.state, self.flips, self.still = "fall", True, False
+        self.vy = launch(fit_height(KICKED_UP, 16), self.gravity)
+        self.fall_vx, self.upside_down = direction * self.tune.KNOCK_SPEED, False
 
     @property
     def frame(self):
@@ -259,6 +319,13 @@ class Bubble(Passer):
             flop = self.frames["flop"]
             return flop[int(self.anim / frames(8)) % len(flop)]
         return super().frame
+
+    def _shown(self, im):
+        if self.state == "path" and self.path_end - self.t < BUBBLE_FLASH and int((self.path_end - self.t) / frames(4)) % 2:
+            return None                              # (flashing before it pops by itself)
+        if self.state == "shell" and self.upside_down:
+            return ImageOps.flip(im)
+        return im
 
 
 class Leaper(Enemy):

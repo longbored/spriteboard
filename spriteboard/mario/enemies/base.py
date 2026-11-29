@@ -77,6 +77,7 @@ class Enemy:
     rolls_on = False      # stomped, it rolls on under him (a Grinder: he bounces off high)
     hops_over = False     # it bounces clean over him (a Paratroopa): he doesn't duck or turn, just looks up
     star_hits = True      # with the star, he runs into it
+    ducked_under = True   # passing low over him, he ducks under it
     wrench_speed = 0.0    # px/s of what it throws along the ground for him to hop (wrench_box)
     naked = None          # a Koopa out of its shell (shells.Koopa)
     small = False         # a Rex squashed small (shells.Rex)
@@ -107,6 +108,7 @@ class Enemy:
         self.hero_h = 20                                     # how tall the hero is (the scene keeps it up to date)
         self.hero_x = None                                    # where the hero is (the scene keeps it up to date)
         self.hero_dir = 1                                     # ...and which way he faces
+        self.hero_lift = 0.0                                  # ...and how far off the ground he is
         self.flop = False                                     # a Cheep-Cheep out of its bubble, flopping
         self.throw_vx = None                                  # a kicked Bob-omb: so it lands at the far end
         self.speed = None                                     # px/s, if not its state's usual

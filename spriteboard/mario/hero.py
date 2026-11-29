@@ -659,7 +659,7 @@ class Hero:
         for sx, slift, sd, age in enemy.shots:      # a bone, magic or a baseball coming over
             if edge_gap(self.x, sx - 6, 12) < 4 and low <= slift < high:
                 return True
-        if enemy.state != "path" or enemy.hops_over:   # (its hops clear him standing)
+        if enemy.state != "path" or enemy.hops_over or not enemy.ducked_under:   # (its hops clear him standing)
             return False
         if enemy.spec.get("followers"):            # Boo Buddies: any of them
             lifts = [enemy.path(enemy.t - k * enemy.spec["lag"])[:2] for k in range(enemy.spec["followers"] + 1)]

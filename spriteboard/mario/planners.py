@@ -305,23 +305,20 @@ def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0, accel=0.0, tail=0, t
     return (path, end + after, d) if end else None
 
 
-def plan_bubble(hx, h, w, speed, bob=0.0):
-    """A bubble floating in high from a side and popping short of the hero, so
-    what's in it lands SAFE_GAP px clear of him. Returns (path, seconds, direction) or None."""
+def plan_bubble(hx, w, speed, bob, seconds):
+    """A bubble (w wide) floating in from a side at his head's height, to pop against
+    him with what's in it landing just beside him, in view (or after `seconds`, by
+    itself). Returns (path, seconds, direction) or None."""
     for d in random.sample((1, -1), 2):
         x0 = -float(w) if d > 0 else float(W)
-        fish = hx - SAFE_GAP - 16 - 4 if d > 0 else hx + 16 + SAFE_GAP + 4   # where what's in it lands
+        fish = hx - w + (w - 16) / 2 if d > 0 else hx + 16 + (w - 16) / 2   # where what's in it lands
         if not 0 <= fish <= W - 16:
-            continue
-        pop = fish - (w - 16) / 2
-        t_pop = (pop - x0) / (d * speed)
-        if t_pop < 1.0:
             continue
         lift0, phase = 14 + bob, random.uniform(0, 6.3)
 
         def path(t, x0=x0, d=d, lift0=lift0, phase=phase):
             return x0 + d * speed * t, lift0 + bob * math.sin(phase + t * 2.2)
-        return path, t_pop, d
+        return path, seconds, d
     return None
 
 

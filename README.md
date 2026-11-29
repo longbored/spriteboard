@@ -123,8 +123,8 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
     of the level's `pipes`), `zigzag` (a Zigzag Lava Bubble), `overhead`
     (straight across just over his head: `speed`, `bob`, and `followers`/`lag`
     for a line of them, `trail` frames streaming behind), `bubble` (floats in
-    and pops short of him; what's in it flops on the ground, `flop`, and he
-    kicks it), `thwimp` (hops in, pauses, hops back out), `grinder` (rolls along
+    and pops against him; what's in it hops about on the ground, `flop`, and
+    he kicks it), `thwimp` (hops in, pauses, hops back out), `grinder` (rolls along
     the level's `grinder_line`), `magikoopa`, `chuck`, `blooper` or `wrench` (Rocky
     Wrench, with `aim`, `throw`, `duck` and the thrown `wrench`'s spin).
     SMB3's enemy sheet is full of notes and palette swatches: take frames only
@@ -298,7 +298,10 @@ and the picker share:
   face right). Torpedo Ted (underwater, picking up speed as it goes, `accel` up to `top`, as in the
   game, and staying till its trail of bubbles is off too), the Boo Buddies and
   bubbles with a Goomba or Bob-omb go straight over him; a Cheep-Cheep's
-  bubble pops short of him and he kicks the fish away. A Thwimp hops in,
+  bubble floats in and pops as it touches him (as in the game; left alone,
+  it pops by itself after 8.5 s, flashing for the last 3), and the fish hops
+  about on the ground, now and then flipping over, till he kicks it away,
+  knocked out and upside down. A Thwimp hops in,
   lands short of him and mostly hops back. A Grinder rolls along a line guide
   (`grinder_line: [x0, x1, y]` on the stage, in Wendy's Castle 1/3's first
   scene): he jumps clean over it or spin-bounces off it. A Spiny (`spiky`)

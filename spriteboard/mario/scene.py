@@ -597,7 +597,7 @@ class MarioScene(Scene):
             self.walking_off.append(self.enemy)
             self.enemy, self.enemy_timer = None, random.uniform(*self.enemy_every)
         if self.enemy:
-            self.enemy.hero_x, self.enemy.hero_dir = self.hero.x, self.hero.dir
+            self.enemy.hero_x, self.enemy.hero_dir, self.enemy.hero_lift = self.hero.x, self.hero.dir, self.hero.lift
             self.enemy.hero_h = art_height(self.hero.look.stand)
             self.enemy.water, self.enemy.slippery = bool(self.underwater), bool(self.level.get("slippery"))
             self.enemy.update(dt)
