@@ -377,7 +377,7 @@ and the picker share:
     Bowser's fireballs and a Koopaling's taunt every 4, a Chuck charging
     every 2, Blurps and Boo Buddies every 16 (an enemy's `anim`, if not 8).
     Mario walks at 6 frames a step, runs at 3, races on ice at 2, and plods
-    on the seabed at 8; he spins in 2 frames a quarter turn and flashes with
+    on the seabed at 8 (9 here; see below); he spins in 2 frames a quarter turn and flashes with
     the star each frame (4 at the end); his skid dust puffs every 4 frames.
     (SMW's; SMB1 and SMB3 have their own, in `games.py`.)
 
@@ -395,6 +395,11 @@ and the picker share:
     0.27).
   - Anything the game animates quicker than 3 frames (his star flash, spin,
     ice steps, a charging Chuck) goes at the panel's 20 a second.
+  - Mario's steps (`steps()`) are each held for a whole number of the panel's
+    frames, rounded up: SMB1's walk at 5 game frames and SMB3's at 4 come out
+    every 6 (2 of the panel's), SMB3's run at 2 every 3, and SMW's seabed plod
+    at 8 every 9. A step that doesn't fit beats against the panel's 20 frames
+    a second and shows 2, 2, 1 frames: a hitch in his stride.
   - Walkers' feet step at the game's rate while they go 4.3 times slower, so
     they take smaller steps than in the game.
   - A Thwimp hops 36 px at a time (at the game's speed slowed it would hop 8).

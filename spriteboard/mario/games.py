@@ -11,7 +11,7 @@ and SMB3 use SMW's for now.
 
 The hero, each enemy and the scene reach theirs as `.tune` (the current level's game).
 """
-from .common import air_time, contact_f, frames, game_rise, pull, rising, slowed
+from .common import air_time, contact_f, frames, game_rise, pull, rising, slowed, steps
 
 
 class Tuning:
@@ -55,8 +55,8 @@ class Tuning:
     DOOR_HOLD = 0.25      # s he stands at the door before it goes dark
     # Running (SMW): off the panel at the end of a scene, and after enemies with the star
     RUN_SPEED = slowed(135)    # 31.5 (SMW: 135 against his walk's 75); also his top speed in the air
-    WALK_STEP = frames(6)      # his walk, per step (SMW: every 6 frames at a walk)
-    RUN_STEP = frames(3)       # ...at a run (SMW: every 3)
+    WALK_STEP = steps(6)       # his walk, per step (SMW: every 6 frames at a walk)
+    RUN_STEP = steps(3)        # ...at a run (SMW: every 3)
     # Under water (SMW) he stands and walks on the seabed, slowly (30 px/s against 75 on
     # land), and now and then swims a stretch instead, a little faster (60 px/s)
     SEABED_SLOW = 0.4     # times his walk, walking on the seabed (SMW: 30)
@@ -76,7 +76,8 @@ class Tuning:
     ICE_SLOW = 0.75
     ICE_ACCEL = 10.0      # px/s/s as he gets going
     ICE_FRICTION = 9.0    # px/s/s as he slides to a stop
-    SEABED_FRAME = frames(8)   # his steps walking on the seabed (SMW: every 8 frames at 30 px/s)
+    SEABED_FRAME = steps(8)    # his steps walking on the seabed (SMW: every 8 frames at 30 px/s;
+                               # 9 here, 3 of the panel's, so they keep an even beat)
     ICE_FRAME = frames(2)  # his feet racing (SMW: a step every 2 frames on ice, at any speed)
     SPIN_FRAME = frames(2)  # per quarter turn of a spin jump (SMW: 2 frames)
     # Off whatever he lands on he bounces (SMW: at 3 px a frame up, falling at Mario's
@@ -153,8 +154,9 @@ class SMB1(Tuning):
     RUN_SPEED = slowed(150)    # 35 (SMB1: 2.5 px a frame, with B)
     SHELL_SPEED = slowed(180)  # 42 (SMB1: 3 px a frame)
     SQUISH_TIME = 0.5          # a flattened Goomba (SMB1: 2 of its 21-frame timer ticks)
-    WALK_STEP = frames(5)      # his walk, per step (SMB1: every 5 frames at a walk)
-    RUN_STEP = frames(3)       # ...at a run (SMB1: every 3)
+    WALK_STEP = steps(5)       # his walk, per step (SMB1: every 5 frames at a walk; 6 here,
+                               # 2 of the panel's, so his stride keeps an even beat)
+    RUN_STEP = steps(3)        # ...at a run (SMB1: every 3)
     SEABED_SLOW = 60 / 90      # walking on the seabed (SMB1: 1 px a frame against his walk's 1.5)
     SWIM_SLOW = 1.0            # swimming across (SMB1: 1.5 px a frame, his walk's)
     # Gravity: SMB1 gives each kind of thing its own
@@ -195,8 +197,9 @@ class SMB3(Tuning):
     SQUISH_TIME = frames(16)   # a flattened Goomba (SMB3: 16 frames)
     KICK_POSE = frames(12)     # (SMB3: 12 frames)
     SHELL_FRAME = frames(2)    # (SMB3: its spin, 2 frames a step)
-    WALK_STEP = frames(4)      # his walk, per step (SMB3: every 4 frames at his top walk)
-    RUN_STEP = frames(2)       # ...at a run (SMB3: every 2)
+    WALK_STEP = steps(4)       # his walk, per step (SMB3: every 4 frames at his top walk; 6
+                               # here, 2 of the panel's, so his stride keeps an even beat)
+    RUN_STEP = steps(2)        # ...at a run (SMB3: every 2; 3 here, the panel's 1)
     SEABED_SLOW = 30 / 90      # walking on the sea floor (SMB3: 1/2 px a frame)
     SWIM_SLOW = 1.0            # swimming across (SMB3: 1.5 px a frame)
     PIPE_SINK = rising(8)      # 21 px/s (SMB3: 1/2 px a frame, for 60 frames)

@@ -32,6 +32,14 @@ def frames(n):
     return max(n / FPS, PANEL_FRAME)
 
 
+def steps(n):
+    """Seconds each step of a walk shows that the game shows for n of its frames, held
+    for a whole number of the panel's frames (rounded up: never quicker than the
+    game). A step that isn't (SMB1's 5 frames is 1 2/3 of the panel's) beats against
+    the panel's 20 a second and comes out 2, 2, 1 frames: a hitch in his stride."""
+    return math.ceil(n / FPS / PANEL_FRAME - 1e-9) * PANEL_FRAME
+
+
 def slowed(game_px_s):
     """A speed across from the game (px/s at 60 frames a second), slowed for the panel."""
     return game_px_s * SLOWDOWN
