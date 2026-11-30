@@ -156,6 +156,8 @@ OUTLINED = {
 # bare (its font has none), so all three come out 7 px tall.
 HUD = {"smw": (SMW, SMW_HEIGHT, True), "smb1": (SMB1, SMB1_HEIGHT, False),
        "smb3": (SMB3, SMB3_HEIGHT, True)}
+# ...in the white each sheet draws them in, day and night, as the games do
+HUD_WHITE = {"smw": (248, 248, 248), "smb1": (255, 254, 255), "smb3": (252, 252, 252)}
 
 
 def _pixels(glyphs, text, x, y):

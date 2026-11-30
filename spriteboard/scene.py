@@ -626,6 +626,7 @@ class Scene:
         """The clock in its corner, or with its top-left at pos."""
         text = self._clock_text(now)
         colour = (220, 150, 60) if sky.phase == "night" else (255, 236, 190)
+        colour = font.HUD_WHITE.get(self.clock_size, colour)     # (a game's own digits: its white)
         tw, th = self._clock_size(text)
         if pos:
             x, y = pos

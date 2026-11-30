@@ -488,7 +488,9 @@ and the picker share:
   Then he charges back off.
 - **The clock** uses each game's own digits in its scenes (`font.HUD`), over
   the `clock` size set in `config.json`, drawn just as the game draws them
-  and nothing added: all three come out 7 px tall.
+  and nothing added: all three come out 7 px tall, in the sheet's white
+  (`font.HUD_WHITE`) by day and night, where the other clocks go amber after
+  dark.
   - SMW: its HUD digits (`font.SMW`, the white row of the Fonts sheet: a 5 px
     fill with 2 px strokes) in the sheet's own black outline
     (`font.OUTLINED`), with a colon that sits within the digits rather than
