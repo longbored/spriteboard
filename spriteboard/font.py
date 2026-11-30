@@ -120,8 +120,42 @@ SMB3 = {  # SMB3's font digits (the top row of SMB3/...HUD & Font.png): the whit
 }
 SMB3_HEIGHT = 5
 
-# The games' own digits, for the clock in that game's scenes: (glyphs, height)
-HUD = {"smw": (SMW, SMW_HEIGHT), "smb1": (SMB1, SMB1_HEIGHT), "smb3": (SMB3, SMB3_HEIGHT)}
+# The digits as the sheets draw them, outline and all (# fill, x their own black outline,
+# one px round the fill's glyph): the clock draws these outlines rather than its own,
+# which would round off corners the games leave square. (A colon, which neither font
+# has like this, gets one like their digits'.)
+OUTLINED = {
+  "smw": {
+    "0": [".xxxxxx.", "xx####xx", "x##xx##x", "x##xx##x", "x##xx##x", "xx####xx", ".xxxxxx."],
+    "1": ["xxxxx", "x###x", "xx##x", ".x##x", ".x##x", ".x##x", ".xxxx"],
+    "2": [".xxxxxx.", "xx####xx", "x##xx##x", "xxx###x.", ".x##xxxx", "x######x", "xxxxxxxx"],
+    "3": ["xxxxxxx.", "x#####xx", "xxxxx##x", "..x###x.", "xxxxx##x", "x#####xx", "xxxxxxx."],
+    "4": ["..xxxxx.", ".xx###x.", "xx#x##x.", "x#xx##xx", "x######x", "xxxx##xx", "...xxxx."],
+    "5": ["xxxxxxx.", "x#####x.", "x##xxxx.", "x#####xx", ".xxxx##x", "x#####xx", "xxxxxxx."],
+    "6": [".xxxxxx.", "xx####x.", "x##xxxx.", "x#####xx", "x##xx##x", "xx####xx", ".xxxxxx."],
+    "7": ["xxxxxxxx", "x######x", "x##xx##x", "xxxx##x.", "..x##x..", "..x##x..", "..xxxx.."],
+    "8": [".xxxxxx.", "xx####xx", "x##xx##x", ".x####x.", "x##xx##x", "xx####xx", ".xxxxxx."],
+    "9": [".xxxxxx.", "xx####xx", "x##xx##x", "xx#####x", ".xxxx##x", ".x####xx", ".xxxxxx."],
+  },
+  "smb3": {
+    "0": [".xxxxxx.", "xx####xx", "x##xx##x", "x##xx##x", "x##xx##x", "xx####xx", ".xxxxxx."],
+    "1": ["xxxxx.", "x###x.", "xx##x.", ".x##x.", "xx##xx", "x####x", "xxxxxx"],
+    "2": [".xxxxxx.", "x#####xx", "xxxxx##x", ".x####x.", "x##xxxxx", "x######x", "xxxxxxxx"],
+    "3": ["xxxxxxx.", "x#####xx", "xxxxx##x", ".x####x.", "xxxxx##x", "x#####xx", "xxxxxxx."],
+    "4": ["xxxxxxx.", "x##xx#x.", "x##xx#x.", "x##xx#xx", "x######x", "xxxxx#xx", "....xxx."],
+    "5": ["xxxxxxx.", "x#####x.", "x##xxxx.", "x#####xx", "xxxxx##x", "x#####xx", "xxxxxxx."],
+    "6": [".xxxxxx.", "xx####x.", "x##xxxx.", "x#####xx", "x##xx##x", "xx####xx", ".xxxxxx."],
+    "7": ["xxxxxxxx", "x######x", "xxxxx##x", "...x##xx", "..x##xx.", ".x##xx..", ".xxxx..."],
+    "8": [".xxxxxx.", "xx####xx", "x##xx##x", "xx####xx", "x##xx##x", "xx####xx", ".xxxxxx."],
+    "9": [".xxxxxx.", "xx####xx", "x##xx##x", "xx#####x", ".xxxx##x", ".x####xx", ".xxxxxx."],
+  },
+}
+
+# The games' own digits, for the clock in that game's scenes: (glyphs, height, outlined).
+# Drawn just as the game draws them: SMW's and SMB3's in their own black outline, SMB1's
+# bare (its font has none), so all three come out 7 px tall.
+HUD = {"smw": (SMW, SMW_HEIGHT, True), "smb1": (SMB1, SMB1_HEIGHT, False),
+       "smb3": (SMB3, SMB3_HEIGHT, True)}
 
 
 def _pixels(glyphs, text, x, y):
@@ -155,8 +189,30 @@ def hud_width(game, text):
 
 
 def draw_hud(game, img, text, x, y, colour, outline=None):
-    """A game's own digits (HUD's key: smw, smb1, smb3), top-left at (x, y)."""
-    _plot(img, _pixels(HUD[game][0], text, x, y), colour, outline)
+    """A game's own digits (HUD's key: smw, smb1, smb3), top-left at (x, y), in their
+    own outline where the sheet gives one (OUTLINED), and none where the game has none
+    (SMB1's), whatever outline is asked for."""
+    glyphs, drawn = HUD[game][0], OUTLINED.get(game, {})
+    if not outline or not HUD[game][2]:
+        _plot(img, _pixels(glyphs, text, x, y), colour, None)
+        return
+    fill, own, cx = [], [], x
+    for ch in text:
+        if ch in drawn:
+            for gy, row in enumerate(drawn[ch]):
+                for gx, bit in enumerate(row):
+                    if bit == "x":
+                        own.append((cx + gx - 1, y + gy - 1))
+        else:
+            fill_ch = _pixels(glyphs, ch, cx, y)
+            lit = set(fill_ch)
+            own += [(px + dx, py + dy) for px, py in fill_ch for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                    if (px + dx, py + dy) not in lit]
+        fill += _pixels(glyphs, ch, cx, y)
+        cx += len(glyphs[ch][0]) + 1
+    lit = set(fill)
+    _plot(img, [p for p in own if p not in lit], outline, None)
+    _plot(img, fill, colour, None)
 
 
 def draw_tiny(img, text, x, y, colour, outline=None):

@@ -487,17 +487,21 @@ and the picker share:
 
   Then he charges back off.
 - **The clock** uses each game's own digits in its scenes (`font.HUD`), over
-  the `clock` size set in `config.json`:
-  - SMW: its HUD digits (`font.SMW`: 5 px tall, 2 px strokes, the same height
-    as the small clock), with a colon that sits within the digits rather than
+  the `clock` size set in `config.json`, drawn just as the game draws them
+  and nothing added: all three come out 7 px tall.
+  - SMW: its HUD digits (`font.SMW`, the white row of the Fonts sheet: a 5 px
+    fill with 2 px strokes) in the sheet's own black outline
+    (`font.OUTLINED`), with a colon that sits within the digits rather than
     the sheet's taller one.
   - SMB1: its font's digits (`font.SMB1`, the top row of the tilemap box on
-    the "Title Screen, HUD and Miscellaneous" sheet: 7 px tall, 2 px strokes,
-    the height of the large clock). The font has no colon, so it's two of its
-    2 px dots.
+    the "Title Screen, HUD and Miscellaneous" sheet: 7 px, 2 px strokes),
+    bare, as the game has them. The font has no colon, so it's two of its
+    2 px dots. They sit where the others' outlines reach, so all three line
+    up in the corner.
   - SMB3: its font's digits (`font.SMB3`, the top row of the "HUD & Font"
-    sheet): their white fill, 5 px tall, inside the clock's black outline
-    (the sheet's own outline). No colon in this font either: two 2 px dots.
+    sheet): a 5 px fill in the sheet's own black outline.
+  - The colon, which neither SMW's HUD row nor SMB3's font has like this,
+    takes an outline like their digits'.
 - **Ducking**, he stays facing as he was till it's past.
 - **Running, swimming, ice** (`run` and `swim` in `characters.json`, from the
   top two rows of SMW's Mario sheet):

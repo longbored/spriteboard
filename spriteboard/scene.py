@@ -617,7 +617,9 @@ class Scene:
         if self.clock_size == "large":
             return font.text_width(text), font.HEIGHT
         if self.clock_size in font.HUD:
-            return font.hud_width(self.clock_size, text), font.HUD[self.clock_size][1]
+            _, h, outlined = font.HUD[self.clock_size]
+            bare = 0 if outlined else 2     # (sized as if outlined: see _draw_clock)
+            return font.hud_width(self.clock_size, text) - bare, h - bare
         return font.tiny_width(text), font.TINY_HEIGHT
 
     def _draw_clock(self, img, now, sky, pos=None):
@@ -633,6 +635,10 @@ class Scene:
             y = 1 if corner.startswith("top") else H - 1 - th
         if self.clock_size in font.HUD:
             draw = lambda *a, **k: font.draw_hud(self.clock_size, *a, **k)
+            if not font.HUD[self.clock_size][2]:
+                # digits with no outline (SMB1's) fill the box the outlined ones'
+                # outlines reach, so they line up with them in the corner
+                x, y = x - 1, y - 1
         else:
             draw = {"large": font.draw_text}.get(self.clock_size, font.draw_tiny)
         draw(img, text, x, y, colour, outline=(0, 0, 0))
