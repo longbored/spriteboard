@@ -616,8 +616,8 @@ class Scene:
         """(width, height) of the clock text."""
         if self.clock_size == "large":
             return font.text_width(text), font.HEIGHT
-        if self.clock_size == "smw":
-            return font.smw_width(text), font.SMW_HEIGHT
+        if self.clock_size in font.HUD:
+            return font.hud_width(self.clock_size, text), font.HUD[self.clock_size][1]
         return font.tiny_width(text), font.TINY_HEIGHT
 
     def _draw_clock(self, img, now, sky, pos=None):
@@ -631,5 +631,8 @@ class Scene:
             corner = self.clock_corner
             x = {"left": 1, "right": W - 1 - tw, "center": (W - tw) // 2}[corner.split("-")[-1]]
             y = 1 if corner.startswith("top") else H - 1 - th
-        draw = {"large": font.draw_text, "smw": font.draw_smw}.get(self.clock_size, font.draw_tiny)
+        if self.clock_size in font.HUD:
+            draw = lambda *a, **k: font.draw_hud(self.clock_size, *a, **k)
+        else:
+            draw = {"large": font.draw_text}.get(self.clock_size, font.draw_tiny)
         draw(img, text, x, y, colour, outline=(0, 0, 0))

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from .. import font
 from ..scene import GROUND_Y, SKY, Scene, W, H, clamp
 from ..sheets import SPRITES_DIR, _cut, load_cast
 from ..sprites import Sprite
@@ -274,8 +275,9 @@ class MarioScene(Scene):
         self.enemy = None
         self.walking_off = []
         self.star_given = False
-        # SMW's own HUD digits for the clock in an SMW scene
-        self.clock_size = "smw" if self.level.get("game") == "SMW" else self.base_clock_size
+        # the game's own digits for the clock (SMW's HUD, SMB1's and SMB3's font)
+        game_digits = (self.level.get("game") or "").lower()
+        self.clock_size = game_digits if game_digits in font.HUD else self.base_clock_size
         # A level can have groups that never meet: one is picked for the scene (Wendy or Lemmy)
         groups = self.level.get("one_of") or []
         mine = random.choice(groups) if groups else []

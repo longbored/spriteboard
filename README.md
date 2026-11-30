@@ -486,9 +486,18 @@ and the picker share:
     across).
 
   Then he charges back off.
-- **The clock** in an SMW scene uses SMW's HUD digits (`font.SMW`: 5 px tall,
-  2 px strokes, the same height as the small clock), with a colon that sits
-  within the digits rather than the sheet's taller one.
+- **The clock** uses each game's own digits in its scenes (`font.HUD`), over
+  the `clock` size set in `config.json`:
+  - SMW: its HUD digits (`font.SMW`: 5 px tall, 2 px strokes, the same height
+    as the small clock), with a colon that sits within the digits rather than
+    the sheet's taller one.
+  - SMB1: its font's digits (`font.SMB1`, the top row of the tilemap box on
+    the "Title Screen, HUD and Miscellaneous" sheet: 7 px tall, 2 px strokes,
+    the height of the large clock). The font has no colon, so it's two of its
+    2 px dots.
+  - SMB3: its font's digits (`font.SMB3`, the top row of the "HUD & Font"
+    sheet): their white fill, 5 px tall, inside the clock's black outline
+    (the sheet's own outline). No colon in this font either: two 2 px dots.
 - **Ducking**, he stays facing as he was till it's past.
 - **Running, swimming, ice** (`run` and `swim` in `characters.json`, from the
   top two rows of SMW's Mario sheet):
