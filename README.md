@@ -496,7 +496,9 @@ and the picker share:
     him a few px off the seabed (`SWIM_KICK`, easing off by `SWIM_DRAG`) and
     he sinks back (`SWIM_SINK`), the same shape as the game's swim at a
     fraction of its height. He strokes again only once he's back down, and
-    stays down while anything passes over him.
+    stays down while anything passes over him. Going up off the seabed for a
+    stomp (or off a head) is a stroke too, from the frame he leaves the floor,
+    never a jump, and there's no spin jump in water (any button's a stroke).
   - On an ice level (`"slippery": true`: Donut Secret 2 and Awesome; the
     picker marks new ones from the game's own level table, `smw.SLIPPERY`), he
     picks up speed slowly with his feet going twice as fast as he's moving,

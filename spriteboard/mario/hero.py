@@ -64,7 +64,8 @@ class Hero:
     def pick_spin(self, enemy):
         """Whether to spin-jump onto this one (a Galoomba or Rex, now and then)."""
         how = enemy.spin_jump
-        self.spin = self.can("spin") and (how == "always" or (how == "maybe" and random.random() < SPIN_CHANCE))
+        self.spin = (self.can("spin") and (how == "always" or (how == "maybe" and random.random() < SPIN_CHANCE))
+                     and not self.swimming)     # (under water any button's a stroke: no spin jump)
 
     @property
     def clearance(self):
@@ -697,6 +698,10 @@ class Hero:
             frame = look.look_up
         elif self.kick_t > 0 and self.can("kick") and not self.airborne:
             frame = look.kick
+        elif self.airborne and self.swimming and look.swim:
+            # under water, up off the seabed (or off a head) is a stroke, from its first
+            # frame as he leaves: no jump
+            frame = look.swim[min(int(self.air_t / self.tune.SWIM_FRAME), len(look.swim) - 1)]
         elif self.airborne and self.spin:
             frame = look.spin[int(self.anim / self.tune.SPIN_FRAME) % len(look.spin)]
         elif self.airborne and look.jump:
