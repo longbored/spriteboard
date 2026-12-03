@@ -25,7 +25,7 @@ if "--game" in args:
     del args[args.index("--game"):args.index("--game") + 2]
 cast = load_cast()
 random.seed(1)                      # (the scene's first clouds are random)
-sc = m.MarioScene(cast=[cast[n] for n in ("mario", "luigi")], lat=40.0, lon=-105.0, awake=(dtime(7), dtime(21)), lights_out=dtime(22, 30), games=[GAME])
+sc = m.MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi")], lat=40.0, lon=-105.0, awake=(dtime(7), dtime(21)), lights_out=dtime(22, 30), games=[GAME])
 sc.auto = False
 w = Weather("clear", 10, 1.0, 50.0)
 t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("America/Denver"))

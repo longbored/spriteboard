@@ -19,7 +19,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from spriteboard.scene import DEFAULT_LOOK, Scene, W, H
-from spriteboard.sheets import load_cast
+from spriteboard.sheets import cast_names, load_cast
 from spriteboard.weather import KINDS, FixedWeather, Weather, WeatherFeed
 
 HERE = Path(__file__).resolve().parent
@@ -89,7 +89,7 @@ def main():
     ap.add_argument("--intensity", type=float, default=1.0, help="rain/snow strength with --weather")
     ap.add_argument("--snow-cover", type=float, help="start with this much snow on the ground (0-1)")
     ap.add_argument("--theme", choices=("mario", "cottage"), help="which scene to show")
-    ap.add_argument("--cast", help="comma-separated characters, e.g. mario,luigi or wanderer")
+    ap.add_argument("--cast", help="comma-separated characters, e.g. smb1_mario,smb1_luigi or wanderer")
     ap.add_argument("--fps", type=float, default=20)
     ap.add_argument("--snapshot", type=Path, help="write one frame as a PNG (x10) and exit")
     ap.add_argument("--warmup", type=float, default=8, help="seconds simulated before a snapshot")
@@ -101,7 +101,7 @@ def main():
     loc = cfg.get("location", {})
     awake = cfg.get("awake", ["07:00", "21:00"])
     looks = {"wanderer": DEFAULT_LOOK, **load_cast()}
-    names = args.cast.split(",") if args.cast else cfg.get("cast") or [n for n in looks if n != "wanderer"] or ["wanderer"]
+    names = cast_names(args.cast.split(",") if args.cast else cfg.get("cast") or [n for n in looks if n != "wanderer"] or ["wanderer"])
     log.info("cast: %s", ", ".join(names))
     from spriteboard.mario import THEME_FILE, MarioScene
     theme = args.theme or cfg.get("theme") or ("mario" if THEME_FILE.exists() else "cottage")

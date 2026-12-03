@@ -1,6 +1,6 @@
 """Make SMW's own Luigi: in Super Mario World, Luigi is Mario drawn with a
 different 10-colour palette. This swaps Mario's colours for Luigi's on the SMW
-Mario sheet and writes the Luigi sheet beside it, so luigi_smw (characters.json)
+Mario sheet and writes the Luigi sheet beside it, so smw_luigi (characters.json)
 uses Mario's frames as they are.
 
     .venv/bin/python tools/smw_luigi.py

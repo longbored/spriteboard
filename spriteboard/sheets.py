@@ -3,7 +3,7 @@
 Each entry names a sheet (a PNG in the sprites folder), the frame size, the
 sheet colour to make transparent, and where each frame's top-left corner is:
 
-    "mario": {
+    "smb1_mario": {
         "sheet": "sheet.png", "size": [16, 16], "transparent": [146, 144, 255],
         "frames": {"stand": [0, 8], "walk": [[20, 8], [38, 8]], "skid": [76, 8], "jump": [96, 8]}
     }
@@ -54,6 +54,17 @@ def _cut(sheet, origin, size, key):
         keys = {tuple(k) for k in key} if isinstance(key[0], (list, tuple)) else {tuple(key)}
         img.putdata([(0, 0, 0, 0) if p[:3] in keys else p for p in img.getdata()])
     return Sprite.from_image(img)
+
+
+# The characters' names before they were named by game, so an older config's "cast"
+# (or --cast) still finds them.
+RENAMED = {"mario": "smb1_mario", "luigi": "smb1_luigi", "mario3": "smb3_mario", "luigi3": "smb3_luigi",
+           "mario_smw": "smw_mario", "luigi_smw": "smw_luigi"}
+
+
+def cast_names(names):
+    """These character names as characters.json has them now."""
+    return [RENAMED.get(n, n) for n in names]
 
 
 def load_cast(manifest=MANIFEST):

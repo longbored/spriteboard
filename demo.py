@@ -107,7 +107,7 @@ def main():
     cfg = load_config(Path(args.config))
     tz = ZoneInfo(cfg.get("timezone", "America/Denver"))
     cast = load_cast()
-    scene = MarioScene(cast=[cast[n] for n in ("mario", "luigi") if n in cast],
+    scene = MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast],
                        lat=LAT, lon=LON, awake=(dtime(7), dtime(21)),
                        lights_out=dtime(22, 30))
     scene.auto = False

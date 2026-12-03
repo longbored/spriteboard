@@ -222,7 +222,7 @@ and the picker share:
   stays put as they animate. A scene with any in view
   is cut as 8 stage frames (`fg_steps` in `scenes.json`), played at the game's
   7.5 fps; the picker's preview cycles them too.
-- SMW scenes star SMW's small Mario and Luigi (`mario_smw`, `luigi_smw` in
+- SMW scenes star SMW's small Mario and Luigi (`smw_mario`, `smw_luigi` in
   `characters.json`). In SMW, Luigi is
   Mario in other colours, so `tools/smw_luigi.py` writes his sheet from
   Mario's by swapping the game's 10-colour Mario palette for its Luigi one
@@ -757,10 +757,10 @@ the rest of the file as it was); "Save and try in Live" then sends it into the
 Live scene (an enemy walks on; a character takes over the scene). "New enemy"
 and "New character" start one from scratch.
 
-An enemy's name is its game, then what it is: `smb1_goomba`, `smb3_cheep_swim`,
-`smw_koopa_red`, `smw_net_koopa_green` (Save refuses an enemy whose name doesn't
-start with its sheet's game). The list has them by game, without the prefix,
-and within a game by family: an entry's `"family"` names the character it's a
+A name is its game, then what it is: `smb1_mario`, `smw_luigi`, `smb1_goomba`,
+`smb3_cheep_swim`, `smw_koopa_red`, `smw_net_koopa_green` (Save refuses one whose
+name doesn't start with its sheet's game). The list has them by game, without
+the prefix: its characters, then its enemies by family. An enemy's `"family"` names the character it's a
 form of, so SMW's Koopas (each colour walking, the Paratroopas, the net Koopas)
 are under Koopa, whatever their colour or way of moving. Only the picker reads
 it; the board still treats each entry as its own enemy. Set it in the form's
@@ -781,7 +781,7 @@ noon in clear weather).
 
 Useful flags: `--time HH:MM`, `--date YYYY-MM-DD`, `--speed N`,
 `--weather clear|clouds|rain|snow|storm|fog`, `--intensity 1.4`,
-`--snow-cover 1`, `--theme mario|cottage`, `--cast mario,luigi` (or `wanderer`). `--snapshot out.png`
+`--snow-cover 1`, `--theme mario|cottage`, `--cast smb1_mario,smb1_luigi` (or `wanderer`). `--snapshot out.png`
 writes a single frame, scaled up 10×.
 
 ## Adding characters from a sprite sheet
@@ -801,7 +801,7 @@ optional:
 - `theme`: `mario` or `cottage`
 - `clock`: `{"size": "small" | "large", "corner": "top-left" | "top-right" | "bottom-left" | "bottom-right" | "top-center"}`;
   the default is small, top-left
-- `cast`: which characters walk, e.g. `["mario", "luigi"]` or `["wanderer"]`
+- `cast`: which characters walk, e.g. `["smb1_mario", "smb1_luigi"]` or `["wanderer"]` (the old names, `mario` and `luigi`, still work)
 - `games`: only these games' scenes, e.g. `["SMW"]` (all of them if not given)
 - `scoreboard_config`: borrows the weather key and location from the MLB scoreboard
 - `awake`: when the cast is outside

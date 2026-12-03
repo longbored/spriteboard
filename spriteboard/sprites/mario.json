@@ -3523,22 +3523,22 @@
         "SMB1": {
             "sky": [92, 148, 252],
             "cast": [
-                "mario",
-                "luigi"
+                "smb1_mario",
+                "smb1_luigi"
             ]
         },
         "SMB3": {
             "sky": [175, 249, 240],
             "cast": [
-                "mario3",
-                "luigi3"
+                "smb3_mario",
+                "smb3_luigi"
             ]
         },
         "SMW": {
             "sky": [0, 96, 184],
             "cast": [
-                "mario_smw",
-                "luigi_smw"
+                "smw_mario",
+                "smw_luigi"
             ],
             "oneup": {
                 "_comment": "SMW's green 1-up mushroom and its red \"1UP\"",

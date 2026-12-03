@@ -33,7 +33,7 @@ from main import HERE, hhmm, load_config
 from spriteboard import astro
 from spriteboard.mario import THEME_FILE, MarioScene
 from spriteboard.scene import W, H
-from spriteboard.sheets import load_cast
+from spriteboard.sheets import cast_names, load_cast
 from spriteboard.weather import KINDS, Weather
 
 sys.path.insert(0, str(HERE / "tools"))
@@ -82,7 +82,7 @@ class Board:
         clock_cfg = self.cfg.get("clock", {})
         awake = self.cfg.get("awake", ["07:00", "21:00"])
         looks = load_cast()
-        names = self.cfg.get("cast") or [n for n in ("mario", "luigi") if n in looks]
+        names = cast_names(self.cfg.get("cast") or [n for n in ("smb1_mario", "smb1_luigi") if n in looks])
         self.scene = MarioScene(
             cast=[looks[n] for n in names], games=self.games, playlist_file=None,
             clock_size=clock_cfg.get("size", "small"), clock_corner=clock_cfg.get("corner", "top-left"),

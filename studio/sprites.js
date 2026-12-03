@@ -113,13 +113,14 @@
 
   // --- the list ---------------------------------------------------------------------
 
-  // enemies by game, then by family within it (the walking, flying and net-climbing
-  // Koopas together); a name is shown without its game's prefix (smw_koopa_red: koopa_red)
+  // by game: its characters, then its enemies by family (the walking, flying and
+  // net-climbing Koopas together); a name is shown without its game's prefix
+  // (smw_koopa_red: koopa_red)
   const familyLabel = (f) => f[0].toUpperCase() + f.slice(1).replace(/_/g, " ");
   const GAMES = ["SMB1", "SMB3", "SMW", "other"];
   const gameOf = (sheet) => (GAMES.includes(sheet.split("/")[0]) ? sheet.split("/")[0] : "other");
   const prefixOf = (game) => (game === "other" ? "" : game.toLowerCase() + "_");
-  const shown = (e) => (e.kind === "enemy" && e.name.startsWith(prefixOf(e.game)) ? e.name.slice(prefixOf(e.game).length) : e.name);
+  const shown = (e) => (e.name.startsWith(prefixOf(e.game)) ? e.name.slice(prefixOf(e.game).length) : e.name);
 
   function item(e, cls = "") {
     const n = Object.values(e.spec.frames).reduce((a, v) => a + (isFrame(v) ? 1 : v.length), 0);
@@ -131,11 +132,14 @@
     const q = $("sp-filter").value.trim().toLowerCase();
     const match = (e) => !q || e.name.includes(q) || (e.spec.family || "").includes(q);
     let html = "";
-    const chars = S.entries.filter((e) => e.kind === "character" && match(e));
-    if (chars.length) html += "<h3>Characters</h3>" + chars.map((e) => item(e)).join("");
     for (const game of GAMES) {
+      const chars = S.entries.filter((e) => e.kind === "character" && e.game === game && match(e));
       const list = S.entries.filter((e) => e.kind === "enemy" && e.game === game && match(e));
+      if (!chars.length && !list.length) continue;
+      html += `<h3>${game === "other" ? "Other" : game}</h3>`;
+      if (chars.length) html += "<h4>Characters</h4>" + chars.map((e) => item(e, " in")).join("");
       if (!list.length) continue;
+      html += "<h4>Enemies</h4>";
       // a family with more than one here gets a heading; the rest stand alone, all in name order
       const count = {};
       for (const e of list) if (e.spec.family) count[e.spec.family] = (count[e.spec.family] || 0) + 1;
@@ -144,10 +148,9 @@
         const key = e.spec.family && count[e.spec.family] > 1 ? "f:" + e.spec.family : "e:" + shown(e);
         (groups[key] = groups[key] || []).push(e);
       }
-      html += `<h3>${game === "other" ? "Other enemies" : game}</h3>`;
       for (const key of Object.keys(groups).sort((a, b) => a.slice(2).localeCompare(b.slice(2)))) {
         const g = groups[key].sort((a, b) => shown(a).localeCompare(shown(b)));
-        html += key.startsWith("f:") ? `<h4>${familyLabel(key.slice(2))}</h4>` + g.map((e) => item(e, " in")).join("") : item(g[0]);
+        html += key.startsWith("f:") ? `<h5>${familyLabel(key.slice(2))}</h5>` + g.map((e) => item(e, " in2")).join("") : item(g[0], " in");
       }
     }
     $("sp-items").innerHTML = html;
@@ -164,7 +167,7 @@
     const spec = { sheet: base.sheet, size: [16, 16], frames: kind === "character" ? { stand: [0, 0] } : { walk: [[0, 0]] } };
     if (base.transparent) spec.transparent = base.transparent;
     if (kind === "enemy") spec.faces = "left";
-    open({ kind, name: kind === "enemy" ? prefixOf(gameOf(spec.sheet)) : "", isNew: true, game: gameOf(spec.sheet), spec }).then(() => setDirty(true));
+    open({ kind, name: prefixOf(gameOf(spec.sheet)), isNew: true, game: gameOf(spec.sheet), spec }).then(() => setDirty(true));
   }
   $("sp-new-enemy").onclick = () => newEntry("enemy");
   $("sp-new-char").onclick = () => newEntry("character");

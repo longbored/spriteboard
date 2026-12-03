@@ -45,7 +45,7 @@ def _game(sheet):
 
 
 def prefix(game):
-    """What an enemy's name starts with in this game (smw_koopa_red); "" for a sheet of no game."""
+    """What a name starts with in this game (smw_koopa_red, smb3_mario); "" for a sheet of no game."""
     return "" if game == "other" else game.lower() + "_"
 
 
@@ -90,7 +90,7 @@ def _check(kind, name, spec):
     if not NAME.match(name or ""):
         raise ValueError("a name is lower case letters, digits and _ (starting with a letter)")
     p = prefix(_game(spec.get("sheet", "")))
-    if kind == "enemy" and not name.startswith(p):
+    if not name.startswith(p):
         raise ValueError(f"its sheet is {p[:-1].upper()}'s, so its name starts {p}")
     if "family" in spec and not NAME.match(spec["family"] or ""):
         raise ValueError("a family is lower case letters, digits and _ (starting with a letter)")

@@ -1,6 +1,6 @@
 {
     "_comment": "Frame origins (top-left x, y) on the sheet; see spriteboard/sheets.py.",
-    "mario": {
+    "smb1_mario": {
         "sheet": "SMB1/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
         "size": [16, 16],
         "transparent": [146, 144, 255],
@@ -15,7 +15,7 @@
             "jump": [96, 8]
         }
     },
-    "luigi": {
+    "smb1_luigi": {
         "sheet": "SMB1/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
         "size": [16, 16],
         "transparent": [146, 144, 255],
@@ -30,7 +30,7 @@
             "jump": [384, 8]
         }
     },
-    "mario3": {
+    "smb3_mario": {
         "sheet": "SMB3/NES - Super Mario Bros. 3 - Playable Characters - Mario & Luigi.png",
         "size": [16, 16],
         "transparent": [68, 145, 190],
@@ -56,7 +56,7 @@
         },
         "faces": "left"
     },
-    "luigi3": {
+    "smb3_luigi": {
         "sheet": "SMB3/NES - Super Mario Bros. 3 - Playable Characters - Mario & Luigi.png",
         "size": [16, 16],
         "transparent": [68, 145, 190],
@@ -82,7 +82,7 @@
         },
         "faces": "left"
     },
-    "mario_smw": {
+    "smw_mario": {
         "sheet": "SMW/Playable Characters/SNES - Super Mario World - Playable Characters - Mario.png",
         "size": [16, 22],
         "transparent": [
@@ -132,7 +132,7 @@
         },
         "faces": "left"
     },
-    "luigi_smw": {
+    "smw_luigi": {
         "sheet": "SMW/Playable Characters/SNES - Super Mario World - Playable Characters - Luigi (SMW palette).png",
         "size": [16, 22],
         "transparent": [

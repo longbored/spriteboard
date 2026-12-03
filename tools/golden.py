@@ -44,7 +44,7 @@ CAST = load_cast()
 
 
 def scene(game):
-    sc = m.MarioScene(cast=[CAST[n] for n in ("mario", "luigi")], lat=40.0, lon=-105.0,
+    sc = m.MarioScene(cast=[CAST[n] for n in ("smb1_mario", "smb1_luigi")], lat=40.0, lon=-105.0,
                       awake=(dtime(7), dtime(21)), lights_out=dtime(22, 30), games=[game])
     return sc
 

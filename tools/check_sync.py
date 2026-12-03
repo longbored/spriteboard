@@ -20,7 +20,7 @@ from spriteboard.weather import Weather
 GAME = sys.argv[sys.argv.index("--game") + 1] if "--game" in sys.argv else "SMW"
 for hour, label, seed in ((20, "night", 3), (11, "day", 4)):
     random.seed(seed)
-    c=load_cast(); sc=MarioScene(cast=[c['mario'],c['luigi']],lat=40.7128,lon=-74.0060,awake=(dtime(7),dtime(21)),lights_out=dtime(22,30),games=[GAME])
+    c=load_cast(); sc=MarioScene(cast=[c['smb1_mario'],c['smb1_luigi']],lat=40.7128,lon=-74.0060,awake=(dtime(7),dtime(21)),lights_out=dtime(22,30),games=[GAME])
     sc.piece_seconds=90; sc.enemy_every=[5,15]
     start=datetime(2026,11,24,hour,0,17,tzinfo=ZoneInfo('America/Denver'))
     popped=[False]; orig=sc._clock_pop
