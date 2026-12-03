@@ -1,4 +1,4 @@
 {
-    "_comment": "For previewing on the Mac as the Pi shows it (SMW only): python main.py --config config.preview.json",
-    "games": ["SMW"]
+    "_comment": "For previewing on the Mac as the Pi shows it (all three games, as its config.json has them): python studio.py --config config.preview.json",
+    "games": ["SMB1", "SMB3", "SMW"]
 }

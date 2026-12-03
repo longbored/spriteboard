@@ -10,9 +10,9 @@ each feature; this is the overview.
   64×32 panel, as the `spriteboard` systemd service out of `~/spriteboard`.
   Deploying is an rsync of this repo (minus the stage maps, `config.json` and
   `.venv`) and a restart; see "On the Pi" in the README.
-- **What:** the Mario theme, limited to Super Mario World by the Pi's
-  `config.json` (`"games": ["SMW"]`). SMB1 (14 levels) and SMB3 (16 levels)
-  are still in the theme and work, but aren't shown.
+- **What:** the Mario theme, with all three games shuffled together (the Pi's
+  `config.json` has `"games": ["SMB1", "SMB3", "SMW"]`): 147 scenes in all,
+  23 from SMB1 and 36 from SMB3 alongside SMW's.
 - **The SMW content:** 74 levels, 88 scenes (64×32 windows of the stage maps,
   each over the game's own background), and 36 SMW enemy kinds.
 

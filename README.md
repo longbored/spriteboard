@@ -724,7 +724,7 @@ A cottage under snow-capped mountains, with pixel-art characters:
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python studio.py                 # add --config config.preview.json for SMW only
+.venv/bin/python studio.py                 # add --config config.preview.json to match the Pi
 ```
 
 Then open <http://localhost:8890> (or start the `studio` entry in
@@ -747,7 +747,7 @@ The older way, the emulator's own view:
 Then open <http://localhost:8888>. That's the emulator's browser view, set up
 in `emulator_config.json`.
 
-To see it as the Pi shows it (SMW only), add `--config config.preview.json`
+To see it as the Pi shows it (its games: SMB1, SMB3 and SMW), add `--config config.preview.json`
 (or start the `panel-preview` entry in `.claude/launch.json`, which opens it at
 noon in clear weather).
 
