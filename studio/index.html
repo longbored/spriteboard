@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite board studio</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header>
+  <h1>Sprite board studio</h1>
+  <nav>
+    <a class="tab on" href="#live">Live</a>
+    <span class="tab soon" title="The scene picker moves in here next; for now it's tools/scene_picker.py">Scenes</span>
+    <span class="tab soon" title="Coming: pick sprite frames from a sheet">Sprites</span>
+  </nav>
+</header>
+
+<main id="live">
+  <section class="stage">
+    <div class="panel-wrap"><canvas id="panel"></canvas></div>
+
+    <div class="transport">
+      <button id="play" title="Play / pause (space)">⏸</button>
+      <button id="step" title="One frame (→, while paused)">⏭︎ 1</button>
+      <label>Speed
+        <select id="speed">
+          <option value="0.25">×¼</option><option value="0.5">×½</option>
+          <option value="1" selected>×1</option><option value="2">×2</option>
+          <option value="4">×4</option><option value="8">×8</option><option value="16">×16</option>
+        </select>
+      </label>
+      <span id="fps" class="muted"></span>
+    </div>
+
+    <dl class="readout" id="readout"></dl>
+  </section>
+
+  <aside class="controls">
+    <fieldset>
+      <legend>Scene</legend>
+      <div class="row">
+        <button id="prev" title="Previous scene (b)">◀</button>
+        <select id="scene" class="grow"></select>
+        <button id="next" title="Next scene (n)">▶</button>
+      </div>
+      <div class="row">
+        <button id="leave" title="He walks off to the next one once clear of a minute change">Walk off</button>
+        <label title="The everyday loop: enemies come by themselves, the minute is synced and he moves on after a while. Off: he only does what you send in."><input type="checkbox" id="auto" checked> Everyday loop</label>
+      </div>
+      <div class="row games" id="games"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Send in</legend>
+      <div class="row">
+        <select id="enemy" class="grow"></select>
+        <button id="spawn">Send</button>
+      </div>
+      <div class="small" id="note"></div>
+      <label class="small"><input type="checkbox" id="any-enemy"> any enemy, not just this level's</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Time</legend>
+      <div class="row">
+        <input type="datetime-local" id="time" step="1" class="grow">
+        <button id="set-time">Set</button>
+        <button id="now">Now</button>
+      </div>
+      <div class="row">
+        <button data-light="dawn">Dawn</button>
+        <button data-light="day">Noon</button>
+        <button data-light="dusk">Dusk</button>
+        <button data-light="night">Night</button>
+      </div>
+      <label title="How fast the clock runs against the action (main.py's --speed): watch a sunset in a minute. The minute sync only works at ×1.">Clock
+        <select id="clock-rate">
+          <option value="1" selected>×1</option><option value="10">×10</option>
+          <option value="60">×60</option><option value="300">×300</option>
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Weather</legend>
+      <div class="row"><select id="weather" class="grow"></select></div>
+      <label>Clouds <input type="range" id="clouds" min="0" max="100" step="5"> <output id="clouds-out"></output></label>
+      <label>Strength <input type="range" id="intensity" min="0" max="2" step="0.1"> <output id="intensity-out"></output></label>
+      <label>Snow on the ground <input type="range" id="snow" min="0" max="1" step="0.05"> <output id="snow-out"></output></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Display</legend>
+      <div class="row">
+        <label>Look
+          <select id="look">
+            <option value="led" selected>LEDs</option>
+            <option value="grid">Pixels, gaps</option>
+            <option value="pixel">Pixels</option>
+          </select>
+        </label>
+      </div>
+    </fieldset>
+  </aside>
+</main>
+
+<script src="live.js"></script>
+</body>
+</html>

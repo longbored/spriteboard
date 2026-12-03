@@ -698,6 +698,7 @@ A cottage under snow-capped mountains, with pixel-art characters:
 |---|---|
 | `main.py` | Entry point: panel or emulator, clock, weather feed, main loop |
 | `demo.py` | Test program: every scene numbered, every enemy's defeat |
+| `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live tab) |
 | `spriteboard/sprites.py` | The built-in sprites, drawn as text grids |
 | `spriteboard/sheets.py` | Cuts characters out of sprite sheets |
 | `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
@@ -723,6 +724,23 @@ A cottage under snow-capped mountains, with pixel-art characters:
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python studio.py                 # add --config config.preview.json for SMW only
+```
+
+Then open <http://localhost:8890> (or start the `studio` entry in
+`.claude/launch.json`). The studio's Live tab is the panel at its real pace,
+with controls: pause, step a frame, ×¼ to ×16, any scene (numbered as
+`demo.py` numbers them), walk off now, send in an enemy, the everyday loop on
+or off, the time (or dawn, noon, dusk, night), the clock's rate, weather and
+snow cover, and which games' scenes are in. Keys: space plays and pauses, →
+steps, n and b go to the next and previous scene. The engine only runs while
+the page is asking for frames, a short batch at a time, which the page plays
+on its own clock; so the picture never runs fast, and leaving the page pauses
+the board. It keeps no playlist, so it doesn't touch `.playlist.json`.
+
+The older way, the emulator's own view:
+
+```bash
 .venv/bin/python main.py --time 16:40 --speed 30
 ```
 
