@@ -10,7 +10,9 @@ mario.json's "enemies". An entry is
 a frame being its top-left corner ([x, y], the entry's size) or a box
 ([x, y, w, h]), and a name holding one frame or a list of them (an animation).
 Everything else in the entry (faces, behaviour, indoor colours, settings) is
-kept as it is unless the page changes it.
+kept as it is unless the page changes it. "family" names the character an entry
+is one form of (the walking, flying and net-climbing Koopas are all "koopa"):
+only the picker reads it, to list them together.
 
 Saving an enemy rewrites only that entry's lines in mario.json, so the rest
 of the file keeps its hand layout; characters.json is written whole (it has no
@@ -33,13 +35,18 @@ THEME = SPRITES / "mario.json"
 CHARACTERS = SPRITES / "characters.json"
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 # what the form edits itself; the rest of an entry is "other settings"
-FORM_KEYS = ("sheet", "size", "transparent", "frames", "faces", "behaviour", "underground", "castle", "_comment")
+FORM_KEYS = ("family", "sheet", "size", "transparent", "frames", "faces", "behaviour", "underground", "castle", "_comment")
 VARIANTS = ("underground", "castle")
 
 
 def _game(sheet):
     top = sheet.split("/", 1)[0]
     return top if top in ("SMB1", "SMB3", "SMW") else "other"
+
+
+def prefix(game):
+    """What an enemy's name starts with in this game (smw_koopa_red); "" for a sheet of no game."""
+    return "" if game == "other" else game.lower() + "_"
 
 
 def _sheets():
@@ -71,7 +78,8 @@ def state():
                     for f in (spec["frames"] if "frames" in spec else spec))
     settings = Counter(k for e in entries for k in e["spec"] if k not in FORM_KEYS)
     skies = {g: spec.get("sky") for g, spec in theme.get("games", {}).items()}
-    return {"entries": entries, "sheets": _sheets(), "behaviours": _behaviours(),
+    families = sorted({e["spec"]["family"] for e in entries if "family" in e["spec"]})
+    return {"entries": entries, "sheets": _sheets(), "behaviours": _behaviours(), "families": families,
             "frame_names": [n for n, _ in names.most_common()],
             "settings": [n for n, _ in settings.most_common()],
             "skies": skies, "form_keys": FORM_KEYS}
@@ -81,6 +89,11 @@ def _check(kind, name, spec):
     """Raises ValueError if the entry wouldn't load."""
     if not NAME.match(name or ""):
         raise ValueError("a name is lower case letters, digits and _ (starting with a letter)")
+    p = prefix(_game(spec.get("sheet", "")))
+    if kind == "enemy" and not name.startswith(p):
+        raise ValueError(f"its sheet is {p[:-1].upper()}'s, so its name starts {p}")
+    if "family" in spec and not NAME.match(spec["family"] or ""):
+        raise ValueError("a family is lower case letters, digits and _ (starting with a letter)")
     sheet = SPRITES / spec.get("sheet", "")
     if SPRITES not in sheet.resolve().parents or not sheet.is_file() or sheet.suffix != ".png":
         raise ValueError(f"no sheet {spec.get('sheet')!r}")

@@ -152,7 +152,7 @@ class MarioScene(Scene):
                                 # a level can keep its own day sky (SMB3's desert levels)
                                 "palette": (dict(SKY, day=(tuple(level["day_sky"]),) * 2)
                                             if "day_sky" in level else None),
-                                "enemies": level.get("enemies", {"goomba": 1}),
+                                "enemies": level.get("enemies", {"smb1_goomba": 1}),
                                 "pipes": level.get("pipes", []),          # Wendy's castle
                                 "grinder_line": level.get("grinder_line"),
                                 "nets": level.get("nets", []),
@@ -760,6 +760,11 @@ class MarioScene(Scene):
             frames, fps = backdrop
             im = frames[int(self.t * fps) % len(frames)].get(False, light)
             img.paste(im, (0, 0), im)
+        self._update_cast(dt, now)
+        cast = [*self.walking_off, *([self.enemy] if self.enemy else [])]
+        for e in cast:
+            if e.behind_scenery:   # (a net Koopa on the fence's far side: the mesh over it)
+                e.draw(img, light)
         if steps:
             frames, fps = steps
             piece = frames[int(self.t * fps) % len(frames)]
@@ -768,11 +773,9 @@ class MarioScene(Scene):
         if self.snow_cover > 0.3 and not indoor:
             self._frost(img, 0, 0, im, light)
 
-        self._update_cast(dt, now)
-        for e in self.walking_off:
-            e.draw(img, light)
-        if self.enemy:
-            self.enemy.draw(img, light)
+        for e in cast:
+            if not e.behind_scenery:
+                e.draw(img, light)
         self.hero.draw(img, light)
         for label, x, y, _ in self.popups:
             im = label.get(False, light)

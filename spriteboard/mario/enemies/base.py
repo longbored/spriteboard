@@ -79,6 +79,7 @@ class Enemy:
     star_hits = True      # with the star, he runs into it
     ducked_under = True   # passing low over him, he ducks under it
     passes_behind = False  # it goes by behind him, out of his way (a net Koopa behind the fence)
+    behind_scenery = False  # drawn before the stage, so its fence's mesh covers it (a net Koopa on the far side)
     wrench_speed = 0.0    # px/s of what it throws along the ground for him to hop (wrench_box)
     naked = None          # a Koopa out of its shell (shells.Koopa)
     small = False         # a Rex squashed small (shells.Rex)

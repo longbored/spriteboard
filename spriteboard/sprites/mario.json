@@ -14,10 +14,10 @@
             ],
             "_enemies": "which enemies walk on in this level, and how often each is picked",
             "enemies": {
-                "goomba": 3,
-                "koopa": 1,
-                "beetle": 0.5,
-                "paratroopa": 0.75
+                "smb1_goomba": 3,
+                "smb1_koopa": 1,
+                "smb1_beetle": 0.5,
+                "smb1_paratroopa": 0.75
             }
         },
         {
@@ -31,9 +31,9 @@
                 [2572, 0, 48]
             ],
             "enemies": {
-                "goomba": 3,
-                "koopa": 1,
-                "beetle": 0.5
+                "smb1_goomba": 3,
+                "smb1_koopa": 1,
+                "smb1_beetle": 0.5
             }
         },
         {
@@ -47,9 +47,9 @@
                 [944, 0, 48]
             ],
             "enemies": {
-                "goomba": 3,
-                "koopa": 1,
-                "beetle": 0.5
+                "smb1_goomba": 3,
+                "smb1_koopa": 1,
+                "smb1_beetle": 0.5
             }
         },
         {
@@ -64,9 +64,9 @@
                 [2080, 0, 48]
             ],
             "enemies": {
-                "goomba": 3,
-                "beetle": 1,
-                "flame": 1.5
+                "smb1_goomba": 3,
+                "smb1_beetle": 1,
+                "smb1_flame": 1.5
             }
         },
         {
@@ -80,10 +80,10 @@
                 [2592, 0, 48, 423]
             ],
             "enemies": {
-                "goomba": 3,
-                "koopa": 1,
-                "beetle": 0.5,
-                "paratroopa": 0.75
+                "smb1_goomba": 3,
+                "smb1_koopa": 1,
+                "smb1_beetle": 0.5,
+                "smb1_paratroopa": 0.75
             }
         },
         {
@@ -96,7 +96,7 @@
                 [444, 0, 48, 423]
             ],
             "enemies": {
-                "cheep_swim": 1
+                "smb1_cheep_swim": 1
             }
         },
         {
@@ -109,8 +109,8 @@
                 [260, 0, 48, 137]
             ],
             "enemies": {
-                "cheep": 1,
-                "cheep_flyby": 1.5
+                "smb1_cheep": 1,
+                "smb1_cheep_flyby": 1.5
             }
         },
         {
@@ -125,10 +125,10 @@
                 [1284, 0, 48, 361]
             ],
             "enemies": {
-                "goomba": 3,
-                "koopa": 1,
-                "beetle": 0.5,
-                "paratroopa": 0.75
+                "smb1_goomba": 3,
+                "smb1_koopa": 1,
+                "smb1_beetle": 0.5,
+                "smb1_paratroopa": 0.75
             }
         },
         {
@@ -142,8 +142,8 @@
                 [292, 0, 48, 136]
             ],
             "enemies": {
-                "goomba": 2,
-                "koopa": 1
+                "smb1_goomba": 2,
+                "smb1_koopa": 1
             }
         },
         {
@@ -157,9 +157,9 @@
                 [1056, 0, 48]
             ],
             "enemies": {
-                "koopa": 2,
-                "goomba": 1,
-                "paratroopa": 0.75
+                "smb1_koopa": 2,
+                "smb1_goomba": 1,
+                "smb1_paratroopa": 0.75
             }
         },
         {
@@ -172,11 +172,11 @@
                 [132, 0, 48, 183]
             ],
             "enemies": {
-                "goomba": 3,
-                "koopa": 1,
-                "beetle": 0.5,
-                "paratroopa": 0.75,
-                "bullet": 1.5
+                "smb1_goomba": 3,
+                "smb1_koopa": 1,
+                "smb1_beetle": 0.5,
+                "smb1_paratroopa": 0.75,
+                "smb1_bullet": 1.5
             }
         },
         {
@@ -190,10 +190,10 @@
                 [2580, 0, 48, 423]
             ],
             "enemies": {
-                "goomba": 3,
-                "koopa": 1,
-                "beetle": 0.5,
-                "paratroopa": 0.75
+                "smb1_goomba": 3,
+                "smb1_koopa": 1,
+                "smb1_beetle": 0.5,
+                "smb1_paratroopa": 0.75
             }
         },
         {
@@ -208,9 +208,9 @@
                 [1044, 0, 48]
             ],
             "enemies": {
-                "goomba": 2,
-                "beetle": 1,
-                "bullet": 1.5
+                "smb1_goomba": 2,
+                "smb1_beetle": 1,
+                "smb1_bullet": 1.5
             }
         },
         {
@@ -229,8 +229,8 @@
                 [1408, 0, 48, 167]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             }
         },
         {
@@ -245,8 +245,8 @@
                 [1960, 0, 48, 375]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             }
         },
         {
@@ -261,8 +261,8 @@
                 [1264, 0, 48]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             }
         },
         {
@@ -277,8 +277,8 @@
                 [32, 0, 48]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             }
         },
         {
@@ -293,8 +293,8 @@
                 [784, 0, 48, 807]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             }
         },
         {
@@ -310,8 +310,8 @@
                 [1024, 0, 48, 280]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             }
         },
         {
@@ -326,8 +326,8 @@
                 [1408, 0, 48, 264]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             },
             "day_sky": [92, 148, 252]
         },
@@ -343,8 +343,8 @@
                 [2176, 0, 48]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             },
             "day_sky": [252, 188, 176],
             "_erase": "palm trunks whose fronds sit above the window",
@@ -364,8 +364,8 @@
                 [16, 0, 48, 135]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             }
         },
         {
@@ -378,8 +378,8 @@
                 [608, 0, 48]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             }
         },
         {
@@ -393,8 +393,8 @@
                 [1056, 0, 48]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             }
         },
         {
@@ -410,9 +410,9 @@
                 [1952, 0, 48, 152]
             ],
             "enemies": {
-                "cannonball": 2,
-                "bullet3": 1,
-                "rocky": 1.5
+                "smb3_cannonball": 2,
+                "smb3_bullet": 1,
+                "smb3_rocky": 1.5
             }
         },
         {
@@ -426,8 +426,8 @@
                 [848, 0, 48, 392]
             ],
             "enemies": {
-                "drybones": 3,
-                "boo": 1
+                "smb3_drybones": 3,
+                "smb3_boo": 1
             },
             "day_sky": [0, 0, 0]
         },
@@ -442,8 +442,8 @@
                 [1840, 0, 48, 216]
             ],
             "enemies": {
-                "goomba3": 3,
-                "koopa3": 1
+                "smb3_goomba": 3,
+                "smb3_koopa": 1
             },
             "day_sky": [0, 0, 0]
         },
@@ -457,8 +457,8 @@
                 [1184, 0, 48]
             ],
             "enemies": {
-                "drybones": 3,
-                "boo": 1
+                "smb3_drybones": 3,
+                "smb3_boo": 1
             },
             "day_sky": [0, 0, 0]
         },
@@ -472,8 +472,8 @@
                 [128, 0, 48]
             ],
             "enemies": {
-                "cheep3_swim": 2,
-                "blooper": 1
+                "smb3_cheep_swim": 2,
+                "smb3_blooper": 1
             },
             "day_sky": [32, 56, 236],
             "underwater": true
@@ -487,9 +487,9 @@
                 [640, 0, 48]
             ],
             "enemies": {
-                "goomba": 3,
-                "koopa": 1,
-                "beetle": 0.5
+                "smb1_goomba": 3,
+                "smb1_koopa": 1,
+                "smb1_beetle": 0.5
             }
         },
         {
@@ -504,12 +504,12 @@
                 [2672, 0, 48]
             ],
             "enemies": {
-                "bullet_smw": 4,
-                "koopa_blue_smw": 1,
-                "koopa_red_smw": 1,
-                "masked_koopa_blue_smw": 1,
-                "masked_koopa_yellow_smw": 1,
-                "chuck_smw": 0.5
+                "smw_bullet": 4,
+                "smw_koopa_blue": 1,
+                "smw_koopa_red": 1,
+                "smw_masked_koopa_blue": 1,
+                "smw_masked_koopa_yellow": 1,
+                "smw_chuck": 0.5
             },
             "background": "S42"
         },
@@ -524,10 +524,10 @@
                 [2880, 0, 48]
             ],
             "enemies": {
-                "drybones_smw": 3,
-                "thwimp_smw": 1,
-                "magikoopa_smw": 1,
-                "grinder_smw": 1.5
+                "smw_drybones": 3,
+                "smw_thwimp": 1,
+                "smw_magikoopa": 1,
+                "smw_grinder": 1.5
             },
             "background": "A12",
             "grinder_line": [368, 1039, 367]
@@ -542,11 +542,11 @@
                 [160, 0, 48]
             ],
             "enemies": {
-                "wendy": 0.5,
-                "lemmy": 0.5,
-                "wendy_puppet": 1,
-                "lemmy_puppet": 1,
-                "zigzag_smw": 1.5
+                "smw_wendy": 0.5,
+                "smw_lemmy": 0.5,
+                "smw_wendy_puppet": 1,
+                "smw_lemmy_puppet": 1,
+                "smw_zigzag": 1.5
             },
             "background": "S51",
             "pipes": [
@@ -560,12 +560,12 @@
             ],
             "one_of": [
                 [
-                    "wendy",
-                    "wendy_puppet"
+                    "smw_wendy",
+                    "smw_wendy_puppet"
                 ],
                 [
-                    "lemmy",
-                    "lemmy_puppet"
+                    "smw_lemmy",
+                    "smw_lemmy_puppet"
                 ]
             ]
         },
@@ -578,7 +578,7 @@
             "pieces": [
                 [2320, 0, 48]
             ],
-            "enemies": {"boo_smw": 1, "boo_buddies_smw": 1, "fishin_boo_smw": 1},
+            "enemies": {"smw_boo": 1, "smw_boo_buddies": 1, "smw_fishin_boo": 1},
             "background": "A10"
         },
         {
@@ -591,8 +591,8 @@
                 [1360, 0, 48]
             ],
             "enemies": {
-                "boo_smw": 1,
-                "boo_buddies_smw": 1
+                "smw_boo": 1,
+                "smw_boo_buddies": 1
             },
             "background": "A10"
         },
@@ -607,10 +607,10 @@
                 [4672, 0, 48]
             ],
             "enemies": {
-                "paratroopa_red_smw": 1,
-                "chuck_smw": 0.5,
-                "spiny_smw": 0.5,
-                "rex": 2
+                "smw_paratroopa_red": 1,
+                "smw_chuck": 0.5,
+                "smw_spiny": 0.5,
+                "smw_rex": 2
             },
             "background": "S30"
         },
@@ -625,17 +625,17 @@
                 [80, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1,
-                "bobomb_smw": 1,
-                "spiny_smw": 0.7,
-                "masked_koopa_green_smw": 0.4,
-                "masked_koopa_red_smw": 0.3,
-                "chuck_smw": 0.5,
-                "goomba_bubble_smw": 0.4,
-                "bobomb_bubble_smw": 0.4,
-                "cheep_bubble_smw": 0.4,
-                "rex": 2
+                "smw_goomba": 3,
+                "smw_koopa": 1,
+                "smw_bobomb": 1,
+                "smw_spiny": 0.7,
+                "smw_masked_koopa_green": 0.4,
+                "smw_masked_koopa_red": 0.3,
+                "smw_chuck": 0.5,
+                "smw_goomba_bubble": 0.4,
+                "smw_bobomb_bubble": 0.4,
+                "smw_cheep_bubble": 0.4,
+                "smw_rex": 2
             },
             "background": "S30"
         },
@@ -649,17 +649,17 @@
                 [32, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1,
-                "bobomb_smw": 1,
-                "spiny_smw": 0.7,
-                "masked_koopa_green_smw": 0.4,
-                "masked_koopa_red_smw": 0.3,
-                "chuck_smw": 0.5,
-                "goomba_bubble_smw": 0.4,
-                "bobomb_bubble_smw": 0.4,
-                "cheep_bubble_smw": 0.4,
-                "rex": 2
+                "smw_goomba": 3,
+                "smw_koopa": 1,
+                "smw_bobomb": 1,
+                "smw_spiny": 0.7,
+                "smw_masked_koopa_green": 0.4,
+                "smw_masked_koopa_red": 0.3,
+                "smw_chuck": 0.5,
+                "smw_goomba_bubble": 0.4,
+                "smw_bobomb_bubble": 0.4,
+                "smw_cheep_bubble": 0.4,
+                "smw_rex": 2
             },
             "background": "S31"
         },
@@ -673,17 +673,17 @@
                 [800, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1,
-                "bobomb_smw": 1,
-                "spiny_smw": 0.7,
-                "masked_koopa_green_smw": 0.4,
-                "masked_koopa_red_smw": 0.3,
-                "chuck_smw": 0.5,
-                "goomba_bubble_smw": 0.4,
-                "bobomb_bubble_smw": 0.4,
-                "cheep_bubble_smw": 0.4,
-                "rex": 2
+                "smw_goomba": 3,
+                "smw_koopa": 1,
+                "smw_bobomb": 1,
+                "smw_spiny": 0.7,
+                "smw_masked_koopa_green": 0.4,
+                "smw_masked_koopa_red": 0.3,
+                "smw_chuck": 0.5,
+                "smw_goomba_bubble": 0.4,
+                "smw_bobomb_bubble": 0.4,
+                "smw_cheep_bubble": 0.4,
+                "smw_rex": 2
             },
             "background": "S30"
         },
@@ -697,17 +697,17 @@
                 [288, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1,
-                "bobomb_smw": 1,
-                "spiny_smw": 0.7,
-                "masked_koopa_green_smw": 0.4,
-                "masked_koopa_red_smw": 0.3,
-                "chuck_smw": 0.5,
-                "goomba_bubble_smw": 0.4,
-                "bobomb_bubble_smw": 0.4,
-                "cheep_bubble_smw": 0.4,
-                "rex": 2
+                "smw_goomba": 3,
+                "smw_koopa": 1,
+                "smw_bobomb": 1,
+                "smw_spiny": 0.7,
+                "smw_masked_koopa_green": 0.4,
+                "smw_masked_koopa_red": 0.3,
+                "smw_chuck": 0.5,
+                "smw_goomba_bubble": 0.4,
+                "smw_bobomb_bubble": 0.4,
+                "smw_cheep_bubble": 0.4,
+                "smw_rex": 2
             },
             "background": "S32"
         },
@@ -721,14 +721,14 @@
                 [176, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1,
-                "bobomb_smw": 1,
-                "spiny_smw": 0.7,
-                "masked_koopa_green_smw": 0.4,
-                "masked_koopa_red_smw": 0.3,
-                "chuck_smw": 0.5,
-                "rex": 2
+                "smw_goomba": 3,
+                "smw_koopa": 1,
+                "smw_bobomb": 1,
+                "smw_spiny": 0.7,
+                "smw_masked_koopa_green": 0.4,
+                "smw_masked_koopa_red": 0.3,
+                "smw_chuck": 0.5,
+                "smw_rex": 2
             },
             "background": "A1"
         },
@@ -742,14 +742,14 @@
                 [3392, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1,
-                "bobomb_smw": 1,
-                "spiny_smw": 0.7,
-                "masked_koopa_green_smw": 0.4,
-                "masked_koopa_red_smw": 0.3,
-                "chuck_smw": 0.5,
-                "rex": 2
+                "smw_goomba": 3,
+                "smw_koopa": 1,
+                "smw_bobomb": 1,
+                "smw_spiny": 0.7,
+                "smw_masked_koopa_green": 0.4,
+                "smw_masked_koopa_red": 0.3,
+                "smw_chuck": 0.5,
+                "smw_rex": 2
             },
             "background": "A1"
         },
@@ -762,7 +762,7 @@
             "pieces": [
                 [80, 0, 48]
             ],
-            "enemies": {"goomba_smw": 3, "koopa_smw": 1, "bobomb_smw": 1, "spiny_smw": 0.7, "masked_koopa_green_smw": 0.4, "masked_koopa_red_smw": 0.3, "chuck_smw": 0.5, "rex": 2, "para_goomba_smw": 0.5, "para_bobomb_smw": 0.3},
+            "enemies": {"smw_goomba": 3, "smw_koopa": 1, "smw_bobomb": 1, "smw_spiny": 0.7, "smw_masked_koopa_green": 0.4, "smw_masked_koopa_red": 0.3, "smw_chuck": 0.5, "smw_rex": 2, "smw_para_goomba": 0.5, "smw_para_bobomb": 0.3},
             "background": "S33"
         },
         {
@@ -775,9 +775,9 @@
                 [160, 0, 48]
             ],
             "enemies": {
-                "drybones_smw": 7,
-                "magikoopa_smw": 2,
-                "thwimp_smw": 2
+                "smw_drybones": 7,
+                "smw_magikoopa": 2,
+                "smw_thwimp": 2
             },
             "background": "A12"
         },
@@ -791,8 +791,8 @@
                 [256, 0, 48]
             ],
             "enemies": {
-                "boo_smw": 4,
-                "boo_buddies_smw": 2.0
+                "smw_boo": 4,
+                "smw_boo_buddies": 2.0
             },
             "background": "A9"
         },
@@ -806,14 +806,14 @@
                 [208, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1,
-                "bobomb_smw": 1,
-                "spiny_smw": 0.7,
-                "masked_koopa_green_smw": 0.4,
-                "masked_koopa_red_smw": 0.3,
-                "chuck_smw": 0.5,
-                "super_koopa_smw": 1.5
+                "smw_goomba": 3,
+                "smw_koopa": 1,
+                "smw_bobomb": 1,
+                "smw_spiny": 0.7,
+                "smw_masked_koopa_green": 0.4,
+                "smw_masked_koopa_red": 0.3,
+                "smw_chuck": 0.5,
+                "smw_super_koopa": 1.5
             },
             "background": "S40"
         },
@@ -827,10 +827,10 @@
                 [4272, 0, 48]
             ],
             "enemies": {
-                "paratroopa_smw": 2,
-                "chuck_smw": 0.5,
-                "spiny_smw": 0.5,
-                "super_koopa_smw": 1.5
+                "smw_paratroopa": 2,
+                "smw_chuck": 0.5,
+                "smw_spiny": 0.5,
+                "smw_super_koopa": 1.5
             },
             "background": "S40"
         },
@@ -844,12 +844,12 @@
                 [112, 0, 48]
             ],
             "enemies": {
-                "paratroopa_smw": 9,
-                "koopa_blue_smw": 1,
-                "koopa_red_smw": 1,
-                "masked_koopa_blue_smw": 1,
-                "masked_koopa_yellow_smw": 1,
-                "chuck_smw": 0.5
+                "smw_paratroopa": 9,
+                "smw_koopa_blue": 1,
+                "smw_koopa_red": 1,
+                "smw_masked_koopa_blue": 1,
+                "smw_masked_koopa_yellow": 1,
+                "smw_chuck": 0.5
             },
             "background": "S13"
         },
@@ -864,9 +864,9 @@
                 [592, 0, 48, 344]
             ],
             "enemies": {
-                "cheep_smw_swim": 6,
-                "torpedo_ted_smw": 2,
-                "rip_van_fish_smw": 1
+                "smw_cheep_swim": 6,
+                "smw_torpedo_ted": 2,
+                "smw_rip_van_fish": 1
             },
             "background": "A0",
             "underwater": true
@@ -882,15 +882,15 @@
                 [560, 0, 48]
             ],
             "enemies": {
-                "spike_top_smw": 1.2,
-                "beetle_smw": 1.2,
-                "paratroopa_red_smw": 10,
-                "koopa_smw": 2,
-                "bobomb_smw": 1,
-                "spiny_smw": 0.7,
-                "masked_koopa_green_smw": 0.4,
-                "masked_koopa_red_smw": 0.3,
-                "chuck_smw": 0.5
+                "smw_spike_top": 1.2,
+                "smw_beetle": 1.2,
+                "smw_paratroopa_red": 10,
+                "smw_koopa": 2,
+                "smw_bobomb": 1,
+                "smw_spiny": 0.7,
+                "smw_masked_koopa_green": 0.4,
+                "smw_masked_koopa_red": 0.3,
+                "smw_chuck": 0.5
             },
             "background": "A2",
             "slippery": true
@@ -906,8 +906,8 @@
                 [1200, 0, 48]
             ],
             "enemies": {
-                "boo_smw": 1,
-                "boo_buddies_smw": 1
+                "smw_boo": 1,
+                "smw_boo_buddies": 1
             },
             "background": "A10",
             "exits": [
@@ -928,8 +928,8 @@
                 [32, 0, 48]
             ],
             "enemies": {
-                "boo_smw": 2,
-                "boo_buddies_smw": 1
+                "smw_boo": 2,
+                "smw_boo_buddies": 1
             },
             "background": "A10"
         },
@@ -943,11 +943,11 @@
                 [320, 0, 48]
             ],
             "enemies": {
-                "koopa_red_smw": 9,
-                "koopa_blue_smw": 1,
-                "masked_koopa_blue_smw": 1,
-                "masked_koopa_yellow_smw": 1,
-                "chuck_smw": 0.5
+                "smw_koopa_red": 9,
+                "smw_koopa_blue": 1,
+                "smw_masked_koopa_blue": 1,
+                "smw_masked_koopa_yellow": 1,
+                "smw_chuck": 0.5
             },
             "background": "S61"
         },
@@ -961,9 +961,9 @@
                 [2416, 0, 48]
             ],
             "enemies": {
-                "drybones_smw": 3,
-                "magikoopa_smw": 1,
-                "thwimp_smw": 1
+                "smw_drybones": 3,
+                "smw_magikoopa": 1,
+                "smw_thwimp": 1
             },
             "background": "S52"
         },
@@ -977,13 +977,13 @@
                 [32, 0, 48]
             ],
             "enemies": {
-                "paratroopa_smw": 14,
-                "paratroopa_red_smw": 6,
-                "chuck_smw": 0.5,
-                "spiny_smw": 0.5,
-                "goomba_bubble_smw": 0.4,
-                "bobomb_bubble_smw": 0.4,
-                "cheep_bubble_smw": 0.4
+                "smw_paratroopa": 14,
+                "smw_paratroopa_red": 6,
+                "smw_chuck": 0.5,
+                "smw_spiny": 0.5,
+                "smw_goomba_bubble": 0.4,
+                "smw_bobomb_bubble": 0.4,
+                "smw_cheep_bubble": 0.4
             },
             "background": "S13"
         },
@@ -997,17 +997,17 @@
                 [48, 0, 48]
             ],
             "enemies": {
-                "koopa_red_smw": 4,
-                "goomba_smw": 3,
-                "paratroopa_red_smw": 1,
-                "bobomb_smw": 1,
-                "spiny_smw": 0.7,
-                "masked_koopa_green_smw": 0.4,
-                "masked_koopa_red_smw": 0.3,
-                "chuck_smw": 0.5,
-                "goomba_bubble_smw": 0.4,
-                "bobomb_bubble_smw": 0.4,
-                "cheep_bubble_smw": 0.4
+                "smw_koopa_red": 4,
+                "smw_goomba": 3,
+                "smw_paratroopa_red": 1,
+                "smw_bobomb": 1,
+                "smw_spiny": 0.7,
+                "smw_masked_koopa_green": 0.4,
+                "smw_masked_koopa_red": 0.3,
+                "smw_chuck": 0.5,
+                "smw_goomba_bubble": 0.4,
+                "smw_bobomb_bubble": 0.4,
+                "smw_cheep_bubble": 0.4
             },
             "background": "S13"
         },
@@ -1021,8 +1021,8 @@
                 [800, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1
+                "smw_goomba": 3,
+                "smw_koopa": 1
             },
             "background": "A1"
         },
@@ -1036,13 +1036,13 @@
                 [208, 0, 48]
             ],
             "enemies": {
-                "koopa_red_smw": 1,
-                "masked_koopa_blue_smw": 1,
-                "masked_koopa_yellow_smw": 1,
-                "chuck_smw": 0.5,
-                "goomba_bubble_smw": 0.4,
-                "bobomb_bubble_smw": 0.4,
-                "cheep_bubble_smw": 0.4
+                "smw_koopa_red": 1,
+                "smw_masked_koopa_blue": 1,
+                "smw_masked_koopa_yellow": 1,
+                "smw_chuck": 0.5,
+                "smw_goomba_bubble": 0.4,
+                "smw_bobomb_bubble": 0.4,
+                "smw_cheep_bubble": 0.4
             },
             "background": "S12"
         },
@@ -1056,9 +1056,9 @@
                 [272, 0, 48]
             ],
             "enemies": {
-                "cheep_smw_swim": 2,
-                "blurp_smw": 2,
-                "rip_van_fish_smw": 1
+                "smw_cheep_swim": 2,
+                "smw_blurp": 2,
+                "smw_rip_van_fish": 1
             },
             "underwater": true,
             "background": "A0"
@@ -1073,8 +1073,8 @@
                 [64, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1
+                "smw_goomba": 3,
+                "smw_koopa": 1
             },
             "background": "S00"
         },
@@ -1088,7 +1088,7 @@
                 [32, 0, 48]
             ],
             "enemies": {
-                "drybones_smw": 1
+                "smw_drybones": 1
             },
             "background": "A12"
         },
@@ -1102,7 +1102,7 @@
                 [48, 0, 48]
             ],
             "enemies": {
-                "boo_smw": 1
+                "smw_boo": 1
             },
             "background": "A9"
         },
@@ -1116,15 +1116,15 @@
                 [528, 0, 48]
             ],
             "enemies": {
-                "koopa_blue_smw": 7,
-                "koopa_yellow_smw": 5,
-                "bullet_smw": 4,
-                "koopa_red_smw": 2,
-                "koopa_smw": 2,
-                "paratroopa_smw": 2,
-                "paratroopa_red_smw": 1,
-                "beetle_smw": 2,
-                "spike_top_smw": 1.5
+                "smw_koopa_blue": 7,
+                "smw_koopa_yellow": 5,
+                "smw_bullet": 4,
+                "smw_koopa_red": 2,
+                "smw_koopa": 2,
+                "smw_paratroopa": 2,
+                "smw_paratroopa_red": 1,
+                "smw_beetle": 2,
+                "smw_spike_top": 1.5
             },
             "background": "S23",
             "slippery": true
@@ -1139,10 +1139,10 @@
                 [1408, 0, 48]
             ],
             "enemies": {
-                "koopa_blue_smw": 5,
-                "paratroopa_smw": 4,
-                "koopa_red_smw": 3,
-                "goomba_smw": 2
+                "smw_koopa_blue": 5,
+                "smw_paratroopa": 4,
+                "smw_koopa_red": 3,
+                "smw_goomba": 2
             },
             "background": "S02"
         },
@@ -1156,8 +1156,8 @@
                 [176, 0, 48]
             ],
             "enemies": {
-                "paratroopa_red_smw": 2,
-                "koopa_blue_smw": 1
+                "smw_paratroopa_red": 2,
+                "smw_koopa_blue": 1
             },
             "background": "S43"
         },
@@ -1171,7 +1171,7 @@
                 [1696, 0, 48]
             ],
             "enemies": {
-                "koopa_red_smw": 4
+                "smw_koopa_red": 4
             },
             "background": "S02"
         },
@@ -1185,8 +1185,8 @@
                 [1088, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1
+                "smw_goomba": 3,
+                "smw_koopa": 1
             },
             "background": "S43"
         },
@@ -1201,11 +1201,11 @@
                 [2384, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1,
-                "goomba_bubble_smw": 0.4,
-                "bobomb_bubble_smw": 0.4,
-                "cheep_bubble_smw": 0.4
+                "smw_goomba": 3,
+                "smw_koopa": 1,
+                "smw_goomba_bubble": 0.4,
+                "smw_bobomb_bubble": 0.4,
+                "smw_cheep_bubble": 0.4
             },
             "background": "S11"
         },
@@ -1219,8 +1219,8 @@
                 [48, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1
+                "smw_goomba": 3,
+                "smw_koopa": 1
             },
             "background": "S43"
         },
@@ -1234,8 +1234,8 @@
                 [2240, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1
+                "smw_goomba": 3,
+                "smw_koopa": 1
             },
             "background": "S42",
             "day_sky": [216, 248, 216]
@@ -1250,12 +1250,12 @@
                 [240, 0, 48]
             ],
             "enemies": {
-                "paratroopa_smw": 6,
-                "paratroopa_red_smw": 5,
-                "koopa_yellow_smw": 3,
-                "koopa_blue_smw": 3,
-                "koopa_red_smw": 2,
-                "koopa_smw": 1
+                "smw_paratroopa": 6,
+                "smw_paratroopa_red": 5,
+                "smw_koopa_yellow": 3,
+                "smw_koopa_blue": 3,
+                "smw_koopa_red": 2,
+                "smw_koopa": 1
             },
             "background": "A1"
         },
@@ -1269,9 +1269,9 @@
                 [32, 0, 48]
             ],
             "enemies": {
-                "cheep_smw_swim": 2,
-                "blurp_smw": 2,
-                "rip_van_fish_smw": 1
+                "smw_cheep_swim": 2,
+                "smw_blurp": 2,
+                "smw_rip_van_fish": 1
             },
             "underwater": true,
             "background": "A3",
@@ -1287,8 +1287,8 @@
                 [128, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1
+                "smw_goomba": 3,
+                "smw_koopa": 1
             },
             "background": "A3"
         },
@@ -1302,11 +1302,11 @@
                 [3552, 0, 48]
             ],
             "enemies": {
-                "paratroopa_red_smw": 15,
-                "koopa_red_smw": 7,
-                "koopa_blue_smw": 7,
-                "paratroopa_smw": 2,
-                "koopa_smw": 1
+                "smw_paratroopa_red": 15,
+                "smw_koopa_red": 7,
+                "smw_koopa_blue": 7,
+                "smw_paratroopa": 2,
+                "smw_koopa": 1
             },
             "background": "A3"
         },
@@ -1319,7 +1319,7 @@
             "pieces": [
                 [416, 0, 48]
             ],
-            "enemies": {"drybones_smw": 1, "bony_beetle_smw": 2},
+            "enemies": {"smw_drybones": 1, "smw_bony_beetle": 2},
             "background": "A14"
         },
         {
@@ -1332,7 +1332,7 @@
                 [48, 0, 48],
                 [128, 0, 48, 120]
             ],
-            "enemies": {"drybones_smw": 1, "net_koopa_green_smw": 1, "net_koopa_red_smw": 0.5},
+            "enemies": {"smw_drybones": 1, "smw_net_koopa_green": 1, "smw_net_koopa_red": 0.5},
             "nets": [[37, 113, 1002]],
             "background": "S52"
         },
@@ -1346,9 +1346,9 @@
                 [224, 0, 48]
             ],
             "enemies": {
-                "paratroopa_smw": 11,
-                "paratroopa_red_smw": 9,
-                "super_koopa_smw": 1.5
+                "smw_paratroopa": 11,
+                "smw_paratroopa_red": 9,
+                "smw_super_koopa": 1.5
             },
             "background": "S43"
         },
@@ -1362,9 +1362,9 @@
                 [32, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1,
-                "super_koopa_smw": 1.5
+                "smw_goomba": 3,
+                "smw_koopa": 1,
+                "smw_super_koopa": 1.5
             },
             "background": "S43"
         },
@@ -1378,8 +1378,8 @@
                 [2752, 0, 48]
             ],
             "enemies": {
-                "goomba_smw": 3,
-                "koopa_smw": 1
+                "smw_goomba": 3,
+                "smw_koopa": 1
             },
             "background": "S43"
         },
@@ -1393,9 +1393,9 @@
                 [1024, 0, 48]
             ],
             "enemies": {
-                "monty_mole_smw": 8,
-                "koopa_blue_smw": 4,
-                "koopa_red_smw": 1
+                "smw_monty_mole": 8,
+                "smw_koopa_blue": 4,
+                "smw_koopa_red": 1
             },
             "background": "S43"
         },
@@ -1409,9 +1409,9 @@
                 [1200, 0, 48]
             ],
             "enemies": {
-                "cheep_smw_swim": 2,
-                "blurp_smw": 2,
-                "rip_van_fish_smw": 1
+                "smw_cheep_swim": 2,
+                "smw_blurp": 2,
+                "smw_rip_van_fish": 1
             },
             "underwater": true,
             "background": "A0"
@@ -1426,7 +1426,7 @@
                 [240, 0, 48]
             ],
             "enemies": {
-                "drybones_smw": 1
+                "smw_drybones": 1
             },
             "background": "S51"
         },
@@ -1440,8 +1440,8 @@
                 [1824, 0, 48]
             ],
             "enemies": {
-                "drybones_smw": 6,
-                "magikoopa_smw": 1
+                "smw_drybones": 6,
+                "smw_magikoopa": 1
             },
             "background": "S51"
         },
@@ -1455,7 +1455,7 @@
                 [1728, 0, 48]
             ],
             "enemies": {
-                "drybones_smw": 1
+                "smw_drybones": 1
             },
             "background": "A12"
         },
@@ -1469,8 +1469,8 @@
                 [16, 0, 48]
             ],
             "enemies": {
-                "bowser_fire_smw": 3,
-                "mechakoopa_smw": 2
+                "smw_bowser_fire": 3,
+                "smw_mechakoopa": 2
             },
             "background": "A12"
         },
@@ -1484,7 +1484,7 @@
                 [288, 0, 48]
             ],
             "enemies": {
-                "drybones_smw": 1
+                "smw_drybones": 1
             },
             "background": "A11"
         },
@@ -1498,7 +1498,7 @@
                 [624, 0, 48]
             ],
             "enemies": {
-                "boo_smw": 1
+                "smw_boo": 1
             },
             "background": "A10"
         },
@@ -1512,7 +1512,7 @@
                 [1168, 0, 48]
             ],
             "enemies": {
-                "boo_smw": 2
+                "smw_boo": 2
             },
             "background": "A10"
         },
@@ -1526,11 +1526,11 @@
                 [320, 0, 48]
             ],
             "enemies": {
-                "paratroopa_red_smw": 24,
-                "koopa_red_smw": 6,
-                "koopa_smw": 5,
-                "koopa_yellow_smw": 3,
-                "koopa_blue_smw": 2
+                "smw_paratroopa_red": 24,
+                "smw_koopa_red": 6,
+                "smw_koopa": 5,
+                "smw_koopa_yellow": 3,
+                "smw_koopa_blue": 2
             },
             "background": "A4"
         },
@@ -1544,7 +1544,7 @@
                 [896, 0, 48]
             ],
             "enemies": {
-                "boo_smw": 4
+                "smw_boo": 4
             },
             "background": "A7",
             "exits": [
@@ -1566,10 +1566,10 @@
                 [32, 0, 48]
             ],
             "enemies": {
-                "paratroopa_smw": 9,
-                "paratroopa_red_smw": 9,
-                "bullet_smw": 3,
-                "koopa_red_smw": 1
+                "smw_paratroopa": 9,
+                "smw_paratroopa_red": 9,
+                "smw_bullet": 3,
+                "smw_koopa_red": 1
             },
             "background": "A1"
         },
@@ -1583,7 +1583,7 @@
                 [1712, 0, 48]
             ],
             "enemies": {
-                "paratroopa_red_smw": 6
+                "smw_paratroopa_red": 6
             },
             "background": "A1"
         },
@@ -1597,21 +1597,21 @@
                 [48, 0, 48]
             ],
             "enemies": {
-                "wendy": 0.5,
-                "lemmy": 0.5,
-                "wendy_puppet": 1,
-                "lemmy_puppet": 1,
-                "zigzag_smw": 1.5
+                "smw_wendy": 0.5,
+                "smw_lemmy": 0.5,
+                "smw_wendy_puppet": 1,
+                "smw_lemmy_puppet": 1,
+                "smw_zigzag": 1.5
             },
             "background": "S51",
             "one_of": [
                 [
-                    "wendy",
-                    "wendy_puppet"
+                    "smw_wendy",
+                    "smw_wendy_puppet"
                 ],
                 [
-                    "lemmy",
-                    "lemmy_puppet"
+                    "smw_lemmy",
+                    "smw_lemmy_puppet"
                 ]
             ],
             "pipes": [
@@ -1630,13 +1630,13 @@
                 [880, 0, 48]
             ],
             "enemies": {
-                "spike_top_smw": 6,
-                "swooper_smw": 5,
-                "beetle_smw": 16,
-                "koopa_blue_smw": 2,
-                "paratroopa_red_smw": 2,
-                "koopa_red_smw": 1,
-                "koopa_smw": 1
+                "smw_spike_top": 6,
+                "smw_swooper": 5,
+                "smw_beetle": 16,
+                "smw_koopa_blue": 2,
+                "smw_paratroopa_red": 2,
+                "smw_koopa_red": 1,
+                "smw_koopa": 1
             },
             "background": "A1"
         },
@@ -1650,9 +1650,9 @@
                 [560, 0, 48]
             ],
             "enemies": {
-                "spike_top_smw": 1,
-                "swooper_smw": 8,
-                "beetle_smw": 14
+                "smw_spike_top": 1,
+                "smw_swooper": 8,
+                "smw_beetle": 14
             },
             "background": "A1"
         },
@@ -1666,10 +1666,10 @@
                 [2240, 0, 48]
             ],
             "enemies": {
-                "paratroopa_red_smw": 6,
-                "koopa_red_smw": 3,
-                "koopa_smw": 2,
-                "paratroopa_smw": 1
+                "smw_paratroopa_red": 6,
+                "smw_koopa_red": 3,
+                "smw_koopa": 2,
+                "smw_paratroopa": 1
             },
             "background": "A2"
         },
@@ -1682,7 +1682,7 @@
             "pieces": [
                 [224, 0, 48]
             ],
-            "enemies": {"drybones_smw": 2, "bony_beetle_smw": 2, "fishbone_smw": 1},
+            "enemies": {"smw_drybones": 2, "smw_bony_beetle": 2, "smw_fishbone": 1},
             "underwater": true,
             "background": "S50",
             "day_sky": [0, 96, 184]
@@ -1698,9 +1698,9 @@
                 [400, 0, 48, 1353]
             ],
             "enemies": {
-                "paratroopa_red_smw": 8,
-                "koopa_red_smw": 2,
-                "paratroopa_smw": 1
+                "smw_paratroopa_red": 8,
+                "smw_koopa_red": 2,
+                "smw_paratroopa": 1
             },
             "background": "A1"
         },
@@ -1714,9 +1714,9 @@
                 [2336, 0, 48]
             ],
             "enemies": {
-                "paratroopa_smw": 25,
-                "spiny_smw": 11,
-                "paratroopa_red_smw": 4
+                "smw_paratroopa": 25,
+                "smw_spiny": 11,
+                "smw_paratroopa_red": 4
             },
             "background": "S43"
         },
@@ -1730,7 +1730,7 @@
                 [1776, 0, 48],
                 [1424, 0, 48]
             ],
-            "enemies": {"drybones_smw": 1, "net_koopa_green_smw": 1, "net_koopa_red_smw": 0.5},
+            "enemies": {"smw_drybones": 1, "smw_net_koopa_green": 1, "smw_net_koopa_red": 0.5},
             "nets": [[1396, 1787, 378]],
             "background": "A12"
         },
@@ -1744,9 +1744,9 @@
                 [1136, 0, 48]
             ],
             "enemies": {
-                "monty_mole_smw": 5,
-                "koopa_red_smw": 11,
-                "koopa_smw": 2
+                "smw_monty_mole": 5,
+                "smw_koopa_red": 11,
+                "smw_koopa": 2
             },
             "background": "S13"
         },
@@ -1760,9 +1760,9 @@
                 [1024, 0, 48]
             ],
             "enemies": {
-                "paratroopa_red_smw": 4,
-                "koopa_red_smw": 2,
-                "paratroopa_smw": 1
+                "smw_paratroopa_red": 4,
+                "smw_koopa_red": 2,
+                "smw_paratroopa": 1
             },
             "background": "S30"
         },
@@ -1777,8 +1777,8 @@
                 [816, 0, 48, 344]
             ],
             "enemies": {
-                "koopa_red_smw": 4,
-                "cheep_smw": 1
+                "smw_koopa_red": 4,
+                "smw_cheep": 1
             },
             "background": "S33"
         },
@@ -1792,15 +1792,15 @@
                 [160, 0, 48]
             ],
             "enemies": {
-                "koopa_blue_smw": 11,
-                "koopa_red_smw": 6,
-                "paratroopa_red_smw": 3
+                "smw_koopa_blue": 11,
+                "smw_koopa_red": 6,
+                "smw_paratroopa_red": 3
             },
             "background": "S21"
         }
     ],
     "enemies": {
-        "bony_beetle_smw": {
+        "smw_bony_beetle": {
             "_comment": "SMW Bony Beetle (Ludwig's Castle, Vanilla Fortress): walks like a Dry Bones, and every so often stops and puts its spikes up (it can't be stomped then); stomped, it falls into a heap and gets up again",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
             "size": [16, 16],
@@ -1827,7 +1827,7 @@
                 ]
             }
         },
-        "fishbone_smw": {
+        "smw_fishbone": {
             "_comment": "SMW Fishbone (the water in Vanilla Fortress): swims past over the hero's head in spurts, wagging its tail as it speeds up and gliding, now and then blinking",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
             "size": [24, 16],
@@ -1848,7 +1848,7 @@
                 ]
             }
         },
-        "fishin_boo_smw": {
+        "smw_fishin_boo": {
             "_comment": "SMW Fishin' Boo (Choco-Ghost House): only its flame on its line shows, the Boo up out of view; it swings back and forth over the hero (he ducks) and is reeled up out of sight",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Fishin' Boo.png",
             "size": [16, 16],
@@ -1867,8 +1867,9 @@
                 "line": [44, 67, 1, 24]
             }
         },
-        "net_koopa_green_smw": {
+        "smw_net_koopa_green": {
             "_comment": "SMW green net Koopa (Iggy's and Ludwig's Castles): climbs across the fence, in front of it (facing away, over the hero's head: he ducks) or behind it (facing out, lower down, behind him)",
+            "family": "koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [16, 32],
             "transparent": [
@@ -1889,8 +1890,9 @@
                 "climb_turn": [128, 112]
             }
         },
-        "net_koopa_red_smw": {
+        "smw_net_koopa_red": {
             "_comment": "SMW red net Koopa: as the green, at half its speed",
+            "family": "koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [16, 32],
             "transparent": [
@@ -1911,8 +1913,9 @@
                 "climb_turn": [32, 112]
             }
         },
-        "para_goomba_smw": {
+        "smw_para_goomba": {
             "_comment": "SMW Para-Goomba (Chocolate Island 5, Donut Plains 4): floats down on its parachute, swinging, a way off from the hero; landed, it's a Galoomba",
+            "family": "goomba",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
             "size": [16, 16],
             "faces": "left",
@@ -1939,8 +1942,9 @@
                 ]
             }
         },
-        "para_bobomb_smw": {
+        "smw_para_bobomb": {
             "_comment": "SMW Para-Bomb (Chocolate Island 5): floats down on its parachute, swinging, a way off from the hero; landed, it's a Bob-omb",
+            "family": "bobomb",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
             "size": [16, 16],
             "faces": "left",
@@ -1980,7 +1984,8 @@
                 ]
             }
         },
-        "goomba": {
+        "smb1_goomba": {
+            "family": "goomba",
             "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "transparent": [
@@ -2009,8 +2014,9 @@
                 "squished": [184, 24, 16, 8]
             }
         },
-        "beetle": {
+        "smb1_beetle": {
             "_comment": "Buzzy Beetle: Goomba-sized, but a stomp leaves a shell to kick, like a Koopa",
+            "family": "beetle",
             "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "faces": "left",
@@ -2040,7 +2046,8 @@
                 "shell": [184, 34, 16, 16]
             }
         },
-        "koopa": {
+        "smb1_koopa": {
+            "family": "koopa",
             "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 24],
             "faces": "left",
@@ -2070,8 +2077,9 @@
                 "shell": [218, 120, 16, 16]
             }
         },
-        "cheep": {
+        "smb1_cheep": {
             "_comment": "red Cheep-Cheep: leaps up from below (2-3's bridges); a stomp flips it and it drops away",
+            "family": "cheep",
             "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "faces": "left",
@@ -2087,8 +2095,9 @@
                 ]
             }
         },
-        "cheep_flyby": {
+        "smb1_cheep_flyby": {
             "_comment": "a red Cheep-Cheep flying past, up and away or down and in; never touches the hero",
+            "family": "cheep",
             "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "faces": "left",
@@ -2104,8 +2113,9 @@
                 ]
             }
         },
-        "paratroopa": {
+        "smb1_paratroopa": {
             "_comment": "green Koopa Paratroopa: hops in, over the hero in one long hop, and off the other side",
+            "family": "koopa",
             "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 24],
             "faces": "left",
@@ -2121,8 +2131,9 @@
                 ]
             }
         },
-        "bullet": {
+        "smb1_bullet": {
             "_comment": "Bullet Bill: flies straight across at ground height; the hero stomps it (it drops away) or jumps clean over it",
+            "family": "bullet",
             "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "faces": "left",
@@ -2137,8 +2148,9 @@
                 ]
             }
         },
-        "cheep_swim": {
+        "smb1_cheep_swim": {
             "_comment": "a red Cheep-Cheep swimming past on the seabed, rising over the hero's head; never touches him",
+            "family": "cheep",
             "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
             "faces": "left",
@@ -2154,7 +2166,7 @@
                 ]
             }
         },
-        "flame": {
+        "smb1_flame": {
             "_comment": "one of Bowser's flames: roars in from the right just over the hero's head; never touches him",
             "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [24, 8],
@@ -2171,7 +2183,8 @@
             },
             "faces": "left"
         },
-        "goomba3": {
+        "smb3_goomba": {
+            "family": "goomba",
             "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
             "size": [16, 16],
             "transparent": [
@@ -2186,7 +2199,8 @@
                 "squished": [35, 1, 16, 16]
             }
         },
-        "koopa3": {
+        "smb3_koopa": {
+            "family": "koopa",
             "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
             "size": [16, 30],
             "faces": "left",
@@ -2204,8 +2218,9 @@
             },
             "_comment": "the pink is a sparkle drawn next to it on the sheet that pokes into its cell"
         },
-        "drybones": {
+        "smb3_drybones": {
             "_comment": "Dry Bones (fortress palette): a stomp knocks it into a heap of bones; it shakes, gets up and walks off",
+            "family": "drybones",
             "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
             "size": [16, 28],
             "faces": "left",
@@ -2227,8 +2242,9 @@
                 ]
             }
         },
-        "boo": {
+        "smb3_boo": {
             "_comment": "Boo (fortress palette): glides up behind the hero with its one chasing face (it has no walk), hides its face when he turns round, then floats away; never touches him",
+            "family": "boo",
             "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
             "size": [16, 16],
             "faces": "left",
@@ -2244,7 +2260,7 @@
                 "hide": [526, 692]
             }
         },
-        "cannonball": {
+        "smb3_cannonball": {
             "_comment": "an airship cannonball: flies straight across like a Bullet Bill",
             "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
             "size": [16, 16],
@@ -2259,8 +2275,9 @@
                 ]
             }
         },
-        "bullet3": {
+        "smb3_bullet": {
             "_comment": "SMB3 Bullet Bill",
+            "family": "bullet",
             "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
             "size": [16, 16],
             "faces": "left",
@@ -2275,8 +2292,9 @@
                 ]
             }
         },
-        "cheep3_swim": {
+        "smb3_cheep_swim": {
             "_comment": "SMB3 red Cheep-Cheep swimming past just over the hero's head",
+            "family": "cheep",
             "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
             "size": [16, 16],
             "faces": "left",
@@ -2292,7 +2310,7 @@
                 ]
             }
         },
-        "blooper": {
+        "smb3_blooper": {
             "_comment": "Blooper: pulses across the water, tentacles out on each push, bunched up as it sinks; never touches the hero",
             "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
             "size": [16, 16],
@@ -2308,7 +2326,7 @@
                 ]
             }
         },
-        "rocky": {
+        "smb3_rocky": {
             "_comment": "Rocky Wrench: pops up out of a hatch in the airship deck, throws a spinning wrench (cyan once thrown) that the hero hops over, then gets stomped back down",
             "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
             "size": [16, 16],
@@ -2333,8 +2351,9 @@
                 ]
             }
         },
-        "koopa_smw": {
+        "smw_koopa": {
             "_comment": "SMW green Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
+            "family": "koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [16, 27],
             "faces": "left",
@@ -2366,8 +2385,9 @@
             },
             "spin": true
         },
-        "koopa_red_smw": {
+        "smw_koopa_red": {
             "_comment": "SMW red Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
+            "family": "koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [16, 27],
             "faces": "left",
@@ -2400,8 +2420,9 @@
             },
             "spin": true
         },
-        "koopa_blue_smw": {
+        "smw_koopa_blue": {
             "_comment": "SMW blue Koopa: as the others, but quicker, and out of its shell it comes to sooner; a shell kicked at it it catches under its foot and kicks back at the hero, who stomps it to a stop (as in the game, where it's the blue shell-less Koopa that does this)",
+            "family": "koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [16, 27],
             "faces": "left",
@@ -2438,8 +2459,9 @@
             "daze": 0.25,
             "catches": true
         },
-        "koopa_yellow_smw": {
+        "smw_koopa_yellow": {
             "_comment": "SMW yellow Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
+            "family": "koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [16, 27],
             "faces": "left",
@@ -2473,8 +2495,9 @@
             "spin": true,
             "speed": 10.5
         },
-        "paratroopa_smw": {
+        "smw_paratroopa": {
             "_comment": "SMW green Paratroopa: hops in, over the hero in one long hop, and off the other side",
+            "family": "koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [22, 28],
             "faces": "left",
@@ -2491,8 +2514,9 @@
                 "turn": [174, 488]
             }
         },
-        "paratroopa_red_smw": {
+        "smw_paratroopa_red": {
             "_comment": "SMW red Paratroopa: flies in low and hovers short of the hero; stomped, it loses its wings and drops as a red Koopa (wingless), which the next stomp knocks out of its shell, and he kicks the shell after it; or he runs into it with the star",
+            "family": "koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [22, 28],
             "faces": "left",
@@ -2508,10 +2532,11 @@
                 ],
                 "turn": [78, 488]
             },
-            "wingless": "koopa_red_smw"
+            "wingless": "smw_koopa_red"
         },
-        "goomba_smw": {
+        "smw_goomba": {
             "_comment": "SMW's round Goomba (a Galoomba): stomped, it flips upside down and kicks its feet in place till the hero kicks it away in an arc; spin-jumped, it goes up in a puff of smoke",
+            "family": "goomba",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
             "size": [16, 16],
             "faces": "left",
@@ -2527,7 +2552,7 @@
             },
             "stomped": "flip"
         },
-        "rex": {
+        "smw_rex": {
             "_comment": "Rex: the first stomp squashes it into a small, faster Rex (\"shrink\" for a moment, then walking \"small\"); a second stomp flattens it. A spin jump puffs it away in one",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Rex, Blargg, & Dino-Rhino.png",
             "size": [20, 32],
@@ -2549,7 +2574,7 @@
             },
             "stomped": "shrink"
         },
-        "spike_top_smw": {
+        "smw_spike_top": {
             "_comment": "SMW Spike Top: crawls along like a Buzzy Beetle (30 px/s in the game), but spiked: no stomping it; the hero spin-jumps off its back (the game bounces him off, it lives) and lands behind it, and it crawls on",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
             "size": [16, 16],
@@ -2560,7 +2585,7 @@
                 "walk": [[8, 240], [32, 240]]
             }
         },
-        "swooper_smw": {
+        "smw_swooper": {
             "_comment": "SMW Swooper: hangs at the top a way off, dives at the hero levelling out low, and flies on at him: he stomps it (it drops away) or jumps clean over it",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
             "size": [16, 16],
@@ -2573,7 +2598,7 @@
                 "walk": [[32, 104], [56, 104]]
             }
         },
-        "monty_mole_smw": {
+        "smw_monty_mole": {
             "_comment": "SMW Monty Mole: the dirt shakes a way off, it bursts out in a hop (bits of dirt flying) and runs at the hero (SMW: up to 90 px/s); stomped, it drops away",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
             "size": [16, 16],
@@ -2589,8 +2614,9 @@
                 "chunk": [176, 360, 8, 8]
             }
         },
-        "beetle_smw": {
+        "smw_beetle": {
             "_comment": "SMW Buzzy Beetle (its teal shades are its own, not see-through)",
+            "family": "beetle",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
             "size": [16, 16],
             "faces": "left",
@@ -2613,8 +2639,9 @@
             },
             "spin": true
         },
-        "boo_smw": {
+        "smw_boo": {
             "_comment": "SMW Boo: glides up behind the hero tongue out (one face: it has no walk), covers its face when he turns round, then floats away",
+            "family": "boo",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
             "size": [16, 16],
             "transparent": [
@@ -2629,8 +2656,9 @@
                 "hide": [286, 103]
             }
         },
-        "drybones_smw": {
+        "smw_drybones": {
             "_comment": "SMW Dry Bones: now and then stops to throw a spinning bone over the hero's head (he ducks); a stomp knocks it into a heap of bones; it gets up and walks off",
+            "family": "drybones",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
             "size": [24, 32],
             "faces": "left",
@@ -2666,8 +2694,9 @@
                 "chance": 0.5
             }
         },
-        "cheep_smw_swim": {
+        "smw_cheep_swim": {
             "_comment": "SMW Cheep-Cheep swimming past just over the hero's head",
+            "family": "cheep",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
             "size": [16, 16],
             "faces": "left",
@@ -2683,7 +2712,7 @@
                 ]
             }
         },
-        "blurp_smw": {
+        "smw_blurp": {
             "_comment": "SMW Blurp (the goggled fish) swimming past just over the hero's head, drifting gently up and down",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
             "size": [16, 16],
@@ -2703,7 +2732,7 @@
                 ]
             }
         },
-        "rip_van_fish_smw": {
+        "smw_rip_van_fish": {
             "_comment": "SMW Rip Van Fish: swims in, settles on the seabed a way off from the hero, dozes (its Z's rising) and swims back off (walk: two asleep, two swimming)",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
             "size": [16, 16],
@@ -2728,8 +2757,9 @@
                 ]
             }
         },
-        "cheep_smw": {
+        "smw_cheep": {
             "_comment": "SMW Cheep-Cheep leaping up from below; a stomp flips it and it drops away",
+            "family": "cheep",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
             "size": [16, 16],
             "faces": "left",
@@ -2745,8 +2775,9 @@
                 ]
             }
         },
-        "bullet_smw": {
+        "smw_bullet": {
             "_comment": "SMW Bullet Bill",
+            "family": "bullet",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
             "size": [16, 16],
             "faces": "left",
@@ -2761,8 +2792,9 @@
                 ]
             }
         },
-        "wendy": {
+        "smw_wendy": {
             "_comment": "Wendy (SMW): rises out of a pipe the hero isn't on, taunts him (one of taunt_d...taunt_g, looping), and goes back down; stomped, she's squashed (\"hit\": the sheet's Taunt H) and drops back into her pipe (in the game she takes three stomps; here each one just sends her back down)",
+            "family": "wendy",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
             "size": [30, 25],
             "transparent": [
@@ -2798,8 +2830,9 @@
                 ]
             }
         },
-        "wendy_puppet": {
+        "smw_wendy_puppet": {
             "_comment": "a Wendy puppet (SMW): rises out of a pipe and goes back down, no taunting; stomped, it's squashed and drops back in",
+            "family": "wendy",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
             "size": [32, 26],
             "transparent": [
@@ -2818,8 +2851,9 @@
                 ]
             }
         },
-        "lemmy": {
+        "smw_lemmy": {
             "_comment": "Lemmy (SMW), in Wendy's room as his own has uneven pipes: as Wendy, rises out of a pipe, taunts, goes back down; stomped, squashed and back down",
+            "family": "lemmy",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
             "size": [30, 26],
             "transparent": [
@@ -2855,8 +2889,9 @@
                 ]
             }
         },
-        "lemmy_puppet": {
+        "smw_lemmy_puppet": {
             "_comment": "a Lemmy puppet (SMW): rises out of a pipe and goes back down; stomped, it's squashed and drops back in",
+            "family": "lemmy",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
             "size": [32, 24],
             "transparent": [
@@ -2875,7 +2910,7 @@
                 ]
             }
         },
-        "zigzag_smw": {
+        "smw_zigzag": {
             "_comment": "a Zigzag Lava Bubble (SMW, Lemmy's and Wendy's rooms): bounces through at 45 degrees, off the floor and back up; never touches the hero. The sheet's rows lead with the rounded end up-left (walk) and down-left (down), mirrored going right",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Fireball Enemies.png",
             "size": [16, 16],
@@ -2896,8 +2931,9 @@
                 ]
             }
         },
-        "masked_koopa_red_smw": {
+        "smw_masked_koopa_red": {
             "_comment": "SMW red masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
+            "family": "masked_koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [16, 24],
             "faces": "left",
@@ -2920,8 +2956,9 @@
             },
             "spin": true
         },
-        "masked_koopa_green_smw": {
+        "smw_masked_koopa_green": {
             "_comment": "SMW green masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
+            "family": "masked_koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [16, 24],
             "faces": "left",
@@ -2944,8 +2981,9 @@
             },
             "spin": true
         },
-        "masked_koopa_yellow_smw": {
+        "smw_masked_koopa_yellow": {
             "_comment": "SMW yellow masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
+            "family": "masked_koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [16, 24],
             "faces": "left",
@@ -2968,8 +3006,9 @@
             },
             "spin": true
         },
-        "masked_koopa_blue_smw": {
+        "smw_masked_koopa_blue": {
             "_comment": "SMW blue masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
+            "family": "masked_koopa",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
             "size": [16, 24],
             "faces": "left",
@@ -2992,8 +3031,9 @@
             },
             "spin": true
         },
-        "bobomb_smw": {
+        "smw_bobomb": {
             "_comment": "SMW Bob-omb: stomped, it's on its back kicking its feet like a Galoomba; kicked, it arcs off to the far end of the panel and explodes there",
+            "family": "bobomb",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
             "size": [16, 16],
             "faces": "left",
@@ -3022,7 +3062,7 @@
             "speed": 10.5,
             "spin": true
         },
-        "spiny_smw": {
+        "smw_spiny": {
             "_comment": "SMW Spiny: can't be stomped; the hero spin-jumps off its back and lands behind it, and it walks on",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lakitu & Spiny.png",
             "size": [16, 16],
@@ -3038,7 +3078,7 @@
                 ]
             }
         },
-        "thwimp_smw": {
+        "smw_thwimp": {
             "_comment": "SMW Thwimp: hops in, lands short of the hero, pauses and mostly hops back out the way it came (now and then on over him); never touches him",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
             "size": [16, 16],
@@ -3053,7 +3093,7 @@
                 ]
             }
         },
-        "grinder_smw": {
+        "smw_grinder": {
             "_comment": "SMW Grinder rolling along a line guide (the level's grinder_line); the hero jumps clean over it or spin-bounces off it",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
             "size": [32, 32],
@@ -3069,7 +3109,7 @@
                 ]
             }
         },
-        "torpedo_ted_smw": {
+        "smw_torpedo_ted": {
             "_comment": "SMW Torpedo Ted: zooms by just over the hero's head underwater, picking up speed as it goes (SMW: from its launcher, by 1/16 px a frame every 4 frames, to 2 px a frame; it comes on at 14, already going) and trailing bubbles, which follow it off (he ducks)",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
             "size": [32, 16],
@@ -3094,8 +3134,9 @@
             "accel": 13.1,
             "top": 28
         },
-        "boo_buddies_smw": {
+        "smw_boo_buddies": {
             "_comment": "SMW Boo Buddies: three Boos in a line gliding by over the hero's head, tongues out (he ducks)",
+            "family": "boo",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
             "size": [16, 16],
             "transparent": [
@@ -3113,8 +3154,9 @@
                 ]
             }
         },
-        "goomba_bubble_smw": {
+        "smw_goomba_bubble": {
             "_comment": "SMW Goomba in a bubble, floating by over the hero's head (he ducks)",
+            "family": "goomba",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
             "size": [30, 30],
             "transparent": [
@@ -3133,8 +3175,9 @@
                 ]
             }
         },
-        "bobomb_bubble_smw": {
+        "smw_bobomb_bubble": {
             "_comment": "SMW Bob-omb in a bubble, floating by over the hero's head (he ducks)",
+            "family": "bobomb",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
             "size": [30, 30],
             "transparent": [
@@ -3153,8 +3196,9 @@
                 ]
             }
         },
-        "cheep_bubble_smw": {
+        "smw_cheep_bubble": {
             "_comment": "SMW Cheep-Cheep in a bubble: floats in overhead and pops short of the hero; the fish flops on the ground and he kicks it away",
+            "family": "cheep",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
             "size": [32, 32],
             "transparent": [
@@ -3177,7 +3221,7 @@
                 ]
             }
         },
-        "magikoopa_smw": {
+        "smw_magikoopa": {
             "_comment": "SMW Magikoopa: fades in a little way from the hero, casts his magic over the hero's head (he ducks), then the hero stomps him or he fades away",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Magikoopa.png",
             "size": [24, 32],
@@ -3297,7 +3341,7 @@
                 ]
             }
         },
-        "chuck_smw": {
+        "smw_chuck": {
             "_comment": "SMW Chucks: charge in from the far edge (run), then one of: pitch baseballs over the hero's head (he ducks); hop about, clapping at the top of the high hops (Clappin' Chuck: clap); punt a football or two that bounce clean over him and off (Puntin' Chuck: punt, football, kick_star; he waits at the far edge for those); or stand looking round (Lookout Chuck: look) - then charge back off the way he came",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Chargin' Chucks.png",
             "size": [24, 28],
@@ -3370,7 +3414,7 @@
                 ]
             }
         },
-        "bowser_fire_smw": {
+        "smw_bowser_fire": {
             "_comment": "Bowser's fireballs (SMW boss room): fall one after another on every other tile, leaving the hero's own tile and every second one clear, burn a while, then vanish in their puff; he stands still and looks up",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Fireball Enemies.png",
             "size": [16, 16],
@@ -3394,7 +3438,7 @@
                 ]
             }
         },
-        "mechakoopa_smw": {
+        "smw_mechakoopa": {
             "_comment": "SMW Mechakoopa (Bowser's): walks at a walker's pace; stomped, it's knocked flat with its key turning (knocked) till the hero kicks it away in an arc; spin-jumped, it's gone in a puff",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Mechakoopa.png",
             "size": [30, 24],
@@ -3418,7 +3462,7 @@
                 ]
             }
         },
-        "super_koopa_smw": {
+        "smw_super_koopa": {
             "_comment": "SMW Super Koopa (the yellow-caped ones; the red-caped ones drop a power-up, so they're left out): flies in either just over the hero's head (he ducks) or level with him (he jumps on it, and it drops away)",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Super Koopas.png",
             "size": [23, 16],

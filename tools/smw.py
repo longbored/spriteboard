@@ -211,32 +211,32 @@ def level_sprites(mwl, vertical=False):
 # Which of the theme's enemy kinds (mario.json "enemies") stands in for each
 # SMW sprite number; the rest aren't drawn yet.
 KINDS = {
-    0x00: "koopa_smw", 0x04: "koopa_smw", 0xDA: "koopa_smw",
-    0x01: "koopa_red_smw", 0x05: "koopa_red_smw", 0xDB: "koopa_red_smw",
-    0x02: "koopa_blue_smw", 0x06: "koopa_blue_smw", 0xDC: "koopa_blue_smw", 0xBD: "koopa_blue_smw",
-    0x03: "koopa_yellow_smw", 0x07: "koopa_yellow_smw", 0xDD: "koopa_yellow_smw",
-    0x08: "paratroopa_smw", 0x09: "paratroopa_smw", 0x0C: "paratroopa_smw",
-    0x0A: "paratroopa_red_smw", 0x0B: "paratroopa_red_smw",
-    0x0F: "goomba_smw", 0x10: "goomba_smw", 0x3F: "para_goomba_smw", 0x40: "para_bobomb_smw",
-    0x11: "beetle_smw", 0xAB: "rex", 0x37: "boo_smw", 0x30: "drybones_smw", 0x32: "drybones_smw",
-    0x15: "cheep_smw_swim", 0x16: "cheep_smw_swim", 0x17: "cheep_smw", 0x18: "cheep_smw",
-    0x1C: "bullet_smw", 0x9F: "bullet_smw",
-    0x0D: "bobomb_smw", 0x13: "spiny_smw", 0x14: "spiny_smw", 0x1F: "magikoopa_smw",
-    0x27: "thwimp_smw", 0x44: "torpedo_ted_smw", 0xC2: "blurp_smw", 0x3D: "rip_van_fish_smw", 0xA2: "mechakoopa_smw",
-    0x2E: "spike_top_smw", 0xBE: "swooper_smw", 0x4D: "monty_mole_smw", 0x4E: "monty_mole_smw",
-    0x31: "bony_beetle_smw", 0xAA: "fishbone_smw", 0xAE: "fishin_boo_smw",
-    0x22: "net_koopa_green_smw", 0x24: "net_koopa_green_smw", 0x23: "net_koopa_red_smw", 0x25: "net_koopa_red_smw",
+    0x00: "smw_koopa", 0x04: "smw_koopa", 0xDA: "smw_koopa",
+    0x01: "smw_koopa_red", 0x05: "smw_koopa_red", 0xDB: "smw_koopa_red",
+    0x02: "smw_koopa_blue", 0x06: "smw_koopa_blue", 0xDC: "smw_koopa_blue", 0xBD: "smw_koopa_blue",
+    0x03: "smw_koopa_yellow", 0x07: "smw_koopa_yellow", 0xDD: "smw_koopa_yellow",
+    0x08: "smw_paratroopa", 0x09: "smw_paratroopa", 0x0C: "smw_paratroopa",
+    0x0A: "smw_paratroopa_red", 0x0B: "smw_paratroopa_red",
+    0x0F: "smw_goomba", 0x10: "smw_goomba", 0x3F: "smw_para_goomba", 0x40: "smw_para_bobomb",
+    0x11: "smw_beetle", 0xAB: "smw_rex", 0x37: "smw_boo", 0x30: "smw_drybones", 0x32: "smw_drybones",
+    0x15: "smw_cheep_swim", 0x16: "smw_cheep_swim", 0x17: "smw_cheep", 0x18: "smw_cheep",
+    0x1C: "smw_bullet", 0x9F: "smw_bullet",
+    0x0D: "smw_bobomb", 0x13: "smw_spiny", 0x14: "smw_spiny", 0x1F: "smw_magikoopa",
+    0x27: "smw_thwimp", 0x44: "smw_torpedo_ted", 0xC2: "smw_blurp", 0x3D: "smw_rip_van_fish", 0xA2: "smw_mechakoopa",
+    0x2E: "smw_spike_top", 0xBE: "smw_swooper", 0x4D: "smw_monty_mole", 0x4E: "smw_monty_mole",
+    0x31: "smw_bony_beetle", 0xAA: "smw_fishbone", 0xAE: "smw_fishin_boo",
+    0x22: "smw_net_koopa_green", 0x24: "smw_net_koopa_green", 0x23: "smw_net_koopa_red", 0x25: "smw_net_koopa_red",
 }
-FALLBACK_ENEMIES = {"goomba_smw": 3, "koopa_smw": 1}
+FALLBACK_ENEMIES = {"smw_goomba": 3, "smw_koopa": 1}
 
 
 def fallback_enemies(title):
     """For a stage with none of KINDS: Boos in ghost houses, Dry Bones in castles."""
     t = title.lower()
     if "ghost" in t or "secret house" in t:
-        return {"boo_smw": 1}
+        return {"smw_boo": 1}
     if any(k in t for k in ("castle", "fortress", "door", "boss room")):
-        return {"drybones_smw": 1}
+        return {"smw_drybones": 1}
     return dict(FALLBACK_ENEMIES)
 
 
@@ -265,10 +265,10 @@ def fish_layer(sheet):
 
 
 REX_LEVELS = ("Chocolate Island 1", "Chocolate Island 2", "Chocolate Island 4", "Chocolate Island 5")
-SWIMMERS = {"cheep_smw_swim", "torpedo_ted_smw", "blurp_smw", "rip_van_fish_smw", "fishbone_smw"}     # only for scenes under water
+SWIMMERS = {"smw_cheep_swim", "smw_torpedo_ted", "smw_blurp", "smw_rip_van_fish", "smw_fishbone"}     # only for scenes under water
 # Under water (out of a ghost house or castle) only the swimmers: Mario can't
 # jump there as he does on land, so nothing he'd stomp.
-WATER_ENEMIES = {"cheep_smw_swim": 2, "blurp_smw": 2, "rip_van_fish_smw": 1}
+WATER_ENEMIES = {"smw_cheep_swim": 2, "smw_blurp": 2, "smw_rip_van_fish": 1}
 
 
 def indoors(title):
@@ -284,7 +284,7 @@ def default_enemies(sheet, underwater=False):
     out = {}
     for _, _, num in LEVELS.get(sheet, {}).get("enemies_at", []):
         kind = KINDS.get(num)
-        if kind is None or (kind == "rex" and not title.startswith(REX_LEVELS)) \
+        if kind is None or (kind == "smw_rex" and not title.startswith(REX_LEVELS)) \
                 or (kind in SWIMMERS and not underwater) \
                 or (underwater and not indoors(title) and kind not in SWIMMERS):
             continue

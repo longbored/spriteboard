@@ -232,7 +232,7 @@ and the picker share:
   drawn around the sprite, all in teal shades (they mark tile edges and
   bounding boxes). Frames are cut from the 16 px frame with the feet on the
   bottom row, and every teal shade is see-through.
-- SMW's enemies (the `_smw` kinds and `rex` in `mario.json`): Koopas in all
+- SMW's enemies (the `smw_` kinds in `mario.json`): Koopas in all
   four colours, green Paratroopas (hop over) and red ones (fly past), the
   round Goomba, Rex, Buzzy Beetle, Boo, Dry Bones, Cheep-Cheeps (leaping and
   swimming) and Bullet Bill. Each uses one of the behaviours the other games'
@@ -434,22 +434,22 @@ and the picker share:
     solid). Either way it never touches him.
   - **Bowser's fireballs:** they zigzag as they fall, one about every third
     of a second.
-- **Rip Van Fish** (`rip_van_fish_smw`, behaviour `doze`, open water): swims
+- **Rip Van Fish** (`smw_rip_van_fish`, behaviour `doze`, open water): swims
   in, slowing, and settles on the seabed SAFE_GAP from the hero, dozes a few
   seconds with its Z's (`zs`) rising over its head, then turns round and swims
   back off.
-- **Spike Top** (`spike_top_smw`; Donut Secret 2, Vanilla Dome 1 and 2): crawls
+- **Spike Top** (`smw_spike_top`; Donut Secret 2, Vanilla Dome 1 and 2): crawls
   in like a Buzzy Beetle (the game's 30 px/s, so 7 here) but can't be stomped
   (`spiky`, like the Spiny): the hero spin-jumps off its back, lands behind it,
   and it crawls on. In the game it crawls round blocks, walls and ceilings
   too; the panel only has the floor.
-- **Swooper** (`swooper_smw`, behaviour `swoop`; Vanilla Dome 1 and 2): hangs
+- **Swooper** (`smw_swooper`, behaviour `swoop`; Vanilla Dome 1 and 2): hangs
   from the top (`hang`) 24–40 px from the hero for a second or so, then dives
   at him, its fall slowing to nothing while it picks up speed across (the
   game: 128 frames, up to 60 px/s, here `SWOOP_TIME` 0.9 s and 14 px/s). It
   levels out just off the ground and flies on at him like a Bullet Bill: he
   stomps it (`"stomped": "fall"`: it drops away) or jumps clean over it.
-- **Monty Mole** (`monty_mole_smw`, behaviour `mole`; Cookie Mountain, Yoshi's
+- **Monty Mole** (`smw_monty_mole`, behaviour `mole`; Cookie Mountain, Yoshi's
   Island 2): the dirt mound (`dirt`) shakes 26–36 px from the hero for the
   game's 32 frames, then it bursts out in a hop (`out`), four bits of dirt
   (`chunk`) flying, and runs at him (the game's chasing kind tops out at
@@ -472,7 +472,7 @@ and the picker share:
   across the 256 px room) and each next one 32 px on, wrapping round, one every
   32 frames, 12 in all. Each burns 128 frames, then puffs away in 31. They all
   share one 32 px spacing, so the hero steps into the 16 px gap between two
-  first. A Mechakoopa (`mechakoopa_smw`) walks at a walker's pace; stomped,
+  first. A Mechakoopa (`smw_mechakoopa`) walks at a walker's pace; stomped,
   it's knocked flat with its key turning (`knocked`) till he kicks it away.
 - **Chucks** charge in from the far edge (`run`), then one of:
   - pitch baseballs over the hero's head (he ducks);
@@ -756,6 +756,15 @@ is on the sheet and writes only that entry (an enemy's lines in `mario.json`,
 the rest of the file as it was); "Save and try in Live" then sends it into the
 Live scene (an enemy walks on; a character takes over the scene). "New enemy"
 and "New character" start one from scratch.
+
+An enemy's name is its game, then what it is: `smb1_goomba`, `smb3_cheep_swim`,
+`smw_koopa_red`, `smw_net_koopa_green` (Save refuses an enemy whose name doesn't
+start with its sheet's game). The list has them by game, without the prefix,
+and within a game by family: an entry's `"family"` names the character it's a
+form of, so SMW's Koopas (each colour walking, the Paratroopas, the net Koopas)
+are under Koopa, whatever their colour or way of moving. Only the picker reads
+it; the board still treats each entry as its own enemy. Set it in the form's
+Family box.
 
 The older way, the emulator's own view:
 

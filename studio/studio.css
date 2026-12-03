@@ -130,6 +130,8 @@ main.sprites {
 .sp-item:hover { background: var(--panel); }
 .sp-item.on { background: #33383e; }
 .sp-item .muted { font-size: 12px; }
+.sp-list h4 { font-size: 12px; font-weight: 600; color: var(--muted); margin: 6px 0 0 4px; }
+.sp-item.in { padding-left: 18px; }
 .sp-sheet { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .sp-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .sp-scroll { flex: 1; overflow: auto; background: repeating-conic-gradient(#202326 0 25%, #191b1e 0 50%) 0 0 / 16px 16px; }

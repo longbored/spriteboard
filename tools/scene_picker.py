@@ -32,8 +32,8 @@ GAMES = {"SMB1": {"folder": "SMB1", "prefix": "NES - Super Mario Bros. - Stages 
          "SMB3": {"folder": "SMB3", "prefix": "NES - Super Mario Bros. 3 - ",
                   "skip": ("Enemies", "Miscellaneous", "Playable", "Tilesets")},
          "SMW": {}}
-DEFAULT_ENEMIES = {"SMB1": {"goomba": 3, "koopa": 1, "beetle": 0.5},
-                   "SMB3": {"goomba3": 3, "koopa3": 1}}  # SMW: smw.default_enemies(), per level
+DEFAULT_ENEMIES = {"SMB1": {"smb1_goomba": 3, "smb1_koopa": 1, "smb1_beetle": 0.5},
+                   "SMB3": {"smb3_goomba": 3, "smb3_koopa": 1}}  # SMW: smw.default_enemies(), per level
 
 
 def dump(theme):

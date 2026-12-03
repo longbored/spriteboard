@@ -259,7 +259,13 @@ class FishinBoo(Passer):
 # Net Koopas (SMW, Iggy's and Ludwig's Castles): they climb across the fence, at 1/2 px
 # a frame (a red one; a green one at 1). In front of it they face away, and climb by
 # over his head (he ducks: only their legs show, the panel being so low); behind it
-# they face out, and climb by lower down, behind him.
+# they face out, and climb by lower down, behind him, the mesh drawn over them. Where
+# a fence stops short, it climbs off its end and swings round it side-on (its
+# climb_turn frame) to the other side, then climbs back, at any height on the mesh.
+CLIMB_TURN = frames(24)   # s it hangs side-on past the fence's end
+CLIMB_SHOWS = 12          # px of it at least in view, at its highest past a fence's end
+
+
 class Climber(Passer):
     """A net Koopa climbing across the fence, in front (facing away: over his head,
     he ducks) or behind it (facing out, behind him), only on a fence in the scene.
@@ -267,8 +273,8 @@ class Climber(Passer):
     its 32) would leave the mesh, so it hangs at most half below the fence's edge:
     where that edge is over his head (Ludwig's), it comes down that far, short of
     him ducked, and he ducks whichever side it's on. Where the fence stops short of
-    the far side, it climbs to its end, turns round to the fence's other side and
-    climbs back out."""
+    the far side, it climbs off its end, swings round it to the fence's other side
+    and climbs back out."""
     BEHAVIOURS = ("climb",)
 
     @classmethod
@@ -291,6 +297,10 @@ class Climber(Passer):
     @property
     def passes_behind(self):
         return self.behind
+
+    @property
+    def behind_scenery(self):
+        return self.behind and self.path_frame != 2     # (round the end it's clear of the mesh)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):
@@ -321,18 +331,23 @@ class Climber(Passer):
         # a fence from one side only: in from that side, to its end and back
         d = 1 if left <= 0 else -1
         x0 = -float(w) if d > 0 else float(W)
-        turn_x = float(right - w + 1) if d > 0 else float(left)
+        turn_x = float(right + 1) if d > 0 else float(left - w)      # just off its end
         reach = abs(turn_x - x0)
         under = edge_gap(hero.x, left, right - left + 1) < 4     # he's below the fence
-        y = float(max(hero.low + 2, lift) if under else lift)
+        # any height on the mesh, from its bottom row up to where only its legs and shell show
+        y = float(random.randint(lift, max(lift, GROUND_Y - CLIMB_SHOWS)))
+        y = max(float(hero.low + 2), y) if under else y
+        arrive = reach / speed
+        hold = CLIMB_TURN if "climb_turn" in frames else 0.0
 
         def path(t):
-            s = speed * t
-            if s < reach:
-                return x0 + d * s, y, None, d
-            return turn_x - d * (s - reach), y, None, -d
-        path.turn_at = reach / speed
-        return path, 2 * reach / speed, d
+            if t < arrive:
+                return x0 + d * speed * t, y, None, d
+            if t < arrive + hold:                  # side-on, round the fence's end
+                return turn_x, y, 2, d
+            return turn_x - d * speed * (t - arrive - hold), y, None, -d
+        path.turn_at = arrive + hold
+        return path, 2 * arrive + hold, d
 
     @staticmethod
     def _overhead_fence(scene):
@@ -342,6 +357,8 @@ class Climber(Passer):
 
     @property
     def frame(self):
+        if self.path_frame == 2:
+            return self.frames["climb_turn"]        # (its arms back to the fence it came along)
         if self.behind:
             seq = self.frames["behind"]
             return seq[int(self.anim / self.step_time) % len(seq)]

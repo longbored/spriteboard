@@ -61,6 +61,7 @@
       transparent: !t ? [] : isFrame(t) ? [t.slice()] : t.map((c) => c.slice()),
       singleKey: !!t && isFrame(t),
       facesLeft: spec.faces === "left",
+      family: spec.family || "",
       behaviour: spec.behaviour || "",
       comment: spec._comment || "",
       other,
@@ -72,6 +73,7 @@
     const framesOf = (groups) => Object.fromEntries(groups.map((g) => [g.name, g.list ? g.frames : g.frames[0]]));
     const out = {};
     if (M.comment) out._comment = M.comment;
+    if (M.family) out.family = M.family;
     out.sheet = M.sheet;
     out.size = M.size;
     if (M.facesLeft) out.faces = "left";
@@ -111,20 +113,44 @@
 
   // --- the list ---------------------------------------------------------------------
 
+  // enemies by game, then by family within it (the walking, flying and net-climbing
+  // Koopas together); a name is shown without its game's prefix (smw_koopa_red: koopa_red)
+  const familyLabel = (f) => f[0].toUpperCase() + f.slice(1).replace(/_/g, " ");
+  const GAMES = ["SMB1", "SMB3", "SMW", "other"];
+  const gameOf = (sheet) => (GAMES.includes(sheet.split("/")[0]) ? sheet.split("/")[0] : "other");
+  const prefixOf = (game) => (game === "other" ? "" : game.toLowerCase() + "_");
+  const shown = (e) => (e.kind === "enemy" && e.name.startsWith(prefixOf(e.game)) ? e.name.slice(prefixOf(e.game).length) : e.name);
+
+  function item(e, cls = "") {
+    const n = Object.values(e.spec.frames).reduce((a, v) => a + (isFrame(v) ? 1 : v.length), 0);
+    const on = M && !M.isNew && M.kind === e.kind && M.name === e.name ? " on" : "";
+    return `<div class="sp-item${on}${cls}" data-kind="${e.kind}" data-name="${e.name}" title="${e.name}"><span>${shown(e)}</span><span class="muted">${n}</span></div>`;
+  }
+
   function renderList() {
     const q = $("sp-filter").value.trim().toLowerCase();
-    const groups = {};
-    for (const e of S.entries) {
-      if (q && !e.name.includes(q)) continue;
-      const head = e.kind === "character" ? "Characters" : `Enemies: ${e.game}`;
-      (groups[head] = groups[head] || []).push(e);
+    const match = (e) => !q || e.name.includes(q) || (e.spec.family || "").includes(q);
+    let html = "";
+    const chars = S.entries.filter((e) => e.kind === "character" && match(e));
+    if (chars.length) html += "<h3>Characters</h3>" + chars.map((e) => item(e)).join("");
+    for (const game of GAMES) {
+      const list = S.entries.filter((e) => e.kind === "enemy" && e.game === game && match(e));
+      if (!list.length) continue;
+      // a family with more than one here gets a heading; the rest stand alone, all in name order
+      const count = {};
+      for (const e of list) if (e.spec.family) count[e.spec.family] = (count[e.spec.family] || 0) + 1;
+      const groups = {};
+      for (const e of list) {
+        const key = e.spec.family && count[e.spec.family] > 1 ? "f:" + e.spec.family : "e:" + shown(e);
+        (groups[key] = groups[key] || []).push(e);
+      }
+      html += `<h3>${game === "other" ? "Other enemies" : game}</h3>`;
+      for (const key of Object.keys(groups).sort((a, b) => a.slice(2).localeCompare(b.slice(2)))) {
+        const g = groups[key].sort((a, b) => shown(a).localeCompare(shown(b)));
+        html += key.startsWith("f:") ? `<h4>${familyLabel(key.slice(2))}</h4>` + g.map((e) => item(e, " in")).join("") : item(g[0]);
+      }
     }
-    $("sp-items").innerHTML = Object.entries(groups).map(([head, list]) =>
-      `<h3>${head}</h3>` + list.map((e) => {
-        const n = Object.values(e.spec.frames).reduce((a, v) => a + (isFrame(v) ? 1 : v.length), 0);
-        const on = M && !M.isNew && M.kind === e.kind && M.name === e.name ? " on" : "";
-        return `<div class="sp-item${on}" data-kind="${e.kind}" data-name="${e.name}">${e.name}<span class="muted">${n}</span></div>`;
-      }).join("")).join("");
+    $("sp-items").innerHTML = html;
   }
 
   $("sp-items").onclick = (ev) => {
@@ -138,7 +164,7 @@
     const spec = { sheet: base.sheet, size: [16, 16], frames: kind === "character" ? { stand: [0, 0] } : { walk: [[0, 0]] } };
     if (base.transparent) spec.transparent = base.transparent;
     if (kind === "enemy") spec.faces = "left";
-    open({ kind, name: "", isNew: true, game: "", spec }).then(() => setDirty(true));
+    open({ kind, name: kind === "enemy" ? prefixOf(gameOf(spec.sheet)) : "", isNew: true, game: gameOf(spec.sheet), spec }).then(() => setDirty(true));
   }
   $("sp-new-enemy").onclick = () => newEntry("enemy");
   $("sp-new-char").onclick = () => newEntry("character");
@@ -350,7 +376,10 @@
     const other = Object.keys(M.other).length ? JSON.stringify(M.other, null, 1).replace(/\n\s*/g, " ") : "";
     f.innerHTML = `
       <h3 class="${dirty ? "dirty" : ""}">${M.isNew ? "New " + M.kind : esc(M.name)}</h3>
-      ${M.isNew ? `<label>Name <input id="f-name" class="grow" value="${esc(M.name)}" placeholder="e.g. goomba_smw"></label>` : ""}
+      ${M.isNew ? `<label>Name <input id="f-name" class="grow" value="${esc(M.name)}" placeholder="e.g. smw_goomba (its game, then what it is)"></label>` : ""}
+      ${M.kind === "enemy" ? `<label title="The character it's a form of: the list puts a family's entries together (only the picker reads it)">Family
+        <input id="f-family" class="grow" list="f-families" value="${esc(M.family)}" placeholder="none, e.g. koopa">
+        <datalist id="f-families">${S.families.map((n) => `<option>${n}</option>`).join("")}</datalist></label>` : ""}
       <label>Sheet <select id="f-sheet" class="grow">${S.sheets.map((s) =>
         `<option value="${esc(s)}" ${s === M.sheet ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
       <div class="row">
@@ -478,7 +507,7 @@
     else if (t.id === "f-discard") {
       if (dirty && !confirm("Drop your changes?")) return;
       setDirty(false);
-      if (original.isNew) { M = null; original = null; renderForm(); draw(); renderList(); }
+      if (original.isNew) { M = null; original = null; $("sp-title").textContent = "Pick a character or enemy"; renderForm(); draw(); renderList(); }
       else open(original);
     }
   });
@@ -490,6 +519,7 @@
     else if (t.id === "f-sheet") { M.sheet = t.value; await useSheet(); renderChips(); }
     else if (t.id === "f-w" || t.id === "f-h") M.size = [Math.max(1, +$("f-w").value), Math.max(1, +$("f-h").value)];
     else if (t.id === "f-faces") M.facesLeft = t.checked;
+    else if (t.id === "f-family") M.family = t.value.trim().toLowerCase();
     else if (t.id === "f-behaviour") M.behaviour = t.value;
     else if (t.id === "f-comment") M.comment = t.value.trim();
     else if (t.id === "f-mirror") return;
