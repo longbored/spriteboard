@@ -88,6 +88,17 @@ class BowserFlames(Enemy):
         return any(self.timer - d < (GROUND_Y + 4) / FLAME_FALL for _, d in self.flames)
 
     @property
+    def in_view(self):
+        """Any flame at least 4 px on the panel (it is only where the room starts)."""
+        if self.state != "flames":
+            return super().in_view
+        for fx, d in self.flames:
+            at = self.flame_at(d)
+            if at and at[1] and 4 - at[1].w < fx < W - 4 and GROUND_Y - at[0] >= 4:
+                return True
+        return False
+
+    @property
     def gone(self):
         if self.state == "flames":
             return all(self.flame_at(d) is None for _, d in self.flames)

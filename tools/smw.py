@@ -225,6 +225,7 @@ KINDS = {
     0x27: "smw_thwimp", 0x44: "smw_torpedo_ted", 0xC2: "smw_blurp", 0x3D: "smw_rip_van_fish", 0xA2: "smw_mechakoopa",
     0x2E: "smw_spike_top", 0xBE: "smw_swooper", 0x4D: "smw_monty_mole", 0x4E: "smw_monty_mole",
     0x31: "smw_bony_beetle", 0xAA: "smw_fishbone", 0xAE: "smw_fishin_boo",
+    0x38: "smw_eerie", 0x39: "smw_eerie_wavy", 0xDE: "smw_eerie_wavy",
     0x22: "smw_net_koopa_green", 0x24: "smw_net_koopa_green", 0x23: "smw_net_koopa_red", 0x25: "smw_net_koopa_red",
 }
 FALLBACK_ENEMIES = {"smw_goomba": 3, "smw_koopa": 1}

@@ -79,7 +79,7 @@ class MarioScene(Scene):
                     frames["smoke"] = smoke         # what a thrown thing leaves where it hits
                 # the rest of its entry the enemy itself needs
                 frames["_spec"] = {k: v for k, v in spec.items()
-                                   if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "top", "anim", "catches", "wingless", "stomped", "side_on")}
+                                   if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "top", "anim", "catches", "wingless", "stomped", "side_on", "wave")}
                 return frames
             frames = finish(catalog.frames(kind))
             # its colours indoors (SMB1's underground Goombas...): the same enemy otherwise
@@ -414,10 +414,15 @@ class MarioScene(Scene):
             self._spawn_oneup()
             return
         star = self.starmen.get(self.level.get("game", "SMB1"))
-        if kind is None and self.to_change < SYNC_QUIET + 10:
-            # nothing that takes a while to see off (a red Paratroopa's three stomps) just before
-            # the quiet spell ahead of the minute
-            weights = {k: wt for k, wt in weights.items() if not self._class_of(k).LONG} or weights
+        if kind is None:
+            # nothing that takes a while to see off (a red Paratroopa's three stomps, a slow
+            # swimmer's way across) that would still be about in the quiet spell ahead of the
+            # minute; if nothing's that quick, the quickest
+            fits = {k: wt for k, wt in weights.items() if not self._too_long(k)}
+            if not fits:
+                quickest = min(self._takes(k) for k in weights)
+                fits = {k: wt for k, wt in weights.items() if self._takes(k) == quickest}
+            weights = fits
         if kind is None and self.hero.star > 0:
             # with the star: only things on foot, for him to run into
             walkers = {k: wt for k, wt in weights.items() if self._class_of(k).ON_FOOT}
@@ -454,6 +459,13 @@ class MarioScene(Scene):
     def _class_of(self, kind):
         frames, _, _, behaviour = self.enemy_kinds[kind]
         return enemy_class(behaviour, frames)
+
+    def _takes(self, kind):
+        return self._class_of(kind).takes(self.enemy_kinds[kind][0]["_spec"], self.tune)
+
+    def _too_long(self, kind):
+        """Whether it would still be about when the quiet spell before the minute starts."""
+        return self._takes(kind) > self.to_change - SYNC_QUIET
 
     def _free_pipes(self, near=None):
         """The pipes in view, at least half of each (this piece's window: [x,
@@ -623,8 +635,7 @@ class MarioScene(Scene):
                 self.enemy = None
                 self.enemy_timer = random.uniform(*self.enemy_every)
         elif self.pending and self.hero.state == "idle" and not syncing and not self._clearing:
-            if (to_change < SYNC_QUIET + 10 and self.pending in self.enemy_kinds
-                    and self._class_of(self.pending).LONG):
+            if self.pending in self.enemy_kinds and self._too_long(self.pending):
                 self.pending = None              # (too near the minute now for its three stomps)
             else:
                 self._spawn(self.pending)

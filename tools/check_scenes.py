@@ -5,8 +5,8 @@ hits him, he gets stuck, it's still going after 30 s, or an error).
     .venv/bin/python tools/check_scenes.py [--game SMB1] [trials per scene and enemy, default 3]
 
 Prints the number of runs, then one line per (level, enemy) with anything flagged.
-("never really on screen" for Bowser's fireballs is expected: their position is the
-room's edge, off the panel.)"""
+"Never really on screen" goes by what the enemy draws (`in_view`): for Bowser's
+fireballs, the flames, not their source at the room's edge."""
 import sys, random, collections, traceback, zlib
 import os
 if os.environ.get("PYTHONHASHSEED") != "0":          # the same run every time (set order, string hashes)
@@ -58,7 +58,7 @@ for li, lv in enumerate(sc.levels):
                         if e is not e0 and e is not None: break
                         if e is None and not any(-o.frame.w < o.x < m.W for o in sc.walking_off): break
                         if e is not None:
-                            if e.state not in ("path",) and e.on_screen: seen_on = True
+                            if e.state not in ("path",) and e.in_view: seen_on = True
                             if e.state == "path" and m._visible(e.x, e.lift, e.frame.h, e.frame.w): seen_on = True
                             # touching him on foot (walkers, shells sliding at him)
                             if e.state in ("walk",) and not e.still and e.on_screen and h.lift < 3 and m.edge_gap(h.x, e.x, e.frame.w) < -1:

@@ -105,9 +105,9 @@ from SMW in `games.py`; the numbers below are SMW's.
 Every change to movement is run through:
 
 - **`tools/check_scenes.py`** (`--game SMB1` or `SMB3` for those): every enemy
-  in every scene, three times each. The last runs: SMW 1,068, SMB1 225, SMB3
-  228, nothing flagged (the Bowser fireballs' "never really on screen" is
-  expected).
+  in every scene, three times each. The last runs: SMW 1,093, SMB1 255, SMB3
+  228, nothing flagged (Bowser's fireballs count as on screen by their flames,
+  `in_view`, not by their source at the room's edge).
 - **`tools/check_sync.py`** (`--game` too): an hour and a half evening and
   morning. The last runs: every minute (90 of 90, both times, in all three
   games) landed by a stomp; SMW within 0.10–0.30 s of the minute (the 0.30

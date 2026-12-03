@@ -66,9 +66,20 @@ def state():
     skies = {g: spec.get("sky") for g, spec in theme.get("games", {}).items()}
     families = sorted({e["spec"]["family"] for e in entries if "family" in e["spec"]})
     return {"entries": entries, "sheets": _sheets(), "behaviours": _behaviours(), "families": families,
+            "used_in": _used_in(theme),
             "frame_names": [n for n, _ in names.most_common()],
             "settings": [n for n, _ in settings.most_common()],
             "skies": skies, "form_keys": FORM_KEYS}
+
+
+def _used_in(theme):
+    """{enemy: [[level name, weight], ...]}: the levels whose mix has it. A level's
+    mix is the only place an enemy is put in a level (nothing else limits where it goes)."""
+    out = {}
+    for level in theme.get("levels", []):
+        for kind, weight in level.get("enemies", {}).items():
+            out.setdefault(kind, []).append([level.get("name", level.get("sheet", "?")), weight])
+    return out
 
 
 def _check(kind, name, spec):

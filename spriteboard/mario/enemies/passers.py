@@ -11,7 +11,7 @@ from ..common import SLOWDOWN, _check, _touches, art_height, edge_gap, fit_heigh
 from ..planners import (
     BOO_GAP,
     hop_side, plan_arc, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
-    plan_hops, plan_overhead, plan_swim, plan_thwimp, plan_zigzag)
+    plan_hops, plan_overhead, plan_swim, plan_thwimp, plan_wave, plan_zigzag)
 from .base import SKIP, Enemy
 from .fliers import PARA_SPEED
 
@@ -63,6 +63,10 @@ class Swimmer(Passer):
     @classmethod
     def sync_rank(cls, behaviour):
         return 5                                   # (the seabed: nothing else to stomp)
+
+    @classmethod
+    def takes(cls, spec, tune):
+        return (W + 32) / spec.get("speed", tune.SWIM_SPEED)    # across (SMB1's green Cheep-Cheep: 27 s)
 
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
@@ -135,6 +139,18 @@ class Overhead(Passer):
         return plan_overhead(hero.x, h, w, hero.low, sp.get("speed", scene.tune.BUBBLE_SPEED),
                              sp.get("bob", 0), sp.get("followers", 0) * sp.get("lag", 0),
                              sp.get("accel", 0), 2 * trail[0].w + 2 if trail else 0, sp.get("top"))
+
+
+class Wave(Passer):
+    """A wavy Eerie (SMW): down on the floor, up over his head (he ducks), and down
+    again the other side."""
+    BEHAVIOURS = ("wave",)
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        hero, sp = scene.hero, frames["_spec"]
+        f = frames["walk"][0]
+        return plan_wave(hero.x, f.h, f.w, hero.low, sp.get("speed", scene.tune.BUBBLE_SPEED), sp.get("wave", 96))
 
 
 class Thwimp(Passer):

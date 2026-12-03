@@ -91,6 +91,7 @@
   async function open(entry) {
     if (dirty && !confirm(`Drop the changes to ${M.name}?`)) return;
     original = entry;
+    if (entry.game && GAMES.includes(entry.game) && entry.game !== GAME) GAME = entry.game;   // (its game's list)
     M = toModel(entry);
     variant = "frames"; gi = 0; fi = 0;
     setDirty(false);
@@ -113,14 +114,30 @@
 
   // --- the list ---------------------------------------------------------------------
 
-  // by game: its characters, then its enemies by family (the walking, flying and
-  // net-climbing Koopas together); a name is shown without its game's prefix
-  // (smw_koopa_red: koopa_red)
+  // one game at a time (its buttons as the Scenes tab's, and the same choice:
+  // localStorage "pickerGame"): its characters, then its enemies by family (the
+  // walking, flying and net-climbing Koopas together); a name is shown without its
+  // game's prefix (smw_koopa_red: koopa_red)
   const familyLabel = (f) => f[0].toUpperCase() + f.slice(1).replace(/_/g, " ");
   const GAMES = ["SMB1", "SMB3", "SMW", "other"];
   const gameOf = (sheet) => (GAMES.includes(sheet.split("/")[0]) ? sheet.split("/")[0] : "other");
   const prefixOf = (game) => (game === "other" ? "" : game.toLowerCase() + "_");
   const shown = (e) => (e.name.startsWith(prefixOf(e.game)) ? e.name.slice(prefixOf(e.game).length) : e.name);
+  let GAME = localStorage.getItem("pickerGame") || "SMB3";
+
+  function renderGames() {
+    const games = GAMES.filter((g) => S.entries.some((e) => e.game === g));
+    if (!games.includes(GAME)) GAME = games[0];
+    $("sp-games").innerHTML = games.map((g) =>
+      `<button data-game="${g}" class="${g === GAME ? "on" : ""}">${g === "other" ? "Other" : g}</button>`).join("");
+  }
+  $("sp-games").onclick = (ev) => {
+    const b = ev.target.closest("button[data-game]");
+    if (!b || b.dataset.game === GAME) return;
+    GAME = b.dataset.game;
+    if (GAME !== "other") localStorage.setItem("pickerGame", GAME);
+    renderGames(); renderList();
+  };
 
   function item(e, cls = "") {
     const n = Object.values(e.spec.frames).reduce((a, v) => a + (isFrame(v) ? 1 : v.length), 0);
@@ -131,12 +148,12 @@
   function renderList() {
     const q = $("sp-filter").value.trim().toLowerCase();
     const match = (e) => !q || e.name.includes(q) || (e.spec.family || "").includes(q);
+    renderGames();
     let html = "";
-    for (const game of GAMES) {
+    for (const game of [GAME]) {
       const chars = S.entries.filter((e) => e.kind === "character" && e.game === game && match(e));
       const list = S.entries.filter((e) => e.kind === "enemy" && e.game === game && match(e));
-      if (!chars.length && !list.length) continue;
-      html += `<h3>${game === "other" ? "Other" : game}</h3>`;
+      if (!chars.length && !list.length) html += `<p class="muted">Nothing${q ? " matches" : ""} here.</p>`;
       if (chars.length) html += "<h4>Characters</h4>" + chars.map((e) => item(e, " in")).join("");
       if (!list.length) continue;
       html += "<h4>Enemies</h4>";
@@ -163,7 +180,9 @@
   $("sp-filter").oninput = renderList;
 
   function newEntry(kind) {
-    const base = M ? { sheet: M.sheet, transparent: toSpec().transparent } : { sheet: S.sheets[0] };
+    // on the sheet open now if it's this game's, else this game's first
+    const sheet = M && gameOf(M.sheet) === GAME ? M.sheet : S.sheets.find((s) => gameOf(s) === GAME) || S.sheets[0];
+    const base = M && sheet === M.sheet ? { sheet, transparent: toSpec().transparent } : { sheet };
     const spec = { sheet: base.sheet, size: [16, 16], frames: kind === "character" ? { stand: [0, 0] } : { walk: [[0, 0]] } };
     if (base.transparent) spec.transparent = base.transparent;
     if (kind === "enemy") spec.faces = "left";
@@ -373,6 +392,14 @@
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+  // where an enemy comes on: the levels whose mix lists it (set in mario.json's "enemies" per level)
+  function usedIn() {
+    const levels = (S.used_in || {})[M.name] || [];
+    const list = levels.map(([n, w]) => `${esc(n)}${w !== 1 ? ` <span class="dim">×${w}</span>` : ""}`).join(", ");
+    return `<div class="sp-used" title="The levels whose enemy mix has it, with its weight there (a level's &quot;enemies&quot; in mario.json)">Used in: ${
+      list || '<span class="dim">no level yet; it only comes on where a level lists it</span>'}</div>`;
+  }
+
   function renderForm() {
     const f = $("sp-form");
     if (!M) { f.innerHTML = ""; return; }
@@ -383,6 +410,7 @@
       ${M.kind === "enemy" ? `<label title="The character it's a form of: the list puts a family's entries together (only the picker reads it)">Family
         <input id="f-family" class="grow" list="f-families" value="${esc(M.family)}" placeholder="none, e.g. koopa">
         <datalist id="f-families">${S.families.map((n) => `<option>${n}</option>`).join("")}</datalist></label>` : ""}
+      ${M.kind === "enemy" && !M.isNew ? usedIn() : ""}
       <label>Sheet <select id="f-sheet" class="grow">${S.sheets.map((s) =>
         `<option value="${esc(s)}" ${s === M.sheet ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
       <div class="row">

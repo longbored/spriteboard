@@ -213,6 +213,12 @@ class Enemy:
         return 4 - self.frame.w < self.x < W - 4
 
     @property
+    def in_view(self):
+        """Whether any of what it draws is on the panel (for the checks): itself, or
+        for one that's only the source of what it draws, those (Bowser's fireballs)."""
+        return self.on_screen
+
+    @property
     def noticed(self):
         """Whether the hero has seen it (and turns to it) as it passes by."""
         return True
@@ -249,6 +255,13 @@ class Enemy:
     # --- what the hero asks of it --------------------------------------------
     ON_FOOT = False       # it walks (with the star, the scene sends only these, for him to run into)
     LONG = False          # it takes a while to see off (a red Paratroopa's three stomps)
+
+    @classmethod
+    def takes(cls, spec, tune):
+        """About how many s it's around for, where that's known before it comes: the
+        scene sends nothing that would still be about when the quiet spell before the
+        minute starts. LONG ones take 10."""
+        return 10.0 if cls.LONG else 0.0
 
     @property
     def spin_jump(self):

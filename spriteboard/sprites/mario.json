@@ -98,8 +98,8 @@
                 [444, 0, 48, 423]
             ],
             "enemies": {
-                "smb1_cheep_swim": 1,
-                "smb1_cheep_swim_green": 1
+                "smb1_cheep_swim_green": 2,
+                "smb1_cheep_swim": 1
             }
         },
         {
@@ -584,7 +584,7 @@
             "pieces": [
                 [2320, 0, 48]
             ],
-            "enemies": {"smw_boo": 1, "smw_boo_buddies": 1, "smw_fishin_boo": 1},
+            "enemies": {"smw_eerie": 1, "smw_eerie_wavy": 1, "smw_boo": 1, "smw_boo_buddies": 1, "smw_fishin_boo": 1},
             "background": "A10"
         },
         {
@@ -913,7 +913,8 @@
             ],
             "enemies": {
                 "smw_boo": 1,
-                "smw_boo_buddies": 1
+                "smw_boo_buddies": 1,
+                "smw_eerie": 1
             },
             "background": "A10",
             "exits": [
@@ -1518,7 +1519,9 @@
                 [1168, 0, 48]
             ],
             "enemies": {
-                "smw_boo": 2
+                "smw_boo": 2,
+                "smw_eerie": 1,
+                "smw_eerie_wavy": 1
             },
             "background": "A10"
         },
@@ -1550,7 +1553,8 @@
                 [896, 0, 48]
             ],
             "enemies": {
-                "smw_boo": 4
+                "smw_boo": 4,
+                "smw_eerie_wavy": 2
             },
             "background": "A7",
             "exits": [
@@ -3532,7 +3536,7 @@
             }
         },
         "smb1_cheep_swim_green": {
-            "_comment": "a green Cheep-Cheep swimming past (2-2), as the red one; in a water level SMB1's green palette draws it grey and white",
+            "_comment": "a green Cheep-Cheep swimming past (2-2), at half the red one's speed (smbdis SwimCCXMoveData: $40 a frame against the red's $80, 1/4 px); 2-2's frenzy sends two green to every red (world 2: the LFSR under $AA); in a water level SMB1's green palette draws it grey and white",
             "family": "cheep",
             "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
             "size": [16, 16],
@@ -3542,6 +3546,7 @@
                 [0, 41, 140]
             ],
             "behaviour": "swim",
+            "speed": 3.5,
             "frames": {
                 "walk": [
                     [292, 164],
@@ -3585,6 +3590,46 @@
                 ]
             },
             "wingless": "smb1_koopa_red"
+        },
+        "smw_eerie_wavy": {
+            "_comment": "SMW wavy Eerie (sprite 39, and the group of 5): rides a wave across, down on the floor either side of the hero and its crest over his head (he ducks); the game's 96 px wave, only as deep as clears him ducked (the game's 36 px swing won't fit)",
+            "family": "eerie",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "size": [16, 16],
+            "frames": {
+                "walk": [
+                    [424, 105],
+                    [446, 105]
+                ]
+            },
+            "behaviour": "wave",
+            "speed": 14,
+            "wave": 96,
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "faces": "left"
+        },
+        "smw_eerie": {
+            "family": "eerie",
+            "_comment": "SMW Eerie: a ghost house ghost drifting straight across just over the hero's head (he ducks); SMW: 1 px a frame toward him (EerieSpeedX $10), its two frames every 8 game frames (SetAnimationFrame); the wavy ones (sprite 39, and the group of 5) are smw_eerie_wavy",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "size": [16, 16],
+            "frames": {
+                "walk": [
+                    [424, 105],
+                    [446, 105]
+                ]
+            },
+            "behaviour": "overhead",
+            "speed": 14,
+            "bob": 0,
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "faces": "left"
         }
     },
     "_order": "shuffle: pieces from every level mixed together; levels: each level in turn",

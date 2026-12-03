@@ -130,6 +130,9 @@ main.sprites {
 .sp-item:hover { background: var(--panel); }
 .sp-item.on { background: #33383e; }
 .sp-item .muted { font-size: 12px; }
+.sp-games { display: flex; gap: 6px; }
+.sp-games button { padding: 3px 10px; background: #33373e; border: 1px solid var(--line); border-radius: 4px; }
+.sp-games button.on { background: #5a4a12; border-color: #8a7020; color: #ffe9a6; }
 .sp-list h4 { font-size: 12px; font-weight: 600; color: var(--muted); margin: 6px 0 0 4px; }
 .sp-item.in { padding-left: 18px; }
 .sp-list h5 { font-size: 12px; font-weight: 500; color: var(--muted); margin: 4px 0 0 18px; }
@@ -142,6 +145,8 @@ main.sprites {
 .sp-form h4 { margin: 4px 0 0; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .sp-form input[type=number] { width: 4.5em; }
 .sp-form textarea { width: 100%; font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--text); background: #2a2e33; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.sp-used { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.sp-used .dim { opacity: .7; }
 .swatch { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 5px; padding: 2px 2px 2px 4px; }
 .swatch i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid #0006; }
 .swatch button { padding: 0 5px; border: 0; background: none; color: var(--muted); }

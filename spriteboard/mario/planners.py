@@ -305,6 +305,29 @@ def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0, accel=0.0, tail=0, t
     return (path, end + after, d) if end else None
 
 
+def plan_wave(hx, h, w, low, speed, wavelength, clear=1):
+    """A wavy Eerie (SMW): across on a wave, timed so its crest comes right over the
+    hero (low: his height ducked) and its troughs are down on the floor either side
+    of him. The wave is the game's length (96 px: 1 px a frame across, its speed up
+    and down swinging between +-1.5 px a frame by 1/16 a frame), only shallower: the
+    game's 36 px swing won't fit, so it's as deep as clears his ducked head while
+    it's over him. Returns (path, seconds, direction) or None."""
+    d = random.choice((1, -1))
+    x0 = -float(w) if d > 0 else float(W)
+    xc = hx + 8 - w / 2                    # its middle over his
+    k = 2 * math.pi / wavelength
+    reach = 8 + w / 2 + clear              # how far off its middle it's still over him
+    if k * reach >= math.pi:
+        return None
+    crest = math.ceil(2 * (low + clear) / (1 + math.cos(k * reach)) * 2) / 2
+
+    def path(t):
+        x = x0 + d * speed * t
+        return x, crest / 2 * (1 + math.cos(k * (x - xc)))
+    end = _check(path, h, hx, t_max=(W + w) / speed + 0.05, clear=clear, w=w, hh=low)
+    return (path, end, d) if end else None
+
+
 def plan_bubble(hx, w, speed, bob, seconds):
     """A bubble (w wide) floating in from a side at his head's height, to pop against
     him with what's in it landing just beside him, in view (or after `seconds`, by
