@@ -712,6 +712,7 @@ A cottage under snow-capped mountains, with pixel-art characters:
 | `spriteboard/font.py` | Clock digits: 3×5 (small) and 5×7 (large) |
 | `tools/build_scenes.py` | Rebuilds `scenes.json` (scenes as tileset tiles) from the level maps |
 | `tools/scene_picker.py` | Local web tool for choosing scenes by dragging boxes over a map |
+| `tools/sprite_picker.py` | The studio's Sprites tab: reads and writes where frames are on the sheets |
 | `tools/smw.py` | SMW's backgrounds, stage list and default pairings, shared by the build and the picker |
 | `tools/lunar_magic.py` | Reads a Lunar Magic level export into `tools/smw_levels.json` (each stage's level number, background, sky and enemies) |
 | `tools/smw_luigi.py` | Writes SMW Luigi's sheet: the Mario sheet in the game's Luigi palette |
@@ -739,7 +740,22 @@ on its own clock; so the picture never runs fast, and leaving the page pauses
 the board. It keeps no playlist, so it doesn't touch `.playlist.json`.
 The Scenes tab is the scene picker (below), served by the studio under
 `/scenes/`; when you go back to Live, it reloads the scenes if the picker saved
-or built anything. The Sprites tab is still to come.
+or built anything.
+
+The Sprites tab places each character's frames (`characters.json`) and each
+enemy's (`mario.json`'s `enemies`) on its sheet. Pick one from the list: its
+frames are boxed on the sheet, a colour per group (walk, squished, shell...).
+Click a box to select it and drag it, or nudge it with the arrows (shift: 8
+px; alt+arrows resize it, which gives it a size of its own); drag on the sheet
+to draw a new frame into the selected group, or double-click to drop one the
+entry's size. The form has the sheet, the frame size, faces left, the
+see-through colours (+ pick, then click the sheet), the indoor colours
+(underground, castle), the groups, the behaviour and other settings, and a
+preview of the selected group at about the game's rate. Save checks every frame
+is on the sheet and writes only that entry (an enemy's lines in `mario.json`,
+the rest of the file as it was); "Save and try in Live" then sends it into the
+Live scene (an enemy walks on; a character takes over the scene). "New enemy"
+and "New character" start one from scratch.
 
 The older way, the emulator's own view:
 

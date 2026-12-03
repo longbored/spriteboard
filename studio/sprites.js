@@ -1,0 +1,593 @@
+// The Sprites tab: where each character's and enemy's frames are on its sheet.
+//
+// The entry being edited is held as a model (M): its sheet, size, see-through
+// colours and, for each set of frames (outdoors, and any indoor colours), its
+// groups of frames in order: {name, list, frames: [[x, y] | [x, y, w, h]]}.
+// "list" says whether the group is saved as a list (an animation) or a single
+// frame. Saving turns the model back into the entry, keeping the order of the
+// keys it had, and anything the form doesn't edit, as it was.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const VARIANTS = ["frames", "underground", "castle"];
+  const VARIANT_LABEL = { frames: "Outdoors", underground: "Underground", castle: "Castle" };
+  const HUES = [8, 200, 45, 130, 280, 330, 170, 25, 240, 90];
+
+  let S = null;              // the server's state: entries, sheets, behaviours...
+  let M = null;              // the entry being edited
+  let original = null;       // its entry as loaded (for key order and Discard)
+  let variant = "frames", gi = 0, fi = 0;   // selected set, group and frame
+  let dirty = false;
+  let sheet = null;          // {img, w, h, data} for M.sheet
+  const sheetCache = {};
+  let zoom = 3, drag = null, active = false;
+
+  // --- loading ----------------------------------------------------------------------
+
+  async function load() {
+    S = await (await fetch("api/sprites")).json();
+    renderList();
+  }
+
+  function loadSheet(path) {
+    if (sheetCache[path]) return sheetCache[path];
+    sheetCache[path] = new Promise((ok, fail) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = img.width; c.height = img.height;
+        const cx = c.getContext("2d");
+        cx.drawImage(img, 0, 0);
+        ok({ img, w: img.width, h: img.height, data: cx.getImageData(0, 0, img.width, img.height).data });
+      };
+      img.onerror = () => fail(new Error("can't load " + path));
+      img.src = "sheets/" + path.split("/").map(encodeURIComponent).join("/");
+    });
+    return sheetCache[path];
+  }
+
+  const isFrame = (v) => Array.isArray(v) && typeof v[0] === "number";
+
+  function toModel(entry) {
+    const spec = entry.spec;
+    const groupsOf = (frames) => Object.entries(frames).map(([name, v]) => ({
+      name, list: !isFrame(v), frames: (isFrame(v) ? [v] : v).map((o) => o.slice()),
+    }));
+    const t = spec.transparent;
+    const other = {};
+    for (const [k, v] of Object.entries(spec)) if (!S.form_keys.includes(k)) other[k] = v;
+    return {
+      kind: entry.kind, name: entry.name, isNew: !!entry.isNew, game: entry.game,
+      sheet: spec.sheet, size: spec.size.slice(),
+      transparent: !t ? [] : isFrame(t) ? [t.slice()] : t.map((c) => c.slice()),
+      singleKey: !!t && isFrame(t),
+      facesLeft: spec.faces === "left",
+      behaviour: spec.behaviour || "",
+      comment: spec._comment || "",
+      other,
+      sets: Object.fromEntries(VARIANTS.filter((v) => spec[v]).map((v) => [v, groupsOf(spec[v])])),
+    };
+  }
+
+  function toSpec() {
+    const framesOf = (groups) => Object.fromEntries(groups.map((g) => [g.name, g.list ? g.frames : g.frames[0]]));
+    const out = {};
+    if (M.comment) out._comment = M.comment;
+    out.sheet = M.sheet;
+    out.size = M.size;
+    if (M.facesLeft) out.faces = "left";
+    if (M.transparent.length) out.transparent = M.transparent.length === 1 && M.singleKey ? M.transparent[0] : M.transparent;
+    for (const v of VARIANTS) if (M.sets[v]) out[v] = framesOf(M.sets[v]);
+    if (M.behaviour) out.behaviour = M.behaviour;
+    Object.assign(out, M.other);
+    // the keys in the order the entry had them, then any new ones
+    const ordered = {};
+    for (const k of Object.keys(original ? original.spec : {})) if (k in out) ordered[k] = out[k];
+    for (const k of Object.keys(out)) if (!(k in ordered)) ordered[k] = out[k];
+    return ordered;
+  }
+
+  async function open(entry) {
+    if (dirty && !confirm(`Drop the changes to ${M.name}?`)) return;
+    original = entry;
+    M = toModel(entry);
+    variant = "frames"; gi = 0; fi = 0;
+    setDirty(false);
+    await useSheet();
+    renderList(); renderForm(); draw(); scrollToFrame();
+  }
+
+  async function useSheet() {
+    $("sp-title").textContent = `${M.name || "(new)"}: ${M.sheet.split("/").pop()}`;
+    try { sheet = await loadSheet(M.sheet); } catch (e) { sheet = null; status(e.message, "err"); }
+  }
+
+  function setDirty(on) {
+    dirty = on;
+    const h = document.querySelector(".sp-form h3");
+    if (h) h.classList.toggle("dirty", on);
+  }
+
+  function changed() { setDirty(true); draw(); renderChips(); }
+
+  // --- the list ---------------------------------------------------------------------
+
+  function renderList() {
+    const q = $("sp-filter").value.trim().toLowerCase();
+    const groups = {};
+    for (const e of S.entries) {
+      if (q && !e.name.includes(q)) continue;
+      const head = e.kind === "character" ? "Characters" : `Enemies: ${e.game}`;
+      (groups[head] = groups[head] || []).push(e);
+    }
+    $("sp-items").innerHTML = Object.entries(groups).map(([head, list]) =>
+      `<h3>${head}</h3>` + list.map((e) => {
+        const n = Object.values(e.spec.frames).reduce((a, v) => a + (isFrame(v) ? 1 : v.length), 0);
+        const on = M && !M.isNew && M.kind === e.kind && M.name === e.name ? " on" : "";
+        return `<div class="sp-item${on}" data-kind="${e.kind}" data-name="${e.name}">${e.name}<span class="muted">${n}</span></div>`;
+      }).join("")).join("");
+  }
+
+  $("sp-items").onclick = (ev) => {
+    const it = ev.target.closest(".sp-item");
+    if (it) open(S.entries.find((e) => e.kind === it.dataset.kind && e.name === it.dataset.name));
+  };
+  $("sp-filter").oninput = renderList;
+
+  function newEntry(kind) {
+    const base = M ? { sheet: M.sheet, transparent: toSpec().transparent } : { sheet: S.sheets[0] };
+    const spec = { sheet: base.sheet, size: [16, 16], frames: kind === "character" ? { stand: [0, 0] } : { walk: [[0, 0]] } };
+    if (base.transparent) spec.transparent = base.transparent;
+    if (kind === "enemy") spec.faces = "left";
+    open({ kind, name: "", isNew: true, game: "", spec }).then(() => setDirty(true));
+  }
+  $("sp-new-enemy").onclick = () => newEntry("enemy");
+  $("sp-new-char").onclick = () => newEntry("character");
+
+  // --- frames -----------------------------------------------------------------------
+
+  const groups = () => M.sets[variant] || [];
+  const box = (o) => (o.length === 4 ? o : [o[0], o[1], M.size[0], M.size[1]]);
+  const hue = (i) => HUES[i % HUES.length];
+
+  function keyed() {
+    return new Set(M.transparent.map((c) => (c[0] << 16) | (c[1] << 8) | c[2]));
+  }
+
+  // One frame cut off the sheet, see-through colours cleared, as a canvas.
+  function cut(o, keys = keyed()) {
+    const [x, y, w, h] = box(o);
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, w); c.height = Math.max(1, h);
+    if (!sheet) return c;
+    const cx = c.getContext("2d");
+    const out = cx.createImageData(c.width, c.height);
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        const sx = x + i, sy = y + j;
+        if (sx < 0 || sy < 0 || sx >= sheet.w || sy >= sheet.h) continue;
+        const s = (sy * sheet.w + sx) * 4, d = (j * w + i) * 4;
+        const r = sheet.data[s], g = sheet.data[s + 1], b = sheet.data[s + 2];
+        if (keys.has((r << 16) | (g << 8) | b)) continue;
+        out.data[d] = r; out.data[d + 1] = g; out.data[d + 2] = b; out.data[d + 3] = sheet.data[s + 3];
+      }
+    }
+    cx.putImageData(out, 0, 0);
+    return c;
+  }
+
+  // --- the sheet --------------------------------------------------------------------
+
+  const canvas = $("sp-canvas"), ctx = canvas.getContext("2d");
+
+  function draw() {
+    if (!M || !sheet) { canvas.width = canvas.height = 0; return; }
+    canvas.width = sheet.w * zoom; canvas.height = sheet.h * zoom;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sheet.img, 0, 0, canvas.width, canvas.height);
+    groups().forEach((g, i) => {
+      g.frames.forEach((o, j) => {
+        const [x, y, w, h] = box(o);
+        const sel = i === gi && j === fi;
+        ctx.lineWidth = sel ? 3 : i === gi ? 2 : 1;
+        ctx.strokeStyle = sel ? "#fff" : `hsl(${hue(i)} 90% 60%)`;
+        ctx.strokeRect(x * zoom - 0.5, y * zoom - 0.5, w * zoom + 1, h * zoom + 1);
+        if (i === gi || sel) {
+          ctx.fillStyle = sel ? "#fff" : `hsl(${hue(i)} 90% 60%)`;
+          ctx.font = "11px sans-serif";
+          ctx.fillText(g.list ? `${g.name} ${j + 1}` : g.name, x * zoom, y * zoom - 3);
+        }
+      });
+    });
+  }
+
+  function scrollToFrame() {
+    const o = groups()[gi]?.frames[fi];
+    if (!o) return;
+    const [x, y, w, h] = box(o), el = $("sp-scroll");
+    const cx = (x + w / 2) * zoom, cy = (y + h / 2) * zoom;
+    if (cx < el.scrollLeft || cx > el.scrollLeft + el.clientWidth || cy < el.scrollTop || cy > el.scrollTop + el.clientHeight) {
+      el.scrollTo({ left: cx - el.clientWidth / 2, top: cy - el.clientHeight / 2 });
+    }
+  }
+
+  function at(ev) {
+    const r = canvas.getBoundingClientRect();
+    return [Math.floor((ev.clientX - r.left) / zoom), Math.floor((ev.clientY - r.top) / zoom)];
+  }
+
+  function hit(px, py) {
+    // the selected group's frames first, so overlapping boxes go to what you're working on
+    const order = groups().map((g, i) => i).sort((a, b) => (b === gi) - (a === gi));
+    for (const i of order) {
+      const fs = groups()[i].frames;
+      for (let j = fs.length - 1; j >= 0; j--) {
+        const [x, y, w, h] = box(fs[j]);
+        if (px >= x && py >= y && px < x + w && py < y + h) return [i, j];
+      }
+    }
+    return null;
+  }
+
+  canvas.addEventListener("mousedown", (ev) => {
+    if (!M || !sheet) return;
+    const [px, py] = at(ev);
+    if ($("sp-pick").checked) {
+      const s = (py * sheet.w + px) * 4, c = [sheet.data[s], sheet.data[s + 1], sheet.data[s + 2]];
+      if (!M.transparent.some((k) => k.join() === c.join())) {
+        M.transparent.push(c);
+        if (M.transparent.length > 1) M.singleKey = false;
+        renderForm(); changed();
+      }
+      $("sp-pick").checked = false;
+      return;
+    }
+    const h = hit(px, py);
+    if (h) {
+      [gi, fi] = h;
+      const o = groups()[gi].frames[fi];
+      drag = { kind: "move", from: [px, py], start: o.slice(), moved: false };
+      renderGroups(); draw(); showFrame();
+    } else {
+      drag = { kind: "draw", from: [px, py], to: [px, py] };
+    }
+  });
+
+  window.addEventListener("mousemove", (ev) => {
+    if (!active || !M || !sheet) return;
+    const [px, py] = at(ev);
+    if (px >= 0 && py >= 0 && px < sheet.w && py < sheet.h) {
+      const s = (py * sheet.w + px) * 4;
+      $("sp-coords").textContent = `${px}, ${py}  rgb(${sheet.data[s]}, ${sheet.data[s + 1]}, ${sheet.data[s + 2]})`;
+    }
+    if (!drag) return;
+    if (drag.kind === "move") {
+      const o = groups()[gi].frames[fi];
+      o[0] = drag.start[0] + px - drag.from[0];
+      o[1] = drag.start[1] + py - drag.from[1];
+      drag.moved = drag.moved || o[0] !== drag.start[0] || o[1] !== drag.start[1];
+      draw(); showFrame();
+    } else {
+      drag.to = [px, py];
+      draw();
+      const [x0, y0] = drag.from;
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1;
+      ctx.strokeRect(Math.min(x0, px) * zoom, Math.min(y0, py) * zoom, (Math.abs(px - x0) + 1) * zoom, (Math.abs(py - y0) + 1) * zoom);
+      ctx.setLineDash([]);
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.kind === "move") { if (d.moved) changed(); return; }
+    const [x0, y0] = d.from, [x1, y1] = d.to;
+    const w = Math.abs(x1 - x0) + 1, h = Math.abs(y1 - y0) + 1;
+    if (w < 3 || h < 3) return;                  // (a click on the sheet, not a box)
+    const o = w === M.size[0] && h === M.size[1] ? [Math.min(x0, x1), Math.min(y0, y1)]
+                                                 : [Math.min(x0, x1), Math.min(y0, y1), w, h];
+    addFrame(o);
+  });
+
+  canvas.addEventListener("dblclick", (ev) => {
+    const [px, py] = at(ev);
+    if (hit(px, py)) return;
+    addFrame([px - Math.floor(M.size[0] / 2), py - Math.floor(M.size[1] / 2)]);
+  });
+
+  function addFrame(o) {
+    if (!groups().length) { status("Add a group of frames first", "err"); return; }
+    const g = groups()[gi];
+    g.frames.push(o);
+    if (g.frames.length > 1) g.list = true;
+    fi = g.frames.length - 1;
+    renderGroups(); changed(); showFrame();
+  }
+
+  function removeFrame() {
+    const g = groups()[gi];
+    if (!g) return;
+    if (g.frames.length === 1) { status(`${g.name} needs a frame: remove the group instead`, "err"); return; }
+    g.frames.splice(fi, 1);
+    fi = Math.min(fi, g.frames.length - 1);
+    renderGroups(); changed(); showFrame();
+  }
+
+  document.addEventListener("keydown", (ev) => {
+    if (!active || !M || ev.target.matches("input, select, textarea")) return;
+    const g = groups()[gi], o = g && g.frames[fi];
+    const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (o && arrows[ev.key]) {
+      ev.preventDefault();
+      const [dx, dy] = arrows[ev.key].map((v) => v * (ev.shiftKey ? 8 : 1));
+      if (ev.altKey) {                           // resize: the frame becomes a box of its own
+        const b = box(o);
+        b[2] = Math.max(1, b[2] + dx); b[3] = Math.max(1, b[3] + dy);
+        g.frames[fi] = b[2] === M.size[0] && b[3] === M.size[1] ? b.slice(0, 2) : b;
+      } else {
+        o[0] += dx; o[1] += dy;
+      }
+      changed(); showFrame(); scrollToFrame();
+    } else if (o && (ev.key === "Delete" || ev.key === "Backspace")) {
+      ev.preventDefault(); removeFrame();
+    } else if (ev.key === "Tab" && g) {
+      ev.preventDefault();
+      const all = groups().flatMap((gg, i) => gg.frames.map((_, j) => [i, j]));
+      const k = all.findIndex(([i, j]) => i === gi && j === fi);
+      [gi, fi] = all[(k + (ev.shiftKey ? -1 : 1) + all.length) % all.length];
+      renderGroups(); draw(); showFrame(); scrollToFrame();
+    }
+  });
+
+  $("sp-zoom").onchange = (e) => { zoom = +e.target.value; draw(); scrollToFrame(); };
+
+  // --- the form ---------------------------------------------------------------------
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  function renderForm() {
+    const f = $("sp-form");
+    if (!M) { f.innerHTML = ""; return; }
+    const other = Object.keys(M.other).length ? JSON.stringify(M.other, null, 1).replace(/\n\s*/g, " ") : "";
+    f.innerHTML = `
+      <h3 class="${dirty ? "dirty" : ""}">${M.isNew ? "New " + M.kind : esc(M.name)}</h3>
+      ${M.isNew ? `<label>Name <input id="f-name" class="grow" value="${esc(M.name)}" placeholder="e.g. goomba_smw"></label>` : ""}
+      <label>Sheet <select id="f-sheet" class="grow">${S.sheets.map((s) =>
+        `<option value="${esc(s)}" ${s === M.sheet ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+      <div class="row">
+        <label>Size <input type="number" id="f-w" min="1" value="${M.size[0]}"> × <input type="number" id="f-h" min="1" value="${M.size[1]}"></label>
+        <label title="The sheet draws it facing left (it's mirrored to face right)"><input type="checkbox" id="f-faces" ${M.facesLeft ? "checked" : ""}> Faces left</label>
+      </div>
+      <div class="row" id="f-keys">See-through ${M.transparent.map((c, i) =>
+        `<span class="swatch" title="rgb(${c.join(", ")})"><i style="background: rgb(${c.join(",")})"></i><button data-key="${i}" title="Remove">×</button></span>`).join("")}
+        <button id="f-pick" title="Then click the colour on the sheet">+ pick</button></div>
+
+      <h4>Frames</h4>
+      <div class="row">${VARIANTS.filter((v) => M.sets[v]).map((v) =>
+        `<button data-variant="${v}" class="${v === variant ? "on-btn" : ""}" ${v === variant ? 'style="border-color: var(--text)"' : ""}>${VARIANT_LABEL[v]}</button>`).join("")}
+        ${M.kind === "enemy" && VARIANTS.some((v) => !M.sets[v]) ? `<select id="f-add-variant"><option value="">+ indoor colours…</option>${
+          VARIANTS.filter((v) => !M.sets[v]).map((v) => `<option value="${v}">${VARIANT_LABEL[v]}</option>`).join("")}</select>` : ""}
+      </div>
+      <div id="f-groups"></div>
+      <div class="row">
+        <input id="f-group-name" class="grow" list="f-names" placeholder="new group, e.g. walk">
+        <datalist id="f-names">${S.frame_names.map((n) => `<option>${n}</option>`).join("")}</datalist>
+        <button id="f-add-group">+ group</button>
+      </div>
+
+      <h4>Selected frame</h4>
+      <div class="row" id="f-frame"></div>
+
+      <h4>Preview</h4>
+      <div class="preview"><canvas id="f-preview"></canvas>
+        <div class="small">${esc(groups()[gi]?.name || "")} at about the game's rate<br>
+          <label><input type="checkbox" id="f-mirror"> the other way</label></div></div>
+
+      ${M.kind === "enemy" ? `
+      <h4>Behaviour</h4>
+      <select id="f-behaviour"><option value="">walk (the default)</option>${S.behaviours.filter((b) => b !== "walk").map((b) =>
+        `<option ${b === M.behaviour ? "selected" : ""}>${b}</option>`).join("")}</select>` : ""}
+      <h4>Other settings</h4>
+      <textarea id="f-other" rows="2" placeholder='e.g. {"speed": 20, "anim": 6}'>${esc(other)}</textarea>
+      <h4>Notes</h4>
+      <textarea id="f-comment" rows="3">${esc(M.comment)}</textarea>
+
+      <div class="row">
+        <button id="f-save"><strong>Save</strong></button>
+        <button id="f-discard">Discard</button>
+        <button id="f-try" title="Save, then watch it in Live">Save and try in Live</button>
+      </div>
+      <div class="status" id="f-status"></div>`;
+    renderGroups(); showFrame();
+  }
+
+  function renderGroups() {
+    const el = $("f-groups");
+    if (!el) return;
+    el.innerHTML = groups().map((g, i) => `
+      <div class="group ${i === gi ? "on" : ""}" data-g="${i}">
+        <div class="group-head"><span class="dot" style="background: hsl(${hue(i)} 90% 60%)"></span>
+          <strong data-select="${i}">${esc(g.name)}</strong>
+          <span class="muted small">${g.list ? `${g.frames.length} frame${g.frames.length > 1 ? "s" : ""}` : "one frame"}</span>
+          <button data-dup="${i}" title="Add a frame after the last, the same size, beside it">+ frame</button>
+          <button data-del="${i}" title="Remove this group">×</button></div>
+        <div class="chips" data-chips="${i}"></div>
+      </div>`).join("");
+    renderChips();
+  }
+
+  function renderChips() {
+    const keys = M ? keyed() : null;
+    document.querySelectorAll("[data-chips]").forEach((el) => {
+      const i = +el.dataset.chips, g = groups()[i];
+      el.innerHTML = "";
+      g.frames.forEach((o, j) => {
+        const c = cut(o, keys);
+        c.className = "chip" + (i === gi && j === fi ? " on" : "");
+        const s = Math.max(2, Math.min(3, Math.floor(48 / Math.max(c.width, c.height))));
+        c.style.width = c.width * s + "px"; c.style.height = c.height * s + "px";
+        c.dataset.frame = `${i},${j}`;
+        el.appendChild(c);
+      });
+    });
+  }
+
+  function showFrame() {
+    const el = $("f-frame");
+    if (!el) return;
+    const o = groups()[gi]?.frames[fi];
+    if (!o) { el.innerHTML = '<span class="muted small">none</span>'; return; }
+    const [x, y, w, h] = box(o);
+    el.innerHTML = `<label>x <input type="number" data-k="0" value="${x}"></label><label>y <input type="number" data-k="1" value="${y}"></label>
+      <label>w <input type="number" data-k="2" min="1" value="${w}"></label><label>h <input type="number" data-k="3" min="1" value="${h}"></label>
+      <span class="muted small">${o.length === 4 ? "its own size" : "the entry's size"}</span>`;
+  }
+
+  // the form's controls (delegated: the form is redrawn as the entry changes)
+  $("sp-form").addEventListener("click", (ev) => {
+    const t = ev.target.closest("button, [data-select], .chip");
+    if (!t || !M) return;
+    if (t.dataset.key !== undefined) { M.transparent.splice(+t.dataset.key, 1); renderForm(); changed(); }
+    else if (t.id === "f-pick") { $("sp-pick").checked = true; status("Click the colour on the sheet", ""); }
+    else if (t.dataset.variant) { variant = t.dataset.variant; gi = fi = 0; renderForm(); draw(); scrollToFrame(); }
+    else if (t.dataset.select !== undefined) { gi = +t.dataset.select; fi = 0; renderGroups(); draw(); showFrame(); scrollToFrame(); }
+    else if (t.dataset.frame) { [gi, fi] = t.dataset.frame.split(",").map(Number); renderGroups(); draw(); showFrame(); scrollToFrame(); }
+    else if (t.dataset.dup !== undefined) {
+      gi = +t.dataset.dup;
+      const g = groups()[gi], last = box(g.frames[g.frames.length - 1]);
+      const o = [last[0] + last[2] + 2, last[1], last[2], last[3]];
+      addFrame(o[2] === M.size[0] && o[3] === M.size[1] ? o.slice(0, 2) : o);
+      scrollToFrame();
+    } else if (t.dataset.del !== undefined) {
+      const g = groups()[+t.dataset.del];
+      if (!confirm(`Remove ${g.name} (${g.frames.length} frame${g.frames.length > 1 ? "s" : ""})?`)) return;
+      groups().splice(+t.dataset.del, 1);
+      if (variant !== "frames" && !groups().length) { delete M.sets[variant]; variant = "frames"; }
+      gi = Math.max(0, Math.min(gi, groups().length - 1)); fi = 0;
+      renderForm(); changed();
+    } else if (t.id === "f-add-group") {
+      const name = $("f-group-name").value.trim();
+      if (!/^[a-z][a-z0-9_]*$/.test(name)) { status("A group's name is lower case letters, digits and _", "err"); return; }
+      if (groups().some((g) => g.name === name)) { status(`There's already a ${name}`, "err"); return; }
+      const near = groups()[gi]?.frames[fi];
+      const b = near ? box(near) : [0, 0, ...M.size];
+      groups().push({ name, list: false, frames: [[b[0], b[1] + b[3] + 2]] });
+      gi = groups().length - 1; fi = 0;
+      renderForm(); changed(); scrollToFrame();
+    } else if (t.id === "f-save") save(false);
+    else if (t.id === "f-try") save(true);
+    else if (t.id === "f-discard") {
+      if (dirty && !confirm("Drop your changes?")) return;
+      setDirty(false);
+      if (original.isNew) { M = null; original = null; renderForm(); draw(); renderList(); }
+      else open(original);
+    }
+  });
+
+  $("sp-form").addEventListener("change", async (ev) => {
+    const t = ev.target;
+    if (!M) return;
+    if (t.id === "f-name") M.name = t.value.trim();
+    else if (t.id === "f-sheet") { M.sheet = t.value; await useSheet(); renderChips(); }
+    else if (t.id === "f-w" || t.id === "f-h") M.size = [Math.max(1, +$("f-w").value), Math.max(1, +$("f-h").value)];
+    else if (t.id === "f-faces") M.facesLeft = t.checked;
+    else if (t.id === "f-behaviour") M.behaviour = t.value;
+    else if (t.id === "f-comment") M.comment = t.value.trim();
+    else if (t.id === "f-mirror") return;
+    else if (t.id === "f-other") {
+      try {
+        const v = t.value.trim() ? JSON.parse(t.value) : {};
+        if (typeof v !== "object" || Array.isArray(v)) throw new Error("not an object");
+        for (const k of S.form_keys) if (k in v) throw new Error(`${k} is set above`);
+        M.other = v; status("", "");
+      } catch (e) { status(`Other settings: ${e.message}`, "err"); return; }
+    } else if (t.id === "f-add-variant" && t.value) {
+      const v = t.value;                         // a copy of the outdoor frames, to move onto the indoor ones
+      M.sets[v] = M.sets.frames.map((g) => ({ name: g.name, list: g.list, frames: g.frames.map((o) => o.slice()) }));
+      variant = v; gi = fi = 0;
+      renderForm();
+    } else if (t.dataset.k !== undefined) {
+      const g = groups()[gi], b = box(g.frames[fi]);
+      b[+t.dataset.k] = Math.round(+t.value);
+      g.frames[fi] = b[2] === M.size[0] && b[3] === M.size[1] ? b.slice(0, 2) : b;
+      showFrame(); scrollToFrame();
+    } else return;
+    changed();
+  });
+
+  function status(text, kind) {
+    const el = $("f-status");
+    if (el) { el.textContent = text; el.className = "status " + (kind || ""); }
+  }
+
+  // --- saving -----------------------------------------------------------------------
+
+  async function save(andTry) {
+    const spec = toSpec();
+    const r = await fetch("api/sprites/save", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: M.kind, name: M.name, spec, new: M.isNew }),
+    });
+    const res = await r.json();
+    if (!res.ok) { status(res.error, "err"); return; }
+    const was = { kind: M.kind, name: M.name };
+    S = await (await fetch("api/sprites")).json();
+    original = S.entries.find((e) => e.kind === was.kind && e.name === was.name);
+    M.isNew = false;
+    setDirty(false);
+    renderList(); renderForm();
+    status(`Saved ${was.name}`, "ok");
+    if (andTry) tryInLive(was);
+  }
+
+  async function tryInLive({ kind, name }) {
+    await window.studio.control({ action: "reload" });
+    window.studio.go("live");
+    await window.studio.control(kind === "enemy" ? { action: "spawn", kind: name } : { action: "hero", name });
+  }
+
+  // --- the preview ------------------------------------------------------------------
+
+  // An enemy steps every `anim` game frames (8 if not given) of 60 a second; a
+  // character's walk every walk_frame_time s (0.1 if not given).
+  function previewFps() {
+    if (M.kind === "character") return 1 / (M.other.walk_frame_time || 0.1);
+    return 60 / (M.other.anim || 8);
+  }
+
+  let cutCache = { key: "", frames: [] };
+  function previewTick() {
+    setTimeout(previewTick, 1000 / 30);
+    const c = $("f-preview");
+    if (!active || !M || !c || !sheet) return;
+    const g = groups()[gi];
+    if (!g) return;
+    const key = JSON.stringify([g.frames, M.transparent, M.size, M.sheet]);
+    if (key !== cutCache.key) cutCache = { key, frames: g.frames.map((o) => cut(o)) };
+    const frames = cutCache.frames;
+    const f = frames[Math.floor(performance.now() / 1000 * previewFps()) % frames.length];
+    const s = 4, w = Math.max(...frames.map((x) => x.width)), h = Math.max(...frames.map((x) => x.height));
+    if (c.width !== (w + 8) * s || c.height !== (h + 8) * s) { c.width = (w + 8) * s; c.height = (h + 8) * s; }
+    const cx = c.getContext("2d");
+    const sky = S.skies[M.game] || S.skies.SMB1 || [92, 148, 252];
+    cx.fillStyle = `rgb(${sky.join(",")})`;
+    cx.fillRect(0, 0, c.width, c.height);
+    cx.imageSmoothingEnabled = false;
+    const flip = M.facesLeft !== $("f-mirror").checked;      // shown facing right, as the game turns it
+    cx.save();
+    const x = (4 + (w - f.width) / 2) * s, y = (4 + h - f.height) * s;     // standing on the same line
+    if (flip) { cx.translate(x + f.width * s, y); cx.scale(-1, 1); } else cx.translate(x, y);
+    cx.drawImage(f, 0, 0, f.width * s, f.height * s);
+    cx.restore();
+  }
+
+  // --- the tab ----------------------------------------------------------------------
+
+  function onTab() {
+    active = location.hash === "#sprites";
+    if (active && !S) load();
+  }
+  window.addEventListener("hashchange", onTab);
+  window.addEventListener("beforeunload", (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ""; } });
+  onTab();
+  previewTick();
+})();

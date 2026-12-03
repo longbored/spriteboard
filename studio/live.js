@@ -277,5 +277,8 @@
   }
   window.addEventListener("hashchange", showTab);
 
+  // for the other tabs: the Sprites tab sends what it's working on into Live
+  window.studio = { control, go: (tab) => { location.hash = "#" + tab; } };
+
   refresh().then(() => { showTab(); fit(); tick(); });
 })();

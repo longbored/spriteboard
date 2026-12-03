@@ -1864,7 +1864,7 @@
                     [145, 239, 16, 16],
                     [163, 239, 16, 16]
                 ],
-                "line": [44, 62, 1, 24]
+                "line": [44, 67, 1, 24]
             }
         },
         "net_koopa_green_smw": {
@@ -1885,7 +1885,8 @@
                 "behind": [
                     [128, 80, 16, 32],
                     [144, 80, 16, 32]
-                ]
+                ],
+                "climb_turn": [128, 112]
             }
         },
         "net_koopa_red_smw": {
@@ -1906,7 +1907,8 @@
                 "behind": [
                     [32, 80, 16, 32],
                     [48, 80, 16, 32]
-                ]
+                ],
+                "climb_turn": [32, 112]
             }
         },
         "para_goomba_smw": {
@@ -2226,7 +2228,7 @@
             }
         },
         "boo": {
-            "_comment": "Boo (fortress palette): creeps up behind the hero, hides its face when he turns round, then floats away; never touches him",
+            "_comment": "Boo (fortress palette): glides up behind the hero with its one chasing face (it has no walk), hides its face when he turns round, then floats away; never touches him",
             "sheet": "SMB3/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
             "size": [16, 16],
             "faces": "left",
@@ -2237,9 +2239,9 @@
             "behaviour": "float",
             "frames": {
                 "walk": [
-                    [543, 692],
-                    [526, 692]
-                ]
+                    [543, 692]
+                ],
+                "hide": [526, 692]
             }
         },
         "cannonball": {
@@ -2393,7 +2395,8 @@
                     [32, 432, 16, 16],
                     [48, 432, 16, 16]
                 ],
-                "naked_skid": [32, 448, 24, 16]
+                "naked_skid": [32, 448, 24, 16],
+                "turn": [32, 181]
             },
             "spin": true
         },
@@ -2427,7 +2430,8 @@
                     [336, 432, 16, 16]
                 ],
                 "naked_skid": [320, 448, 24, 16],
-                "naked_kick": [320, 416, 16, 16]
+                "naked_kick": [320, 416, 16, 16],
+                "turn": [320, 181]
             },
             "spin": true,
             "speed": 10.5,
@@ -2463,7 +2467,8 @@
                     [224, 432, 16, 16],
                     [240, 432, 16, 16]
                 ],
-                "naked_skid": [224, 448, 24, 16]
+                "naked_skid": [224, 448, 24, 16],
+                "turn": [224, 181]
             },
             "spin": true,
             "speed": 10.5
@@ -2482,7 +2487,8 @@
                 "walk": [
                     [128, 488, 22, 28],
                     [153, 488, 22, 28]
-                ]
+                ],
+                "turn": [174, 488]
             }
         },
         "paratroopa_red_smw": {
@@ -2499,7 +2505,8 @@
                 "walk": [
                     [32, 488, 22, 28],
                     [57, 488, 22, 28]
-                ]
+                ],
+                "turn": [78, 488]
             },
             "wingless": "koopa_red_smw"
         },
@@ -2607,7 +2614,7 @@
             "spin": true
         },
         "boo_smw": {
-            "_comment": "SMW Boo: creeps up behind the hero, hides its face when he turns round, then floats away",
+            "_comment": "SMW Boo: glides up behind the hero tongue out (one face: it has no walk), covers its face when he turns round, then floats away",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
             "size": [16, 16],
             "transparent": [
@@ -2617,9 +2624,9 @@
             "behaviour": "float",
             "frames": {
                 "walk": [
-                    [266, 122],
-                    [286, 103]
-                ]
+                    [266, 122]
+                ],
+                "hide": [286, 103]
             }
         },
         "drybones_smw": {
@@ -3088,14 +3095,13 @@
             "top": 28
         },
         "boo_buddies_smw": {
-            "_comment": "SMW Boo Buddies: three Boos in a line floating by over the hero's head (he ducks)",
+            "_comment": "SMW Boo Buddies: three Boos in a line gliding by over the hero's head, tongues out (he ducks)",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
             "size": [16, 16],
             "transparent": [
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "anim": 16,
             "behaviour": "overhead",
             "speed": 14,
             "bob": 2,
@@ -3103,8 +3109,7 @@
             "lag": 1.4,
             "frames": {
                 "walk": [
-                    [266, 122, 16, 16],
-                    [286, 122, 16, 16]
+                    [266, 122, 16, 16]
                 ]
             }
         },
@@ -3184,7 +3189,24 @@
                 "frames": "magic",
                 "speed": 28,
                 "lift": 16,
-                "at": [[0, 1], [1, 2], [2, 2], [5, 1], [2, 0], [1, 1], [0, 2], [1, 5], [2, 2], [1, 1], [0, 0], [-1, 1], [0, 2], [1, 2], [2, 1], [1, 0]]
+                "at": [
+                    [0, 1],
+                    [1, 2],
+                    [2, 2],
+                    [5, 1],
+                    [2, 0],
+                    [1, 1],
+                    [0, 2],
+                    [1, 5],
+                    [2, 2],
+                    [1, 1],
+                    [0, 0],
+                    [-1, 1],
+                    [0, 2],
+                    [1, 2],
+                    [2, 1],
+                    [1, 0]
+                ]
             },
             "frames": {
                 "walk": [
@@ -3201,7 +3223,7 @@
                     [161, 22, 24, 31]
                 ],
                 "aim": [
-                    [100, 128, 24, 31],
+                    [103, 128, 24, 31],
                     [127, 128, 24, 31]
                 ],
                 "throw": [

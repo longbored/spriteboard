@@ -370,6 +370,15 @@ class Boo(Passer):
     def noticed(self):
         return self.path_frame == 1
 
+    @property
+    def frame(self):
+        # it glides: one chasing face all the way in (no walk cycle), its "hide" face once he looks
+        if self.state == "path" and self.path_frame == 1 and "hide" in self.frames:
+            return self.frames["hide"]
+        if self.state == "path":
+            return self.frames["walk"][0]
+        return super().frame
+
     @classmethod
     def plan(cls, scene, frames, behaviour):
         hero = scene.hero

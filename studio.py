@@ -8,7 +8,9 @@ The Live tab shows the panel as the Pi draws it, with controls to pause, step,
 slow down or fast-forward, jump to any scene, send in an enemy, and set the
 time, lighting and weather. The Scenes tab is the scene picker
 (tools/scene_picker.py, served here under /scenes/); what it saves and builds
-shows in Live when you go back to it.
+shows in Live when you go back to it. The Sprites tab places each character's
+and enemy's frames on its sheet (tools/sprite_picker.py), and can send what
+you're working on into Live to watch it.
 
 The engine only runs when the page asks for frames: the page asks for a short
 batch at a time and plays them out on its own clock, so the picture keeps the
@@ -36,6 +38,7 @@ from spriteboard.weather import KINDS, Weather
 
 sys.path.insert(0, str(HERE / "tools"))
 import scene_picker as picker  # noqa: E402
+import sprite_picker  # noqa: E402
 
 PAGE_DIR = HERE / "studio"
 PORT = 8890
@@ -118,6 +121,9 @@ class Board:
         cast = self.theme.get("games", {}).get(game, {}).get("cast") or []
         looks = s.casts.get(game) or []
         who = cast[looks.index(h.look)] if h.look in looks and looks.index(h.look) < len(cast) else ""
+        sent = getattr(self, "sent_hero", None)
+        if not who and sent and sent[0] is h.look:
+            who = sent[1]
         shown = s.shown or self.now
         return {
             "frame": self.frame_no,
@@ -202,6 +208,13 @@ class Board:
                     self.note = f"{kind} comes once he's standing still"
                 else:
                     self.note = f"{kind} can't come in right now"
+        elif act == "hero":
+            look = load_cast().get(c.get("name"))
+            if look is None:
+                raise ValueError(f"no character {c.get('name')!r}")
+            s.hero.look = look
+            self.sent_hero = (look, c["name"])          # (for the readout: he's not in this game's cast)
+            self.note = f"{c['name']} walks this scene"
         elif act == "auto":
             s.auto = bool(c.get("on"))
         elif act == "time":
@@ -270,6 +283,11 @@ class Handler(SimpleHTTPRequestHandler):
         b = self.board
         if url.path == "/scenes" or url.path.startswith("/scenes/"):
             return self._picker("do_GET")
+        if url.path.startswith("/sheets/"):              # a sprite sheet, for the Sprites tab
+            self.path = "/sprites/" + self.path[len("/sheets/"):]
+            return picker.Handler.do_GET(self)
+        if url.path == "/api/sprites":
+            return self._json(sprite_picker.state())
         if url.path == "/api/state":
             with b.lock:
                 return self._json(b.state())
@@ -286,6 +304,12 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if urlparse(self.path).path.startswith("/scenes/"):
             return self._picker("do_POST")
+        if urlparse(self.path).path == "/api/sprites/save":
+            req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            try:
+                return self._json(sprite_picker.save(req))
+            except (KeyError, ValueError, TypeError) as err:
+                return self._json({"ok": False, "error": str(err)}, 400)
         if urlparse(self.path).path != "/api/control":
             return self._json({"error": "not found"}, 404)
         c = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
