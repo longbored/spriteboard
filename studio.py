@@ -6,7 +6,9 @@
 
 The Live tab shows the panel as the Pi draws it, with controls to pause, step,
 slow down or fast-forward, jump to any scene, send in an enemy, and set the
-time, lighting and weather.
+time, lighting and weather. The Scenes tab is the scene picker
+(tools/scene_picker.py, served here under /scenes/); what it saves and builds
+shows in Live when you go back to it.
 
 The engine only runs when the page asks for frames: the page asks for a short
 batch at a time and plays them out on its own clock, so the picture keeps the
@@ -17,6 +19,7 @@ import argparse
 import base64
 import json
 import logging
+import sys
 import threading
 from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -30,6 +33,9 @@ from spriteboard.mario import THEME_FILE, MarioScene
 from spriteboard.scene import W, H
 from spriteboard.sheets import load_cast
 from spriteboard.weather import KINDS, Weather
+
+sys.path.insert(0, str(HERE / "tools"))
+import scene_picker as picker  # noqa: E402
 
 PAGE_DIR = HERE / "studio"
 PORT = 8890
@@ -51,7 +57,6 @@ class Board:
         self.tz = ZoneInfo(cfg.get("timezone", "America/Denver"))
         loc = cfg.get("location", {})
         self.lat, self.lon = loc.get("lat", 40.7128), loc.get("lon", -74.0060)
-        self.theme = json.loads(THEME_FILE.read_text())
         self.games = [g for g in (cfg.get("games") or GAMES)]
         self.now = datetime.now(self.tz)
         self.clock_rate = 1.0        # sim seconds of clock per second of game time (main.py's --speed)
@@ -60,7 +65,17 @@ class Board:
         self.frame_no = 0
         self._build()
 
+    @staticmethod
+    def _files_stamp():
+        """When the theme's files last changed (the picker saves mario.json; a build
+        rewrites scenes.json and the scene sheets)."""
+        folder = THEME_FILE.parent
+        files = list(folder.glob("*.json")) + list(folder.glob("*/scenes.png")) + list(folder.glob("*/scene-tiles.png"))
+        return tuple(sorted((f.name, f.stat().st_mtime) for f in files))
+
     def _build(self):
+        self.stamp = self._files_stamp()
+        self.theme = json.loads(THEME_FILE.read_text())
         clock_cfg = self.cfg.get("clock", {})
         awake = self.cfg.get("awake", ["07:00", "21:00"])
         looks = load_cast()
@@ -150,6 +165,17 @@ class Board:
             if games and games != self.games:
                 self.games = games
                 self._build()
+        elif act == "reload":
+            if self._files_stamp() == self.stamp:
+                return False                        # nothing changed: carry on as we were
+            where = self.scene.level["pieces"][self.scene.piece_i][5]
+            self._build()
+            spot = next((i for i, (li, pi, _) in enumerate(self.scene_list)
+                         if self.scene.levels[li]["pieces"][pi][5] == where), None)
+            if spot is not None:
+                li, pi, _ = self.scene_list[spot]
+                self.scene.goto(li, pi)
+            self.note = "scenes reloaded"
         elif act == "goto":
             i = int(c["scene"]) % len(self.scene_list)
             li, pi, _ = self.scene_list[i]
@@ -203,6 +229,7 @@ class Board:
         else:
             raise ValueError(f"unknown action {act!r}")
         self.gen += 1
+        return True
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -227,10 +254,22 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _picker(self, method):
+        """The scene picker's own handlers, with /scenes stripped off the path."""
+        if self.path in ("/scenes", "/scenes?"):
+            self.send_response(301)
+            self.send_header("Location", "/scenes/")
+            self.end_headers()
+            return
+        self.path = self.path[len("/scenes"):]
+        getattr(picker.Handler, method)(self)
+
     def do_GET(self):
         url = urlparse(self.path)
         q = parse_qs(url.query)
         b = self.board
+        if url.path == "/scenes" or url.path.startswith("/scenes/"):
+            return self._picker("do_GET")
         if url.path == "/api/state":
             with b.lock:
                 return self._json(b.state())
@@ -245,16 +284,18 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if urlparse(self.path).path.startswith("/scenes/"):
+            return self._picker("do_POST")
         if urlparse(self.path).path != "/api/control":
             return self._json({"error": "not found"}, 404)
         c = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         b = self.board
         with b.lock:
             try:
-                b.control(c)
+                changed = b.control(c)
             except (KeyError, ValueError, TypeError) as err:
                 return self._json({"error": str(err)}, 400)
-            return self._json(b.state())
+            return self._json(dict(b.state(), changed=changed))
 
 
 def main():

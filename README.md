@@ -737,6 +737,9 @@ steps, n and b go to the next and previous scene. The engine only runs while
 the page is asking for frames, a short batch at a time, which the page plays
 on its own clock; so the picture never runs fast, and leaving the page pauses
 the board. It keeps no playlist, so it doesn't touch `.playlist.json`.
+The Scenes tab is the scene picker (below), served by the studio under
+`/scenes/`; when you go back to Live, it reloads the scenes if the picker saved
+or built anything. The Sprites tab is still to come.
 
 The older way, the emulator's own view:
 

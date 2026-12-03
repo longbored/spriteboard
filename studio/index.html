@@ -10,13 +10,13 @@
 <header>
   <h1>Sprite board studio</h1>
   <nav>
-    <a class="tab on" href="#live">Live</a>
-    <span class="tab soon" title="The scene picker moves in here next; for now it's tools/scene_picker.py">Scenes</span>
-    <span class="tab soon" title="Coming: pick sprite frames from a sheet">Sprites</span>
+    <a class="tab" href="#live">Live</a>
+    <a class="tab" href="#scenes">Scenes</a>
+    <a class="tab" href="#sprites">Sprites</a>
   </nav>
 </header>
 
-<main id="live">
+<main id="live" class="view">
   <section class="stage">
     <div class="panel-wrap"><canvas id="panel"></canvas></div>
 
@@ -103,6 +103,21 @@
       </div>
     </fieldset>
   </aside>
+</main>
+
+<main id="scenes" class="view page" hidden>
+  <iframe id="picker" title="Scene picker"></iframe>
+</main>
+
+<main id="sprites" class="view note-page" hidden>
+  <div class="card">
+    <h2>Sprites: not built yet</h2>
+    <p>This is where you'll pick a character's or enemy's frames off a sprite sheet: drag
+    boxes over the sheet, name the frames (walk, squished, shell…), play them at the game's
+    own speed, choose how it behaves, and send it into a Live scene to watch it.</p>
+    <p class="muted">Until then, frames are set by hand in <code>characters.json</code> and
+    <code>mario.json</code> (see the README and docs/DEVELOPING.md).</p>
+  </div>
 </main>
 
 <script src="live.js"></script>

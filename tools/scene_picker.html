@@ -157,7 +157,7 @@ function status(t) { $("status").textContent = t; }
 function setDirty(d) { dirty = d; $("dirty").textContent = d ? "unsaved" : ""; $("dirty").className = d ? "dirty" : ""; $("save").disabled = !d; $("discard").disabled = !d; }
 
 async function load() {
-  S = await (await fetch("/api/state")).json();
+  S = await (await fetch("api/state")).json();
   const g = S.games[GAME];
   const groups = {};
   // SMB3 maps are grouped by land; SMB1's by world
@@ -218,7 +218,7 @@ function image(src) {
   return new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 }
 // sprite paths can hold "#", "&" and spaces (SMW's "#1 Iggy's Castle")
-const spriteUrl = path => "/sprites/" + path.split("/").map(encodeURIComponent).join("/");
+const spriteUrl = path => "sprites/" + path.split("/").map(encodeURIComponent).join("/");
 
 // ---- SMW: backgrounds ----
 const isSMW = () => GAME === "SMW";
@@ -295,7 +295,7 @@ async function open(m) {
   cur = m;
   for (const x of S.games[GAME].maps) x.button.classList.toggle("on", x === m);
   img = await image(spriteUrl(m.sheet));
-  stageTiles = isSMW() ? await (await fetch("/api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];
+  stageTiles = isSMW() ? await (await fetch("api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
   const cc = c.getContext("2d"); cc.drawImage(img, 0, 0);
   px = cc.getImageData(0, 0, img.width, img.height).data;
@@ -607,7 +607,7 @@ $("build").onclick = async () => {
   if (dirty && !confirm("Build without saving your changes first?")) return;
   $("build").disabled = true; status("Building scenes…");
   try {
-    const r = await (await fetch("/api/build", { method: "POST", body: "{}" })).json();
+    const r = await (await fetch("api/build", { method: "POST", body: "{}" })).json();
     status((r.ok ? "Built.\n" : "Build failed.\n") + (r.output || r.error || ""));
   } finally { $("build").disabled = false; }
 };
@@ -619,7 +619,7 @@ async function save() {
   const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky, own_sky: ownSky,
                  underwater: $("underwater").checked, background: bgId, bg_shift: bgShift,
                  pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top]) };
-  const r = await (await fetch("/api/save", { method: "POST", body: JSON.stringify(body) })).json();
+  const r = await (await fetch("api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }
   setDirty(false);
   const keep = cur.sheet;
@@ -636,7 +636,7 @@ async function showAll(refresh) {
   $("wrap").style.display = "none"; $("all").classList.add("on"); $("allBtn").classList.add("on");
   if (!allData || refresh) {
     $("allBody").textContent = "Rendering every scene…";
-    const r = await (await fetch("/api/scenes")).json();
+    const r = await (await fetch("api/scenes")).json();
     if (!r.ok) { $("allBody").textContent = "Couldn't render: " + r.error; return; }
     allData = r.scenes;
   }

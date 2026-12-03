@@ -29,8 +29,15 @@ nav { display: flex; gap: 4px; }
   color: var(--muted);
   text-decoration: none;
 }
+.tab:hover { color: var(--text); }
 .tab.on { background: var(--panel); color: var(--text); }
-.tab.soon { opacity: .5; cursor: default; }
+[hidden] { display: none !important; }
+main.page { display: block; padding: 0; }
+#picker { display: block; width: 100%; height: calc(100vh - 51px); border: 0; background: #fff; }
+main.note-page { display: block; }
+.card { max-width: 640px; background: var(--panel); border-radius: 10px; padding: 4px 22px 14px; }
+.card h2 { font-size: 16px; }
+code { background: #2a2e33; padding: 1px 5px; border-radius: 4px; }
 
 main {
   display: grid;

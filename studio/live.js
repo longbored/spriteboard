@@ -22,6 +22,7 @@
   let mask = null, lastTick = null, owed = 0;
   let shown = 0, shownSince = performance.now();
   let state = null;
+  let onLive = true;             // frames are only fetched while the Live tab is showing
 
   // --- drawing ----------------------------------------------------------------------
 
@@ -101,7 +102,7 @@
   }
 
   async function topUp() {
-    if (!playing || inFlight) return;
+    if (!playing || inFlight || !onLive) return;
     const want = Math.ceil(QUEUE_SECONDS * 1000 / interval());
     if (queue.length >= want) return;
     const atGen = gen;
@@ -180,6 +181,7 @@
     });
     const data = await r.json();
     if (data.error) { console.warn(data.error); return; }
+    if (data.changed === false) return;          // (a reload with nothing new)
     applyState(data);
     if (!playing) stepOne();                     // show the change even while paused
   }
@@ -251,7 +253,7 @@
   async function refresh() { applyState(await (await fetch("/api/state")).json()); }
 
   document.addEventListener("keydown", (e) => {
-    if (e.target.matches("input, select, textarea")) return;
+    if (!onLive || e.target.matches("input, select, textarea")) return;
     if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
     else if (e.key === "ArrowRight") { e.preventDefault(); stepOne(); }
     else if (e.key === "n") control({ action: "next_scene", by: 1 });
@@ -259,5 +261,21 @@
   });
   window.addEventListener("resize", fit);
 
-  refresh().then(() => { fit(); tick(); });
+  // --- tabs -------------------------------------------------------------------------
+
+  function showTab() {
+    const tab = ["live", "scenes", "sprites"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "live";
+    document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== tab; });
+    document.querySelectorAll("nav .tab").forEach((a) => a.classList.toggle("on", a.hash === "#" + tab));
+    const wasLive = onLive;
+    onLive = tab === "live";
+    if (tab === "scenes" && !$("picker").src) $("picker").src = "scenes/";
+    if (onLive) {
+      fit();
+      if (!wasLive) control({ action: "reload" });   // pick up what the picker saved or built
+    }
+  }
+  window.addEventListener("hashchange", showTab);
+
+  refresh().then(() => { showTab(); fit(); tick(); });
 })();
