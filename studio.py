@@ -33,6 +33,7 @@ from main import HERE, hhmm, load_config
 from spriteboard import astro
 from spriteboard.mario import THEME_FILE, MarioScene
 from spriteboard.scene import W, H
+from spriteboard.catalog import Catalog
 from spriteboard.sheets import cast_names, load_cast
 from spriteboard.weather import KINDS, Weather
 
@@ -166,6 +167,12 @@ class Board:
         s = self.scene
         act = c.get("action")
         self.note = ""
+        if act == "send":                            # any sprite by name: a character walks, an enemy comes in
+            entry = Catalog().get(c.get("name"))
+            if entry is None:
+                raise ValueError(f"no sprite called {c.get('name')!r}")
+            act = "hero" if entry.kind == "character" else "spawn"
+            c = {"action": act, "name": entry.name, "kind": entry.name}
         if act == "games":
             games = [g for g in c.get("games", []) if g in GAMES]
             if games and games != self.games:
@@ -209,9 +216,10 @@ class Board:
                 else:
                     self.note = f"{kind} can't come in right now"
         elif act == "hero":
-            look = load_cast().get(c.get("name"))
-            if look is None:
+            entry = Catalog().get(c.get("name"))
+            if entry is None or entry.kind != "character":
                 raise ValueError(f"no character {c.get('name')!r}")
+            look = Catalog().look(entry.name)
             s.hero.look = look
             self.sent_hero = (look, c["name"])          # (for the readout: he's not in this game's cast)
             self.note = f"{c['name']} walks this scene"

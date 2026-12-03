@@ -49,7 +49,9 @@
             "enemies": {
                 "smb1_goomba": 3,
                 "smb1_koopa": 1,
-                "smb1_beetle": 0.5
+                "smb1_beetle": 0.5,
+                "smb1_koopa_red": 1,
+                "smb1_paratroopa_red": 0.75
             }
         },
         {
@@ -96,7 +98,8 @@
                 [444, 0, 48, 423]
             ],
             "enemies": {
-                "smb1_cheep_swim": 1
+                "smb1_cheep_swim": 1,
+                "smb1_cheep_swim_green": 1
             }
         },
         {
@@ -143,7 +146,8 @@
             ],
             "enemies": {
                 "smb1_goomba": 2,
-                "smb1_koopa": 1
+                "smb1_koopa": 1,
+                "smb1_koopa_red": 1
             }
         },
         {
@@ -159,7 +163,9 @@
             "enemies": {
                 "smb1_koopa": 2,
                 "smb1_goomba": 1,
-                "smb1_paratroopa": 0.75
+                "smb1_paratroopa": 0.75,
+                "smb1_koopa_red": 1,
+                "smb1_paratroopa_red": 0.75
             }
         },
         {
@@ -2129,6 +2135,18 @@
                     [36, 112],
                     [54, 112]
                 ]
+            },
+            "underground": {
+                "walk": [
+                    [182, 112],
+                    [200, 112]
+                ]
+            },
+            "castle": {
+                "walk": [
+                    [182, 112],
+                    [200, 112]
+                ]
             }
         },
         "smb1_bullet": {
@@ -2793,7 +2811,7 @@
             }
         },
         "smw_wendy": {
-            "_comment": "Wendy (SMW): rises out of a pipe the hero isn't on, taunts him (one of taunt_d...taunt_g, looping), and goes back down; stomped, she's squashed (\"hit\": the sheet's Taunt H) and drops back into her pipe (in the game she takes three stomps; here each one just sends her back down)",
+            "_comment": "Wendy (SMW): rises out of a pipe the hero isn't on, taunts him (one of taunt_a...taunt_g, looping; A and B side-on, turned to face him), and goes back down; stomped, she's squashed (\"hit\": the sheet's Taunt H) and drops back into her pipe (in the game she takes three stomps; here each one just sends her back down)",
             "family": "wendy",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
             "size": [30, 25],
@@ -2802,9 +2820,25 @@
                 [255, 128, 255]
             ],
             "behaviour": "pipe",
+            "side_on": [
+                "taunt_a",
+                "taunt_b"
+            ],
             "frames": {
                 "walk": [
                     [295, 71, 30, 25]
+                ],
+                "taunt_a": [
+                    [294, 24, 24, 24],
+                    [323, 24, 24, 24]
+                ],
+                "taunt_b": [
+                    [362, 24, 24, 24],
+                    [391, 20, 21, 28]
+                ],
+                "taunt_c": [
+                    [427, 22, 30, 26],
+                    [461, 22, 30, 26]
                 ],
                 "taunt_d": [
                     [295, 71, 30, 25],
@@ -2861,9 +2895,25 @@
                 [255, 128, 255]
             ],
             "behaviour": "pipe",
+            "side_on": [
+                "taunt_a",
+                "taunt_b"
+            ],
             "frames": {
                 "walk": [
                     [16, 70, 30, 26]
+                ],
+                "taunt_a": [
+                    [14, 19, 24, 29],
+                    [43, 24, 24, 24]
+                ],
+                "taunt_b": [
+                    [79, 19, 24, 29],
+                    [107, 19, 20, 29]
+                ],
+                "taunt_c": [
+                    [137, 22, 30, 26],
+                    [172, 22, 30, 26]
                 ],
                 "taunt_d": [
                     [16, 70, 30, 26],
@@ -3480,6 +3530,61 @@
                     [452, 36, 23, 16]
                 ]
             }
+        },
+        "smb1_cheep_swim_green": {
+            "_comment": "a green Cheep-Cheep swimming past (2-2), as the red one; in a water level SMB1's green palette draws it grey and white",
+            "family": "cheep",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [146, 144, 255],
+                [0, 41, 140]
+            ],
+            "behaviour": "swim",
+            "frames": {
+                "walk": [
+                    [292, 164],
+                    [310, 164]
+                ]
+            }
+        },
+        "smb1_koopa_red": {
+            "_comment": "red Koopa Troopa: as the green one (in the game it turns round at a ledge rather than walking off; here the ground is flat); one palette everywhere",
+            "family": "koopa",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "size": [16, 24],
+            "faces": "left",
+            "transparent": [
+                [146, 144, 255],
+                [0, 41, 140]
+            ],
+            "frames": {
+                "walk": [
+                    [0, 318],
+                    [18, 318]
+                ],
+                "shell": [72, 326, 16, 16]
+            }
+        },
+        "smb1_paratroopa_red": {
+            "_comment": "red Koopa Paratroopa: flies in low and hovers short of the hero (the game's fly up and down in place); stomped, it loses its wings and drops as a red Koopa (wingless)",
+            "family": "koopa",
+            "sheet": "SMB1/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "size": [16, 24],
+            "faces": "left",
+            "transparent": [
+                [146, 144, 255],
+                [0, 41, 140]
+            ],
+            "behaviour": "hover",
+            "frames": {
+                "walk": [
+                    [36, 318],
+                    [54, 318]
+                ]
+            },
+            "wingless": "smb1_koopa_red"
         }
     },
     "_order": "shuffle: pieces from every level mixed together; levels: each level in turn",

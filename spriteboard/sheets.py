@@ -71,38 +71,6 @@ def load_cast(manifest=MANIFEST):
     """Every character in the manifest, as {name: Look}. Empty if there's no manifest."""
     if not manifest.exists():
         return {}
-    cast = {}
-    sheets = {}
-    for name, spec in json.loads(manifest.read_text()).items():
-        if name.startswith("_"):
-            continue
-        path = manifest.parent / spec["sheet"]
-        if path not in sheets:
-            sheets[path] = Image.open(path).convert("RGBA")
-        sheet = sheets[path]
-        size = spec["size"]
-        key = tuple(spec["transparent"]) if spec.get("transparent") else None
-        frames = spec["frames"]
-        mirror = spec.get("faces") == "left"            # (the SMB3 sheet draws them facing left)
-
-        def cut(o):
-            sprite = _cut(sheet, o, size, key)
-            return Sprite.from_image(sprite.image.transpose(Image.FLIP_LEFT_RIGHT)) if mirror else sprite
-        cast[name] = Look(
-            stand=cut(frames["stand"]),
-            walk=[cut(o) for o in frames.get("walk", [])],
-            skid=cut(frames["skid"]) if "skid" in frames else None,
-            jump=cut(frames["jump"]) if "jump" in frames else None,
-            spin=[cut(o) for o in frames.get("spin", [])],
-            kick=cut(frames["kick"]) if "kick" in frames else None,
-            duck=cut(frames["duck"]) if "duck" in frames else None,
-            look_up=cut(frames["look_up"]) if "look_up" in frames else None,
-            dust=[cut(o) for o in frames.get("dust", [])],
-            kick_fx=[cut(o) for o in frames.get("kick_fx", [])],
-            run=[cut(o) for o in frames.get("run", [])],
-            swim=[cut(o) for o in frames.get("swim", [])],
-            pipe=cut(frames["pipe"]) if "pipe" in frames else None,
-            walk_frame_time=spec.get("walk_frame_time", 0.1),
-            speed=spec.get("speed", 7.0),
-        )
-    return cast
+    from .catalog import Catalog                   # (it builds on this module's Look and _cut)
+    cat = Catalog(manifest.parent)
+    return {name: cat.look(name) for name in cat.names(kind="character")}

@@ -155,7 +155,8 @@ class Koopaling(RisesUp):
             scene.step_aside(kind, spot)
             return None
         x, w = random.choice(pipes)
-        return cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, 1, "pipe", tune=scene.tune)
+        return cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, cls._toward(scene, x + w / 2), "pipe",
+                   tune=scene.tune)
 
     @classmethod
     def sync_rank(cls, behaviour):
@@ -177,7 +178,8 @@ class Koopaling(RisesUp):
         if left > POP_TIME + scene.tune.contact_time(frames["walk"][0].h, hero.clearance) + 0.6 or hero.state != "idle":
             return None
         x, w = random.choice(pipes)
-        e = cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, 1, "pipe", tune=scene.tune)
+        e = cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, cls._toward(scene, x + w / 2), "pipe",
+                tune=scene.tune)
         e.plan = "stomp"
         return e
 
@@ -202,6 +204,16 @@ class Koopaling(RisesUp):
 
     def stomp(self):
         self.state, self.timer, self.still = "hit", 0.0, False     # hit, then back down the pipe
+
+    @staticmethod
+    def _toward(scene, x):
+        """Which way she faces, up out of a pipe at x: toward him."""
+        return 1 if scene.hero.x + 8 > x else -1
+
+    def _flipped(self):
+        # Most of her frames face out of the screen and are drawn as they are; the
+        # side-on taunts ("side_on": the sheet draws them facing left) turn to face him.
+        return self.taunt in self.spec.get("side_on", ()) and self.state in ("taunt", "walk") and self.dir > 0
 
     @property
     def frame(self):

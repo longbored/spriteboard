@@ -572,10 +572,10 @@
     if (andTry) tryInLive(was);
   }
 
-  async function tryInLive({ kind, name }) {
+  async function tryInLive({ name }) {
     await window.studio.control({ action: "reload" });
     window.studio.go("live");
-    await window.studio.control(kind === "enemy" ? { action: "spawn", kind: name } : { action: "hero", name });
+    await window.studio.control({ action: "send", name });     // (a character walks, an enemy comes in)
   }
 
   // --- the preview ------------------------------------------------------------------

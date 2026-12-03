@@ -11,6 +11,7 @@ from PIL import Image
 
 from .. import font
 from ..scene import GROUND_Y, SKY, Scene, W, H, clamp
+from ..catalog import VARIANTS, Catalog
 from ..sheets import SPRITES_DIR, _cut, load_cast
 from ..sprites import Sprite
 from .common import SLOWDOWN, STAND_MAX, STAND_MIN, art_height, edge_gap, minute_of
@@ -57,25 +58,17 @@ class MarioScene(Scene):
         if games:
             theme["levels"] = [lv for lv in theme["levels"] if lv.get("game", "SMB1") in games] or theme["levels"]
         folder = theme_file.parent
-        sheets = {}
-
-        def sheet(name):
-            if name not in sheets:
-                sheets[name] = Image.open(folder / name).convert("RGBA")
-            return sheets[name]
+        catalog = Catalog(theme_file.parent)       # every sprite by name, and the sheets, opened once
+        sheet = catalog.sheet
 
         smoke = []                       # SMW's puff of smoke, for a spin-jumped Galoomba
         if "smoke" in theme:
             spec = theme["smoke"]
             smoke = [_cut(sheet(spec["sheet"]), o, spec["size"], spec.get("transparent")) for o in spec["frames"]]
         self.enemy_kinds = {}
-        for kind, spec in theme["enemies"].items():
-            src, size, key = sheet(spec["sheet"]), spec["size"], spec.get("transparent")
+        for kind in catalog.names(kind="enemy"):
+            spec = catalog[kind].spec
 
-            def cut_frames(origins_by_name):
-                return {name: ([_cut(src, o, size, key) for o in origins]
-                               if isinstance(origins[0], list) else _cut(src, origins, size, key))
-                        for name, origins in origins_by_name.items()}
             def finish(frames):
                 if spec.get("stomped") == "flip":   # a Galoomba: on its back once stomped
                     frames["flipped"] = frames.get("knocked") or [     # (a Mechakoopa: knocked flat, key turning)
@@ -86,11 +79,11 @@ class MarioScene(Scene):
                     frames["smoke"] = smoke         # what a thrown thing leaves where it hits
                 # the rest of its entry the enemy itself needs
                 frames["_spec"] = {k: v for k, v in spec.items()
-                                   if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "top", "anim", "catches", "wingless", "stomped")}
+                                   if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "top", "anim", "catches", "wingless", "stomped", "side_on")}
                 return frames
-            frames = finish(cut_frames(spec["frames"]))
+            frames = finish(catalog.frames(kind))
             # its colours indoors (SMB1's underground Goombas...): the same enemy otherwise
-            variants = {v: finish(cut_frames(spec[v])) for v in ("underground", "castle") if v in spec}
+            variants = {v: finish(catalog.frames(kind, v)) for v in VARIANTS if v in spec}
             self.enemy_kinds[kind] = (frames, variants, spec.get("faces") == "left",
                                       spec.get("behaviour", "walk"))
 

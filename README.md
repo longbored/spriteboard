@@ -700,6 +700,7 @@ A cottage under snow-capped mountains, with pixel-art characters:
 | `demo.py` | Test program: every scene numbered, every enemy's defeat |
 | `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live tab) |
 | `spriteboard/sprites.py` | The built-in sprites, drawn as text grids |
+| `spriteboard/catalog.py` | Every sprite by name (`smb1_mario`, `smw_koopa_red`): one lookup for the characters and the enemies, and their frames cut from the sheets |
 | `spriteboard/sheets.py` | Cuts characters out of sprite sheets |
 | `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
 | `spriteboard/sprites/SMB1/` | Super Mario Bros. sheets: characters, enemies, items, tileset, and the level maps (Mac only) |

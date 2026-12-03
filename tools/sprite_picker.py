@@ -27,7 +27,9 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scene_picker import dump  # noqa: E402
+from spriteboard.catalog import VARIANTS, Catalog, game_of, prefix  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "spriteboard" / "sprites"
@@ -36,17 +38,6 @@ CHARACTERS = SPRITES / "characters.json"
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 # what the form edits itself; the rest of an entry is "other settings"
 FORM_KEYS = ("family", "sheet", "size", "transparent", "frames", "faces", "behaviour", "underground", "castle", "_comment")
-VARIANTS = ("underground", "castle")
-
-
-def _game(sheet):
-    top = sheet.split("/", 1)[0]
-    return top if top in ("SMB1", "SMB3", "SMW") else "other"
-
-
-def prefix(game):
-    """What a name starts with in this game (smw_koopa_red, smb3_mario); "" for a sheet of no game."""
-    return "" if game == "other" else game.lower() + "_"
 
 
 def _sheets():
@@ -62,18 +53,13 @@ def _sheets():
 
 
 def _behaviours():
-    sys.path.insert(0, str(ROOT))
     from spriteboard.mario.enemies import BY_BEHAVIOUR
     return sorted(BY_BEHAVIOUR)
 
 
 def state():
     theme = json.loads(THEME.read_text())
-    chars = json.loads(CHARACTERS.read_text())
-    entries = [{"kind": "character", "name": n, "game": _game(s["sheet"]), "spec": s}
-               for n, s in chars.items() if not n.startswith("_")]
-    entries += [{"kind": "enemy", "name": n, "game": _game(s["sheet"]), "spec": s}
-                for n, s in theme["enemies"].items()]
+    entries = [{"kind": e.kind, "name": e.name, "game": e.game, "spec": e.spec} for e in Catalog(SPRITES).entries()]
     names = Counter(f for e in entries for spec in [e["spec"]] + [e["spec"][v] for v in VARIANTS if v in e["spec"]]
                     for f in (spec["frames"] if "frames" in spec else spec))
     settings = Counter(k for e in entries for k in e["spec"] if k not in FORM_KEYS)
@@ -89,7 +75,7 @@ def _check(kind, name, spec):
     """Raises ValueError if the entry wouldn't load."""
     if not NAME.match(name or ""):
         raise ValueError("a name is lower case letters, digits and _ (starting with a letter)")
-    p = prefix(_game(spec.get("sheet", "")))
+    p = prefix(game_of(spec.get("sheet", "")))
     if not name.startswith(p):
         raise ValueError(f"its sheet is {p[:-1].upper()}'s, so its name starts {p}")
     if "family" in spec and not NAME.match(spec["family"] or ""):
@@ -167,6 +153,9 @@ def _write(path, text):
 def save(req):
     kind, name, spec, new = req["kind"], req["name"], req["spec"], bool(req.get("new"))
     _check(kind, name, spec)
+    other = Catalog(SPRITES).get(name)
+    if new and other:                                  # (one name, one sprite, in either file)
+        raise ValueError(f"there's already a {other.kind} called {name}")
     if kind == "character":
         chars = json.loads(CHARACTERS.read_text())
         if new and name in chars:
