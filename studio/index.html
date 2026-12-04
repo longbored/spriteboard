@@ -122,17 +122,18 @@
 
   <section class="sp-sheet">
     <div class="sp-bar">
-      <strong id="sp-title">Pick a character or enemy</strong>
-      <span class="grow"></span>
-      <label title="Click the sheet to add a colour to the see-through ones"><input type="checkbox" id="sp-pick"> Pick see-through colour</label>
+      <strong id="sp-title" class="sp-title">Pick a character or enemy</strong>
+      <label title="Click the sheet to add a colour to the see-through ones"><input type="checkbox" id="sp-pick"> Pick colour</label>
       <label>Zoom
         <select id="sp-zoom">
           <option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option>
         </select>
       </label>
-      <span id="sp-coords" class="muted"></span>
     </div>
-    <div class="sp-scroll" id="sp-scroll"><canvas id="sp-canvas"></canvas></div>
+    <div class="sp-stage">
+      <div class="sp-scroll" id="sp-scroll"><canvas id="sp-canvas"></canvas></div>
+      <span id="sp-coords"></span>
+    </div>
     <div class="sp-help small">Click a box to select it and drag to move it. Arrows nudge it (shift: 8 px), alt+arrows resize it,
       Delete removes it, Tab goes to the next. Drag on the sheet to draw a frame into the selected group; double-click to drop one the entry's size.</div>
   </section>

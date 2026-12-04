@@ -100,7 +100,8 @@
   }
 
   async function useSheet() {
-    $("sp-title").textContent = `${M.name || "(new)"}: ${M.sheet.split("/").pop()}`;
+    $("sp-title").textContent = M.name || "(new)";
+    $("sp-title").title = M.sheet;                 // (the form has the sheet)
     try { sheet = await loadSheet(M.sheet); } catch (e) { sheet = null; status(e.message, "err"); }
   }
 
@@ -300,14 +301,21 @@
     }
   });
 
+  // the readout only while the pointer is on the sheet itself (not the parts of the
+  // canvas scrolled out of view under the sidebars); a drag carries on anywhere
+  function readout(ev) {
+    const [px, py] = at(ev);
+    const on = ev.target === canvas && px >= 0 && py >= 0 && px < sheet.w && py < sheet.h;
+    const s = (py * sheet.w + px) * 4;
+    $("sp-coords").textContent = on ? `${px}, ${py}   rgb(${sheet.data[s]}, ${sheet.data[s + 1]}, ${sheet.data[s + 2]})` : "";
+  }
+  canvas.addEventListener("mouseleave", () => { $("sp-coords").textContent = ""; });
+
   window.addEventListener("mousemove", (ev) => {
     if (!active || !M || !sheet) return;
-    const [px, py] = at(ev);
-    if (px >= 0 && py >= 0 && px < sheet.w && py < sheet.h) {
-      const s = (py * sheet.w + px) * 4;
-      $("sp-coords").textContent = `${px}, ${py}  rgb(${sheet.data[s]}, ${sheet.data[s + 1]}, ${sheet.data[s + 2]})`;
-    }
+    if (ev.target === canvas || drag) readout(ev);
     if (!drag) return;
+    const [px, py] = at(ev);
     if (drag.kind === "move") {
       const o = groups()[gi].frames[fi];
       o[0] = drag.start[0] + px - drag.from[0];
@@ -404,59 +412,87 @@
     const f = $("sp-form");
     if (!M) { f.innerHTML = ""; return; }
     const other = Object.keys(M.other).length ? JSON.stringify(M.other, null, 1).replace(/\n\s*/g, " ") : "";
+    const enemy = M.kind === "enemy";
     f.innerHTML = `
-      <h3 class="${dirty ? "dirty" : ""}">${M.isNew ? "New " + M.kind : esc(M.name)}</h3>
-      ${M.isNew ? `<label>Name <input id="f-name" class="grow" value="${esc(M.name)}" placeholder="e.g. smw_goomba (its game, then what it is)"></label>` : ""}
-      ${M.kind === "enemy" ? `<label title="The character it's a form of: the list puts a family's entries together (only the picker reads it)">Family
-        <input id="f-family" class="grow" list="f-families" value="${esc(M.family)}" placeholder="none, e.g. koopa">
-        <datalist id="f-families">${S.families.map((n) => `<option>${n}</option>`).join("")}</datalist></label>` : ""}
-      ${M.kind === "enemy" && !M.isNew ? usedIn() : ""}
-      <label>Sheet <select id="f-sheet" class="grow">${S.sheets.map((s) =>
-        `<option value="${esc(s)}" ${s === M.sheet ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
-      <div class="row">
-        <label>Size <input type="number" id="f-w" min="1" value="${M.size[0]}"> × <input type="number" id="f-h" min="1" value="${M.size[1]}"></label>
-        <label title="The sheet draws it facing left (it's mirrored to face right)"><input type="checkbox" id="f-faces" ${M.facesLeft ? "checked" : ""}> Faces left</label>
+     <div class="sp-form-body">
+      <div class="sp-head">
+        <h3 class="${dirty ? "dirty" : ""}">${M.isNew ? "New " + M.kind : esc(M.name)}</h3>
+        <span class="small">${M.kind}</span>
       </div>
-      <div class="row" id="f-keys">See-through ${M.transparent.map((c, i) =>
-        `<span class="swatch" title="rgb(${c.join(", ")})"><i style="background: rgb(${c.join(",")})"></i><button data-key="${i}" title="Remove">×</button></span>`).join("")}
-        <button id="f-pick" title="Then click the colour on the sheet">+ pick</button></div>
+      ${enemy && !M.isNew ? usedIn() : ""}
 
-      <h4>Frames</h4>
-      <div class="row">${VARIANTS.filter((v) => M.sets[v]).map((v) =>
-        `<button data-variant="${v}" class="${v === variant ? "on-btn" : ""}" ${v === variant ? 'style="border-color: var(--text)"' : ""}>${VARIANT_LABEL[v]}</button>`).join("")}
-        ${M.kind === "enemy" && VARIANTS.some((v) => !M.sets[v]) ? `<select id="f-add-variant"><option value="">+ indoor colours…</option>${
-          VARIANTS.filter((v) => !M.sets[v]).map((v) => `<option value="${v}">${VARIANT_LABEL[v]}</option>`).join("")}</select>` : ""}
-      </div>
-      <div id="f-groups"></div>
+      <section class="sp-sec">
+        <div class="sp-grid">
+          ${M.isNew ? `<label for="f-name">Name</label>
+            <input id="f-name" value="${esc(M.name)}" placeholder="e.g. smw_goomba (its game, then what it is)">` : ""}
+          ${enemy ? `<label for="f-family" title="The character it's a form of: the list puts a family's entries together (only the picker reads it)">Family</label>
+            <div><input id="f-family" list="f-families" value="${esc(M.family)}" placeholder="none, e.g. koopa">
+            <datalist id="f-families">${S.families.map((n) => `<option>${n}</option>`).join("")}</datalist></div>` : ""}
+          <label for="f-sheet">Sheet</label>
+          <select id="f-sheet" title="${esc(M.sheet)}">${S.sheets.map((s) =>
+            `<option value="${esc(s)}" ${s === M.sheet ? "selected" : ""}>${esc(s.split("/").pop())}</option>`).join("")}</select>
+          <label for="f-w">Size</label>
+          <div class="row">
+            <input type="number" id="f-w" min="1" value="${M.size[0]}" aria-label="width"> ×
+            <input type="number" id="f-h" min="1" value="${M.size[1]}" aria-label="height">
+            <label class="check" title="The sheet draws it facing left (it's mirrored to face right)"><input type="checkbox" id="f-faces" ${M.facesLeft ? "checked" : ""}> Faces left</label>
+          </div>
+          <label>See-through</label>
+          <div class="row" id="f-keys">${M.transparent.map((c, i) =>
+            `<span class="swatch" title="rgb(${c.join(", ")})"><i style="background: rgb(${c.join(",")})"></i><button data-key="${i}" title="Remove">×</button></span>`).join("")}
+            <button id="f-pick" title="Then click the colour on the sheet">+ pick</button></div>
+        </div>
+      </section>
+
+      <section class="sp-sec">
+        <h4>Frames</h4>
+        <div class="row">${VARIANTS.filter((v) => M.sets[v]).map((v) =>
+          `<button data-variant="${v}" class="${v === variant ? "on-btn" : ""}">${VARIANT_LABEL[v]}</button>`).join("")}
+          ${enemy && VARIANTS.some((v) => !M.sets[v]) ? `<select id="f-add-variant"><option value="">+ indoor colours…</option>${
+            VARIANTS.filter((v) => !M.sets[v]).map((v) => `<option value="${v}">${VARIANT_LABEL[v]}</option>`).join("")}</select>` : ""}
+        </div>
+        <div id="f-groups" class="sp-groups"></div>
+        <div class="row">
+          <input id="f-group-name" class="grow" list="f-names" placeholder="new group, e.g. walk">
+          <datalist id="f-names">${S.frame_names.map((n) => `<option>${n}</option>`).join("")}</datalist>
+          <button id="f-add-group">+ group</button>
+        </div>
+        <div class="sp-frame">
+          <span class="small">Selected frame <span id="f-frame-note"></span></span>
+          <div id="f-frame" class="sp-xywh"></div>
+        </div>
+      </section>
+
+      <section class="sp-sec">
+        <h4>Preview</h4>
+        <div class="preview"><canvas id="f-preview"></canvas>
+          <div class="small">${esc(groups()[gi]?.name || "")} at about the game's rate<br>
+            <label class="check"><input type="checkbox" id="f-mirror"> the other way</label></div></div>
+      </section>
+
+      <section class="sp-sec">
+        <h4>${enemy ? "Behaviour" : "Settings"}</h4>
+        <div class="sp-grid">
+          ${enemy ? `<label for="f-behaviour">Moves</label>
+          <select id="f-behaviour"><option value="">walk (the default)</option>${S.behaviours.filter((b) => b !== "walk").map((b) =>
+            `<option ${b === M.behaviour ? "selected" : ""}>${b}</option>`).join("")}</select>` : ""}
+          <label for="f-other" title="Any other keys of the entry, as JSON">Other</label>
+          <textarea id="f-other" rows="3" placeholder='e.g. {"speed": 20, "anim": 6}'>${esc(other)}</textarea>
+          <label for="f-comment">Notes</label>
+          <textarea id="f-comment" rows="4">${esc(M.comment)}</textarea>
+        </div>
+      </section>
+     </div>
+
+     <div class="sp-actions">
       <div class="row">
-        <input id="f-group-name" class="grow" list="f-names" placeholder="new group, e.g. walk">
-        <datalist id="f-names">${S.frame_names.map((n) => `<option>${n}</option>`).join("")}</datalist>
-        <button id="f-add-group">+ group</button>
-      </div>
-
-      <h4>Selected frame</h4>
-      <div class="row" id="f-frame"></div>
-
-      <h4>Preview</h4>
-      <div class="preview"><canvas id="f-preview"></canvas>
-        <div class="small">${esc(groups()[gi]?.name || "")} at about the game's rate<br>
-          <label><input type="checkbox" id="f-mirror"> the other way</label></div></div>
-
-      ${M.kind === "enemy" ? `
-      <h4>Behaviour</h4>
-      <select id="f-behaviour"><option value="">walk (the default)</option>${S.behaviours.filter((b) => b !== "walk").map((b) =>
-        `<option ${b === M.behaviour ? "selected" : ""}>${b}</option>`).join("")}</select>` : ""}
-      <h4>Other settings</h4>
-      <textarea id="f-other" rows="2" placeholder='e.g. {"speed": 20, "anim": 6}'>${esc(other)}</textarea>
-      <h4>Notes</h4>
-      <textarea id="f-comment" rows="3">${esc(M.comment)}</textarea>
-
-      <div class="row">
-        <button id="f-save"><strong>Save</strong></button>
+        <button id="f-save" class="primary">Save</button>
         <button id="f-discard">Discard</button>
+        <span class="grow"></span>
         <button id="f-try" title="Save, then watch it in Live">Save and try in Live</button>
       </div>
-      <div class="status" id="f-status"></div>`;
+      <div class="status" id="f-status"></div>
+     </div>`;
     renderGroups(); showFrame();
   }
 
@@ -495,11 +531,12 @@
     const el = $("f-frame");
     if (!el) return;
     const o = groups()[gi]?.frames[fi];
-    if (!o) { el.innerHTML = '<span class="muted small">none</span>'; return; }
+    const note = $("f-frame-note");
+    if (!o) { el.innerHTML = '<span class="muted small">none</span>'; if (note) note.textContent = ""; return; }
+    if (note) note.textContent = o.length === 4 ? "· its own size" : "· the entry's size";
     const [x, y, w, h] = box(o);
     el.innerHTML = `<label>x <input type="number" data-k="0" value="${x}"></label><label>y <input type="number" data-k="1" value="${y}"></label>
-      <label>w <input type="number" data-k="2" min="1" value="${w}"></label><label>h <input type="number" data-k="3" min="1" value="${h}"></label>
-      <span class="muted small">${o.length === 4 ? "its own size" : "the entry's size"}</span>`;
+      <label>w <input type="number" data-k="2" min="1" value="${w}"></label><label>h <input type="number" data-k="3" min="1" value="${h}"></label>`;
   }
 
   // the form's controls (delegated: the form is redrawn as the entry changes)
