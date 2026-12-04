@@ -26,19 +26,24 @@ from PIL import ImageOps
 from ...scene import GROUND_Y, H, W
 from ..common import KICK_GAP, air_time, art_height, fit_height, frames, launch
 from ..games import tuning
+from ..settings import PANEL, Setting, Tune, value
 
 # Things thrown over the hero's head (a Dry Bones' bone, Magikoopa's magic, a
 # Chuck's baseballs) fly level, SHOT_LIFT px up: clear of him ducked, not standing,
 # so he ducks as they pass.
 SHOT_LIFT = 16
 SHOT_FRAME = frames(16 / 3)  # a spinning shot, per step (SMW: a bone's counter goes 1.5 a frame, a step every 8)
-AIM_HOLD = 0.5        # s a thrower holds its aim
-THROW_HOLD = 0.3      # s it holds the throwing pose
 BOOM_FRAME = frames(2)  # a Bob-omb's explosion, per frame (SMW: its stars move every 2 frames)
 BOOM_TIME = frames(64)  # ...and how long it goes on
 PUFF_FRAME = frames(8)  # the puff of smoke a spin jump leaves, per frame (SMW: 8)
 
 SKIP = "skip"        # arrive_on_time: it can't be timed to the minute here
+
+# The settings of something that stops to throw (a Dry Bones, Magikoopa, a Chuck)
+THROWING = (
+    Setting("aim_hold", 0.5, "s", "it holds its aim before it throws", game=PANEL),
+    Setting("throw_hold", 0.3, "s", "it holds its throwing pose", game=PANEL),
+)
 
 
 def spots_a_way_off(hx, w, lo, hi):
@@ -73,6 +78,10 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, gap):
 
 class Enemy:
     """What every enemy shares (and the 1-up and the star). Its subclasses are the kinds."""
+    # Its settings (settings.py): each class adds its own; its theme entry can override any.
+    SETTINGS = (
+        Setting("anim", Tune("WALK_FRAME"), "frames", "a step of its walk (or its flying, swimming...)"),
+    )
     WATCHED = ()          # its states the hero stands and watches (hopping anything it throws along the ground)
     rolls_on = False      # stomped, it rolls on under him (a Grinder: he bounces off high)
     hops_over = False     # it bounces clean over him (a Paratroopa): he doesn't duck or turn, just looks up
@@ -201,7 +210,17 @@ class Enemy:
     @property
     def step_time(self):
         """Seconds per step of its walk (or its flying, swimming...)."""
-        return frames(self.spec.get("anim", self.tune.WALK_FRAME))
+        return frames(self.setting("anim"))
+
+    def setting(self, key):
+        """One of its settings (settings.py): its theme entry's, or the default."""
+        return value(type(self), self.spec, self.tune, key)
+
+    @classmethod
+    def setting_in(cls, frames, tune, key):
+        """One of the settings of an enemy of this class with these frames (its theme
+        entry under "_spec"), in this game: for one that isn't made yet."""
+        return value(cls, frames.get("_spec", {}), tune, key)
 
     @property
     def top_y(self):
@@ -327,7 +346,7 @@ class Enemy:
             self.lift += self.vy * dt
             self.x += self.fall_vx * dt
         if self.state == "thrown":                  # a kicked Galoomba, arcing away
-            self.x += (self.throw_vx if self.throw_vx is not None else self.dir * self.tune.THROW_SPEED) * dt
+            self.x += (self.throw_vx if self.throw_vx is not None else self.dir * self.setting("throw_speed")) * dt
             self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
         if self.state == "puff":
@@ -437,7 +456,7 @@ class Enemy:
 
     def throw(self, direction):
         """Kicked up and away in an arc (a Galoomba on its back, a flopping fish)."""
-        self.state, self.dir, self.vy = "thrown", direction, launch(self.tune.THROW_RISE, self.gravity)
+        self.state, self.dir, self.vy = "thrown", direction, launch(self.setting("throw_rise"), self.gravity)
 
     @property
     def frame(self):

@@ -53,8 +53,13 @@
       name, list: !isFrame(v), frames: (isFrame(v) ? [v] : v).map((o) => o.slice()),
     }));
     const t = spec.transparent;
-    const other = {};
-    for (const [k, v] of Object.entries(spec)) if (!S.form_keys.includes(k)) other[k] = v;
+    const set = entry.settings || { settings: [], notes: [] };
+    const keys = new Set(set.settings.map((s) => s.key));
+    const other = {}, values = {};
+    for (const [k, v] of Object.entries(spec)) {
+      if (S.form_keys.includes(k)) continue;
+      if (keys.has(k)) values[k] = v; else other[k] = v;
+    }
     return {
       kind: entry.kind, name: entry.name, isNew: !!entry.isNew, game: entry.game,
       sheet: spec.sheet, size: spec.size.slice(),
@@ -65,6 +70,9 @@
       behaviour: spec.behaviour || "",
       comment: spec._comment || "",
       other,
+      settings: set.settings, notes: set.notes, cls: set.class,   // what its class reads (settings.py)
+      values,                                                     // ...and the entry's overrides
+      why: { ...(spec._why || {}) },                              // ...and why, a line each
       sets: Object.fromEntries(VARIANTS.filter((v) => spec[v]).map((v) => [v, groupsOf(spec[v])])),
     };
   }
@@ -80,7 +88,9 @@
     if (M.transparent.length) out.transparent = M.transparent.length === 1 && M.singleKey ? M.transparent[0] : M.transparent;
     for (const v of VARIANTS) if (M.sets[v]) out[v] = framesOf(M.sets[v]);
     if (M.behaviour) out.behaviour = M.behaviour;
-    Object.assign(out, M.other);
+    Object.assign(out, M.other, M.values);
+    const why = Object.fromEntries(Object.entries(M.why).filter(([k, v]) => v && k in M.values));
+    if (Object.keys(why).length) out._why = why;
     // the keys in the order the entry had them, then any new ones
     const ordered = {};
     for (const k of Object.keys(original ? original.spec : {})) if (k in out) ordered[k] = out[k];
@@ -95,8 +105,10 @@
     M = toModel(entry);
     variant = "frames"; gi = 0; fi = 0;
     setDirty(false);
+    const asked = entry.settings ? true : await refreshSettings();
     await useSheet();
     renderList(); renderForm(); draw(); scrollToFrame();
+    if (!asked) status("Couldn't get its settings: restart the studio (its server is older than this page)", "err");
   }
 
   async function useSheet() {
@@ -476,7 +488,10 @@
           ${enemy ? `<label for="f-behaviour">Moves</label>
           <select id="f-behaviour"><option value="">walk (the default)</option>${S.behaviours.filter((b) => b !== "walk").map((b) =>
             `<option ${b === M.behaviour ? "selected" : ""}>${b}</option>`).join("")}</select>` : ""}
-          <label for="f-other" title="Any other keys of the entry, as JSON">Other</label>
+        </div>
+        ${enemy ? settingsTable() : ""}
+        <div class="sp-grid">
+          <label for="f-other" title="Any other keys of the entry, as JSON (what isn't one of its settings above)">Other</label>
           <textarea id="f-other" rows="3" placeholder='e.g. {"speed": 20, "anim": 6}'>${esc(other)}</textarea>
           <label for="f-comment">Notes</label>
           <textarea id="f-comment" rows="4">${esc(M.comment)}</textarea>
@@ -494,6 +509,91 @@
       <div class="status" id="f-status"></div>
      </div>`;
     renderGroups(); showFrame();
+  }
+
+  // --- its settings ---------------------------------------------------------------------
+  // Every setting its class reads (settings.py), with its default in its game, what the
+  // game has, and the entry's override if any. An override is taken to be what the game
+  // has for this one (SMW's blue Koopa is quicker) unless the entry says why it isn't
+  // ("_why"). A row is marked where what it ends up with isn't the game's, with why:
+  // from the code (its default) or the entry.
+
+  const r3 = (v) => Array.isArray(v) ? v.map(r3) : typeof v === "number" ? Math.round(v * 1000) / 1000 : v;
+  const same = (a, b) => JSON.stringify(r3(a)) === JSON.stringify(r3(b));
+  function fmt(v) {
+    if (v === null || v === undefined) return "none";
+    if (Array.isArray(v)) return v.map(fmt).join(", ");
+    if (typeof v === "boolean") return v ? "yes" : "no";
+    if (typeof v === "number") return String(r3(v));
+    return String(v);
+  }
+  function parseSetting(text, s) {
+    text = text.trim();
+    if (text === "") return undefined;
+    if (text === "none") return null;
+    const nums = text.split(/[,\s]+/).filter(Boolean).map(Number);
+    if (nums.some((n) => Number.isNaN(n))) throw new Error(`${s.key}: numbers, e.g. ${fmt(s.default)}`);
+    if (Array.isArray(s.default)) {
+      if (nums.length !== s.default.length) throw new Error(`${s.key}: ${s.default.length} numbers, e.g. ${fmt(s.default)}`);
+      return nums;
+    }
+    if (nums.length !== 1) throw new Error(`${s.key}: one number, e.g. ${fmt(s.default)}`);
+    return nums[0];
+  }
+
+  function settingsTable() {
+    if (!M.settings.length) return "";
+    let off = 0;
+    const rows = M.settings.map((s) => {
+      const has = s.key in M.values, v = has ? M.values[s.key] : s.default;
+      const panel = s.game === "panel", why = has && M.why[s.key];
+      const differs = has ? !!why : !panel && !same(v, s.game);
+      if (differs) off++;
+      const input = s.unit === "flag"
+        ? `<select data-set="${s.key}"><option value="">${s.default ? "yes" : "no"} (default)</option>
+             <option value="true" ${has && M.values[s.key] === true ? "selected" : ""}>yes</option>
+             <option value="false" ${has && M.values[s.key] === false ? "selected" : ""}>no</option></select>`
+        : `<input data-set="${s.key}" value="${has ? esc(fmt(M.values[s.key])) : ""}" placeholder="${esc(fmt(s.default))}">`;
+      const game = has && !why ? `<span title="Its own value is taken to be the game's for this one">this one's</span>`
+        : panel ? `<span class="dim" title="The game has nothing like it: the panel's own">panel's</span>`
+        : `${esc(fmt(s.game))}${s.in_game ? ` <span class="dim">(${esc(s.in_game)})</span>` : ""}`;
+      const reason = has ? `<input class="sp-why" data-why="${s.key}" value="${esc(M.why[s.key] || "")}" placeholder="if it isn't the game's for this one, why">`
+        : differs && s.why ? `<div class="sp-why-text">${esc(s.why)}</div>`
+        : differs ? `<div class="sp-why-text dim">not the game's (no reason given yet)</div>` : "";
+      return `<div class="sp-set ${has ? "has" : ""} ${differs ? "differs" : ""}">
+          <label title="${esc(s.meaning)}">${esc(s.key)}</label>
+          <div class="sp-set-val">${input}<span class="unit">${esc(s.unit === "flag" ? "" : s.unit)}</span></div>
+          <div class="sp-set-game" title="What the game has">${game}</div>
+          <div class="sp-set-note">${esc(s.meaning)}${reason}</div>
+        </div>`;
+    }).join("");
+    const notes = M.notes.length ? `<div class="sp-notes"><span class="small">Also differs from the game:</span><ul>${
+      M.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : "";
+    return `<div class="sp-sets">
+        <div class="sp-set-head small"><span>Setting</span><span>Value (blank: default)</span><span>The game's</span></div>
+        ${rows}
+        <div class="small sp-set-sum">${M.cls ? esc(M.cls) + " · " : ""}${off ? `${off} not the game's` : "all as the game has them"}</div>
+        ${notes}
+      </div>`;
+  }
+
+  // what class it is (its behaviour, stomped, frames) decides its settings: ask again
+  // (true if it got them; never throws, so the entry still opens without them)
+  async function refreshSettings() {
+    if (!M || M.kind !== "enemy") return true;
+    let res;
+    try {
+      const r = await fetch("api/sprites/settings", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: M.kind, spec: toSpec(), game: M.game }),
+      });
+      res = await r.json();
+      if (!r.ok || !Array.isArray(res.settings)) return false;
+    } catch (e) { return false; }
+    const keys = new Set(res.settings.map((s) => s.key));
+    for (const k of Object.keys(M.values)) if (!keys.has(k)) { M.other[k] = M.values[k]; delete M.values[k]; }
+    for (const k of Object.keys(M.other)) if (keys.has(k)) { M.values[k] = M.other[k]; delete M.other[k]; }
+    M.settings = res.settings; M.notes = res.notes; M.cls = res.class;
   }
 
   function renderGroups() {
@@ -588,7 +688,21 @@
     else if (t.id === "f-w" || t.id === "f-h") M.size = [Math.max(1, +$("f-w").value), Math.max(1, +$("f-h").value)];
     else if (t.id === "f-faces") M.facesLeft = t.checked;
     else if (t.id === "f-family") M.family = t.value.trim().toLowerCase();
-    else if (t.id === "f-behaviour") M.behaviour = t.value;
+    else if (t.id === "f-behaviour") {
+      M.behaviour = t.value;
+      const asked = await refreshSettings();
+      renderForm();
+      if (!asked) status("Couldn't get its settings: restart the studio (its server is older than this page)", "err");
+    }
+    else if (t.dataset.set !== undefined) {
+      const s = M.settings.find((x) => x.key === t.dataset.set);
+      try {
+        const v = s.unit === "flag" ? (t.value === "" ? undefined : t.value === "true") : parseSetting(t.value, s);
+        if (v === undefined) delete M.values[s.key]; else M.values[s.key] = v;
+        status("", "");
+      } catch (e) { status(e.message, "err"); return; }
+      renderForm();
+    } else if (t.dataset.why !== undefined) { M.why[t.dataset.why] = t.value.trim(); renderForm(); }
     else if (t.id === "f-comment") M.comment = t.value.trim();
     else if (t.id === "f-mirror") return;
     else if (t.id === "f-other") {
@@ -596,6 +710,7 @@
         const v = t.value.trim() ? JSON.parse(t.value) : {};
         if (typeof v !== "object" || Array.isArray(v)) throw new Error("not an object");
         for (const k of S.form_keys) if (k in v) throw new Error(`${k} is set above`);
+        for (const s of M.settings) if (s.key in v) throw new Error(`${s.key} is one of its settings above`);
         M.other = v; status("", "");
       } catch (e) { status(`Other settings: ${e.message}`, "err"); return; }
     } else if (t.id === "f-add-variant" && t.value) {
@@ -649,7 +764,8 @@
   // character's walk every walk_frame_time s (0.1 if not given).
   function previewFps() {
     if (M.kind === "character") return 1 / (M.other.walk_frame_time || 0.1);
-    return 60 / (M.other.anim || 8);
+    const anim = M.settings.find((s) => s.key === "anim");
+    return 60 / (("anim" in M.values ? M.values.anim : anim?.default) || 8);
   }
 
   let cutCache = { key: "", frames: [] };

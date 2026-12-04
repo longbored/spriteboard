@@ -5,16 +5,10 @@ import random
 
 from ...scene import GROUND_Y, W
 from ..common import arc, edge_gap, fit_height, frames, game_rise, launch, SAFE_GAP, slowed
-from .base import AIM_HOLD, THROW_HOLD, Enemy, arrive_a_way_off
+from ..settings import PANEL, Setting, Tune
+from .base import THROWING, Enemy, arrive_a_way_off
 
-# A Monty Mole (SMW) shakes the dirt (32 frames, its two mound frames every 16), bursts
-# out (the game's four brick bits fly) in a hop, then runs at the hero (SMW: up to 90 px/s).
-MOLE_DIRT = 0.55
-MOLE_DIRT_FRAME = frames(16)
-MOLE_POP = game_rise(0x50, 3)   # 67 px, its hop out (SMW: 5 px a frame up; fit_height keeps it on the panel)
 MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: the upper pair, the lower pair (the panel's)
-MOLE_SPEED = slowed(90)   # 21
-MOLE_GAP = (26, 36)   # px from him it comes up at
 
 
 class Walker(Enemy):
@@ -23,10 +17,14 @@ class Walker(Enemy):
     small, or spiky: not at all)."""
     BEHAVIOURS = ("walk",)
     ON_FOOT = True
+    DIFFERS = ("Its feet step at the game's rate while it goes about 4.3 times slower, so it takes smaller steps.",)
+    SETTINGS = (
+        Setting("speed", Tune("ENEMY_SPEED"), "px/s", "across, walking (SMW's blue and yellow Koopas and its "
+                "Bob-ombs are quicker: 45 px/s in the game)"),
+    )
 
     def start(self):
-        if "speed" in self.spec:
-            self.speed = self.spec["speed"]                   # a fast walker (SMW's blue and yellow Koopas, Bob-ombs)
+        self.speed = self.setting("speed")
 
     @classmethod
     def sync_rank(cls, behaviour):
@@ -39,7 +37,7 @@ class Walker(Enemy):
         # or his), from where his run speed in the air lands him on it.
         hero = scene.hero
         hx, h, ew = hero.x, frames["walk"][0].h, frames["walk"][0].w
-        speed = frames["_spec"].get("speed", scene.tune.ENEMY_SPEED) * (scene.tune.WATER_PACE if scene.underwater else 1)
+        speed = cls.setting_in(frames, scene.tune, "speed") * (scene.tune.WATER_PACE if scene.underwater else 1)
         gap = hero.takeoff_gap(h, ew, speed)
         takeoff = lambda side: gap + (ew if side < 0 else 16)
         sides = [(-1, hx + ew), (1, W - hx)]               # (side, left edges apart at spawn)
@@ -76,6 +74,9 @@ class DryBones(Walker):
     (then walks off, harmless). Now and then one stops to throw a bone."""
     BEHAVIOURS = ("bones",)
     WATCHED = ("aim", "throw")
+    SETTINGS = THROWING + (
+        Setting("heap_time", Tune("BONES_TIME"), "s", "it lies in a heap, shakes and gets up again"),
+    )
 
     def response(self, hero):
         if self.state == "crumble":
@@ -118,16 +119,16 @@ class DryBones(Walker):
                 self.state, self.timer = "aim", 0.0
         elif self.state == "aim":
             self.timer += dt
-            if self.timer >= AIM_HOLD:
+            if self.timer >= self.setting("aim_hold"):
                 self.state, self.timer = "throw", 0.0
                 self._throw()
         elif self.state == "throw":
             self.timer += dt
-            if self.timer >= THROW_HOLD:
+            if self.timer >= self.setting("throw_hold"):
                 self.state = "walk"
 
     def stomp(self):
-        self.state, self.timer = "crumble", self.tune.BONES_TIME
+        self.state, self.timer = "crumble", self.setting("heap_time")
 
     @property
     def frame(self):
@@ -135,7 +136,7 @@ class DryBones(Walker):
             return self.frames[self.state]
         if self.state == "crumble":
             # falling apart, a heap of bones, a shake, and pulling itself together
-            t = self.tune.BONES_TIME - self.timer
+            t = self.setting("heap_time") - self.timer
             if t < 0.25 or self.timer < 0.25:
                 return self.frames["collapse"]
             if self.timer < 1.25:
@@ -145,21 +146,20 @@ class DryBones(Walker):
         return super().frame
 
 
-# A Bony Beetle (SMW): a Dry Bones that doesn't throw, but every 512 frames stops for
-# 160: it stands 48, puts its spikes up over 8, holds them up 96 (it can't be stomped
-# then: he waits), and takes them down over 8. Stomped otherwise, it falls apart.
-BEETLE_EVERY = frames(512)
-BEETLE_SPIKES = (48, 8, 96, 8)     # game frames: standing, spikes going up, up, coming down
-
-
 class BonyBeetle(DryBones):
-    """A Bony Beetle: walks like a Dry Bones; now and then stops and puts its spikes up."""
+    """A Bony Beetle (SMW): walks like a Dry Bones, but doesn't throw; every so often it
+    stops, stands, puts its spikes up (it can't be stomped then: he waits), and takes
+    them down. Stomped otherwise, it falls apart."""
     BEHAVIOURS = ("bonybeetle",)
     WATCHED = ("spiky",)
+    SETTINGS = (
+        Setting("spike_every", 512, "frames", "walking, between one time it stops for its spikes and the next"),
+        Setting("spikes", (48, 8, 96, 8), "frames", "stopped: standing, spikes going up, up, coming down"),
+    )
 
     def start(self):
         super().start()
-        self.spike_in = random.uniform(1.0, BEETLE_EVERY)   # s till it next puts its spikes up
+        self.spike_in = random.uniform(1.0, frames(self.setting("spike_every")))   # s till it next puts its spikes up
 
     def act(self, dt):
         super().act(dt)
@@ -171,13 +171,13 @@ class BonyBeetle(DryBones):
                 self.state, self.timer = "spiky", 0.0
         elif self.state == "spiky":
             self.timer += dt
-            if self.timer >= frames(sum(BEETLE_SPIKES)):
-                self.state, self.spike_in = "walk", BEETLE_EVERY
+            if self.timer >= frames(sum(self.setting("spikes"))):
+                self.state, self.spike_in = "walk", frames(self.setting("spike_every"))
 
     @property
     def frame(self):
         if self.state == "spiky":
-            f, (stand, rise, up, _) = self.timer * 60, BEETLE_SPIKES
+            f, (stand, rise, up, _) = self.timer * 60, self.setting("spikes")
             if f < stand:
                 return self.frames["walk"][0]
             return self.frames["spikes"][1 if stand + rise <= f < stand + rise + up else 0]
@@ -188,16 +188,25 @@ class MontyMole(Enemy):
     """A Monty Mole (SMW) shakes the dirt, bursts out (bits of dirt flying) in a hop,
     then runs at the hero."""
     BEHAVIOURS = ("mole",)
+    DIFFERS = ("Only the game's chasing kind; the one that hops along without chasing isn't used.",)
     WATCHED = ("emerge", "popout")
+    SETTINGS = (
+        Setting("gap", (26, 36), "px", "from him it comes up at", game=PANEL),
+        Setting("dirt_time", 0.55, "s", "the dirt shakes before it bursts out", game=frames(32)),
+        Setting("dirt_anim", 16, "frames", "a frame of the dirt shaking"),
+        Setting("pop", game_rise(0x50, 3), "px", "its hop out (as high as keeps it on the panel)"),
+        Setting("speed", slowed(90), "px/s", "running at him (the game's chasing kind, at its top speed)"),
+        Setting("anim", 4, "frames", "a step of its run"),
+    )
 
     def start(self):
-        self.state, self.timer = "emerge", MOLE_DIRT
+        self.state, self.timer = "emerge", self.setting("dirt_time")
         self.chunks = []                                      # bits of dirt: [x, lift, vx, vy]
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):
         """Up out of the ground a way off from him, facing him."""
-        return arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, MOLE_GAP)
+        return arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, cls.setting_in(frames, scene.tune, "gap"))
 
     def act(self, dt):
         for c in self.chunks:
@@ -218,22 +227,22 @@ class MontyMole(Enemy):
                     self.dir = 1 if self.hero_x > self.x else -1
         elif self.state == "popout":
             self.t += dt
-            high = fit_height(MOLE_POP, self.height)
+            high = fit_height(self.setting("pop"), self.height)
             f = min(self.t / self.hop_time(high), 1.0)
             self.lift = high * arc(f)
             if f >= 1:
-                self.state, self.lift, self.speed, self.walked = "walk", 0.0, MOLE_SPEED, 999.0
+                self.state, self.lift, self.speed, self.walked = "walk", 0.0, self.setting("speed"), 999.0
 
     @property
     def frame(self):
         if self.state == "emerge":
             dirt = self.frames["dirt"]
-            return dirt[int(self.anim / MOLE_DIRT_FRAME) % len(dirt)]
+            return dirt[int(self.anim / frames(self.setting("dirt_anim"))) % len(dirt)]
         if self.state == "popout":
             return self.frames["out"]
         if self.state == "walk":
             walk = self.frames["walk"]
-            return walk[int(self.anim / frames(4)) % len(walk)]     # (SMW: running, a step every 4 frames)
+            return walk[int(self.anim / self.step_time) % len(walk)]
         return super().frame
 
     def _draw_behind(self, img, light):

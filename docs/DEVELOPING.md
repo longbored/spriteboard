@@ -58,11 +58,17 @@ its entry:
 - Otherwise squashed flat (`Walker`). `"stomped": "fall"` drops it instead,
   and `"spiky"` can't be stomped.
 
-Other settings: `"speed"` (px/s across, if not its game's `ENEMY_SPEED`),
-`"anim"` (game frames per step, if not 8), `"bob"`, `"accel"` and `"top"`
-(things passing over him: wobble, picking up speed, top speed), `"shot"`,
-`"followers"`/`"lag"`, `"daze"`, `"catches"` and `"wingless"`; the README says
-what each does.
+Its settings (`"speed"`, `"anim"`, `"bob"`, `"daze"`, a Swooper's `"swoop_time"`,
+a Bob-omb's `"fuse"`...) are whatever its class declares in `SETTINGS`
+(`spriteboard/mario/settings.py`): each with a default, a unit, what it means
+and the game's value. The entry sets only what differs from the default, and
+says why under `"_why"` where its value isn't the game's for it. The studio's
+Sprites tab lists them all. A new number an enemy goes by is a new `Setting` in
+its class (read with `self.setting("key")`, or `cls.setting_in(frames, tune,
+"key")` before it's made), not a module constant: that's how the studio shows it
+and how an entry can change it. `"shot"`, `"wingless"`, `"side_on"`,
+`"stomped"`, `"explodes"`, `"spin"` and `"spiky"` say what it is rather than
+how much, and stay plain keys (the form's "Other").
 
 **One that does something new:**
 

@@ -8,26 +8,10 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, KICK_REACH, SAFE_GAP, SLOWDOWN, arc, edge_gap, fit_height, frames, game_rise, launch, rising, slowed
+from ..common import KICK_GAP, KICK_REACH, PANEL_FRAME, SAFE_GAP, SLOWDOWN, arc, edge_gap, fit_height, frames, game_rise, launch, rising, slowed
+from ..settings import PANEL, Setting, Tune
 from .base import arrive_a_way_off
 from .walkers import Walker
-
-# A Koopa out of its shell (SMW). It slides out of its shell, slowing to a stop (SMW:
-# out at 4 px a frame, slowing by 2/16 px a frame each frame: 32 frames; on ice by
-# 1/16, so twice as long).
-NAKED_SLIDE = 32 / 60  # s
-NAKED_SLIDE_SPEED = slowed(240)  # 56: at first, out from under the hero
-NAKED_DAZE = 1.4      # s it then sits dazed (SMW: 127 frames; a blue one only 32)
-CATCH_HOLD = 0.5      # s a blue shell-less Koopa holds a shell it's caught under its foot (SMW: 32 frames)
-KICK_BACK = 0.35      # s it shows its kick as it sends the shell back
-NAKED_HOP = game_rise(0x20, 3)  # 10.7 px: its hop as it comes round, and into its shell (SMW: 2 px a frame up)
-NAKED_BACK = 0.7      # how often it walks back to its shell (else off)
-NAKED_FRAME = frames(8)    # a Koopa out of its shell, per frame
-# A Rex (SMW) takes two stomps: the first squashes it (SHRINK_TIME in between)
-# into a small Rex that walks on faster; the second flattens it.
-SHRINK_TIME = 0.25
-SMALL_SPEED = 2.0     # times ENEMY_SPEED, for a squashed Rex (SMW: 60 px/s against 30)
-SMALL_FRAME = frames(4)    # a squashed Rex's quicker steps
 
 
 class Shelled(Walker):
@@ -57,6 +41,22 @@ class Koopa(Shelled):
     blue one catches a shell coming at it and kicks it back."""
 
     always_kick = False   # the hero always kicks its shell at it (a red Paratroopa's, once it's a Koopa)
+    # Out of its shell (SMW) it slides out, slowing to a stop (the game: out at 4 px a
+    # frame, slowing by 2/16 px a frame each frame, so 32 frames; on ice by 1/16, so
+    # twice as long), sits dazed, comes round with a hop, and walks back to its shell
+    # and hops in, or walks off.
+    SETTINGS = (
+        Setting("slide_time", 32, "frames", "out of its shell, sliding to a stop (twice as long on ice)"),
+        Setting("slide_speed", slowed(240), "px/s", "out of its shell, at first (out from under him)"),
+        Setting("daze", 1.4, "s", "it sits dazed (SMW's blue one: 32 frames)", game=frames(127)),
+        Setting("hop", game_rise(0x20, 3), "px", "its hop as it comes round, and into its shell"),
+        Setting("go_back", 0.7, "chance", "it walks back to its shell (else off)", game=PANEL),
+        Setting("naked_anim", 8, "frames", "a step of it out of its shell"),
+        Setting("catches", False, "flag", "it catches a shell coming at it under its foot and kicks it back "
+                "(SMW's blue one)"),
+        Setting("catch_hold", 0.5, "s", "it holds a shell it's caught", game=frames(32)),
+        Setting("kick_back", 0.35, "s", "it shows its kick as it sends a shell back", game=PANEL),
+    )
 
     def response(self, hero):
         n = self.naked
@@ -129,8 +129,8 @@ class Koopa(Shelled):
         n["t"] += dt
         speed = (self.speed or self.tune.ENEMY_SPEED) * self.pace
         if n["state"] == "slide":
-            f = min(n["t"] / (NAKED_SLIDE * (2 if self.slippery else 1)), 1.0)
-            n["x"] += n["dir"] * NAKED_SLIDE_SPEED * (1 - f) * dt
+            f = min(n["t"] / (self.setting("slide_time") / 60 * (2 if self.slippery else 1)), 1.0)
+            n["x"] += n["dir"] * self.setting("slide_speed") * (1 - f) * dt
             # (it stops short of the edge, in view; never pulled back past where it started)
             if n["dir"] > 0:
                 n["x"] = min(n["x"], max(W - 12.0, n.setdefault("x0", self.x)))
@@ -139,9 +139,9 @@ class Koopa(Shelled):
             if f >= 1:
                 n["state"], n["t"] = "dazed", 0.0
         elif n["state"] == "dazed":
-            if n["t"] >= NAKED_DAZE * self.spec.get("daze", 1):     # a blue one comes to quicker
-                n["state"] = "back" if not self.reentered and random.random() < NAKED_BACK else "away"
-                n["t"], n["hop"] = 0.0, self.spec.get("daze", 1) == 1   # it hops as it comes round (not a blue one)
+            if n["t"] >= self.setting("daze"):
+                n["state"] = "back" if not self.reentered and random.random() < self.setting("go_back") else "away"
+                n["t"], n["hop"] = 0.0, not self.setting("catches")   # it hops as it comes round (not a blue one)
                 if n["state"] == "back" and self.state == "shell":
                     n["dir"] = 1 if self.x > n["x"] else -1
         elif n["state"] == "back":
@@ -154,9 +154,9 @@ class Koopa(Shelled):
             else:
                 n["x"] += n["dir"] * speed * dt
         elif n["state"] == "hop_in":
-            f = min(n["t"] / self.hop_time(NAKED_HOP), 1.0)
+            f = min(n["t"] / self.hop_time(self.setting("hop")), 1.0)
             n["x"] = n["from"] + (self.x - n["from"]) * f
-            n["lift"] = NAKED_HOP * arc(f)
+            n["lift"] = self.setting("hop") * arc(f)
             if f >= 1:
                 # in it, and off it goes again as a whole Koopa, facing him (as in the game)
                 toward = n["dir"] if self.hero_x is None else (1 if self.hero_x > self.x else -1)
@@ -165,8 +165,8 @@ class Koopa(Shelled):
         elif n["state"] == "away":
             n["x"] += n["dir"] * speed * dt
         if n["state"] in ("back", "away") and n.get("hop"):
-            f = n["t"] / self.hop_time(NAKED_HOP)
-            n["lift"] = NAKED_HOP * arc(f)
+            f = n["t"] / self.hop_time(self.setting("hop"))
+            n["lift"] = self.setting("hop") * arc(f)
             if f >= 1:
                 n["hop"], n["lift"] = False, 0.0
         elif n["state"] == "dead":
@@ -176,7 +176,7 @@ class Koopa(Shelled):
             if n["lift"] < -(H - GROUND_Y) - 16:
                 self.naked = None
                 return
-        if (self.spec.get("catches") and self.state == "slide" and not n.get("caught")
+        if (self.setting("catches") and self.state == "slide" and not n.get("caught")
                 and n["state"] in ("dazed", "back", "away") and (n["x"] - self.x) * self.dir > 0
                 and abs(n["x"] - self.x) < 18):
             # A blue one stops the shell coming at it under its foot, then kicks it back
@@ -184,10 +184,10 @@ class Koopa(Shelled):
             n["dir"] = -self.dir
             self.state, self.x = "shell", n["x"] - self.dir * 14
             return
-        if n["state"] == "catch" and n["t"] >= CATCH_HOLD:
+        if n["state"] == "catch" and n["t"] >= self.setting("catch_hold"):
             n["state"], n["t"] = "kick", 0.0
             self.state, self.dir = "slide", n["dir"]       # back the way it came, at him
-        elif n["state"] == "kick" and n["t"] >= KICK_BACK:
+        elif n["state"] == "kick" and n["t"] >= self.setting("kick_back"):
             n["state"], n["t"], n["dir"] = "away", 0.0, -n["dir"]   # and off it goes the other way
         if self.state == "slide" and n["state"] not in ("dead", "catch", "kick") and abs(n["x"] - self.x) < 14:
             # knocked out by its own shell: flipped over, up and off the bottom, carried along the shell's way
@@ -212,7 +212,7 @@ class Koopa(Shelled):
             seq = self.frames["naked_slide"]      # sitting, dazed
         else:
             seq = self.frames["naked_walk"]
-        f = seq[int(n["t"] / NAKED_FRAME) % len(seq)]
+        f = seq[int(n["t"] / frames(self.setting("naked_anim"))) % len(seq)]
         im = f.get(n["dir"] > 0 if self.faces_left else n["dir"] < 0, light)
         if n["state"] == "dead":
             im = ImageOps.flip(im)
@@ -222,6 +222,11 @@ class Koopa(Shelled):
 class Galoomba(Walker):
     """A Galoomba (SMW), a Bob-omb, a Mechakoopa: stomped, it's flipped on its back,
     feet kicking, and he kicks it away in an arc."""
+    DIFFERS = ("Kicked, it arcs away rather than sliding along the ground like a shell.",)
+    SETTINGS = (
+        Setting("throw_speed", Tune("THROW_SPEED"), "px/s", "kicked, across as it arcs away"),
+        Setting("throw_rise", Tune("THROW_RISE"), "px", "kicked, how high it arcs"),
+    )
 
     def start(self):
         super().start()
@@ -242,17 +247,24 @@ class Galoomba(Walker):
         return super().frame
 
 
-# A Bob-omb (SMW): stomped, its fuse is lit (255 frames); kicked, it goes on burning,
-# and it goes off wherever it is when the fuse runs out (the explosion: 64 frames,
-# BOOM_TIME). (A Bob-omb left walking lights its own after 255 frames in the game;
-# here he always deals with it first.)
-BOMB_FUSE = frames(255)
+# A Bob-omb (SMW): stomped, its fuse is lit (its stun timer, as in the game); kicked,
+# it goes on burning, and it goes off wherever it is when the fuse runs out (the
+# explosion: 64 frames, BOOM_TIME). For the fuse's last frames it flashes: the game
+# changes its palette every frame; the sheet has one other ("Blinking"), so it swaps
+# between the two at the panel's rate. (A Bob-omb left walking lights its own after
+# 255 frames in the game; here he always deals with it first.)
 
 
 class BobOmb(Galoomba):
     """A Bob-omb: as a Galoomba, but stomped, its fuse is lit. He kicks it away to the
     far end of the panel, where it lies kicking its feet till it goes off."""
     WATCHED = ("lying", "boom")
+    DIFFERS = ("Kicked, it comes down at the far end of the panel and lies there till it goes off.",
+               "One left walking would light its own fuse in the game; here he always deals with it first.")
+    SETTINGS = (
+        Setting("fuse", 255, "frames", "stomped, till it goes off"),
+        Setting("flash", 64, "frames", "it flashes for the last of its fuse"),
+    )
 
     def start(self):
         super().start()
@@ -260,7 +272,7 @@ class BobOmb(Galoomba):
 
     def _stomped(self):
         super()._stomped()
-        self.fuse = BOMB_FUSE
+        self.fuse = frames(self.setting("fuse"))
 
     def kick(self, direction):
         super().kick(direction)
@@ -277,18 +289,32 @@ class BobOmb(Galoomba):
             if self.fuse <= 0:
                 self.state, self.timer, self.lift = "boom", 0.0, self.lift - 28.0    # it goes off
 
+    @property
+    def frame(self):
+        f = super().frame
+        if (self.fuse is not None and 0 < self.fuse < frames(self.setting("flash")) and self.state != "boom"
+                and "flash" in self.frames and int(self.fuse / PANEL_FRAME) % 2):
+            # the same pose in the flash colours
+            for plain, flash in (("flipped", "flash_flipped"), ("walk", "flash")):
+                seq = self.frames.get(plain) or []
+                if f in seq and flash in self.frames:
+                    return self.frames[flash][seq.index(f) % len(self.frames[flash])]
+        return f
+
 
 # Parachuting (SMW's Para-Goomba and Para-Bomb): it floats down, 1 px every 2 frames,
 # swinging (its swing goes 0..15 and back, a step every 2 frames; across at up to 14/16
 # px a frame, slowed), a way off from the hero; landed, it's a Galoomba or a Bob-omb.
-PARA_FALL = rising(8)                       # 21 px/s down
 PARA_SWING = (0, 2, 4, 6, 8, 10, 12, 14, 14, 12, 10, 8, 6, 4, 2, 0)   # 1/16 px a frame across
-PARA_GAP = (24, 40)                         # px from him it comes down
 
 
 class Parachuting:
     """Floats down on its parachute, swinging, then walks at him (mixed into the class
     of what it is once it lands)."""
+    SETTINGS = (
+        Setting("fall", rising(8), "px/s up", "down, on its parachute"),
+        Setting("gap", (24, 40), "px", "from him it comes down", game=PANEL),
+    )
 
     @classmethod
     def sync_rank(cls, behaviour):
@@ -296,7 +322,7 @@ class Parachuting:
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):
-        e = arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, PARA_GAP)
+        e = arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, cls.setting_in(frames, scene.tune, "gap"))
         if e is not None:
             e.state, e.lift, e.swing_t = "float", float(GROUND_Y), 0.0
         return e
@@ -308,7 +334,7 @@ class Parachuting:
             p, back = n % 16, (n // 16) % 2
             vx = PARA_SWING[p] / 16 * 60 * SLOWDOWN * (-1 if back else 1)
             self.x += vx * dt
-            self.lift -= PARA_FALL * dt
+            self.lift -= self.setting("fall") * dt
             if self.lift <= 0:
                 # down: off with the parachute, and at him
                 self.state, self.lift, self.walked = "walk", 0.0, 999.0
@@ -338,6 +364,11 @@ class ParaBobOmb(Parachuting, BobOmb):
 class Rex(Walker):
     """A Rex (SMW): the first stomp squashes it small, and it walks on quicker; the
     second flattens it."""
+    SETTINGS = (
+        Setting("shrink_time", 0.25, "s", "squashing small, between its first stomp and walking on", game=PANEL),
+        Setting("small_speed", 2.0, "x", "a walker's speed, squashed (the game: 60 px/s against 30)"),
+        Setting("small_anim", 4, "frames", "a step of it squashed"),
+    )
 
     def start(self):
         super().start()
@@ -345,7 +376,7 @@ class Rex(Walker):
 
     def _stomped(self):
         if not self.small:
-            self.state, self.timer, self.small = "shrink", SHRINK_TIME, True
+            self.state, self.timer, self.small = "shrink", self.setting("shrink_time"), True
             self.height = self.frames["small"][0].h
         else:
             super()._stomped()
@@ -365,7 +396,7 @@ class Rex(Walker):
     @property
     def v(self):
         if self.small and self.state == "walk" and not self.still:
-            return self.tune.ENEMY_SPEED * SMALL_SPEED * self.pace * self.dir
+            return self.tune.ENEMY_SPEED * self.setting("small_speed") * self.pace * self.dir
         return super().v
 
     def act(self, dt):
@@ -381,5 +412,5 @@ class Rex(Walker):
             return self.frames["shrink"]
         if self.small and self.state not in ("squished", "puff", "fall"):
             small = self.frames["small"]
-            return small[int(self.anim / SMALL_FRAME) % len(small)]
+            return small[int(self.anim / frames(self.setting("small_anim"))) % len(small)]
         return super().frame

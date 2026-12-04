@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import smw  # noqa: E402
+import stages  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "spriteboard" / "sprites"
@@ -28,10 +29,7 @@ THEME = SPRITES / "mario.json"
 PAGE = Path(__file__).with_name("scene_picker.html")
 PORT = 8765
 
-GAMES = {"SMB1": {"folder": "SMB1", "prefix": "NES - Super Mario Bros. - Stages - "},
-         "SMB3": {"folder": "SMB3", "prefix": "NES - Super Mario Bros. 3 - ",
-                  "skip": ("Enemies", "Miscellaneous", "Playable", "Tilesets")},
-         "SMW": {}}
+GAMES = ("SMB1", "SMB3", "SMW")
 DEFAULT_ENEMIES = {"SMB1": {"smb1_goomba": 3, "smb1_koopa": 1, "smb1_beetle": 0.5},
                    "SMB3": {"smb3_goomba": 3, "smb3_koopa": 1}}  # SMW: smw.default_enemies(), per level
 
@@ -44,32 +42,21 @@ def dump(theme):
     return text + "\n"
 
 
-def level_name(game, sheet):
-    """'SMB3/... - Desert Land - World 2-Fortress.png' -> 'SMB3 2-Fortress'; SMB1's are just '1-1'."""
-    stem = re.sub(r"^(Stage|World)\s+", "", Path(sheet).stem.split(" - ")[-1])
-    return stem if game == "SMB1" else f"{game} {stem}"
-
-
 def state():
     theme = json.loads(THEME.read_text())
     out = {"games": {}, "characters": {}}
     chars = json.loads((SPRITES / "characters.json").read_text())
-    for game, g in GAMES.items():
+    for game in GAMES:
         levels = {l["sheet"]: l for l in theme["levels"] if l.get("game", "SMB1") == game}
         maps = []
-        if game == "SMW":
-            for sheet, world, title in smw.stage_files(SPRITES):
-                maps.append({"sheet": sheet, "title": f"{world} - {title}", "name": smw.level_name(title),
-                             "background": smw.default_background(world, title, sheet),
-                             "sky": smw.default_sky(sheet), "number": smw.LEVELS.get(sheet, {}).get("level"),
-                             "bg_y": smw.LEVELS.get(sheet, {}).get("bg_y", 0),
-                             "level": levels.get(sheet)})
-        for p in [] if game == "SMW" else sorted((SPRITES / g["folder"]).glob("*.png")):
-            if not p.name.startswith(g["prefix"]) or any(s in p.name for s in g.get("skip", ())):
-                continue
-            sheet = f"{g['folder']}/{p.name}"
-            maps.append({"sheet": sheet, "title": p.stem[len(g["prefix"]):],
-                         "name": level_name(game, sheet), "level": levels.get(sheet)})
+        for sheet, world, title in stages.stage_files(SPRITES, game):
+            m = {"sheet": sheet, "title": f"{world} - {title}", "name": stages.level_name(game, title),
+                 "level": levels.get(sheet)}
+            if game == "SMW":                # its maps are foreground only: a background and sky go behind
+                m.update({"background": smw.default_background(world, title, sheet),
+                          "sky": smw.default_sky(sheet), "number": smw.LEVELS.get(sheet, {}).get("level"),
+                          "bg_y": smw.LEVELS.get(sheet, {}).get("bg_y", 0)})
+            maps.append(m)
         cast = theme["games"][game]["cast"][0]
         out["games"][game] = {"maps": maps, "sky": theme["games"][game]["sky"], "hero": cast}
         out["characters"][cast] = chars[cast]
@@ -110,7 +97,7 @@ def save(req):
     top = max(set(tops), key=tops.count)
     rows = [p if p[3] != top else p[:3] for p in pieces]
     if i is None:
-        level = {"name": req.get("name") or level_name(game, sheet), "sheet": sheet}
+        level = {"name": req.get("name") or stages.level_name(game, Path(sheet).stem.split(" Stages - ", 1)[-1]), "sheet": sheet}
         if game != "SMB1":                         # SMB1 is the default
             level["game"] = game
         levels.append(level)

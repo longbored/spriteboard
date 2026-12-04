@@ -12,6 +12,7 @@ and SMB3 use SMW's for now.
 The hero, each enemy and the scene reach theirs as `.tune` (the current level's game).
 """
 from .common import air_time, contact_f, frames, game_rise, pull, rising, slowed, steps
+from .settings import PANEL
 
 
 class Tuning:
@@ -126,6 +127,43 @@ class Tuning:
     WATER_PACE = 0.75          # sprites in water, across
     FALL_CAP = rising(0x40)    # 167 px/s: as fast as anything falls (SMW: 4 px a frame)
     WATER_FALL_CAP = rising(0x10)   # 42 px/s in water (SMW: 1 px a frame)
+
+    # Where following the game would give something else (in the same units), and why
+    # it doesn't here (settings.py: an enemy's setting can default to any of these).
+    # PANEL: the game has nothing like it.
+    GAME = {
+        "BULLET_SPEED": slowed(120),
+        "THROW_SPEED": PANEL,
+        "THROW_RISE": PANEL,
+        "HOP_BOUNCE": PANEL,
+    }
+    WHY = {
+        "BULLET_SPEED": "fast, so he can jump clean over it",
+        "THROW_SPEED": "the game kicks a flipped Galoomba or Bob-omb along the ground like a shell; "
+                       "here it arcs away",
+        "THROW_RISE": "the game kicks a flipped Galoomba or Bob-omb along the ground like a shell; "
+                      "here it arcs away",
+        "HOP_BOUNCE": "long enough to clear him in one bounce (at the game's speed, slowed, it'd hop about "
+                      "9 px), and mostly off the top of the panel",
+    }
+
+    def game_value(self, name):
+        """What following the game gives for one of these values (settings.py)."""
+        for c in type(self).__mro__:
+            if name in c.__dict__.get("GAME", {}):
+                return c.__dict__["GAME"][name]
+            if name in c.__dict__:
+                return getattr(self, name)
+        return getattr(self, name)
+
+    def why(self, name):
+        """Why one of these values isn't what following the game gives ("" if it is)."""
+        for c in type(self).__mro__:
+            if name in c.__dict__.get("WHY", {}):
+                return c.__dict__["WHY"][name]
+            if name in c.__dict__:
+                return ""
+        return ""
 
     def jump_time(self, peak):
         """Seconds a jump that peaks `peak` px up takes, there and back. His jumps

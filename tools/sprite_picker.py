@@ -36,19 +36,21 @@ SPRITES = ROOT / "spriteboard" / "sprites"
 THEME = SPRITES / "mario.json"
 CHARACTERS = SPRITES / "characters.json"
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
-# what the form edits itself; the rest of an entry is "other settings"
-FORM_KEYS = ("family", "sheet", "size", "transparent", "frames", "faces", "behaviour", "underground", "castle", "_comment")
+# what the form edits itself; the rest of an entry is its settings (each enemy class
+# declares its own: spriteboard/mario/settings.py) and any other keys
+FORM_KEYS = ("family", "sheet", "size", "transparent", "frames", "faces", "behaviour", "underground", "castle",
+             "_comment", "_why")
 
 
 def _sheets():
-    """The sprite sheets (not the stage maps, backgrounds or built scenes)."""
+    """The sprite sheets: every game's alike, in its folders by kind ('SMB1/Enemies &
+    Bosses/...'), not its Stages/ or Backgrounds/; what's at a game's top is built
+    (SMW/scenes.png, SMB3/scene-tiles.png)."""
     out = []
     for p in sorted(SPRITES.rglob("*.png")):
-        rel = p.relative_to(SPRITES).as_posix()
-        if (" - Stages - " in rel or "/Stages/" in rel or "Backgrounds/" in rel or re.search(r" Land - ", rel)
-                or p.name in ("scenes.png", "scene-tiles.png")):
-            continue
-        out.append(rel)
+        parts = p.relative_to(SPRITES).parts
+        if len(parts) > 2 and parts[1] not in ("Stages", "Backgrounds"):
+            out.append("/".join(parts))
     return out
 
 
@@ -59,17 +61,37 @@ def _behaviours():
 
 def state():
     theme = json.loads(THEME.read_text())
-    entries = [{"kind": e.kind, "name": e.name, "game": e.game, "spec": e.spec} for e in Catalog(SPRITES).entries()]
+    entries = [{"kind": e.kind, "name": e.name, "game": e.game, "spec": e.spec,
+                "settings": settings({"kind": e.kind, "spec": e.spec, "game": e.game})}
+               for e in Catalog(SPRITES).entries()]
     names = Counter(f for e in entries for spec in [e["spec"]] + [e["spec"][v] for v in VARIANTS if v in e["spec"]]
                     for f in (spec["frames"] if "frames" in spec else spec))
-    settings = Counter(k for e in entries for k in e["spec"] if k not in FORM_KEYS)
+    others = Counter(k for e in entries for k in e["spec"] if k not in FORM_KEYS)
     skies = {g: spec.get("sky") for g, spec in theme.get("games", {}).items()}
     families = sorted({e["spec"]["family"] for e in entries if "family" in e["spec"]})
     return {"entries": entries, "sheets": _sheets(), "behaviours": _behaviours(), "families": families,
             "used_in": _used_in(theme),
             "frame_names": [n for n, _ in names.most_common()],
-            "settings": [n for n, _ in settings.most_common()],
+            "settings": [n for n, _ in others.most_common()],
             "skies": skies, "form_keys": FORM_KEYS}
+
+
+def settings(req):
+    """An entry's settings ({"kind", "spec", "game"}): what its class reads, each with
+    its default in its game, the game's own, and why they differ (settings.describe),
+    and what the class does differently that isn't a number. Asked again when the form
+    changes what class it is (its behaviour). Characters have none yet."""
+    if req.get("kind") != "enemy":
+        return {"class": None, "settings": [], "notes": []}
+    from spriteboard.mario import settings as st
+    from spriteboard.mario.enemies import enemy_class
+    from spriteboard.mario.games import tuning
+    spec = req.get("spec") or {}
+    frames = dict.fromkeys(spec.get("frames", {}))
+    frames["_spec"] = spec
+    cls = enemy_class(spec.get("behaviour", "walk"), frames)
+    game = req.get("game") or game_of(spec.get("sheet", ""))
+    return {"class": cls.__name__, "settings": st.describe(cls, spec, tuning(game)), "notes": st.notes_of(cls)}
 
 
 def _used_in(theme):

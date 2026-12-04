@@ -160,8 +160,8 @@ async function load() {
   S = await (await fetch("api/state")).json();
   const g = S.games[GAME];
   const groups = {};
-  // SMB3 maps are grouped by land; SMB1's by world
-  for (const m of g.maps) (groups[GAME === "SMB1" ? "World " + m.name[0] : m.title.split(" - ")[0]] ||= []).push(m);
+  // grouped by world (its Stages/ folder: 'World 1', 'Grass Land', 'Yoshi's Island')
+  for (const m of g.maps) (groups[m.title.split(" - ")[0]] ||= []).push(m);
   const el = $("maps"); el.innerHTML = "";
   const tabs = document.createElement("div"); tabs.className = "games";
   for (const name of Object.keys(S.games)) {

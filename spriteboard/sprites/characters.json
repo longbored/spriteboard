@@ -1,7 +1,7 @@
 {
     "_comment": "Frame origins (top-left x, y) on the sheet; see spriteboard/sheets.py.",
     "smb1_mario": {
-        "sheet": "SMB1/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
+        "sheet": "SMB1/Playable Characters/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
         "size": [16, 16],
         "transparent": [146, 144, 255],
         "frames": {
@@ -16,7 +16,7 @@
         }
     },
     "smb1_luigi": {
-        "sheet": "SMB1/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
+        "sheet": "SMB1/Playable Characters/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
         "size": [16, 16],
         "transparent": [146, 144, 255],
         "frames": {
@@ -31,7 +31,7 @@
         }
     },
     "smb3_mario": {
-        "sheet": "SMB3/NES - Super Mario Bros. 3 - Playable Characters - Mario & Luigi.png",
+        "sheet": "SMB3/Playable Characters/NES - Super Mario Bros. 3 - Playable Characters - Mario & Luigi.png",
         "size": [16, 16],
         "transparent": [68, 145, 190],
         "frames": {
@@ -57,7 +57,7 @@
         "faces": "left"
     },
     "smb3_luigi": {
-        "sheet": "SMB3/NES - Super Mario Bros. 3 - Playable Characters - Mario & Luigi.png",
+        "sheet": "SMB3/Playable Characters/NES - Super Mario Bros. 3 - Playable Characters - Mario & Luigi.png",
         "size": [16, 16],
         "transparent": [68, 145, 190],
         "frames": {

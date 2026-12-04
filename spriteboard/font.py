@@ -82,8 +82,8 @@ SMW = {  # SMW's HUD digits (the white row of SMW/Miscellaneous/...Fonts.png), f
 }
 SMW_HEIGHT = 5
 
-SMB1 = {  # SMB1's font digits (the top row of the tilemap box on SMB1/...Title Screen, HUD
-          # and Miscellaneous.png): 7x7 in 8 px tiles, 2 px strokes
+SMB1 = {  # SMB1's font digits (the top row of the tilemap box on SMB1/Miscellaneous/...Title
+          # Screen, HUD and Miscellaneous.png): 7x7 in 8 px tiles, 2 px strokes
     "0": ["..###..", ".#..##.", "##...##", "##...##", "##...##", ".##..#.", "..###.."],
     "1": ["...##..", "..###..", "...##..", "...##..", "...##..", "...##..", ".######"],
     "2": [".#####.", "##...##", "....###", "..####.", ".####..", "###....", "#######"],
@@ -101,7 +101,7 @@ SMB1 = {  # SMB1's font digits (the top row of the tilemap box on SMB1/...Title 
 }
 SMB1_HEIGHT = 7
 
-SMB3 = {  # SMB3's font digits (the top row of SMB3/...HUD & Font.png): the white fill inside
+SMB3 = {  # SMB3's font digits (the top row of SMB3/Miscellaneous/...HUD & Font.png): the white fill inside
           # their black outline (the clock's own outline draws that)
     "0": [".####.", "##..##", "##..##", "##..##", ".####."],
     "1": ["###.", ".##.", ".##.", ".##.", "####"],

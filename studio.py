@@ -312,9 +312,11 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if urlparse(self.path).path.startswith("/scenes/"):
             return self._picker("do_POST")
-        if urlparse(self.path).path == "/api/sprites/save":
+        if urlparse(self.path).path in ("/api/sprites/save", "/api/sprites/settings"):
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             try:
+                if urlparse(self.path).path.endswith("/settings"):
+                    return self._json(sprite_picker.settings(req))
                 return self._json(sprite_picker.save(req))
             except (KeyError, ValueError, TypeError) as err:
                 return self._json({"ok": False, "error": str(err)}, 400)

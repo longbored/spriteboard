@@ -196,3 +196,25 @@ button.on-btn { border-color: var(--text); }
 .status.err { color: #ff8a7a; }
 .status.ok { color: #8fd18f; }
 .dirty::after { content: " •"; color: var(--accent); }
+/* an enemy's settings: setting / value / the game's, a note under each; marked where it isn't the game's */
+.sp-sets { display: flex; flex-direction: column; gap: 2px; }
+.sp-set-head, .sp-set { display: grid; grid-template-columns: 86px minmax(0, 1fr) 84px; gap: 2px 8px; align-items: center; }
+.sp-set-head { color: var(--muted); padding: 0 6px 2px; }
+.sp-set { padding: 4px 6px; border-radius: 6px; border-left: 3px solid transparent; }
+.sp-set > label { font-size: 12px; font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.sp-set-val { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.sp-set-val input, .sp-set-val select { width: 100%; min-width: 0; padding: 2px 5px; font-size: 12px; }
+.sp-set-val input::placeholder { color: var(--muted); opacity: .8; }
+.sp-set-val .unit { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.sp-set-game { font-size: 12px; font-variant-numeric: tabular-nums; }
+.sp-set-note { grid-column: 1 / -1; font-size: 11px; color: var(--muted); line-height: 1.35; }
+.sp-set.has { background: #23303d; }
+.sp-set.has > label { color: #9cc3ea; font-weight: 600; }
+.sp-set.differs { border-left-color: #c9962a; }
+.sp-set.differs .sp-set-game { color: #e7c16d; }
+.sp-why { display: block; width: 100%; margin-top: 3px; padding: 2px 5px; font-size: 11px; }
+.sp-why-text { color: #e7c16d; margin-top: 1px; }
+.sp-why-text.dim { color: var(--muted); font-style: italic; }
+.sp-set-sum { padding: 4px 6px 0; }
+.sp-notes ul { margin: 2px 0 0; padding-left: 18px; font-size: 12px; color: #e7c16d; }
+.dim { opacity: .7; }

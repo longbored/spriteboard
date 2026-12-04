@@ -29,6 +29,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import smw  # noqa: E402
+import stages  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "spriteboard" / "sprites"
@@ -90,7 +91,7 @@ def main(folder):
         sheets.setdefault(bg["sheet"], np.asarray(Image.open(SPRITES / bg["sheet"]).convert("RGB")))
         panels[bid] = [sheets[bg["sheet"]][y:y + h, x:x + w] for x, y, w, h in bg["frames"]]
     out = {}
-    for sheet, world, title in smw.stage_files(SPRITES):
+    for sheet, world, title in stages.stage_files(SPRITES, "SMW"):
         rgba = np.asarray(Image.open(SPRITES / sheet).convert("RGBA"))
         alpha = rgba[..., 3] > 0
         level, share = find_level(rgba[..., :3], alpha, exports)

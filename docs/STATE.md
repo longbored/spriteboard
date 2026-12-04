@@ -96,9 +96,11 @@ from SMW in `games.py`; the numbers below are SMW's.
   Net Koopas climb only where the scene shows the fence (the level's
   `"nets"`): Iggy's Castle 1's full fence and its left-hand chunk, and the
   edge of Ludwig's Castle 3's fence across the top.
-- **Left different on purpose,** for the panel's sake: the README lists them
-  all ("Things that differ from the game for the panel's sake"), and the code
-  names each next to the game's value.
+- **Left different on purpose,** for the panel's sake: each enemy's are in its
+  settings (`SETTINGS` in its class, `settings.py`: the game's value and why)
+  and its `DIFFERS` notes, with an entry's own reasons under `"_why"` in
+  `mario.json`; the studio's Sprites tab shows them per entry. What isn't one
+  enemy's (the hero's moves, the panel's frame rate) the README lists.
 
 ## How changes are checked
 

@@ -38,7 +38,10 @@ LABEL_RISE = 12.0     # px/s for the "1UP" that floats up from it
 BUBBLE_RISE = 14.0    # px/s for an air bubble rising underwater
 
 THEME_FILE = SPRITES_DIR / "mario.json"
-SCENES_FILE = SPRITES_DIR / "scenes.json"     # the scenes as tiles (tools/build_scenes.py)
+SCENES_FILE = SPRITES_DIR / "scenes.json"
+# what of an enemy's theme entry isn't for the enemy itself (the rest is: its settings, settings.py)
+NOT_SPEC = ("frames", "sheet", "size", "transparent", "faces", "family", "behaviour", "underground", "castle",
+            "_comment", "_why")     # the scenes as tiles (tools/build_scenes.py)
 TILE_CLEAR = (148, 148, 255)                  # see-through pixels on the tileset
 
 # The 1-1 daytime sky is one flat blue; use it for our day sky too.
@@ -73,13 +76,15 @@ class MarioScene(Scene):
                 if spec.get("stomped") == "flip":   # a Galoomba: on its back once stomped
                     frames["flipped"] = frames.get("knocked") or [     # (a Mechakoopa: knocked flat, key turning)
                         Sprite.from_image(f.image.transpose(Image.FLIP_TOP_BOTTOM)) for f in frames["walk"]]
+                    if "flash" in frames:           # (a Bob-omb's fuse running out, on its back)
+                        frames["flash_flipped"] = [Sprite.from_image(f.image.transpose(Image.FLIP_TOP_BOTTOM))
+                                                   for f in frames["flash"]]
                 if (spec.get("stomped") in ("flip", "shrink") or spec.get("spin")) and smoke:
                     frames["puff"] = smoke          # what a spin jump leaves of it
                 if spec.get("shot") and smoke:
                     frames["smoke"] = smoke         # what a thrown thing leaves where it hits
                 # the rest of its entry the enemy itself needs
-                frames["_spec"] = {k: v for k, v in spec.items()
-                                   if k in ("explodes", "spiky", "shot", "speed", "bob", "followers", "lag", "daze", "accel", "top", "anim", "catches", "wingless", "stomped", "side_on", "wave")}
+                frames["_spec"] = {k: v for k, v in spec.items() if k not in NOT_SPEC}
                 return frames
             frames = finish(catalog.frames(kind))
             # its colours indoors (SMB1's underground Goombas...): the same enemy otherwise

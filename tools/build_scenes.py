@@ -3,7 +3,7 @@
 tiles from its game's tileset sheet, so the board needs no level maps.
 
 Run on the Mac after changing the scenes in mario.json (the level maps must be in
-spriteboard/sprites/SMB1/ and SMB3/ for this; the Pi doesn't need them):
+each game's Stages/ folder for this; the Pi doesn't need them):
 
     .venv/bin/python tools/build_scenes.py
 
@@ -41,14 +41,14 @@ WATER = (32, 56, 236)          # SMB1 maps' underwater blue
 
 GAMES = {
     "SMB1": {
-        "tileset": "SMB1/NES - Super Mario Bros. - Miscellaneous - Tileset.png",
+        "tileset": "SMB1/Tilesets/NES - Super Mario Bros. - Tilesets - Tileset.png",
         "method": "cells",
         # the sheet's own backgrounds, between cells (Mushrooms and Snow use the second)
         "sheet": [(0, 41, 140), (12, 69, 176)],
         "clear": (148, 148, 255),          # see-through pixels in its cells
     },
     "SMB3": {
-        "tileset": "SMB3/NES - Super Mario Bros. 3 - Tilesets - Stage Tiles.png",
+        "tileset": "SMB3/Tilesets/NES - Super Mario Bros. 3 - Tilesets - Stage Tiles.png",
         "method": "search",
         "sheet": [(153, 153, 153), (196, 196, 196)],   # the sheet's greys, around the tile columns
         # Tiles the sheet can't give exactly (it draws coloured frames over some of

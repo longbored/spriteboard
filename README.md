@@ -373,7 +373,7 @@ and the picker share:
   - **Animation:** each runs at the game's own rate, counted in its frames
     (`frames()`), but never quicker than the panel draws (20 frames a
     second). Walkers step every 8 game frames (0.13 s), a squashed Rex,
-    Monty Mole, kicked shell, Swooper, Super Koopa, Torpedo Ted's bubbles,
+    Monty Mole, Mechakoopa, kicked shell, Swooper, Super Koopa, Torpedo Ted's bubbles,
     Bowser's fireballs and a Koopaling's taunt every 4, a Chuck charging
     every 2, Blurps and Boo Buddies every 16 (an enemy's `anim`, if not 8).
     Mario walks at 6 frames a step, runs at 3, races on ice at 2, and plods
@@ -381,16 +381,20 @@ and the picker share:
     the star each frame (4 at the end); his skid dust puffs every 4 frames.
     (SMW's; SMB1 and SMB3 have their own, in `games.py`.)
 
-  Short timings stay close to the game's own seconds. Things that differ from
-  the game for the panel's sake:
-  - Bullet Bills and the Grinder stay fast, so he can jump clean over them
-    (the game's 28 and 21).
-  - The leaping Cheep-Cheep comes straight up under his feet (at the game's
-    speed and gravity: the game's leaps from the water toward Mario).
-  - Torpedo Ted comes on already going 14 (the game launches it from rest);
-    the game's tops out at half speed going left, a slip, so here it's 28
-    both ways.
-  - A bubble bobs only 2 px (the game's 18 would take it into him).
+  Short timings stay close to the game's own seconds.
+
+  **Each enemy's settings** (its speeds, timings, gaps, hops) are declared by
+  its class in the code (`SETTINGS`, `spriteboard/mario/settings.py`), each with
+  its default, its unit, what it means and, where the default isn't what the
+  game has, the game's value and why. An entry in `mario.json` overrides any of
+  them by its key, and says why under `"_why"` if its value isn't the game's
+  for that one (an override with no reason is taken to be the game's: SMW's
+  blue Koopa is quicker). What a class does differently that isn't a number (a
+  kicked Galoomba arcs away) it says in `DIFFERS`. The studio's Sprites tab
+  shows all of it for the entry you pick: every setting, its default, the
+  game's, any override, and which aren't the game's and why.
+
+  Things that differ from the game for the panel's sake that aren't one enemy's:
   - His swimming strokes are paced to his slowed swim (0.54 s, the game's
     0.27).
   - Anything the game animates quicker than 3 frames (his star flash, spin,
@@ -400,16 +404,10 @@ and the picker share:
     every 6 (2 of the panel's), SMB3's run at 2 every 3, and SMW's seabed plod
     at 8 every 9. A step that doesn't fit beats against the panel's 20 frames
     a second and shows 2, 2, 1 frames: a hitch in his stride.
-  - Walkers' feet step at the game's rate while they go 4.3 times slower, so
-    they take smaller steps than in the game.
-  - A Thwimp hops 36 px at a time (at the game's speed slowed it would hop 8).
   - His jumps start only as fast as gets him the height he needs (the game's
     start at 5 px a frame and are cut short by letting go).
   - Stomped things that fall (Super Koopas, Swoopers, Monty Moles, fish) just
     drop, as in the game.
-  - Wendy and Lemmy each go down with one stomp.
-  - A kicked Galoomba or Bob-omb arcs away rather than skidding a few pixels
-    and lying there.
 
   What follows the game:
   - **Arcs:** jumps and bounces are parabolas.
@@ -446,7 +444,7 @@ and the picker share:
 - **Swooper** (`smw_swooper`, behaviour `swoop`; Vanilla Dome 1 and 2): hangs
   from the top (`hang`) 24–40 px from the hero for a second or so, then dives
   at him, its fall slowing to nothing while it picks up speed across (the
-  game: 128 frames, up to 60 px/s, here `SWOOP_TIME` 0.9 s and 14 px/s). It
+  game: 128 frames, up to 60 px/s, here its `swoop_time` 0.9 s and 14 px/s). It
   levels out just off the ground and flies on at him like a Bullet Bill: he
   stomps it (`"stomped": "fall"`: it drops away) or jumps clean over it.
 - **Monty Mole** (`smw_monty_mole`, behaviour `mole`; Cookie Mountain, Yoshi's
@@ -703,9 +701,7 @@ A cottage under snow-capped mountains, with pixel-art characters:
 | `spriteboard/catalog.py` | Every sprite by name (`smb1_mario`, `smw_koopa_red`): one lookup for the characters and the enemies, and their frames cut from the sheets |
 | `spriteboard/sheets.py` | Cuts characters out of sprite sheets |
 | `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
-| `spriteboard/sprites/SMB1/` | Super Mario Bros. sheets: characters, enemies, items, tileset, and the level maps (Mac only) |
-| `spriteboard/sprites/SMB3/` | Super Mario Bros. 3 sheets |
-| `spriteboard/sprites/SMW/` | Super Mario World sheets; `scenes.png` is the built SMW scenes (the only SMW file the Pi needs so far) |
+| `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets, laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, and SMW's `NPCs/`, `Overworld/`, `Backgrounds/`), and `Stages/` with a folder per world (`World 1/`, `Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (Mac only). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png` and `SMB3/scene-tiles.png` |
 | `spriteboard/scene.py` | The cottage scene, plus the shared sky, weather and clock |
 | `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behaviour), the planners, each game's tuning (see docs/DEVELOPING.md) |
 | `spriteboard/astro.py` | Sunrise/sunset and moon phase (no network) |
@@ -787,7 +783,7 @@ writes a single frame, scaled up 10×.
 
 ## Adding characters from a sprite sheet
 
-Put the PNG in a folder under `spriteboard/sprites/` (e.g. `SMB1/`) and add an
+Put the PNG in its game's folder for its kind (e.g. `SMB1/Playable Characters/`) and add an
 entry to `characters.json`, with the sheet's path relative to that file:
 the frame size, the sheet's background colour (made transparent), and the
 top-left corner of each frame. `stand` is required; `walk` (a list, played in a
@@ -816,7 +812,7 @@ The Pi needs nothing new installed: the service runs with the scoreboard's
 virtualenv, which already has the `rgbmatrix` driver and Pillow.
 
 ```bash
-rsync -av --exclude .venv --exclude __pycache__ --exclude emulator_config.json --exclude '/*.png' --exclude '*Stages*' --exclude 'SMB3/*Land*' --exclude 'SMW/Backgrounds' --exclude config.json --exclude '.playlist.json*' ./ pi@raspberrypi.local:spriteboard/ -e "ssh -o HostKeyAlias=raspberrypi.local"
+rsync -av --exclude .venv --exclude __pycache__ --exclude emulator_config.json --exclude '/*.png' --exclude 'Stages/' --exclude 'SMW/Backgrounds' --exclude config.json --exclude '.playlist.json*' ./ pi@raspberrypi.local:spriteboard/ -e "ssh -o HostKeyAlias=raspberrypi.local"
 ssh -o HostKeyAlias=raspberrypi.local pi@raspberrypi.local
 cp ~/spriteboard/config.example.json ~/spriteboard/config.json      # then edit
 sudo cp ~/spriteboard/deploy/spriteboard.service /etc/systemd/system/

@@ -12,14 +12,10 @@ for the panel's own day/night sky and weather to show outdoors, through the
 backgrounds that aren't INDOOR).
 """
 import json
-import re
 from pathlib import Path
 
 
-STAGES = "SMW/Stages"
 PREFIX = "SNES - Super Mario World - "
-# Not stages to pick from: layers drawn over another stage, and Japanese versions.
-SKIP = ("Movable Stage Object", "Scrolling Water Overlay", "JPN", " - Background.png")
 
 STILL = "SMW/Backgrounds/SNES - Super Mario World - Backgrounds - Backgrounds.png"
 ANIMATED = "SMW/Backgrounds/SNES - Super Mario World - Backgrounds - Backgrounds (Animated).png"
@@ -78,22 +74,6 @@ def _backgrounds():
     # the sheet's Arches row is the arches plus two flame frames, not four frames
     out["A17"].update(sheet=ARCHES, frames=[[0, 0, 512, 432], [512, 0, 512, 432]])
     return out
-
-
-def stage_files(sprites):
-    """[(sheet path relative to sprites/, world, title)] for every pickable stage."""
-    out = []
-    for p in sorted((sprites / STAGES).rglob("*.png")):
-        if any(s in p.name for s in SKIP):
-            continue
-        title = p.stem.split(" Stages - ", 1)[-1]
-        out.append((p.relative_to(sprites).as_posix(), p.parent.name, title))
-    return out
-
-
-def level_name(title):
-    """'Yoshi's Island 4 (1_2)' -> 'SMW Yoshi's Island 4 (1/2)'"""
-    return "SMW " + re.sub(r"\((\d)_(\d)", r"(\1/\2", title)
 
 
 # Each stage's background and sky as the game draws them, worked out from a

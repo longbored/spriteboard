@@ -8,21 +8,10 @@ from ..scene import GROUND_Y, H, W
 from .common import CLEAR, SAFE_GAP, air_time, fit_height, frames, launch, pull, slowed
 from .common import _check
 
-BOO_GAP = 6           # px between a Boo and the hero's back when he turns round
-BOO_FREEZE = 1.5      # s it hides its face before floating off
-ZIGZAG_SPEED = slowed(60)  # 14: across, and up or down at the same
-ZIGZAG_TOP = 44       # where it bounces back down, px over the ground (off the top)
 BALL_SPEED = slowed(90)    # 21: a Puntin' Chuck's football
 # A Thwimp's hop (SMW: 6 px a frame up and 1 across, gravity 3/16 going up and 8/16
-# coming down, so it rises slowly and drops fast): 96 px high and 50 across in the
-# game; here 20 high (the panel) and 36 across (at the game's slowed 1 px a frame it
-# would hop only 8 px at a time; its height as fit_height makes it)
-THWIMP_HOP = (36, 96)    # px across and px high (the game's), per hop
+# coming down, so it rises slowly and drops fast; its hop: passers.Thwimp's settings)
 THWIMP_UP, THWIMP_DOWN = pull(3), pull(8)
-# A Rip Van Fish (SMW, under water) swims in, settles on the seabed SAFE_GAP
-# from the hero, dozes a while (its Z's rising) and swims back off.
-DOZE_SPEED = slowed(60)    # 14: a Rip Van Fish swimming in (slowing to a stop)
-DOZE_TIME = (3.0, 5.0)
 # Fliers and hoppers that pass by without being stomped (behaviour "arc" or
 # "hop"); their whole path is planned up front so it never touches the hero.
 
@@ -72,7 +61,7 @@ def plan_swim(hx, h, speed, bob=0.0):
     return (path, end, d) if end else None
 
 
-def plan_doze(hx, h, w, hh):
+def plan_doze(hx, h, w, hh, speed, doze_time):
     """A Rip Van Fish (w wide) swimming in from a side, slowing to a stop on the
     seabed SAFE_GAP from the hero, dozing, then turning round and swimming back
     off. The path gives (x, lift, frame, dir): frames 0-1 asleep, 2-3 swimming.
@@ -86,8 +75,8 @@ def plan_doze(hx, h, w, hh):
         return None
     d, spot = random.choice(sides)
     x0 = -float(w) if d > 0 else float(W)
-    t_in = 2 * abs(spot - x0) / DOZE_SPEED
-    doze = random.uniform(*DOZE_TIME)
+    t_in = 2 * abs(spot - x0) / speed
+    doze = random.uniform(*doze_time)
     lift0 = 6.0
 
     def path(t):
@@ -97,7 +86,7 @@ def plan_doze(hx, h, w, hh):
         if t < t_in + doze:                            # asleep on the seabed
             return spot, 0.0, int((t - t_in) / 0.6) % 2, d
         u = t - t_in - doze                            # awake: round and off, picking up speed
-        return spot - d * (DOZE_SPEED * 0.4 * u + 6 * u * u), min(4.0, 6 * u), 2 + int(u / frames(4)) % 2, -d
+        return spot - d * (speed * 0.4 * u + 6 * u * u), min(4.0, 6 * u), 2 + int(u / frames(4)) % 2, -d
     t_out = 0.5
     while -w < path(t_in + doze + t_out)[0] < W:
         t_out += 0.1
@@ -146,7 +135,7 @@ def plan_flame(hx, h, w, speed):
     return (path, end, -1) if end else None
 
 
-def plan_boo(hx, hero_dir, speed):
+def plan_boo(hx, hero_dir, speed, gap, freeze):
     """A Boo creeping up behind the hero, as in the game: it drifts in from the
     side he has his back to until it's right behind him; he turns round, it
     covers its face and freezes, then floats up and away off the top.
@@ -154,7 +143,7 @@ def plan_boo(hx, hero_dir, speed):
     the path also gives the frame (0 chasing, 1 hiding)."""
     behind = -hero_dir
     x0 = -16.0 if behind < 0 else float(W)
-    stop = hx + behind * (16 + BOO_GAP)              # where it ends up, just behind him
+    stop = hx + behind * (16 + gap)                  # where it ends up, just behind him
     if abs(stop - x0) < 12:
         return None
     arrive = abs(stop - x0) / speed
@@ -166,11 +155,11 @@ def plan_boo(hx, hero_dir, speed):
         if t < arrive:
             return x0 + d * speed * t, lift0 + bob, 0
         t2 = t - arrive
-        if t2 < BOO_FREEZE:
+        if t2 < freeze:
             return stop, lift0 + bob, 1
-        t3 = t2 - BOO_FREEZE                            # away up, still hiding its face
+        t3 = t2 - freeze                            # away up, still hiding its face
         return stop - d * 6 * t3, lift0 + 1.5 * math.sin(t * 2.5) + 14 * t3 + 6 * t3 * t3, 1
-    end = _check(path, 16, hx, t_max=arrive + BOO_FREEZE + 6)
+    end = _check(path, 16, hx, t_max=arrive + freeze + 6)
     return (path, end, d) if end else None
 
 
@@ -252,21 +241,21 @@ def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16):
     return (path, end, d) if end else None
 
 
-def plan_zigzag(hx, h, hh):
+def plan_zigzag(hx, h, hh, speed, top):
     """A Zigzag Lava Bubble in from a side, going at 45 degrees, bouncing off the
     floor and back up (and down again from off the top), clear of the hero
     (hh tall). Returns (path, seconds, direction) or None."""
     for _ in range(40):
         d = random.choice((1, -1))
         x0 = -16.0 if d > 0 else float(W)
-        lift0, down = random.uniform(4, ZIGZAG_TOP - 4), random.choice((True, False))
+        lift0, down = random.uniform(4, top - 4), random.choice((True, False))
 
         def path(t, x0=x0, d=d, lift0=lift0, down=down):
-            y = lift0 + (-1 if down else 1) * ZIGZAG_SPEED * t
-            span = 2 * ZIGZAG_TOP
+            y = lift0 + (-1 if down else 1) * speed * t
+            span = 2 * top
             y %= span
-            return x0 + d * ZIGZAG_SPEED * t, (y if y <= ZIGZAG_TOP else span - y)
-        end = _check(path, h, hx, t_max=(W + 32) / ZIGZAG_SPEED + 0.5, hh=hh)
+            return x0 + d * speed * t, (y if y <= top else span - y)
+        end = _check(path, h, hx, t_max=(W + 32) / speed + 0.5, hh=hh)
         if end:
             return path, end, d
     return None
@@ -345,11 +334,11 @@ def plan_bubble(hx, w, speed, bob, seconds):
     return None
 
 
-def plan_thwimp(hx, h, low):
+def plan_thwimp(hx, h, low, hop):
     """A Thwimp hopping in from a side, landing short of the hero, pausing, and
     mostly hopping back out the way it came (now and then on, clean over him).
     Returns (path, seconds, direction) or None."""
-    step, height = THWIMP_HOP[0], fit_height(THWIMP_HOP[1], h)
+    step, height = hop[0], fit_height(hop[1], h)
     for d in random.sample((1, -1), 2):
         x0 = -16.0 if d > 0 else float(W)
         lo, hi = (2, hx - SAFE_GAP - 16) if d > 0 else (hx + 16 + SAFE_GAP, W - 18)
