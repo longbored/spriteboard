@@ -120,7 +120,7 @@
       <label>down</label><input type="number" id="bgDy" value="0" step="4">
     </div>
     <div class="row skies"><label>Sky</label><span id="skyPick"></span></div>
-    <p class="help">The background lies on the stage as the game draws it, so a scene shows just what's around it on the map. Its sky is the colour picked here, at any hour (the panel's own day/night sky and weather don't show in SMW scenes). The nudge shifts it, for every scene of this level.</p>
+    <p class="help">The background lies on the stage as the game draws it, so a scene shows just what's around it on the map. Its sky is the colour picked here. The nudge shifts it, for every scene of this level.</p>
   </div>
   <h4>Scenes</h4>
   <table>
@@ -129,9 +129,27 @@
   </table>
   <div id="sceneFlags">
     <div class="help">Scene <span id="selNo"></span>:</div>
-    <div class="row"><label><input type="checkbox" id="ownSky"> Keep this sky on the panel (else <span id="skyNote">SMB3</span>'s usual sky)</label></div>
-    <div class="row"><label><input type="checkbox" id="underwater"> Underwater (the water is drawn as it is: no sky, sun or time-of-day colours)</label></div>
-    <p class="help">These are each scene's own; a new scene starts with the selected one's.</p>
+    <div class="row"><label>Water</label>
+      <select id="water">
+        <option value="none">none</option><option value="underwater">under water</option>
+        <option value="wading">wading</option><option value="waterfall">in a waterfall</option>
+      </select>
+      <span id="surfaceRow"><label>surface at row</label> <input type="number" id="surface" min="1" max="24" value="8" title="The panel row (0 at the top) where the water starts: the top of the water tiles, where the game checks for water"></span>
+    </div>
+    <div class="row"><label>Ice</label>
+      <select id="iceSel">
+        <option value="none">none</option><option value="all">all the floor</option><option value="spans">stretches</option>
+      </select>
+      <input type="text" id="iceSpans" placeholder="x from-to: 32-64, 0-16" title="Stretches of the panel (x from 0 to 64) where the floor is ice: where Mario's middle is, he slides">
+    </div>
+    <div class="row" id="outlineRow"><label>Enemy outlines</label>
+      <select id="outlines" title="SMB3's dark areas (8-1, 7-5, the undergrounds, the pyramid's inside, the hand traps...) give the enemies dark teal outlines instead of black: the level's header picks that sprite palette">
+        <option value="black">black</option><option value="teal">dark teal (a dark area)</option>
+      </select>
+    </div>
+    <p class="help">Wading: the water's surface is the cyan line in the preview; he jumps out of it, slowly, and sinks back in.
+      A waterfall pushes him down hard (strokes up, no bubbles). Ice is the cyan along the floor.
+      These are each scene's own; a new scene starts with the selected one's.</p>
   </div>
   <div id="status"></div>
 </aside>
@@ -142,7 +160,7 @@ let GAME = localStorage.getItem("pickerGame") || "SMB3";
 let S = null;              // /api/state
 let cur = null;            // the open map entry
 let img = null, px = null; // its image and pixels
-let pieces = [];           // [{x, top, lo, hi, underwater, ownSky}]
+let pieces = [];           // [{x, top, lo, hi, water, surface, ice, outlines, enemies}] (water: none/underwater/wading/waterfall; ice: null, true or [[x0, x1], ...])
 let sel = -1, dirty = false, pickingSky = false;
 let sky = [0, 0, 0];
 let hero = null;           // mirrored stand frame canvas
@@ -212,7 +230,6 @@ async function switchGame(name, then) {
     ctx.clearRect(0, 0, map.width, map.height); map.width = map.height = 0;
     $("title").textContent = "Pick a map"; $("add").disabled = true; list(); preview();
     await load();
-    $("skyNote").textContent = GAME;
     if ($("all").classList.contains("on")) showAll(false);
   }
 }
@@ -226,11 +243,10 @@ const spriteUrl = path => "sprites/" + path.split("/").map(encodeURIComponent).j
 // ---- SMW: backgrounds ----
 const isSMW = () => GAME === "SMW";
 async function bgSheet(path) { return bgImages[path] ||= await image(spriteUrl(path)); }
-// one frame of a background as a canvas, its placeholder sky see-through (indoors: the level's sky)
+// one frame of a background as a canvas, its placeholder sky filled with the level's sky
 const bgCache = {};
 async function bgFrame(id, f) {
-  const indoor = S.smw.backgrounds[id].indoor;
-  const k = id + ":" + f + (indoor ? ":" + sky : "");
+  const k = id + ":" + f + ":" + sky;
   if (bgCache[k]) return bgCache[k];
   const bg = S.smw.backgrounds[id], [x, y, w, h] = bg.frames[f];
   const c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -238,7 +254,7 @@ async function bgFrame(id, f) {
   const d = cc.getImageData(0, 0, w, h), ph = S.smw.placeholder;
   for (let i = 0; i < d.data.length; i += 4)
     if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) {
-      if (indoor) { d.data[i] = sky[0]; d.data[i + 1] = sky[1]; d.data[i + 2] = sky[2]; } else d.data[i + 3] = 0;
+      d.data[i] = sky[0]; d.data[i + 1] = sky[1]; d.data[i + 2] = sky[2];
     }
   cc.putImageData(d, 0, 0);
   return bgCache[k] = c;
@@ -304,8 +320,12 @@ async function open(m) {
   px = cc.getImageData(0, 0, img.width, img.height).data;
   const L = m.level;
   // a scene's own settings (after its top), else the level's
-  pieces = L ? L.pieces.map(([x, lo, hi, top, o = {}]) => ({ x, lo, hi, top: top ?? L.top,
-    underwater: o.underwater ?? !!L.underwater, ownSky: o.own_sky ?? !!L.day_sky })) : [];
+  pieces = L ? L.pieces.map(([x, lo, hi, top, o = {}]) => {
+    const surface = o.surface ?? L.surface, fall = o.waterfall ?? L.waterfall;
+    const water = fall ? "waterfall" : surface != null ? "wading" : (o.underwater ?? L.underwater) ? "underwater" : "none";
+    return { x, lo, hi, top: top ?? L.top, water, surface: surface ?? 8, ice: o.ice ?? L.ice ?? (L.slippery ? true : null),
+             outlines: o.outlines ?? L.outlines ?? "black", enemies: o.enemies };   // (its own enemy mix, kept as it is)
+  }) : [];
   sky = L ? L.sky.slice() : isSMW() ? (m.sky || S.smw.skies[2]).slice() : guessSky();
   bgId = (L && L.background) || m.background || "S00";
   bgShift = (L && L.bg_shift) ? L.bg_shift.slice() : [0, 0];
@@ -382,7 +402,7 @@ function draw() {
 // exactly as that scene shows it (it moves at half speed, so the boxes differ).
 function drawBackdrop(z) {
   const bg = S.smw.backgrounds[bgId];
-  const f = bgCache[bgId + ":0" + (bg.indoor ? ":" + sky : "")];
+  const f = bgCache[bgId + ":0:" + sky];
   if (!f) { const want = bgId; bgFrame(bgId, 0).then(() => { if (bgId === want) draw(); }); return; }
   // one placement for the whole map, so every scene's box shows just what's around it
   const [bx, by] = bgWindow({ x: 0, top: 0 });
@@ -397,7 +417,7 @@ function preview() {
   if (!p) { pctx.fillStyle = "#000"; pctx.fillRect(0, 0, W, H); return; }
   if (isSMW()) { smwPreview(p); return; }
   const d = pctx.createImageData(W, H);
-  const panelSky = p.ownSky ? sky : S.games[GAME].sky;
+  const panelSky = sky;
   // the builder's rule: sky shows through if any sky is in the window, else the background is black
   let nSky = 0, nBlack = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -407,7 +427,7 @@ function preview() {
     else { const c = at(X, Y); if (!(c[0] | c[1] | c[2])) nBlack++; }
   }
   // as the builder decides: underwater scenes and mostly-black windows show the map as it is
-  const asIs = p.underwater || (nBlack > W * H / 2 && nSky * 4 < nBlack);
+  const asIs = p.water === "underwater" || (nBlack > W * H / 2 && nSky * 4 < nBlack);
   const anySky = nSky > 0 && !asIs;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const X = p.x + x, Y = p.top + y, o = (y * W + x) * 4;
@@ -419,6 +439,14 @@ function preview() {
   pctx.putImageData(d, 0, 0);
   const hx = Math.max(p.lo, Math.min(p.hi, +$("heroX").value));
   if (hero) pctx.drawImage(hero, hx, GROUND - hero.height);
+  marks(p);
+}
+
+// the scene's water surface (wading) and its ice, over the preview
+function marks(p) {
+  pctx.fillStyle = "rgba(80, 230, 255, 0.85)";
+  if (p.water === "wading") pctx.fillRect(0, p.surface, W, 1);
+  for (const [a, b] of p.ice === true ? [[0, W]] : p.ice || []) pctx.fillRect(a, GROUND, b - a, 1);
 }
 
 // SMW: the panel's sky, the background window (animated), the stage window with
@@ -437,7 +465,7 @@ async function tileFrames() {        // the animated tiles sheet, magenta see-th
 }
 
 function smwPreview(p) {
-  const bg = S.smw.backgrounds[bgId], panelSky = p.ownSky ? sky : S.games[GAME].sky;
+  const bg = S.smw.backgrounds[bgId], panelSky = sky;
   const frames = bg.frames.map((_, f) => bgFrame(bgId, f));
   const T = S.smw.tiles, mine = stageTiles.filter(([x, y, n]) => {
     const [, , w, h] = T.anims[n][0];
@@ -465,6 +493,7 @@ function smwPreview(p) {
     pctx.drawImage(stage, 0, 0);
     const hx = Math.max(p.lo, Math.min(p.hi, +$("heroX").value));
     if (hero) pctx.drawImage(hero, hx, GROUND - hero.height);
+    marks(p);
   };
   paint();
   if (bg.fps || mine.length) anim = setInterval(paint, 1000 / 30);
@@ -477,7 +506,8 @@ function list() {
     const tr = document.createElement("tr"); if (i === sel) tr.className = "on";
     tr.innerHTML = `<td>${i + 1}</td>` +
       ["x", "top", "lo", "hi"].map(k => `<td><input type="number" data-k="${k}" value="${p[k]}"></td>`).join("") +
-      `<td class="help">${[p.underwater && "water", p.ownSky && "own sky"].filter(Boolean).join(", ")}</td>` +
+      `<td class="help">${[{ underwater: "water", wading: "wading", waterfall: "waterfall" }[p.water],
+                           p.ice && "ice", p.outlines === "teal" && "teal"].filter(Boolean).join(", ")}</td>` +
       `<td><button class="b" title="Remove">✕</button></td>`;
     tr.onclick = e => { if (e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { select(i); scrollTo(i); } };
     tr.querySelectorAll("input").forEach(inp => {
@@ -502,8 +532,25 @@ function flags() {
   $("sceneFlags").style.display = p ? "" : "none";
   if (!p) return;
   $("selNo").textContent = sel + 1;
-  $("ownSky").checked = p.ownSky;
-  $("underwater").checked = p.underwater;
+  $("water").value = p.water;
+  $("surface").value = p.surface;
+  $("surfaceRow").style.display = p.water === "wading" ? "" : "none";
+  $("iceSel").value = p.ice === true ? "all" : p.ice ? "spans" : "none";
+  $("iceSpans").style.display = p.ice && p.ice !== true ? "" : "none";
+  if (document.activeElement !== $("iceSpans")) $("iceSpans").value = spansText(p.ice);
+  $("outlineRow").style.display = GAME === "SMB3" ? "" : "none";
+  $("outlines").value = p.outlines || "black";
+}
+
+const spansText = (ice) => ice && ice !== true ? ice.map(([a, b]) => `${a}-${b}`).join(", ") : "";
+// "32-64, 0-16" as [[32, 64], [0, 16]] (each within the panel, from < to)
+function parseSpans(text) {
+  const out = [];
+  for (const m of text.matchAll(/(\d+)\s*-\s*(\d+)/g)) {
+    const a = Math.max(0, Math.min(W, +m[1])), b = Math.max(0, Math.min(W, +m[2]));
+    if (a !== b) out.push([Math.min(a, b), Math.max(a, b)]);
+  }
+  return out;
 }
 
 function select(i, redrawList = true) { sel = i; draw(); if (redrawList) list(); else flags(); }
@@ -571,7 +618,9 @@ function tileX(x) { return Math.max(0, Math.min(Math.floor((img.width - W) / 16)
 function addAt(mx, my, free) {
   const like = pieces[sel] || pieces[pieces.length - 1] || {};     // a new scene starts like the selected one
   const p = { x: tileX(mx - W / 2), top: Math.max(0, Math.min(img.height - H, Math.round(my - GROUND))), lo: 0, hi: 48,
-              underwater: !!like.underwater, ownSky: !!like.ownSky };
+              water: like.water || "none", surface: like.surface ?? 8,
+              ice: pieces.length ? like.ice ?? null : (cur.slippery ? true : null),
+              outlines: like.outlines || "black" };
   if ($("snap").checked && !free) snap(p);
   pieces.push(p); sel = pieces.length - 1; setDirty(true); draw(); list();
 }
@@ -608,8 +657,24 @@ window.addEventListener("keydown", e => {
 $("zoom").onchange = () => { if (img) { resize(); draw(); } };
 $("others").onchange = draw;
 $("heroX").oninput = preview;
-$("ownSky").onchange = () => { if (!pieces[sel]) return; pieces[sel].ownSky = $("ownSky").checked; setDirty(true); preview(); list(); };
-$("underwater").onchange = () => { if (!pieces[sel]) return; pieces[sel].underwater = $("underwater").checked; setDirty(true); preview(); list(); };
+const sceneChanged = () => { setDirty(true); preview(); list(); };
+$("water").onchange = () => { if (!pieces[sel]) return; pieces[sel].water = $("water").value; sceneChanged(); };
+$("surface").onchange = () => {
+  if (!pieces[sel]) return;
+  pieces[sel].surface = Math.max(1, Math.min(24, Math.round(+$("surface").value) || 8)); sceneChanged();
+};
+$("iceSel").onchange = () => {
+  const p = pieces[sel]; if (!p) return;
+  const v = $("iceSel").value;
+  p.ice = v === "all" ? true : v === "spans" ? (Array.isArray(p.ice) && p.ice.length ? p.ice : [[0, W / 2]]) : null;
+  sceneChanged();
+};
+$("iceSpans").onchange = () => {
+  const p = pieces[sel]; if (!p) return;
+  const spans = parseSpans($("iceSpans").value);
+  p.ice = spans.length ? spans : null; sceneChanged();
+};
+$("outlines").onchange = () => { if (!pieces[sel]) return; pieces[sel].outlines = $("outlines").value; sceneChanged(); };
 $("pickSky").onclick = () => { pickingSky = !pickingSky; $("pickSky").classList.toggle("on", pickingSky); status(pickingSky ? "Click a sky pixel on the map." : ""); };
 $("save").onclick = save;
 $("discard").onclick = () => {
@@ -633,7 +698,7 @@ async function save() {
   if (!cur) return;
   if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
   const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky, background: bgId, bg_shift: bgShift,
-                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { underwater: p.underwater, own_sky: p.ownSky }]) };
+                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, enemies: p.enemies }]) };
   const r = await (await fetch("api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }
   setDirty(false);
@@ -697,7 +762,7 @@ $("allRefresh").onclick = () => showAll(true);
 $("onlySmb3").onchange = () => showAll(false);
 
 document.body.classList.toggle("smw", isSMW());
-load().then(() => { $("skyNote").textContent = GAME; });
+load();
 </script>
 </body>
 </html>

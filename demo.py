@@ -10,7 +10,6 @@ found again later. While it runs, type into the terminal (each followed by Enter
 
   (just Enter)  next              b   back
   a number      jump to it        p   pause / resume auto-advance
-  n             night / day       d   dusk, then dawn, then day again
   q             quit
 
 Paused in the characters demo, the same enemy keeps arriving the way it does
@@ -31,20 +30,18 @@ import random
 import sys
 import threading
 import time
-from datetime import datetime, time as dtime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw
 
 from main import HERE, load_config, make_matrix
-from spriteboard import astro, font
+from spriteboard import font
 from spriteboard.mario import MarioScene
 from spriteboard.scene import W, H
 from spriteboard.sheets import load_cast
-from spriteboard.weather import Weather
 
 FPS = 20
-LAT, LON = 40.7128, -74.0060
 
 
 def label(img, text, colour=(255, 255, 255)):
@@ -61,11 +58,23 @@ def describe(scene, n, li, pi, theme_levels):
     x, *_rest = lv["pieces"][pi]
     extra = []
     if scene.levels[li]["night"]:
-        extra.append("night only")
-    if scene.levels[li]["pieces"][pi][4]:
+        extra.append("night")
+    piece = scene.levels[li]["pieces"][pi]
+    floor = piece[9]
+    if floor["waterfall"]:
+        extra.append("waterfall")
+    elif floor["surface"] is not None:
+        extra.append("wading")
+    elif piece[4]:
         extra.append("underwater")
-    elif scene.levels[li]["pieces"][pi][3]:
+    elif piece[3]:
         extra.append("indoor")
+    if floor["ice"]:
+        extra.append("ice")
+    if floor["outlines"] == "teal":
+        extra.append("teal outlines")
+    if floor["enemies"] != scene.levels[li]["enemies"]:
+        extra.append("own enemies")
     return f"scene {n:2d}: {lv['name']}, x={x}" + (f" ({', '.join(extra)})" if extra else "")
 
 
@@ -76,9 +85,10 @@ def character_tests(scene):
         for pi, piece in enumerate(lv["pieces"]):
             indoor, underwater = piece[3], piece[4]
             look = lv["indoor"] if indoor else "outdoors"
-            for kind in lv["enemies"]:
+            for kind in piece[9]["enemies"]:
                 variants = scene.enemy_kinds[kind][1]
-                colours = look if indoor and (look in variants or "underground" in variants) else "outdoors"
+                colours = ("teal" if piece[9]["outlines"] == "teal" and "teal" in variants
+                           else look if indoor and (look in variants or "underground" in variants) else "outdoors")
                 if (kind, colours) not in seen:
                     seen.add((kind, colours))
                     tests.append((li, pi, kind, colours))
@@ -107,12 +117,9 @@ def main():
     cfg = load_config(Path(args.config))
     tz = ZoneInfo(cfg.get("timezone", "America/Denver"))
     cast = load_cast()
-    scene = MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast],
-                       lat=LAT, lon=LON, awake=(dtime(7), dtime(21)),
-                       lights_out=dtime(22, 30))
+    scene = MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast])
     scene.auto = False
     theme_levels = json.loads((HERE / "spriteboard/sprites/mario.json").read_text())["levels"]
-    weather = Weather("clear", 10, 1.0, 50.0)
     noon = datetime.now(tz).replace(hour=12, minute=0)
     step = 1 / FPS
 
@@ -130,7 +137,7 @@ def main():
             li, pi = item[0], item[1]
             scene.goto(li, pi)
             for _ in range(10):
-                img = scene.render(noon, weather, step)
+                img = scene.render(noon, step)
             label(img, str(n))
             X, Y = ((n - 1) % cols) * 200, ((n - 1) // cols) * 112
             sheet.paste(img.resize((192, 96), Image.NEAREST), (X, Y + 14))
@@ -166,16 +173,6 @@ def main():
             scene._spawn_oneup() if kind == "oneup" else scene._spawn(kind)
         return time.monotonic()
 
-    # Lighting: the scene is drawn at a time of day that gives it (today's sun times here).
-    lighting = "day"
-
-    def lit_time():
-        now = datetime.now(tz)
-        _, rise, set_, _ = astro.day_window(now, LAT, LON)
-        at = {"day": now.replace(hour=12, minute=0), "dusk": set_ + timedelta(minutes=10),
-              "dawn": rise - timedelta(minutes=15), "night": set_ + timedelta(minutes=90)}[lighting]
-        return at.replace(second=now.second, microsecond=now.microsecond)
-
     started = show(i)
     while True:
         frame_start = time.monotonic()
@@ -190,12 +187,6 @@ def main():
             paused = not paused
             next_enemy = None
             print("paused" if paused else "resumed", flush=True)
-        elif key in ("n", "d"):
-            if key == "n":
-                lighting = "day" if lighting == "night" else "night"
-            else:
-                lighting = {"dusk": "dawn", "dawn": "day"}.get(lighting, "dusk")
-            print(f"lighting: {lighting}", flush=True)
         elif key == "b":
             jump = (i - 1) % len(items)
         elif key == "":
@@ -225,7 +216,7 @@ def main():
                 if scene.enemy:            # (a Cheep-Cheep waits until the hero stands still)
                     next_enemy = None
 
-        img = scene.render(lit_time(), weather, step)
+        img = scene.render(datetime.now(tz), step)
         label(img, str(i + 1))
         canvas.SetImage(img)
         canvas = matrix.SwapOnVSync(canvas)

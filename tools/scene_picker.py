@@ -4,14 +4,19 @@ dragging boxes over its map.
     .venv/bin/python tools/scene_picker.py        # then open http://localhost:8765
 
 It reads and writes spriteboard/sprites/mario.json (only the "pieces", "top",
-"sky", "day_sky" and "underwater" of the level being saved, and for SMW its
+"sky", "underwater" and "slippery" of the level being saved, and for SMW its
 "background" and "bg_shift", adding the level if it's new) and can run
 tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps.
 
-Underwater and keeping the level's own sky are set per scene. Where all of a
-level's scenes agree, the level says it ("underwater": true, "day_sky"); where
-they don't, a scene that differs says so after its top: [x, lo, hi, top,
-{"underwater": true}] or {"own_sky": false}.
+The water and the ice are set per scene. Where all of a level's scenes agree, the
+level says it ("underwater": true, "slippery": true); where they don't, a scene
+that differs says so after its top: [x, lo, hi, top, {...}] with "underwater":
+true, "surface": 8 (wading: the water starts at that panel row, 0 at the top),
+"waterfall": true, "ice": true, or "ice": [[32, 64]] (ice only on those
+stretches of the panel, x from 0 to 64). SMB3's dark areas give their enemies teal
+outlines: "outlines": "teal", the same way (the level's, or a scene's own).
+A scene's own enemy mix ("enemies": {...}, set in mario.json: the fish in a level's
+water room) is kept as it is.
 """
 import base64
 import io
@@ -44,10 +49,11 @@ def dump(theme):
     text = json.dumps(theme, indent=4)
     text = re.sub(r"\[\s*([-0-9.,\s]+?)\s*\]",
                   lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + "]", text)
-    # a scene with its own settings, [x, lo, hi, top, {...}], on one line too
-    text = re.sub(r"\[\s*([-0-9,\s]+?),\s*\{\s*([^{}\[\]]*?)\s*\}\s*\]",
+    # a scene with its own settings, [x, lo, hi, top, {...}], on one line too (its own
+    # enemy mix, {"enemies": {...}}, with it)
+    text = re.sub(r"\[\s*([-0-9,\s]+?),\s*\{\s*((?:[^{}]|\{[^{}]*\})*?)\s*\}\s*\]",
                   lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + ", {"
-                  + ", ".join(v.strip() for v in m.group(2).split(",")) + "}]", text)
+                  + re.sub(r"([\[{])\s+", r"\1", re.sub(r"\s+([\]}])", r"\1", re.sub(r"\s*\n\s*", " ", m.group(2)))) + "}]", text)
     return text + "\n"
 
 
@@ -64,10 +70,11 @@ def state():
             if game == "SMW":                # its maps are foreground only: a background and sky go behind
                 m.update({"background": smw.default_background(world, title, sheet),
                           "sky": smw.default_sky(sheet), "number": smw.LEVELS.get(sheet, {}).get("level"),
-                          "bg_y": smw.LEVELS.get(sheet, {}).get("bg_y", 0)})
+                          "bg_y": smw.LEVELS.get(sheet, {}).get("bg_y", 0),
+                          "slippery": smw.slippery(sheet)})
             maps.append(m)
         cast = theme["games"][game]["cast"][0]
-        out["games"][game] = {"maps": maps, "sky": theme["games"][game]["sky"], "hero": cast}
+        out["games"][game] = {"maps": maps, "hero": cast}
         out["characters"][cast] = chars[cast]
     out["smw"] = {"backgrounds": smw.backgrounds(), "skies": smw.SKIES, "placeholder": smw.PLACEHOLDER,
                   "tiles": {"sheet": smw.TILES, "key": smw.TILE_KEY, "fps": smw.TILE_FPS, "anims": smw.TILE_ANIMS}}
@@ -93,10 +100,15 @@ def stage_tiles(sheet):
 def save(req):
     theme = json.loads(THEME.read_text())
     game, sheet = req["game"], req["sheet"]
-    # [x, lo, hi, top, {"underwater": bool, "own_sky": bool}] (the settings: else the level's)
-    flags = lambda p, k: bool(p[4].get(k)) if len(p) > 4 else bool(req.get(k))
-    wet = [flags(p, "underwater") for p in req["pieces"]]
-    own = [flags(p, "own_sky") for p in req["pieces"]]
+    # [x, lo, hi, top, {"water": "none" | "underwater" | "wading" | "waterfall", "surface": rows,
+    #  "ice": true | [[x0, x1], ...] | null, "outlines": "black" | "teal", "enemies": {...}}]: each scene's own
+    opts_in = [p[4] if len(p) > 4 else {} for p in req["pieces"]]
+    water = [o.get("water", "none") for o in opts_in]
+    sunk = [w == "underwater" for w in water]
+    wet = [w != "none" for w in water]
+    ice = [o.get("ice") or None for o in opts_in]
+    ice = [True if v is True else [[int(a), int(b)] for a, b in v] if v else None for v in ice]
+    teal = [o.get("outlines") == "teal" for o in opts_in]
     pieces = [[int(x), int(lo), int(hi), int(top)] for x, lo, hi, top, *_ in req["pieces"]]
     levels = theme["levels"]
     i = next((i for i, l in enumerate(levels) if l["sheet"] == sheet), None)
@@ -109,12 +121,21 @@ def save(req):
     tops = [p[3] for p in pieces]
     top = max(set(tops), key=tops.count)
     rows = []
-    for p, w, o in zip(pieces, wet, own):
+    all_ice = all(v is True for v in ice)
+    for p, o, w, sk, v, tl in zip(pieces, opts_in, water, sunk, ice, teal):
         opts = {}
-        if any(wet) and not all(wet) and w:
+        if any(sunk) and not all(sunk) and sk:
             opts["underwater"] = True                 # the level isn't, this scene is
-        if any(own) and not all(own) and not o:
-            opts["own_sky"] = False                   # the level keeps its sky, this scene doesn't
+        if w == "wading":
+            opts["surface"] = max(1, min(int(o.get("surface", 8)), 24))
+        elif w == "waterfall":
+            opts["waterfall"] = True
+        if v and not all_ice:
+            opts["ice"] = v                           # the level isn't icy, this scene (or part of it) is
+        if tl and not all(teal):
+            opts["outlines"] = "teal"                 # a dark area in a level that isn't all dark
+        if o.get("enemies"):
+            opts["enemies"] = o["enemies"]            # its own enemy mix (set in mario.json), kept
         rows.append(p + [opts] if opts else p if p[3] != top else p[:3])
     if i is None:
         level = {"name": req.get("name") or stages.level_name(game, Path(sheet).stem.split(" Stages - ", 1)[-1]), "sheet": sheet}
@@ -128,12 +149,18 @@ def save(req):
     level["pieces"] = rows
     level.setdefault("enemies", smw.default_enemies(sheet, any(wet)) if game == "SMW"
                      else dict(DEFAULT_ENEMIES.get(game, {})))
-    if all(wet):
+    if all(sunk):
         level["underwater"] = True
     else:
         level.pop("underwater", None)
-    if game == "SMW" and smw.slippery(sheet):
+    if all(teal):
+        level["outlines"] = "teal"           # SMB3: a dark area, the enemies outlined in teal
+    else:
+        level.pop("outlines", None)
+    if all_ice:
         level["slippery"] = True             # an ice level: Mario slides
+    else:
+        level.pop("slippery", None)
     if game == "SMW":
         level["background"] = req["background"]
         shift = [int(v) for v in req.get("bg_shift", [0, 0])]
@@ -141,10 +168,9 @@ def save(req):
             level["bg_shift"] = shift
         else:
             level.pop("bg_shift", None)
-    if any(own):
-        level["day_sky"] = level["sky"]
-    else:
-        level.pop("day_sky", None)
+    level.pop("day_sky", None)               # (the level's sky is always drawn now)
+    for k in ("surface", "waterfall", "ice"):
+        level.pop(k, None)                   # (each scene says its own)
     THEME.write_text(dump(theme))
     return {"ok": True, "level": level}
 

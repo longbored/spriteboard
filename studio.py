@@ -6,7 +6,7 @@
 
 The Live tab shows the panel as the Pi draws it, with controls to pause, step,
 slow down or fast-forward, jump to any scene, send in an enemy, and set the
-time, lighting and weather. The Scenes tab is the scene picker
+time. The Scenes tab is the scene picker
 (tools/scene_picker.py, served here under /scenes/); what it saves and builds
 shows in Live when you go back to it. The Sprites tab places each character's
 and enemy's frames on its sheet (tools/sprite_picker.py), and can send what
@@ -29,13 +29,11 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo
 
-from main import HERE, hhmm, load_config
-from spriteboard import astro
+from main import HERE, load_config
 from spriteboard.mario import THEME_FILE, MarioScene
 from spriteboard.scene import W, H
 from spriteboard.catalog import Catalog
 from spriteboard.sheets import cast_names, load_cast
-from spriteboard.weather import KINDS, Weather
 
 sys.path.insert(0, str(HERE / "tools"))
 import scene_picker as picker  # noqa: E402
@@ -52,19 +50,16 @@ log = logging.getLogger("studio")
 
 
 class Board:
-    """One running board: the scene, its simulated clock and weather. Every
+    """One running board: the scene and its simulated clock. Every
     method is called with the lock held."""
 
     def __init__(self, cfg):
         self.cfg = cfg
         self.lock = threading.Lock()
         self.tz = ZoneInfo(cfg.get("timezone", "America/Denver"))
-        loc = cfg.get("location", {})
-        self.lat, self.lon = loc.get("lat", 40.7128), loc.get("lon", -74.0060)
         self.games = [g for g in (cfg.get("games") or GAMES)]
         self.now = datetime.now(self.tz)
         self.clock_rate = 1.0        # sim seconds of clock per second of game time (main.py's --speed)
-        self.weather = Weather("clear", 10, 1.0, 50.0)
         self.gen = 0                 # bumped on every change, so the page drops frames drawn before it
         self.frame_no = 0
         self._build()
@@ -81,20 +76,23 @@ class Board:
         self.stamp = self._files_stamp()
         self.theme = json.loads(THEME_FILE.read_text())
         clock_cfg = self.cfg.get("clock", {})
-        awake = self.cfg.get("awake", ["07:00", "21:00"])
         looks = load_cast()
         names = cast_names(self.cfg.get("cast") or [n for n in ("smb1_mario", "smb1_luigi") if n in looks])
         self.scene = MarioScene(
             cast=[looks[n] for n in names], games=self.games, playlist_file=None,
-            clock_size=clock_cfg.get("size", "small"), clock_corner=clock_cfg.get("corner", "top-left"),
-            lat=self.lat, lon=self.lon, awake=(hhmm(awake[0]), hhmm(awake[1])),
-            lights_out=hhmm(self.cfg.get("lights_out", "22:30")))
+            clock_size=clock_cfg.get("size", "small"), clock_corner=clock_cfg.get("corner", "top-left"))
         levels = [lv for lv in self.theme["levels"] if lv.get("game", "SMB1") in self.games] or self.theme["levels"]
         self.scene_list = []         # (level, piece, label), in mario.json's order, as demo.py numbers them
         for li, lv in enumerate(self.scene.levels):
             for pi, piece in enumerate(lv["pieces"]):
                 x = levels[li]["pieces"][pi][0]
-                tags = [t for t, on in (("night", lv["night"]), ("underwater", piece[4]),
+                floor = piece[9]
+                water = ("waterfall" if floor["waterfall"] else "wading" if floor["surface"] is not None
+                         else "underwater")
+                ice = floor["ice"] and ("ice" if floor["ice"] is True
+                                        else "ice " + " ".join(f"{a}-{b}" for a, b in floor["ice"]))
+                tags = [t for t, on in (("night", lv["night"]), (water, piece[4]), (ice, ice),
+                                        ("teal outlines", floor["outlines"] == "teal"),
                                         ("indoor", piece[3] and not piece[4] and lv["game"] != "SMW")) if on]
                 label = f"{lv['name'] or levels[li].get('sheet', '?')}, x={x}"
                 self.scene_list.append((li, pi, label + (f" ({', '.join(tags)})" if tags else "")))
@@ -106,7 +104,7 @@ class Board:
         for _ in range(n):
             for _ in range(skip):
                 self.now += timedelta(seconds=STEP * self.clock_rate)
-                img = self.scene.render(self.now, self.weather, STEP, STEP * self.clock_rate)
+                img = self.scene.render(self.now, STEP)
                 self.frame_no += 1
             out.append({"px": base64.b64encode(img.tobytes()).decode("ascii"), "info": self.info()})
         return out
@@ -137,10 +135,29 @@ class Board:
             "to_minute": round(s.to_change, 1),
             "on_scene": round(s.on_piece, 1),
             "leaves_after": s.piece_seconds,
-            "night": s.is_night,
-            "own_sky": bool(s.indoor),      # no weather or time of day here (indoors, or SMW's own sky)
-            "snow_cover": round(s.snow_cover, 2),
+            "floor": self.floor_text(),
         }
+
+    def floor_text(self):
+        """What's underfoot and round him in this scene: water and ice (and the
+        enemies' teal outlines, in SMB3's dark areas, and whether it has its own mix)."""
+        s, h = self.scene, self.scene.hero
+        parts = []
+        if h.waterfall:
+            parts.append("in a waterfall")
+        elif h.water_top not in (None, float("inf")):
+            parts.append(f"wading (the water from row {s.floor['surface']} down)")
+        elif h.water_top is not None:
+            parts.append("under water")
+        if h.ice is True:
+            parts.append("ice")
+        elif h.ice:
+            parts.append("ice at x " + ", ".join(f"{a}-{b}" for a, b in h.ice))
+        if s.floor["outlines"] == "teal":
+            parts.append("enemies outlined in teal (a dark area)")
+        if s.floor["enemies"] != s.level["enemies"]:
+            parts.append("its own enemies (not the level's)")
+        return "; ".join(parts)
 
     # --- controls -------------------------------------------------------------------
 
@@ -155,10 +172,6 @@ class Board:
             "auto": s.auto,
             "time": self.now.strftime("%Y-%m-%dT%H:%M:%S"),
             "clock_rate": self.clock_rate,
-            "weather": {"kind": self.weather.kind, "clouds": self.weather.clouds,
-                        "intensity": self.weather.intensity},
-            "weather_kinds": list(KINDS),
-            "snow_cover": s.snow_cover,
             "info": self.info(),
             "note": getattr(self, "note", ""),
         }
@@ -231,22 +244,8 @@ class Board:
             else:
                 self.now = datetime.fromisoformat(c["time"]).replace(tzinfo=self.tz)
             s.shown = None                          # the clock shows the new time at once
-        elif act == "lighting":
-            _, rise, set_, _ = astro.day_window(self.now, self.lat, self.lon)
-            at = {"day": self.now.replace(hour=12, minute=0, second=0),
-                  "dusk": set_ + timedelta(minutes=10), "dawn": rise - timedelta(minutes=15),
-                  "night": set_ + timedelta(minutes=90)}[c["at"]]
-            self.now, s.shown = at, None
         elif act == "clock_rate":
             self.clock_rate = max(0.0, min(float(c["rate"]), 600.0))
-        elif act == "weather":
-            w = self.weather
-            kind = c.get("kind", w.kind)
-            self.weather = Weather(kind if kind in KINDS else w.kind, int(c.get("clouds", w.clouds)),
-                                   float(c.get("intensity", w.intensity)), w.temp)
-        elif act == "snow_cover":
-            s.snow_cover = max(0.0, min(float(c["value"]), 1.0))
-            s.snowman = s.snow_cover >= 0.95
         else:
             raise ValueError(f"unknown action {act!r}")
         self.gen += 1

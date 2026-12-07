@@ -4,9 +4,8 @@ An off-season scene for the 64×32 LED panel on `raspberrypi`, the Pi that shows
 scores in season: a non-interactive animated loop with a small clock in a corner.
 For where things stand now (what's running, how it's put together, what's been
 checked, what's still open), see [docs/STATE.md](docs/STATE.md).
-There are two themes (`"theme"` in `config.json`, or `--theme`):
 
-## Mario theme (the default when `spriteboard/sprites/mario.json` exists)
+## Mario theme
 
 - **Levels:** `mario.json` lists levels, each with its 64×32 scenes (where they
   are on the level's map) and the enemies that appear there. The board draws
@@ -30,15 +29,15 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   row), 1-2 (a big hill, round bushes), 1-3 (pastel blocks, a tree hill), 1-4,
   1-5 and 1-6 (hills and bushes), and Desert Land 2-1 (pyramids) and 2-4
   (desert ground, and on top of the block wall between palms), walked by SMB3's small Mario
-  and Luigi among SMB3 Goombas and Koopas, under SMB3's pale cyan sky. All the
+  and Luigi among SMB3 Goombas and Koopas, under each level's own sky. All the
   scenes are shuffled together. Scenes only use flat ground with
   nothing solid, no coins and no blocks to bump into, since the hero can't
   interact with those.
-- **Sky:** each map's flat sky colour is made transparent, so the shared sky
-  shows through: day/night, sun, moon, stars, clouds and weather. Maps with a
-  black night sky drawn in (`"night": true`: 3-1, 3-3, 6-2, 6-3) join the
-  shuffle only after sunset. A piece with no sky (underground, castle,
-  underwater) gets no weather and no dimming at dusk or night, and its enemies
+- **Sky:** every scene is drawn over its level's own sky colour (`sky`), as
+  the game draws it, at any hour: there's no weather and no day or night on
+  the board. Maps with a black night sky drawn in (`"night": true`: 3-1, 3-3,
+  6-2, 6-3) are in the shuffle like any other. A piece with no sky
+  (underground, castle, underwater) has its enemies
   use the level's indoor colours (`"indoor": "castle"` for 1-4, underground
   otherwise). A mostly-black scene counts as indoors even with a few
   sky-coloured pixels in it; `"underwater": true` marks a level whose water is
@@ -69,7 +68,12 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   hatch in the deck, throw a spinning wrench for the hero to hop over, and get
   stomped back down; and in 3-1's water red Cheep-Cheeps swim
   over his head while Bloopers pulse in, bob in front of him and pulse off up
-  and away. Passers-by wait for the hero to stop walking before they come.
+  and away. Green Cheep-Cheeps swim slowly past, bobbing, in the water rooms
+  of 2-2, 3-5, 3-9 and 6-6 (teal-outlined there, a dark area), and light blue
+  in 3-Fortress 1 and 2's (the fortresses' sprite colours give the green one
+  $2C cyan); in 7-4's water Spike Cheeps, the spiky black fish, drift across
+  from either edge, twice as fast leftwards as rightwards, as on the game's
+  screen. Passers-by wait for the hero to stop walking before they come.
 - **The clock as the score:** when an enemy is stomped, the time pops out of it,
   floats to the top and stays there until the next stomp (before the first
   stomp it sits in its configured corner).
@@ -90,29 +94,63 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   Now and then (`oneup.chance`) one slides in at random for him to go and grab.
 - **Underwater**, an air bubble (from the character sheet's tilemap) rises from
   the hero every couple of seconds.
+- **Wading, waterfalls and ice** (SMB3; set per scene in the picker, see
+  `pieces` below):
+  - *Wading* (`"surface": 8`: the water starts at that panel row, the top of
+    the water tiles; World 3's Hammer Bros. 2 & 3 and 7-2): the game looks
+    for water 12 px up a small Mario (`WET_AT`), so standing in it he's in
+    the water. He walks it at his swim speed. A jump out of it is the game's
+    swim stroke out of the water's surface (up+A: −$34 near the top, then
+    ordinary gravity in the air), so it's a slow, low jump; coming back down
+    into the water, it stops dead (the game zeroes his speed going in) and he
+    sinks slowly (1/16 every other frame, up to $20) with swim frames. A
+    splash (the Particles sheet's 6 steps over 32 frames) plays where he goes
+    in or out, and bubbles only rise while his mouth is under.
+  - *Waterfall* (`"waterfall": true`: 4-1's falls): the game's InWater 2,
+    which adds 1.5/16 a frame of pull down, up to $3C. Each stroke starts from
+    a standstill and the falls stall it at about 13 px, so he climbs to a head
+    stroke by stroke and is pushed back down fast; his bounce is weaker too.
+    The spray plays on his head, and there are no bubbles. Enemies in a
+    waterfall aren't in water (the game's rule).
+  - *Ice* (`"ice": true` for the whole floor, or `"ice": [[32, 64]]` for
+    stretches of the panel, x 0–64; a level's `"slippery": true` is the whole
+    floor of every scene): he slides wherever his middle is over ice. The
+    game has two grades (snow tops a little slippery, ice blocks very), which
+    are one here.
+- **Teal outlines in SMB3's dark areas** (`"outlines": "teal"`, a level's or a
+  scene's own; the picker's "Enemy outlines"): each level's header picks one
+  of its tileset's four sprite palettes, and the dark areas (8-1, 7-5, 7-1's
+  pipe maze, 5-2, the undergrounds of 1-5, 4-3 and 6-5, the 2-Pyramid's
+  inside, the 8 Hand Traps, 2-Fortress) pick one with dark teal ($0C) where the
+  usual one has black ($0F), so the enemies' outlines don't vanish into the
+  black. The enemies there are drawn with black swapped for the sheet's teal
+  (which gives exactly the sheet's own teal rows).
 - **Scenes:** after `piece_minutes` (1) the hero walks off one edge (mostly the nearer one; on the next scene he walks on from the other, as if he kept going) and
   the next scene starts, always well clear of a minute change, so each scene
   gets about a minute and one minute-turnover stomp. Scenes from all levels are shuffled together; each plays
   once before any repeats (`"order": "levels"` plays them level by level). The
   run is saved in `.playlist.json` (on the Pi; not in git, and left out of the
   deploy), so a restart carries on with it rather than reshuffling; scenes added
-  since slip into what's left of it. Night-sky scenes wait in the run until
-  after dark rather than being skipped. Mario walks about three scenes to
+  since slip into what's left of it. Mario walks about three scenes to
   Luigi's one (`cast_weights`), picked at random.
 - **The jump goes off the top:** the panel has 7 rows of ground, so to land on a
   16 px Goomba (or a 24 px Koopa) the hero leaves the top edge for a moment.
 - **`mario.json` keys:**
-  - each level: `sheet`, `sky` (the colour made transparent), `top` (the map
+  - each level: `sheet`, `sky` (its sky colour: see-through on the map, and
+    drawn behind its scenes), `top` (the map
     row the slice starts at), `pieces` (`[x, walk_from, walk_to]`, with an
     optional 4th number overriding `top`, and after it optionally the scene's
     own settings where they differ from the level's: `{"underwater": true}`,
-    `{"own_sky": false}`), `enemies` (kind → how often it's
-    picked), and optionally `game` (`SMB1` if not given), `night`, `indoor`, and
-    `day_sky` (its own day sky instead of its game's, as for SMB3's desert levels),
+    `{"surface": 8}`, `{"waterfall": true}`, `{"ice": true}`,
+    `{"ice": [[32, 64]]}`, `{"outlines": "teal"}` or `{"enemies": {...}}`, its own
+    mix: the fish in a land level's water room), `enemies` (kind → how often it's
+    picked), and optionally `game` (`SMB1` if not given), `night`, `indoor`,
+    `underwater`, `slippery` (ice on every scene's floor), `outlines`
+    (`"teal"`: SMB3's dark-area enemy colours, every scene),
     and `erase` (map boxes `[x0, y0, x1, y1]` whose black pixels become sky, for
     things the window cuts off, like palm trunks whose fronds sit above it).
-  - `games`: each game's day `sky` colour and `cast` (characters from
-    `characters.json`).
+  - `games`: each game's `cast` (characters from `characters.json`), and its
+    own items (1-up, star, bubble, SMB3's splash and spray).
   - `enemies` at the top level: where each enemy's frames are (`walk`, then
     `squished` or `shell`; Dry Bones' `collapse`, `pile` and `shake`), `faces: left` if the sheet draws it facing left,
     `underground` / `castle` for the same frames in those colours, and
@@ -154,11 +192,7 @@ and the picker share:
 - **Their sky:** every panel's sky is a placeholder teal (0, 132, 132) that
   the sheet's notes say to replace with one of 8 sky colours. It's filled
   with the level's `sky` colour, so every SMW scene looks as the game draws
-  it, the same at any hour, with no weather (`smw.OWN_SKY`). With `OWN_SKY`
-  off, outdoor backgrounds go see-through instead, so the panel's own sky
-  (day, night, sun, moon, clouds, weather) shows behind the hills, and only
-  the indoor ones (caves, castles, ghost houses, the switch palace mesh) keep
-  the level's sky.
+  it.
 - **Which background:** a level names its own in `background`. The sheets
   don't say which goes where, but a Lunar Magic export of every level does
   (whole levels as the game draws them, named by level number: `105.png` is
@@ -211,9 +245,28 @@ and the picker share:
   Lake and Star World 2 scenes get one fish row at head height, a fish
   every 73 s or so. The Forest of Illusion 4 scene sits just below it and
   gets none.
-- **Building:** SMW scenes aren't matched against a tileset. The build cuts
-  each scene's stage window and background window (every frame) into
-  `SMW/scenes.png`, and `scenes.json` points at them.
+- **Building:** the stage maps are in the same colours as SMW's sheets, so
+  the build splits each scene's stage window into the stage's 16 px tiles and
+  looks each one up exactly (the sheets' magenta, or the pipes sheet's dark
+  red, for the stage's see-through pixels) on every sheet in `SMW/Tilesets/` (Athletic, Castle, Cloud, Forest,
+  Ghost House, Ground, Switch Palace, Underground, Yoshi's House) and on the
+  loose foreground tiles, pipes and objects in `SMW/Miscellaneous/`. A tile on
+  several sheets comes from the one most of its level's tiles come from. A
+  tile on none of them that's one flat colour is drawn as that colour (the
+  Bonus Game's tan sky, painted on the stage). Otherwise it's looked for again
+  in slightly other colours: a sheet's colour may be a shade off the stage's
+  (Donut Secret 2's ice, a used block's highlight), up to two pixels may be
+  odd ones out (that block's highlight is a pixel longer on the stage), and
+  what's nothing on a sheet (its see-through, its plain background, Switch
+  Palace's light pink) may be the tile's see-through or one backdrop colour
+  (the Bonus Game's blocks sit 3 px down the grid, over the stage's tan); the
+  board swaps those colours back and sets those pixels. Failing that, it's
+  looked for in 8x8 quarters (Wendy's Castle's midway goal post, half a tile
+  wide, from the animated sheet's 8x8 pieces). A tile on none even so would be
+  cut from the stage into `SMW/scene-tiles.png`; today all 521 stage tiles in
+  view come from the sheets (22 with colours swapped or pixels set, 2 in
+  quarters) or are a plain colour (8), and every scene is drawn from them. The
+  background window (every frame) is cut into `SMW/scenes.png`.
 - **Animated tiles:** the stage sheets are stills, each ?-block, coin and so
   on caught in one frame. The game's animated tiles sheet
   (`SMW/Miscellaneous/... Foreground Tiles (Animated).png`) has every frame, so
@@ -223,8 +276,8 @@ and the picker share:
   pixels (a ?-block's rounded corners) match anything, so blocks against a
   solid backdrop (Bonus Game) are found too, and what's behind those corners
   stays put as they animate. A scene with any in view
-  is cut as 8 stage frames (`fg_steps` in `scenes.json`), played at the game's
-  7.5 fps; the picker's preview cycles them too.
+  lists them (`anims` in `scenes.json`, the frames in its `tile_anims`) and the
+  board draws them cycling, 8 steps at the game's 7.5 fps; the picker's preview cycles them too.
 - SMW scenes star SMW's small Mario and Luigi (`smw_mario`, `smw_luigi` in
   `characters.json`). In SMW, Luigi is
   Mario in other colours, so `tools/smw_luigi.py` writes his sheet from
@@ -490,8 +543,7 @@ and the picker share:
 - **The clock** uses each game's own digits in its scenes (`font.HUD`), over
   the `clock` size set in `config.json`, drawn just as the game draws them
   and nothing added: all three come out 7 px tall, in the sheet's white
-  (`font.HUD_WHITE`) by day and night, where the other clocks go amber after
-  dark.
+  (`font.HUD_WHITE`).
   - SMW: its HUD digits (`font.SMW`, the white row of the Fonts sheet: a 5 px
     fill with 2 px strokes) in the sheet's own black outline
     (`font.OUTLINED`), with a colon that sits within the digits rather than
@@ -520,8 +572,9 @@ and the picker share:
     stays down while anything passes over him. Going up off the seabed for a
     stomp (or off a head) is a stroke too, from the frame he leaves the floor,
     never a jump, and there's no spin jump in water (any button's a stroke).
-  - On an ice level (`"slippery": true`: Donut Secret 2 and Awesome; the
-    picker marks new ones from the game's own level table, `smw.SLIPPERY`), he
+  - On ice (`"slippery": true` on a level: Donut Secret 2 and Awesome, the
+    picker starting new SMW ones from the game's own level table,
+    `smw.SLIPPERY`; or a scene's own `"ice"`, see above), he
     picks up speed slowly with his feet going twice as fast as he's moving,
     and slides on when he stops (not with an enemy close).
 - **Leaving by a door or pipe** (`"exits": [[kind, x, width], ...]` on a level,
@@ -616,17 +669,18 @@ and the picker share:
   to place it freely). Left/right arrows move a tile, up/down nudge 1 px
   (Shift: 8), Delete removes, Tab steps through.
 - Walk from / to set where Mario may wander in the window (0–48).
-- For a new map, check the map sky (the colour made see-through: pick the
-  open sky, not water) and whether the panel keeps that sky or uses the
-  game's usual one.
+- For a new map, check the map sky (the colour made see-through and drawn
+  behind the scenes: pick the open sky, not water).
 - SMW maps have no map sky to pick. Instead there's a background menu (with
   the whole background shown and the selected scene's window boxed on it),
-  a nudge across and down, and SMW's 8 sky colours. The sky colour is the
-  panel's day sky if "Keep this sky" is ticked, and fills indoor backgrounds.
-  The preview animates animated backgrounds.
-- "Keep this sky" and "Underwater" are set for the selected scene (a new scene
-  starts with the selected one's), so a level can mix water and dry scenes.
-- Save writes the level's `pieces`, `top`, `sky` and `day_sky` (and SMW's
+  a nudge across and down, and SMW's 8 sky colours, which fill the
+  background's sky. The preview animates animated backgrounds.
+- Water (none, under water, wading with the row its surface is at, or in a
+  waterfall) and ice (none, all the floor, or stretches like `32-64, 0-16`)
+  are set for the selected scene (a new scene starts with the selected
+  one's), so a level can mix them. The preview shows the surface and the
+  ice as cyan lines.
+- Save writes the level's `pieces`, `top`, `sky`, `underwater` and `slippery` (and SMW's
   `background` and `bg_shift`) into
   `mario.json` (new levels get goombas and koopas); Build scenes runs
   `tools/build_scenes.py`. Then deploy as usual.
@@ -661,8 +715,7 @@ docs/DEVELOPING.md for how the code is laid out and how to add things.
 - `demo.py characters` runs each enemy, in each of its colourings, through
   being dealt with.
 - While it runs, type (each followed by Enter): nothing for next, `b` for
-  back, a number to jump, `p` to pause, `n` for night (again for day), `d` for
-  dusk, then dawn, then day, and `q` to quit. `--seconds N` sets the time per scene, `--start N` where
+  back, a number to jump, `p` to pause, and `q` to quit. `--seconds N` sets the time per scene, `--start N` where
   to begin, and `--sheet out.png` draws every scene into one numbered image
   instead.
 
@@ -675,42 +728,20 @@ sudo /home/pi/mlb-led-scoreboard/venv/bin/python3 ~/spriteboard/demo.py scenes
 sudo systemctl start spriteboard
 ```
 
-## Cottage theme
-
-A cottage under snow-capped mountains, with pixel-art characters:
-
-- **The cast** walks around from 07:00 to 21:00, then goes home one at a time
-  (6 minutes apart). The window stays lit until 22:30, then Z's drift up.
-  By default the cast is every character in `spriteboard/sprites/characters.json`,
-  currently Mario and Luigi, cut from the NES sprite sheet in that folder. They
-  skid when they turn around and jump now and then. With no sheet, the original
-  kid in the red beanie walks instead (he carries an umbrella in the rain).
-- **The cat** walks, sits and naps, and mostly sleeps at night.
-- **The slime** hops around, glowing a little after dark.
-- **Sky:** sunrise and sunset are calculated for New York. The sun and moon
-  cross the sky, the moon shows its real phase, and stars twinkle at night.
-  Birds fly by in the day and bats at dusk.
-- **Weather** from OpenWeatherMap (it reuses the scoreboard's key): clouds,
-  rain, snow, thunderstorms with lightning, and fog. Snow builds up on the
-  ground and trees, and after a heavy snowfall a snowman appears.
-- **Holiday lights** on the cottage from 25 November through December.
-
 ## Layout
 
 | Path | What |
 |---|---|
-| `main.py` | Entry point: panel or emulator, clock, weather feed, main loop |
+| `main.py` | Entry point: panel or emulator, clock, main loop |
 | `demo.py` | Test program: every scene numbered, every enemy's defeat |
 | `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live tab) |
-| `spriteboard/sprites.py` | The built-in sprites, drawn as text grids |
+| `spriteboard/sprites.py` | `Sprite`: an image, drawn as it is or mirrored |
 | `spriteboard/catalog.py` | Every sprite by name (`smb1_mario`, `smw_koopa_red`): one lookup for the characters and the enemies, and their frames cut from the sheets |
 | `spriteboard/sheets.py` | Cuts characters out of sprite sheets |
 | `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
-| `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets, laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (Mac only). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png` and `SMB3/scene-tiles.png` |
-| `spriteboard/scene.py` | The cottage scene, plus the shared sky, weather and clock |
+| `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets, laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (Mac only). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png`, `SMB3/scene-tiles.png` (and `SMW/scene-tiles.png`, if a stage tile is on no sheet) |
+| `spriteboard/scene.py` | The base scene: the panel's size and the clock |
 | `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behaviour), the planners, each game's tuning (see docs/DEVELOPING.md) |
-| `spriteboard/astro.py` | Sunrise/sunset and moon phase (no network) |
-| `spriteboard/weather.py` | OpenWeatherMap polling (every 10 min) |
 | `spriteboard/font.py` | Clock digits: 3×5 (small) and 5×7 (large) |
 | `tools/build_scenes.py` | Rebuilds `scenes.json` (scenes as tileset tiles) from the level maps |
 | `tools/scene_picker.py` | Local web tool for choosing scenes by dragging boxes over a map |
@@ -734,8 +765,8 @@ Then open <http://localhost:8890> (or start the `studio` entry in
 `.claude/launch.json`). The studio's Live tab is the panel at its real pace,
 with controls: pause, step a frame, ×¼ to ×16, any scene (numbered as
 `demo.py` numbers them), walk off now, send in an enemy, the everyday loop on
-or off, the time (or dawn, noon, dusk, night), the clock's rate, weather and
-snow cover, and which games' scenes are in. Keys: space plays and pauses, →
+or off, the time, the clock's rate, and which games' scenes are in. The
+readout shows the scene's water and ice. Keys: space plays and pauses, →
 steps, n and b go to the next and previous scene. The engine only runs while
 the page is asking for frames, a short batch at a time, which the page plays
 on its own clock; so the picture never runs fast, and leaving the page pauses
@@ -771,7 +802,7 @@ Family box.
 The older way, the emulator's own view:
 
 ```bash
-.venv/bin/python main.py --time 16:40 --speed 30
+.venv/bin/python main.py --time 11:58
 ```
 
 Then open <http://localhost:8888>. That's the emulator's browser view, set up
@@ -779,11 +810,10 @@ in `emulator_config.json`.
 
 To see it as the Pi shows it (its games: SMB1, SMB3 and SMW), add `--config config.preview.json`
 (or start the `panel-preview` entry in `.claude/launch.json`, which opens it at
-noon in clear weather).
+noon).
 
 Useful flags: `--time HH:MM`, `--date YYYY-MM-DD`, `--speed N`,
-`--weather clear|clouds|rain|snow|storm|fog`, `--intensity 1.4`,
-`--snow-cover 1`, `--theme mario|cottage`, `--cast smb1_mario,smb1_luigi` (or `wanderer`). `--snapshot out.png`
+`--cast smb1_mario,smb1_luigi`. `--snapshot out.png`
 writes a single frame, scaled up 10×.
 
 ## Adding characters from a sprite sheet
@@ -800,14 +830,10 @@ loop), `skid` and `jump` are optional. Frames should face right. Sprites up to
 Copy `config.example.json` to `config.json` (it isn't committed). Every key is
 optional:
 
-- `theme`: `mario` or `cottage`
 - `clock`: `{"size": "small" | "large", "corner": "top-left" | "top-right" | "bottom-left" | "bottom-right" | "top-center"}`;
   the default is small, top-left
-- `cast`: which characters walk, e.g. `["smb1_mario", "smb1_luigi"]` or `["wanderer"]` (the old names, `mario` and `luigi`, still work)
+- `cast`: which characters walk in SMB1's scenes, e.g. `["smb1_mario", "smb1_luigi"]` (the old names, `mario` and `luigi`, still work)
 - `games`: only these games' scenes, e.g. `["SMW"]` (all of them if not given)
-- `scoreboard_config`: borrows the weather key and location from the MLB scoreboard
-- `awake`: when the cast is outside
-- `lights_out`: when the cottage window goes dark
 - `dark`: hours when the panel is blank
 - `panel`: the same flags the scoreboard uses
 

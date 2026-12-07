@@ -20,16 +20,16 @@ each feature; this is the overview.
 
 | Part | What it does |
 |---|---|
-| `main.py` | Reads `config.json`, picks the theme, runs the frame loop on the panel (or the emulator on the Mac). |
-| `spriteboard/scene.py` | The base scene: sky, sun/moon, stars, clouds, weather, the clock and its fonts. |
+| `main.py` | Reads `config.json`, runs the frame loop on the panel (or the emulator on the Mac). |
+| `spriteboard/scene.py` | The base scene: the panel's size and the clock. |
 | `spriteboard/mario/` | The Mario theme package (see docs/DEVELOPING.md): `scene.py` (`MarioScene`: scenes, spawning, the minute sync, scene changes), `hero.py` (Mario and Luigi), `enemies/` (a class per behaviour: how each comes in, moves, is drawn and stomped, and what the hero does about it), `planners.py` (paths for things that pass by), `games.py` (each game's tuning), `common.py`. |
 | `spriteboard/catalog.py` | Every sprite by name, character or enemy (`Catalog()["smw_luigi"]`, `.look(name)`, `.frames(name, variant)`), and the sheets, opened once; the board, the studio's "send" and the Sprites tab all look sprites up through it. |
 | `spriteboard/sheets.py` | Loads the characters (`characters.json`) into `Look`s: stand, walk, run, swim, skid, jump, spin, kick, duck, look up, pipe, dust, kick burst. |
 | `spriteboard/font.py` | The clock fonts: 3×5, the larger font, and each game's own digits (SMW's HUD, SMB1's and SMB3's fonts). |
 | `spriteboard/sprites/mario.json` | The theme: levels (scenes, enemy mixes, exits, pipes...), enemies (sheet frames and settings) and per-game items (1-up, star, bubble). |
-| `spriteboard/sprites/scenes.json` + `SMW/scenes.png` | The built scenes (from `tools/build_scenes.py`): each scene's foreground (with its animated tiles as 8 steps) and background frames. |
+| `spriteboard/sprites/scenes.json` + `SMW/scenes.png` | The built scenes (from `tools/build_scenes.py`): each scene's foreground as a grid of tileset tiles (SMW: plus plain-colour tiles, tiles of 8x8 pieces, its animated tiles, and its background frames in `SMW/scenes.png`; any stage tile on no sheet would go in `SMW/scene-tiles.png`, none today). |
 | `tools/build_scenes.py` | Cuts the scenes from the stage maps. Run it after any change to `pieces` (the user adds levels in the picker). |
-| `tools/scene_picker.py` | The scene picker: a local web page for choosing scenes on a stage map, its background and sky, and saving them into `mario.json`. |
+| `tools/scene_picker.py` | The scene picker: a local web page for choosing scenes on a stage map, its background and sky, each scene's water and ice, and saving them into `mario.json`. |
 | `tools/smw.py` | SMW data: the background sheets, the animated tiles, which sprite is which enemy, default enemy mixes, ice levels, Lunar Magic level data. |
 | `tools/check_scenes.py`, `tools/check_sync.py`, `tools/golden.py` | The simulations used to check changes (below). |
 
@@ -46,7 +46,12 @@ each feature; this is the overview.
   on it (`takeoff_gap`). He stomps, spin-jumps (a puff), kicks shells, ducks under things passing over,
   looks up at things well over him, and catches the star (15 s of running into
   enemies in SMW, 12 in SMB1, 7.5 in SMB3, carried on into the next scene). He walks, runs off the panel, swims
-  and walks on the seabed under water, and slides on ice.
+  and walks on the seabed under water, wades and jumps out of shallow water,
+  strokes up against a waterfall, and slides on ice (a whole floor or
+  stretches of it).
+- **The sky:** always the level's own, as the game draws it. The weather and
+  the day/night cycle (sun, moon, stars, clouds, rain, snow, dimming) and the
+  cottage theme are gone.
 - **The minute:** the clock only turns over when Mario lands on something.
   From 15 s before the minute nothing new comes, then one enemy is sent in
   timed so the stomp lands right on the minute. That's a walker, a red
@@ -56,7 +61,8 @@ each feature; this is the overview.
   could be timed, the clock catches up 6 s late.
 - **Leaving:** after `piece_minutes`, and not within 30 s of the minute, Mario
   runs off a side, or leaves by a door or pipe in view (the screen fades to
-  black and back). The next scene comes from the playlist (a saved shuffle).
+  black and back). The next scene comes from the playlist (a saved shuffle),
+  night levels included.
 
 ## Tuned to the game
 
@@ -107,15 +113,15 @@ from SMW in `games.py`; the numbers below are SMW's.
 Every change to movement is run through:
 
 - **`tools/check_scenes.py`** (`--game SMB1` or `SMB3` for those): every enemy
-  in every scene, three times each. The last runs: SMW 1,093, SMB1 255, SMB3
-  228, nothing flagged (Bowser's fireballs count as on screen by their flames,
+  in every scene, three times each. The last runs: SMW 1,093, SMB1 267, SMB3
+  900, nothing flagged (Bowser's fireballs count as on screen by their flames,
   `in_view`, not by their source at the room's edge).
-- **`tools/check_sync.py`** (`--game` too): an hour and a half evening and
-  morning. The last runs: every minute (90 of 90, both times, in all three
-  games) landed by a stomp; SMW within 0.10–0.30 s of the minute (the 0.30
-  one a daytime Wendy's Castle 3), SMB1 within 0.10–0.20 s, SMB3 within 0.6 s (its airship's Bullet Bills aim 0.3 s late on purpose).
+- **`tools/check_sync.py`** (`--game` too): an hour and a half, twice over.
+  The last runs: every minute (90 of 90, both times, in all three games)
+  landed by a stomp; SMW and SMB1 within 0.10–0.15 s of the minute, SMB3
+  within 0.6 s (its airship's Bullet Bills aim 0.3 s late on purpose).
 - **`tools/golden.py`:** for changes meant to look the same: a fingerprint of
-  every frame over 621 seeded runs, recorded before and compared after. Every
+  every frame over 936 seeded runs, recorded before and compared after. Every
   refactor (the package, the enemy classes, the per-game tuning) was checked
   with it, step by step: every frame the same.
 - **Filmstrips:** rendered frames of the thing that changed, looked at by eye
@@ -159,5 +165,42 @@ the user's check.
 - **Tall enemies:** Mario goes briefly off the top of the panel landing on a
   Koopa, Rex or Dry Bones, and a green Paratroopa is mostly out of view as it
   bounces over him; the panel's 25 rows above the ground can't fit more.
-- **The scene picker** doesn't edit `exits`, `slippery` (it sets that from the
-  game's table) or `pipes`. Those are hand-edited in `mario.json`.
+- **The scene picker** doesn't edit `exits` or `pipes`. Those are hand-edited
+  in `mario.json`.
+- **Water and ice in SMB3** (from captainsouthbird-smb3, prg008):
+  - Wading: 3-Hammer Bros. 2 & 3 and 7-2, the water from row 8 (the top of
+    the water tiles). A jump is a stroke out of the surface; coming back in,
+    he stops dead and sinks with swim frames; a splash each way.
+  - Waterfall: 4-1 (x 800). The extra pull (1.5/16 a frame, up to $3C), so
+    he climbs in strokes of about 13 px and is pushed down fast; the spray on
+    his head; no bubbles; enemies there aren't in water.
+  - Ice: 6-1, 6-2, 6-5, 6-9 and 6-Fortress 2 whole levels; 6-10's second scene
+    from x 32 to 64 only, its first all of it; 6-7's x 2144. The game's two
+    grades (snow tops a little slippery, ice blocks very) are one here.
+  - Not flagged: 6-3's frosty green floor and 6-7's first scene's wood blocks (not
+    slippery in the game).
+- **SMB3 enemy outlines** (captainsouthbird-smb3, prg027 `PalSet_*` and each
+  level's `LEVEL2_OBJPAL_*`): teal ($0C for $0F) in 1-5's underground scene,
+  2-Pyramid's two inside scenes, 2-Fortress, 4-3, 5-2, 6-5, 7-1, 7-5, 8-1, 8-2
+  and the 8 Hand Traps 1 and 2. Every enemy in those levels (Goombas, Koopas,
+  Boos, Dry Bones) uses sprite palettes 1–3, the ones that turn teal; sprite
+  palette 0 only does in Plains levels (7-5, 8-1), where Mario's own black
+  would turn teal too: he isn't recoloured. Not done: the fortresses' own
+  sprite palette (dark red $06 and brown $07 outlines in two of its three
+  enemy palettes) and the airship boss rooms (not among our scenes); its
+  palette 2 is drawn though, as the green Cheep-Cheep's light blue in 3-Fortress
+  1 and 2's water rooms (`"indoor": "castle"` there picks the sheet's own light
+  blue frames).
+- **SMB3 Cheep-Cheeps** (`OBJ_GREENCHEEP`, $77, prg004): every ordinary Cheep-Cheep
+  uses sprite palette 1 (red), the green one palette 2, so its colour is the
+  level's: green, teal-outlined (6-6's underground water, `LEVEL2_OBJPAL_09` in
+  the Hills set) or light blue (the fortress set's $2C). With its `Var1` set the
+  same object is the Spike Cheep (the spiky black fish: palette 2's black and
+  green), which only 7-4's water section sends (Level_Event 2, prg005): in from
+  either edge, $08 rightwards and -$10 leftwards on the screen. Green ones swim
+  in 2-2, 3-9, the World 3 fortresses and 6-6's water scenes (each scene's own
+  `"enemies"`), and in all of 3-5 with Bloopers; 7-4 has Spike Cheeps and
+  Bloopers. Differs: the game's green one turns back 48 px either side of
+  where it started (here it swims straight across, like the red one), and both
+  bob 4 px each way (1 here: more would take them off the top). Not added:
+  2-4, 3-4 and 5-2 have one each, in water not among our scenes.

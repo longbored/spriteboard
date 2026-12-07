@@ -473,7 +473,7 @@ class Enemy:
             return walk[self.path_frame % len(walk)]
         return walk[int(self.anim / self.step_time) % len(walk)]
 
-    def _draw_path_extras(self, img, light):
+    def _draw_path_extras(self, img):
         """Along a planned path: the ones following it, Z's, a trail of bubbles."""
         if self.state == "path" and self.spec.get("followers"):
             # the ones behind it, along the same path
@@ -481,7 +481,7 @@ class Enemy:
                 x, lift = self.path(self.t - k * self.spec["lag"])[:2]
                 walk = self.frames["walk"]
                 f = walk[int((self.anim + k * 0.3) / self.step_time) % len(walk)]
-                im = f.get((self.dir > 0) if self.faces_left else (self.dir < 0), light)
+                im = f.get((self.dir > 0) if self.faces_left else (self.dir < 0))
                 img.paste(im, (int(x), round(GROUND_Y - lift - f.h)), im)
         if self.state == "path" and "zs" in self.frames and self.path_frame in (0, 1):
             # a Rip Van Fish asleep: its Z's, one after another, drifting up
@@ -489,17 +489,17 @@ class Enemy:
             ph = (self.t / frames(32)) % len(zs)     # (SMW: each size for 32 frames)
             z = zs[int(ph)]
             zx = self.x + (self.frame.w - 6 if self.dir > 0 else -2) + (ph % 1) * 2 * self.dir   # over its head
-            img.paste(z.get(False, light), (int(zx), round(self.top_y - z.h - 1 - (ph % 1) * 3)), z.get(False, light))
+            img.paste(z.get(), (int(zx), round(self.top_y - z.h - 1 - (ph % 1) * 3)), z.get())
         if self.state == "path" and "trail" in self.frames:
             # bubbles streaming from its tail
             trail = self.frames["trail"]
             for k in range(2):
                 t = trail[(int(self.anim / frames(4)) + k) % len(trail)]   # (SMW: 4 frames a puff)
                 tx = self.x + (self.frames["walk"][0].w + k * t.w if self.dir < 0 else -(k + 1) * t.w)
-                im = t.get(self.dir > 0, light)
+                im = t.get(self.dir > 0)
                 img.paste(im, (int(tx), round(self.top_y + (self.frame.h - t.h) / 2)), im)
 
-    def _draw_behind(self, img, light):
+    def _draw_behind(self, img):
         """What it draws before its body (and before its thrown things)."""
 
     def _body_frame(self):
@@ -512,7 +512,7 @@ class Enemy:
         """What of its body shows: all of it."""
         return im
 
-    def _draw_front(self, img, light):
+    def _draw_front(self, img):
         """What it draws over its body."""
 
     shot_span = 6         # px either side of its middle a shot reaches across
@@ -524,20 +524,20 @@ class Enemy:
         return sx - f.w / 2 < hx + 14 and sx + f.w / 2 > hx + 2 and slift < hlift + hh and slift + art_height(f) > hlift
 
 
-    def _draw_shot(self, img, light, sx, slift, sd, age):
+    def _draw_shot(self, img, sx, slift, sd, age):
         """One thing it threw, centred across on sx, its bottom slift px up: spinning."""
         spin = self.frames[self.spec["shot"]["frames"]]
         f = spin[int(age / SHOT_FRAME) % len(spin)]
-        im = f.get(sd > 0, light)
+        im = f.get(sd > 0)
         img.paste(im, (int(sx - f.w / 2), round(GROUND_Y - slift - f.h)), im)
 
-    def draw(self, img, light):
-        self._draw_path_extras(img, light)
-        self._draw_behind(img, light)
+    def draw(self, img):
+        self._draw_path_extras(img)
+        self._draw_behind(img)
         for sx, slift, sd, age in self.shots:
-            self._draw_shot(img, light, sx, slift, sd, age)
+            self._draw_shot(img, sx, slift, sd, age)
         frame = self._body_frame()
-        im = frame.get(self._flipped(), light)
+        im = frame.get(self._flipped())
         if self.state == "fall" and self.flips:
             im = ImageOps.flip(im)
         # wider frames (a heap of bones) stay centred under where the body was
@@ -545,4 +545,4 @@ class Enemy:
         im = self._shown(im)
         if im is not None:
             img.paste(im, (int(self.x) + dx, round(self.top_y)), im)
-        self._draw_front(img, light)
+        self._draw_front(img)

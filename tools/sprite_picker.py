@@ -45,7 +45,7 @@ FORM_KEYS = ("family", "sheet", "size", "transparent", "frames", "faces", "behav
 def _sheets():
     """The sprite sheets: every game's alike, in its folders by kind ('SMB1/Enemies &
     Bosses/...'), not its Stages/ or Backgrounds/; what's at a game's top is built
-    (SMW/scenes.png, SMB3/scene-tiles.png)."""
+    (SMW/scenes.png, SMB3/scene-tiles.png, and SMW/scene-tiles.png if any)."""
     out = []
     for p in sorted(SPRITES.rglob("*.png")):
         parts = p.relative_to(SPRITES).parts
@@ -95,12 +95,18 @@ def settings(req):
 
 
 def _used_in(theme):
-    """{enemy: [[level name, weight], ...]}: the levels whose mix has it. A level's
-    mix is the only place an enemy is put in a level (nothing else limits where it goes)."""
+    """{enemy: [[level name, weight], ...]}: the levels whose mix has it, or one of
+    whose scenes' own mixes does ("2-2 (a scene)"). Those mixes are the only place an
+    enemy is put in a level (nothing else limits where it goes)."""
     out = {}
     for level in theme.get("levels", []):
+        name = level.get("name", level.get("sheet", "?"))
         for kind, weight in level.get("enemies", {}).items():
-            out.setdefault(kind, []).append([level.get("name", level.get("sheet", "?")), weight])
+            out.setdefault(kind, []).append([name, weight])
+        for piece in level.get("pieces", []):
+            own = piece[-1].get("enemies", {}) if isinstance(piece[-1], dict) else {}
+            for kind, weight in own.items():
+                out.setdefault(kind, []).append([f"{name} (x={piece[0]})", weight])
     return out
 
 

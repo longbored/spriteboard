@@ -1,8 +1,7 @@
 """The 'mario' theme: the hero walks through pieces of levels, stomping enemies.
 
-A non-interactive loop. Each level's flat sky colour is made transparent so the
-shared sky (day/night, sun, moon, stars, clouds) shows behind it, and the
-weather and clock work as in the cottage scene.
+A non-interactive loop. Each scene is drawn over its level's own sky (and, for
+SMW, the level's own background), as the game draws it, at any hour.
 
 The loop: the hero walks in from one side and wanders. Every so often an enemy
 walks on from either side. The hero watches it come in a way, then heads for
@@ -14,9 +13,9 @@ hero walks off one edge (mostly the nearer) and the next piece starts, with him 
 level are shuffled together (or, with "order": "levels", played level by level). Each piece goes to a
 member of the cast picked at random ("cast_weights": Mario more often than Luigi).
 
-A piece with no sky in it (underground, castle) is "indoors": no weather is
-drawn over it, and enemies use the level's indoor colours ("indoor":
-"underground" by default, or "castle") if the theme gives them.
+A piece with no sky in it (underground, castle) is "indoors": enemies use the
+level's indoor colours ("indoor": "underground" by default, or "castle") if the
+theme gives them.
 
 The panel is only 32 rows, with 7 of ground: to land on a 16px Goomba (or a
 24px Koopa) the hero goes partly off the top for a moment. A taller hero (SMW's
@@ -40,4 +39,4 @@ from .common import CLEAR, SAFE_GAP, _check, _hue_shift, _touches, _visible, arc
 from .enemies import Enemy, enemy_class, make_enemy  # noqa: F401
 from .games import Tuning, tuning  # noqa: F401
 from .hero import Hero  # noqa: F401
-from .scene import MARIO_SKY, SCENES_FILE, THEME_FILE, MarioScene  # noqa: F401
+from .scene import SCENES_FILE, THEME_FILE, MarioScene  # noqa: F401

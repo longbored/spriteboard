@@ -37,18 +37,18 @@ class Magikoopa(Enemy):
         Setting("wait", 3.0, "s", "he waits to be stomped before fading away", game=PANEL),
     )
 
-    def _draw_shot(self, img, light, sx, slift, sd, age):
+    def _draw_shot(self, img, sx, slift, sd, age):
         steps, at = self.frames[self.spec["shot"]["frames"]], self.spec["shot"]["at"]
         step, colour = int(age / frames(2)) % 16, int(age / frames(4)) % 4
         f, (dx, dy) = steps[colour * 16 + step], at[step]
-        im = f.get(False, light)
+        im = f.get()
         img.paste(im, (round(sx - MAGIC_BOX / 2 + dx), round(GROUND_Y - slift - MAGIC_BOX + dy)), im)
 
-    def _draw_front(self, img, light):
+    def _draw_front(self, img):
         smoke = self.frames.get("smoke")
         for bx, age in self.bursts:
             f = smoke[min(int(age / PUFF_FRAME), len(smoke) - 1)]
-            im = f.get(False, light)
+            im = f.get()
             img.paste(im, (round(bx - f.w / 2), GROUND_Y - f.h), im)
 
     def start(self):
@@ -294,16 +294,16 @@ class Chuck(Enemy):
         pose = {"windup": "windup", "throw": "throw"}.get(self.state, "hold")
         return self.frames[pose + side][0]
 
-    def _draw_behind(self, img, light):
+    def _draw_behind(self, img):
         for age, (path, _) in self.balls:
             # a football, tumbling end over end as it bounces along
             ball = self.frames["football"]
             bx, blift = path(age)
-            bim = ball.get(int(age / 0.15) % 2 == 1, light)
+            bim = ball.get(int(age / 0.15) % 2 == 1)
             img.paste(bim, (round(bx), round(GROUND_Y - blift - ball.h)), bim)
         if self.state == "kick" and self.timer < 0.15 and "kick_star" in self.frames:
             ks = self.frames["kick_star"]
-            kim = ks.get(False, light)
+            kim = ks.get()
             fx = self.x + (self.frames["walk"][0].w - 6 if self.dir > 0 else -10)
             img.paste(kim, (round(fx), GROUND_Y - ks.h - 2), kim)
 

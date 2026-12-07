@@ -68,26 +68,12 @@
         <button id="set-time">Set</button>
         <button id="now">Now</button>
       </div>
-      <div class="row">
-        <button data-light="dawn">Dawn</button>
-        <button data-light="day">Noon</button>
-        <button data-light="dusk">Dusk</button>
-        <button data-light="night">Night</button>
-      </div>
-      <label title="How fast the clock runs against the action (main.py's --speed): watch a sunset in a minute. The minute sync only works at ×1.">Clock
+      <label title="How fast the clock runs against the action (main.py's --speed). The minute sync only works at ×1.">Clock
         <select id="clock-rate">
           <option value="1" selected>×1</option><option value="10">×10</option>
           <option value="60">×60</option><option value="300">×300</option>
         </select>
       </label>
-    </fieldset>
-
-    <fieldset>
-      <legend>Weather</legend>
-      <div class="row"><select id="weather" class="grow"></select></div>
-      <label>Clouds <input type="range" id="clouds" min="0" max="100" step="5"> <output id="clouds-out"></output></label>
-      <label>Strength <input type="range" id="intensity" min="0" max="2" step="0.1"> <output id="intensity-out"></output></label>
-      <label>Snow on the ground <input type="range" id="snow" min="0" max="1" step="0.05"> <output id="snow-out"></output></label>
     </fieldset>
 
     <fieldset>

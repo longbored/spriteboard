@@ -37,7 +37,7 @@ class Walker(Enemy):
         # or his), from where his run speed in the air lands him on it.
         hero = scene.hero
         hx, h, ew = hero.x, frames["walk"][0].h, frames["walk"][0].w
-        speed = cls.setting_in(frames, scene.tune, "speed") * (scene.tune.WATER_PACE if scene.underwater else 1)
+        speed = cls.setting_in(frames, scene.tune, "speed") * (scene.tune.WATER_PACE if scene.enemies_wet else 1)
         gap = hero.takeoff_gap(h, ew, speed)
         takeoff = lambda side: gap + (ew if side < 0 else 16)
         sides = [(-1, hx + ew), (1, W - hx)]               # (side, left edges apart at spawn)
@@ -62,7 +62,7 @@ class Walker(Enemy):
             if hero.state == "idle":
                 hero.timer = max(hero.timer, 0.5)    # there: he waits for it, not off wandering
             side, dist = (1, W - hx) if edge < 0 else (-1, hx + ew)
-        lead = scene.tune.contact_time(h, hero.clearance) + (dist - takeoff(side)) / speed
+        lead = hero.contact_time(h) + (dist - takeoff(side)) / speed
         if left > lead:
             return None
         x, d = (-float(ew), 1) if side < 0 else (float(W), -1)     # (all of it off the side)
@@ -245,10 +245,10 @@ class MontyMole(Enemy):
             return walk[int(self.anim / self.step_time) % len(walk)]
         return super().frame
 
-    def _draw_behind(self, img, light):
+    def _draw_behind(self, img):
         for cx, clift, cvx, _ in self.chunks:
             # its dirt flying
             ch = self.frames["chunk"]
-            cim = ch.get(cvx < 0, light)
+            cim = ch.get(cvx < 0)
             img.paste(cim, (round(cx), round(GROUND_Y - clift - ch.h)), cim)
 

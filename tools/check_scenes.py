@@ -12,48 +12,46 @@ import os
 if os.environ.get("PYTHONHASHSEED") != "0":          # the same run every time (set order, string hashes)
     os.environ["PYTHONHASHSEED"] = "0"
     os.execv(sys.executable, [sys.executable] + sys.argv)
-from datetime import datetime, time as dtime, timedelta
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import spriteboard.mario as m
 from spriteboard.sheets import load_cast
-from spriteboard.weather import Weather
 args = sys.argv[1:]
 GAME = args[args.index("--game") + 1] if "--game" in args else "SMW"
 if "--game" in args:
     del args[args.index("--game"):args.index("--game") + 2]
 cast = load_cast()
 random.seed(1)                      # (the scene's first clouds are random)
-sc = m.MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi")], lat=40.0, lon=-105.0, awake=(dtime(7), dtime(21)), lights_out=dtime(22, 30), games=[GAME])
+sc = m.MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi")], games=[GAME])
 sc.auto = False
-w = Weather("clear", 10, 1.0, 50.0)
 t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("America/Denver"))
 TRIALS = int(args[0]) if args else 3
 issues = collections.defaultdict(list); runs = 0
 for li, lv in enumerate(sc.levels):
     for pi in range(len(lv["pieces"])):
-        for kind in list(lv["enemies"]):
+        for kind in list(lv["pieces"][pi][9]["enemies"]):
             for trial in range(TRIALS):
                 random.seed(zlib.crc32(repr((li, pi, kind, trial)).encode()))
                 try:
                     sc.goto(li, pi); sc.enemy = None; sc.pending = None; sc.walking_off = []
                     t = 0
-                    for _ in range(20): t += 1/30; sc.render(t0 + timedelta(seconds=t), w, 1/30)
+                    for _ in range(20): t += 1/30; sc.render(t0 + timedelta(seconds=t), 1/30)
                     if kind not in sc.weights: break
                     sc._spawn(kind)
                     tries = 0
                     while sc.enemy is None and tries < 90:
                         t += 1/30; tries += 1
                         if sc.pending and sc.hero.state == "idle": sc._spawn(sc.pending)
-                        sc.render(t0 + timedelta(seconds=t), w, 1/30)
+                        sc.render(t0 + timedelta(seconds=t), 1/30)
                     runs += 1
                     if sc.enemy is None:
                         issues[(lv["name"], kind)].append("never came in"); continue
                     e0 = sc.enemy; seen_on = False; stuck_hero = 0; last = None; touch = 0; shot_hits = 0
                     for n in range(30 * 30):
                         t += 1/30
-                        sc.render(t0 + timedelta(seconds=t), w, 1/30)
+                        sc.render(t0 + timedelta(seconds=t), 1/30)
                         h, e = sc.hero, sc.enemy
                         if e is not e0 and e is not None: break
                         if e is None and not any(-o.frame.w < o.x < m.W for o in sc.walking_off): break

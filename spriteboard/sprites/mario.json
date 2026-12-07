@@ -96,7 +96,7 @@
             "top": 423,
             "_pieces": "the seabed: a Cheep-Cheep swims past now and then, rising over the hero's head",
             "pieces": [
-                [444, 0, 48, 423]
+                [444, 0, 48]
             ],
             "enemies": {
                 "smb1_cheep_swim_green": 2,
@@ -110,7 +110,7 @@
             "top": 137,
             "_pieces": "long bridges with open sky below; Cheep-Cheeps leap up under the hero",
             "pieces": [
-                [260, 0, 48, 137]
+                [260, 0, 48]
             ],
             "enemies": {
                 "smb1_cheep": 1,
@@ -125,7 +125,7 @@
             "night": true,
             "_pieces": "night: the fence, white trees, the bridge",
             "pieces": [
-                [380, 0, 48, 423],
+                [380, 0, 48],
                 [1284, 0, 48, 361]
             ],
             "enemies": {
@@ -143,7 +143,7 @@
             "night": true,
             "_pieces": "night treetops",
             "pieces": [
-                [292, 0, 48, 136]
+                [292, 0, 48]
             ],
             "enemies": {
                 "smb1_goomba": 2,
@@ -176,7 +176,7 @@
             "top": 183,
             "_pieces": "white trees and a fence",
             "pieces": [
-                [132, 0, 48, 183]
+                [132, 0, 48]
             ],
             "enemies": {
                 "smb1_goomba": 3,
@@ -194,7 +194,7 @@
             "night": true,
             "_pieces": "night: pipes and hills, the seabed",
             "pieces": [
-                [2580, 0, 48, 423]
+                [2580, 0, 48]
             ],
             "enemies": {
                 "smb1_goomba": 3,
@@ -297,7 +297,7 @@
             "_pieces": "a hill and bushes, at the end",
             "pieces": [
                 [2387, 0, 48],
-                [784, 0, 48, 824]
+                [784, 0, 48, 824, {"outlines": "teal"}]
             ],
             "enemies": {
                 "smb3_goomba": 3,
@@ -365,7 +365,7 @@
             "sky": [146, 144, 255],
             "top": 152,
             "pieces": [
-                [928, 0, 48, 152, {"underwater": true}],
+                [928, 0, 48, 152, {"underwater": true, "enemies": {"smb3_cheep_green": 1}}],
                 [16, 0, 48, 136]
             ],
             "enemies": {
@@ -434,7 +434,7 @@
                 "smb3_drybones": 3,
                 "smb3_boo": 1
             },
-            "day_sky": [0, 0, 0]
+            "outlines": "teal"
         },
         {
             "name": "SMB3 2-Pyramid",
@@ -443,15 +443,14 @@
             "sky": [146, 144, 255],
             "top": 680,
             "pieces": [
-                [432, 0, 48],
-                [1840, 0, 48, 664],
-                [0, 0, 48, 392, {"own_sky": false}]
+                [432, 0, 48, 680, {"outlines": "teal"}],
+                [1840, 0, 48, 664, {"outlines": "teal"}],
+                [0, 0, 48, 392]
             ],
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            },
-            "day_sky": [146, 144, 255]
+            }
         },
         {
             "name": "SMB3 1-Fortress",
@@ -466,8 +465,7 @@
             "enemies": {
                 "smb3_drybones": 3,
                 "smb3_boo": 1
-            },
-            "day_sky": [0, 0, 0]
+            }
         },
         {
             "name": "SMB3 3-1",
@@ -1263,8 +1261,7 @@
                 "smw_goomba": 3,
                 "smw_koopa": 1
             },
-            "background": "S42",
-            "day_sky": [216, 248, 216]
+            "background": "S42"
         },
         {
             "name": "SMW Star World 1 (1/2)",
@@ -1300,8 +1297,7 @@
                 "smw_rip_van_fish": 1
             },
             "underwater": true,
-            "background": "A3",
-            "day_sky": [0, 96, 184]
+            "background": "A3"
         },
         {
             "name": "SMW Star World 3",
@@ -1726,8 +1722,7 @@
                 "smw_fishbone": 1
             },
             "underwater": true,
-            "background": "S50",
-            "day_sky": [0, 96, 184]
+            "background": "S50"
         },
         {
             "name": "SMW Vanilla Secret 1 (1/3)",
@@ -1928,8 +1923,8 @@
                 [336, 0, 48]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_cheep_green": 3,
+                "smb3_blooper": 1
             },
             "underwater": true
         },
@@ -1986,8 +1981,8 @@
             "sky": [247, 216, 165],
             "top": 392,
             "pieces": [
-                [1232, 0, 48, 392, {"underwater": true}],
-                [1024, 0, 48, 264, {"underwater": true}],
+                [1232, 0, 48, 392, {"underwater": true, "enemies": {"smb3_cheep_green": 1}}],
+                [1024, 0, 48, 264, {"underwater": true, "enemies": {"smb3_cheep_green": 1}}],
                 [928, 0, 48, 88]
             ],
             "enemies": {
@@ -2018,14 +2013,14 @@
             "top": 248,
             "pieces": [
                 [112, 0, 48],
-                [1088, 0, 48, 696, {"underwater": true, "own_sky": false}],
-                [1392, 0, 48, 248, {"own_sky": false}]
+                [1088, 0, 48, 696, {"underwater": true, "enemies": {"smb3_cheep_green": 1}}],
+                [1392, 0, 48]
             ],
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
             },
-            "day_sky": [181, 235, 242]
+            "indoor": "castle"
         },
         {
             "name": "SMB3 3-Fortress 2",
@@ -2034,13 +2029,14 @@
             "sky": [181, 235, 242],
             "top": 136,
             "pieces": [
-                [576, 0, 48, 136, {"underwater": true}],
+                [576, 0, 48, 136, {"underwater": true, "enemies": {"smb3_cheep_green": 1}}],
                 [0, 0, 48, 72]
             ],
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "indoor": "castle"
         },
         {
             "name": "SMB3 3-Hammer Brother 2 & 3",
@@ -2049,7 +2045,7 @@
             "sky": [181, 235, 242],
             "top": 392,
             "pieces": [
-                [48, 0, 48]
+                [48, 0, 48, 392, {"surface": 8}]
             ],
             "enemies": {
                 "smb3_goomba": 3,
@@ -2067,7 +2063,7 @@
                 [48, 0, 48],
                 [384, 0, 48, 344],
                 [992, 0, 48, 88, {"underwater": true}],
-                [800, 0, 48, 328, {"underwater": true}]
+                [800, 0, 48, 328, {"waterfall": true}]
             ],
             "enemies": {
                 "smb3_goomba": 3,
@@ -2103,7 +2099,7 @@
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
             },
-            "day_sky": [179, 243, 204]
+            "outlines": "teal"
         },
         {
             "name": "SMB3 4-4",
@@ -2193,7 +2189,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "outlines": "teal"
         },
         {
             "name": "SMB3 5-4",
@@ -2363,7 +2360,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "slippery": true
         },
         {
             "name": "SMB3 6-10",
@@ -2372,8 +2370,8 @@
             "sky": [192, 223, 255],
             "top": 344,
             "pieces": [
-                [1200, 0, 48],
-                [416, 0, 48, 360]
+                [1200, 0, 48, 344, {"ice": true}],
+                [416, 0, 48, 360, {"ice": [[32, 64]]}]
             ],
             "enemies": {
                 "smb3_goomba": 3,
@@ -2392,7 +2390,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "slippery": true
         },
         {
             "name": "SMB3 6-3",
@@ -2420,7 +2419,9 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "slippery": true,
+            "outlines": "teal"
         },
         {
             "name": "SMB3 6-6",
@@ -2430,7 +2431,7 @@
             "top": 728,
             "pieces": [
                 [1376, 0, 48],
-                [1664, 0, 48, 744]
+                [1664, 0, 48, 744, {"outlines": "teal", "enemies": {"smb3_cheep_green": 1}}]
             ],
             "enemies": {
                 "smb3_goomba": 3,
@@ -2446,7 +2447,7 @@
             "top": 280,
             "pieces": [
                 [800, 0, 48],
-                [2144, 0, 48, 296]
+                [2144, 0, 48, 296, {"ice": true}]
             ],
             "enemies": {
                 "smb3_goomba": 3,
@@ -2465,7 +2466,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "slippery": true
         },
         {
             "name": "SMB3 6-Airship",
@@ -2495,7 +2497,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "slippery": true
         },
         {
             "name": "SMB3 6-Fortress 3",
@@ -2525,7 +2528,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "outlines": "teal"
         },
         {
             "name": "SMB3 7-2",
@@ -2534,7 +2538,7 @@
             "sky": [247, 216, 165],
             "top": 344,
             "pieces": [
-                [96, 0, 48],
+                [96, 0, 48, 344, {"surface": 8}],
                 [416, 0, 48, 376]
             ],
             "enemies": {
@@ -2567,8 +2571,8 @@
                 [2272, 0, 48]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_spike_cheep": 2,
+                "smb3_blooper": 1
             },
             "underwater": true
         },
@@ -2584,7 +2588,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "outlines": "teal"
         },
         {
             "name": "SMB3 7-6",
@@ -2687,7 +2692,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "outlines": "teal"
         },
         {
             "name": "SMB3 8-2",
@@ -2702,7 +2708,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "outlines": "teal"
         },
         {
             "name": "SMB3 8-Airship",
@@ -2776,7 +2783,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "outlines": "teal"
         },
         {
             "name": "SMB3 8-Hand Trap 2",
@@ -2790,7 +2798,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
-            }
+            },
+            "outlines": "teal"
         },
         {
             "name": "SMB3 8-Tank 1",
@@ -3239,7 +3248,7 @@
         "smb3_koopa": {
             "family": "koopa",
             "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
-            "size": [16, 30],
+            "size": [16, 16],
             "faces": "left",
             "transparent": [
                 [41, 88, 124],
@@ -3248,10 +3257,16 @@
             ],
             "frames": {
                 "walk": [
-                    [1, 60],
-                    [18, 60]
+                    [1, 60, 16, 30],
+                    [18, 60, 16, 30]
                 ],
-                "shell": [36, 56, 16, 16]
+                "shell": [35, 56, 16, 16],
+                "spin": [
+                    [35, 56],
+                    [52, 56],
+                    [69, 56],
+                    [86, 56]
+                ]
             },
             "_comment": "the pink is a sparkle drawn next to it on the sheet that pokes into its cell"
         },
@@ -3347,6 +3362,59 @@
                 ]
             }
         },
+        "smb3_cheep_green": {
+            "_comment": "SMB3 green Cheep-Cheep (OBJ_GREENCHEEP, $77): swims slowly past over the hero's head, bobbing (the game: 1/2 px a frame, its up-and-down speed turning every 64 frames, and back 48 px either side of where it started); its colours are the level's sprite palette 2, so the fortresses' water rooms (3-Fortress 1 and 2) draw it light blue (\"castle\": $2C) and 6-6's underground water teal-outlined; it can't be stomped",
+            "family": "cheep",
+            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "behaviour": "swim",
+            "speed": 7,
+            "bob": 1,
+            "frames": {
+                "walk": [
+                    [376, 135],
+                    [393, 135]
+                ]
+            },
+            "castle": {
+                "walk": [
+                    [376, 169],
+                    [393, 169]
+                ]
+            },
+            "_why": {
+                "bob": "the game's bobs 4 px each way, which would take it off the top of the panel (only its lower half shows over the hero as it is)"
+            }
+        },
+        "smb3_spike_cheep": {
+            "_comment": "SMB3 Spike Cheep: the green Cheep-Cheep's object with its Var1 set, drawn as the spiky black fish (row 2's black and green: body and lips); only 7-4's underwater section sends them, in from the left or right edge at a random height (Level_Event 2), straight across, bobbing like the green one: rightwards 1/2 px a frame, leftwards 1 px a frame on the screen; it can't be stomped",
+            "family": "cheep",
+            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "size": [16, 16],
+            "faces": "left",
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "behaviour": "swim",
+            "speed": 7,
+            "speed_left": 14,
+            "bob": 1,
+            "frames": {
+                "walk": [
+                    [444, 135],
+                    [461, 135]
+                ]
+            },
+            "_why": {
+                "bob": "the game's bobs 4 px each way, which would take it off the top of the panel (only its lower half shows over the hero as it is)"
+            }
+        },
         "smb3_blooper": {
             "_comment": "Blooper: pulses across the water, tentacles out on each push, bunched up as it sinks; never touches the hero",
             "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
@@ -3378,7 +3446,11 @@
                     [595, 50]
                 ],
                 "aim": [612, 50, 16, 16],
-                "throw": [578, 50, 16, 16],
+                "throw": [
+                    [578, 50, 16, 16],
+                    [595, 50],
+                    [612, 50]
+                ],
                 "duck": [629, 50, 16, 16],
                 "wrench": [
                     [578, 67, 8, 16],
@@ -4675,6 +4747,60 @@
                 [0, 158, 0]
             ],
             "faces": "left"
+        },
+        "smb3_spiny": {
+            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "size": [16, 16],
+            "frames": {
+                "walk": [
+                    [206, 198],
+                    [223, 198]
+                ]
+            },
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "faces": "left",
+            "family": "spiny"
+        },
+        "smb3_beetle": {
+            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "size": [16, 16],
+            "frames": {
+                "walk": [
+                    [206, 164],
+                    [223, 164]
+                ],
+                "shell": [240, 181],
+                "spin": [
+                    [257, 181],
+                    [274, 181],
+                    [291, 181]
+                ]
+            },
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "faces": "left",
+            "family": "beetle"
+        },
+        "smb3_paragoomba": {
+            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "size": [16, 16],
+            "frames": {
+                "walk": [
+                    [111, 1],
+                    [128, 1]
+                ],
+                "squished": [145, 1]
+            },
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "faces": "left"
         }
     },
     "_order": "shuffle: pieces from every level mixed together; levels: each level in turn",
@@ -4716,21 +4842,51 @@
     "_games": "each level's game: its day sky colour, and (for any but SMB1) which characters walk its scenes",
     "games": {
         "SMB1": {
-            "sky": [92, 148, 252],
             "cast": [
                 "smb1_mario",
                 "smb1_luigi"
             ]
         },
         "SMB3": {
-            "sky": [175, 249, 240],
             "cast": [
                 "smb3_mario",
                 "smb3_luigi"
-            ]
+            ],
+            "splash": {
+                "_comment": "where he goes into or out of the water's surface, wading: six steps, each of the last three one of a pair at random (the sheet's 1-2-1 pairs)",
+                "sheet": "SMB3/Miscellaneous/NES - Super Mario Bros. 3 - Miscellaneous - Particles and Effects.png",
+                "transparent": [68, 145, 190],
+                "frames": [
+                    [1, 162, 16, 16],
+                    [18, 162, 16, 16],
+                    [35, 162, 16, 16],
+                    [
+                        [52, 162, 16, 16],
+                        [69, 162, 16, 16]
+                    ],
+                    [
+                        [86, 162, 18, 16],
+                        [105, 162, 18, 16]
+                    ],
+                    [
+                        [124, 162, 20, 16],
+                        [145, 162, 20, 16]
+                    ]
+                ]
+            },
+            "spray": {
+                "_comment": "a waterfall's spray on his head (the sheet's first of its four)",
+                "sheet": "SMB3/Miscellaneous/NES - Super Mario Bros. 3 - Miscellaneous - Particles and Effects.png",
+                "transparent": [68, 145, 190],
+                "frames": [
+                    [1, 366, 16, 16],
+                    [18, 366, 16, 16],
+                    [35, 366, 16, 16],
+                    [52, 366, 16, 16]
+                ]
+            }
         },
         "SMW": {
-            "sky": [0, 96, 184],
             "cast": [
                 "smw_mario",
                 "smw_luigi"

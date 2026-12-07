@@ -199,8 +199,8 @@ class Koopa(Shelled):
     def gone(self):
         return not self.naked and super().gone
 
-    def _draw_behind(self, img, light):
-        super()._draw_behind(img, light)
+    def _draw_behind(self, img):
+        super()._draw_behind(img)
         if not self.naked:
             return
         n = self.naked
@@ -213,7 +213,7 @@ class Koopa(Shelled):
         else:
             seq = self.frames["naked_walk"]
         f = seq[int(n["t"] / frames(self.setting("naked_anim"))) % len(seq)]
-        im = f.get(n["dir"] > 0 if self.faces_left else n["dir"] < 0, light)
+        im = f.get(n["dir"] > 0 if self.faces_left else n["dir"] < 0)
         if n["state"] == "dead":
             im = ImageOps.flip(im)
         img.paste(im, (int(n["x"] + (16 - f.w) / 2), round(GROUND_Y - n["lift"] - f.h)), im)

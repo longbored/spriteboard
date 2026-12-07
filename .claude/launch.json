@@ -27,9 +27,7 @@
         "--config",
         "config.preview.json",
         "--time",
-        "12:00",
-        "--weather",
-        "clear"
+        "12:00"
       ],
       "port": 8888
     }

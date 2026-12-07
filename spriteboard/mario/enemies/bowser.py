@@ -108,14 +108,14 @@ class BowserFlames(Enemy):
             return all(self.flame_at(d) is None for _, d in self.flames)
         return super().gone
 
-    def draw(self, img, light):
+    def draw(self, img):
         if self.state != "flames":
-            return super().draw(img, light)
+            return super().draw(img)
         for fx, d in self.flames:
             at = self.flame_at(d)
             if at and at[1]:
                 lift, f = at
-                im = f.get(False, light)
+                im = f.get()
                 if lift > 0:                        # zigzagging as it falls
                     ph = ((self.timer - d) / 0.25) % 1.0
                     fx += self.setting("sway") * (4 * abs(ph - 0.5) - 1)

@@ -209,7 +209,7 @@ class Paratroopa(Koopa):
         e.state, e.speed = "walk", cls.setting_in(frames, scene.tune, "fly_speed")
         e.hover = [stop, random.uniform(3, 5), 0.0]
         e.lift = e.hover[1]
-        wf, _, wl, _ = scene.enemy_kinds[frames["_spec"]["wingless"]]
+        wf, wl, _ = scene.frames_of(frames["_spec"]["wingless"])
         e.wingless = (wf, wl)
         return e
 

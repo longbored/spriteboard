@@ -74,11 +74,14 @@ class Swimmer(Passer):
     SETTINGS = (
         Setting("speed", Tune("SWIM_SPEED"), "px/s", "across"),
         Setting("bob", 0, "px", "up and down as it swims"),
+        Setting("speed_left", None, "px/s", "leftwards, where that isn't its speed (SMB3's Spike Cheep: twice "
+                "as fast on the screen as rightwards)"),
     )
 
     @classmethod
     def plan(cls, scene, frames, behaviour):
-        return plan_swim(scene.hero.x, frames["walk"][0].h, cls.set(frames, scene, "speed"), cls.set(frames, scene, "bob"))
+        return plan_swim(scene.hero.x, frames["walk"][0].h, cls.set(frames, scene, "speed"), cls.set(frames, scene, "bob"),
+                         cls.set(frames, scene, "speed_left"))
 
     @classmethod
     def sync_rank(cls, behaviour):
@@ -94,7 +97,7 @@ class Swimmer(Passer):
         hx = scene.hero.x
         d = random.choice((-1, 1))
         x0 = -16.0 if d > 0 else float(W)
-        speed = cls.set(frames, scene, "speed")
+        speed = (d < 0 and cls.set(frames, scene, "speed_left")) or cls.set(frames, scene, "speed")
         lead = abs(hx - x0) / speed
         if left > lead:
             return None
@@ -309,11 +312,11 @@ class FishinBoo(Passer):
         walk = self.frames["walk"]
         return walk[int(self.anim / self.step_time) % len(walk)]
 
-    def _draw_behind(self, img, light):
+    def _draw_behind(self, img):
         if self.state != "path":
             return
         line = self.frames["line"]
-        im = line.get(False, light)
+        im = line.get()
         x, y = round(self.x + self.frame.w / 2), round(self.top_y)
         while y > 0:
             img.paste(im, (x, y - line.h), im)

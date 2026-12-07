@@ -23,7 +23,8 @@ mixes, exits, pipes...), the enemies (sheet frames and settings, and each one's
 
 ## How a frame goes
 
-`MarioScene.render` draws the sky and the scene, then `_update_cast`:
+`MarioScene.render(now, dt)` fills the frame with the level's own sky, draws
+the background and the scene, then `_update_cast`:
 
 1. Times the minute. From `SYNC_QUIET` s before it, nothing new comes. Then the
    scene picks a kind (`_sync_kind`: the one whose class would most like to be
@@ -106,8 +107,21 @@ in the new class rather than teaching the hero or the scene about it.
 ## Adding a level or scene
 
 Use the scene picker (`tools/scene_picker.py`), then `tools/build_scenes.py`;
-see the README. `exits`, `slippery` and `pipes` are edited in `mario.json` by
-hand.
+see the README. The picker sets each scene's water (under water, wading with
+its `"surface"` row, a `"waterfall"`), `"ice"` (all the floor, or stretches
+of the panel) and SMB3's `"outlines": "teal"` (a dark area: `MarioScene.frames_of`
+gives its enemies their `"teal"` variant, black swapped for $0C). `exits` and `pipes` are edited in `mario.json` by hand,
+as is a scene's own enemy mix (`{"enemies": {...}}` after its top: the fish in a
+land level's water room); it reaches the scene as `floor["enemies"]` (the level's
+if it has none), which `MarioScene.weights` picks from, and the picker keeps it as it is.
+
+What's underfoot reaches the hero as `water_top` (None dry, `math.inf` under
+water, else how high the surface is off the floor), `waterfall` and `ice`
+(True or `[(x0, x1), ...]`), set in `MarioScene._start_piece`. His jump times
+(`jump_time`, `peak_time`, `contact_time`) and `takeoff_gap` follow them, so
+an enemy class timing a stomp asks him (`hero.contact_time(height)`) rather
+than working it out from the tuning; dry and fully under water, they're the
+tuning's own numbers as before.
 
 ## Tuning a game
 
@@ -163,8 +177,8 @@ with the game's value, and add it to the README's list of differences.
 - **`tools/check_scenes.py [--game SMB1]`:** sends every enemy in every scene a
   few times and flags anything odd: it touches him, he gets stuck, it never
   shows.
-- **`tools/check_sync.py [--game SMB1]`:** an hour and a half by night and by
-  day. It counts the minutes landed by a stomp, and how long after the minute,
+- **`tools/check_sync.py [--game SMB1]`:** an hour and a half, twice over
+  (two seeds). It counts the minutes landed by a stomp, and how long after the minute,
   and names the latest.
 - Both check SMW unless given `--game`, and give the same run every time.
 - **Filmstrips:** render frames of what changed and look at them before

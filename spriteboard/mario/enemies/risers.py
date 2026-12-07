@@ -112,15 +112,19 @@ class RockyWrench(RisesUp):
         if self.state == "aim":
             return self.frames["aim"]
         if self.state == "throw":
-            return self.frames["throw"]
+            throw = self.frames["throw"]     # one pose, or the throw's steps over its hold
+            if isinstance(throw, list):
+                step = int(self.timer / frames(self.setting("throw")) * len(throw))
+                return throw[min(step, len(throw) - 1)]
+            return throw
         return self.frames["walk"][0]
 
-    def _draw_front(self, img, light):
+    def _draw_front(self, img):
         if self.wrench:
             wx, wd, age = self.wrench
             spin = self.frames["wrench"]
             w = spin[int(age / 0.08) % len(spin)]
-            wim = w.get(wd > 0, light)
+            wim = w.get(wd > 0)
             img.paste(wim, (int(wx), GROUND_Y - WRENCH_LIFT - w.h), wim)
 
 
@@ -184,7 +188,7 @@ class Koopaling(RisesUp):
             if hero.state == "idle":
                 hero.step_to(spot)
             return None
-        if left > cls.setting_in(frames, scene.tune, "pop") + scene.tune.contact_time(frames["walk"][0].h, hero.clearance) + 0.6 or hero.state != "idle":
+        if left > cls.setting_in(frames, scene.tune, "pop") + hero.contact_time(frames["walk"][0].h) + 0.6 or hero.state != "idle":
             return None
         x, w = random.choice(pipes)
         e = cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, cls._toward(scene, x + w / 2), "pipe",

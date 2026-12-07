@@ -164,8 +164,7 @@
       ["Enemy", i.enemy ? `${i.enemy}: ${i.enemy_state}` : "—"],
       ["On scene", `${i.on_scene.toFixed(0)} s  (moves on after ${i.leaves_after} s)`],
     ];
-    if (i.own_sky) rows.push(["Sky", i.game === "SMW" ? "the stage's own: no weather or time of day" : "indoors: no weather or time of day"]);
-    if (i.snow_cover > 0) rows.push(["Snow", `${Math.round(i.snow_cover * 100)}%`]);
+    if (i.floor) rows.push(["Floor", i.floor]);
     $("readout").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${escape(v)}</dd>`).join("");
     const sel = $("scene");
     if (i.scene !== null && document.activeElement !== sel && sel.value !== String(i.scene)) sel.value = i.scene;
@@ -201,13 +200,6 @@
     $("auto").checked = s.auto;
     $("time").value = s.time;
     $("clock-rate").value = String(s.clock_rate);
-    if (!$("weather").options.length) {
-      $("weather").innerHTML = s.weather_kinds.map((k) => `<option>${k}</option>`).join("");
-    }
-    $("weather").value = s.weather.kind;
-    setRange("clouds", s.weather.clouds, (v) => `${v}%`);
-    setRange("intensity", s.weather.intensity, (v) => (+v).toFixed(1));
-    setRange("snow", s.snow_cover, (v) => `${Math.round(v * 100)}%`);
   }
 
   function fillEnemies() {
@@ -215,11 +207,6 @@
     const was = $("enemy").value;
     $("enemy").innerHTML = list.map((k) => `<option>${k}</option>`).join("");
     if (list.includes(was)) $("enemy").value = was;
-  }
-
-  function setRange(id, v, fmt) {
-    if (document.activeElement !== $(id)) $(id).value = v;
-    $(`${id}-out`).textContent = fmt($(id).value);
   }
 
   $("play").onclick = () => setPlaying(!playing);
@@ -240,15 +227,7 @@
   $("spawn").onclick = () => control({ action: "spawn", kind: $("enemy").value });
   $("set-time").onclick = () => control({ action: "time", time: $("time").value });
   $("now").onclick = () => control({ action: "time", now: true });
-  document.querySelectorAll("[data-light]").forEach((b) => { b.onclick = () => control({ action: "lighting", at: b.dataset.light }); });
   $("clock-rate").onchange = (e) => control({ action: "clock_rate", rate: +e.target.value });
-  $("weather").onchange = (e) => control({ action: "weather", kind: e.target.value });
-  for (const [id, key] of [["clouds", "clouds"], ["intensity", "intensity"]]) {
-    $(id).oninput = () => $(`${id}-out`).textContent = id === "clouds" ? `${$(id).value}%` : (+$(id).value).toFixed(1);
-    $(id).onchange = () => control({ action: "weather", [key]: +$(id).value });
-  }
-  $("snow").oninput = () => $("snow-out").textContent = `${Math.round($("snow").value * 100)}%`;
-  $("snow").onchange = () => control({ action: "snow_cover", value: +$("snow").value });
 
   async function refresh() { applyState(await (await fetch("/api/state")).json()); }
 

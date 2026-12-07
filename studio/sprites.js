@@ -685,7 +685,20 @@
     if (!M) return;
     if (t.id === "f-name") M.name = t.value.trim();
     else if (t.id === "f-sheet") { M.sheet = t.value; await useSheet(); renderChips(); }
-    else if (t.id === "f-w" || t.id === "f-h") M.size = [Math.max(1, +$("f-w").value), Math.max(1, +$("f-h").value)];
+    else if (t.id === "f-w" || t.id === "f-h") {
+      // a new size is for frames from now on: the ones there keep their boxes (a frame
+      // given as just its corner, [x, y], takes the entry's size, so it's pinned at the
+      // old one first, [x, y, w, h]; one the new size goes back to just its corner)
+      const old = M.size, size = [Math.max(1, +$("f-w").value), Math.max(1, +$("f-h").value)];
+      for (const set of Object.values(M.sets))
+        for (const g of set)
+          g.frames = g.frames.map((o) => {
+            const b = o.length === 4 ? o : [o[0], o[1], old[0], old[1]];
+            return b[2] === size[0] && b[3] === size[1] ? b.slice(0, 2) : b;
+          });
+      M.size = size;
+      draw();
+    }
     else if (t.id === "f-faces") M.facesLeft = t.checked;
     else if (t.id === "f-family") M.family = t.value.trim().toLowerCase();
     else if (t.id === "f-behaviour") {

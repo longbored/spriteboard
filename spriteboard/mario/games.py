@@ -72,6 +72,27 @@ class Tuning:
     SWIM_DRAG = 24.0      # px/s/s it eases off by (so a stroke lifts him SWIM_KICK**2 / 2 / SWIM_DRAG: 3 px)
     SWIM_SINK = 8.0       # px/s at most as he sinks back
     SWIM_TREAD = 2.5      # times slower his strokes treading water
+    # Wading: water up to his chest (a scene's "surface"). The game counts him in the water
+    # while a point WET_AT of the way up him is under its surface (SMB3: 12 px up a 16 px
+    # Mario, at his head's tile), so he walks the floor in the water and his jumps start
+    # as a stroke up out of it: up at WADE_RISE, slowed by WADE_DRAG, then out into the air
+    # (SMB3: -$20 off the floor, 1/16 a frame of drag, then leaping out). Coming back down
+    # into it, the water stops him dead at the surface, across too, and he sinks back to
+    # the floor from a standstill at WADE_SINK (SMB3: 1/16 every other frame, at most $20).
+    # (No other game's scenes wade yet: these are SMB3's.)
+    WET_AT = 0.75
+    WADE_RISE = rising(0x20)   # 83 px/s
+    WADE_DRAG = pull(1)        # 109 px/s/s
+    WADE_SINK = pull(0.5)      # 54 px/s/s
+    WADE_SINK_CAP = rising(0x20)   # 83 px/s
+    # A waterfall pours down on him (SMB3: every frame in one, his speed down gains 1.5/16
+    # px a frame more, up to $3C, and a spray splashes on his head): his jumps and strokes
+    # are pulled down that much harder, and he sinks back faster.
+    WATERFALL_PULL = pull(1.5)     # 163 px/s/s more
+    WATERFALL_SINK = 0x3c / 0x20   # times faster he sinks at most (SMB3: $3C against water's $20)
+    SPLASH_FRAME = frames(32 / 6)  # per frame of the splash as he goes in or out of the surface
+                                   # (SMB3: six steps over 32 frames)
+    SPRAY_FRAME = frames(8)        # per frame of the waterfall's spray on his head
     # Ice (SMW's slippery levels): he picks up speed slowly, his feet going twice as fast
     # as his progress, and slides on when he stops
     ICE_SLOW = 0.75

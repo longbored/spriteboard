@@ -45,11 +45,14 @@ def plan_arc(hx, h, gravity, speed):
     return None
 
 
-def plan_swim(hx, h, speed, bob=0.0):
+def plan_swim(hx, h, speed, bob=0.0, speed_left=None):
     """A Cheep-Cheep swimming straight across the seabed, as in the game, just
     over the hero's head: its belly 1 px above him. With only 8 rows above his
-    head, its lower half shows. Returns (path, seconds, direction) or None."""
+    head, its lower half shows. speed_left: its speed leftwards, if not the same
+    (a Spike Cheep). Returns (path, seconds, direction) or None."""
     d = random.choice((-1, 1))
+    if d < 0 and speed_left:
+        speed = speed_left
     x0 = -16.0 if d > 0 else float(W)
     lift = 16 + 1 + bob
     phase = random.uniform(0, 6.3)

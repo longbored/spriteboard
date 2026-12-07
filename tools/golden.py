@@ -9,8 +9,8 @@ code always draws the same frames:
 
   - every enemy in every scene of every game (SMW, SMB1, SMB3): sent in, then
     12 s of frames;
-  - free-running play: each game for 15 minutes from just before a minute, by day
-    and by night (spawning, the minute sync, scene changes, exits);
+  - free-running play: each game for 15 minutes from just before a minute, twice
+    over, with different seeds (spawning, the minute sync, scene changes, exits);
   - each level's first scene for 70 s over a minute change (its enemy timed to the
     minute).
 
@@ -23,7 +23,7 @@ don't is a rounding change too small to show; a frame that differs is a real cha
 writes one run's state, a line a frame, to diff against the same run on the old code
 (git stash, trace, git stash pop) to find where they part."""
 import hashlib, json, os, random, sys, zlib
-from datetime import datetime, time as dtime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -35,17 +35,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import spriteboard.mario as m
 from spriteboard.sheets import load_cast
-from spriteboard.weather import Weather
 
 TZ = ZoneInfo("America/Denver")
-WEATHER = Weather("clear", 10, 1.0, 50.0)
 DT = 1 / 30
 CAST = load_cast()
 
 
 def scene(game):
-    sc = m.MarioScene(cast=[CAST[n] for n in ("smb1_mario", "smb1_luigi")], lat=40.0, lon=-105.0,
-                      awake=(dtime(7), dtime(21)), lights_out=dtime(22, 30), games=[game])
+    sc = m.MarioScene(cast=[CAST[n] for n in ("smb1_mario", "smb1_luigi")], games=[game])
     return sc
 
 
@@ -84,7 +81,7 @@ def enemy_runs(game, keep=None):
     t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=TZ)
     for li, lv in enumerate(sc.levels):
         for pi in range(len(lv["pieces"])):
-            for kind in list(lv["enemies"]):
+            for kind in list(lv["pieces"][pi][9]["enemies"]):
                 name = f"{game} | {lv['name']} | {pi} | {kind}"
                 if keep and name != keep:
                     continue
@@ -96,14 +93,14 @@ def enemy_runs(game, keep=None):
                     sc.goto(li, pi); sc.enemy = None; sc.pending = None; sc.walking_off = []
                     t = 0
                     for _ in range(20):
-                        t += DT; sc.render(t0 + timedelta(seconds=t), WEATHER, DT)
+                        t += DT; sc.render(t0 + timedelta(seconds=t), DT)
                     if kind in sc.weights:
                         sc._spawn(kind)
                     for _ in range(360):
                         t += DT
                         if sc.enemy is None and sc.pending and sc.hero.state == "idle":
                             sc._spawn(sc.pending)
-                        run.frame(sc, sc.render(t0 + timedelta(seconds=t), WEATHER, DT))
+                        run.frame(sc, sc.render(t0 + timedelta(seconds=t), DT))
                     yield name, run
                 except Exception as ex:
                     yield name, f"ERROR {ex!r}"
@@ -124,7 +121,7 @@ def free_runs(game, keep=None):
         try:
             while t < 15 * 60:
                 t += dt
-                run.frame(sc, sc.render(start + timedelta(seconds=t), WEATHER, dt))
+                run.frame(sc, sc.render(start + timedelta(seconds=t), dt))
             yield name, run
         except Exception as ex:
             yield name, f"ERROR {ex!r}"
@@ -151,7 +148,7 @@ def minute_runs(game, keep=None):
             t, dt = 0.0, 0.05
             while t < 70:
                 t += dt
-                run.frame(sc, sc.render(start + timedelta(seconds=t), WEATHER, dt))
+                run.frame(sc, sc.render(start + timedelta(seconds=t), dt))
             yield name, run
         except Exception as ex:
             yield name, f"ERROR {ex!r}"

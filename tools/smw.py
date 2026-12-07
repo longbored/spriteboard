@@ -7,9 +7,7 @@ whole background (it repeats every 512 px across). The animated sheet has one
 background per row, its 4 frames side by side. Every panel's sky is a
 placeholder colour that the sheet's notes say to replace with one of SKIES:
 it's filled with the level's "sky" colour, so every SMW scene looks as the
-game draws it, the same at any hour, with no weather (OWN_SKY; set it False
-for the panel's own day/night sky and weather to show outdoors, through the
-backgrounds that aren't INDOOR).
+game draws it.
 """
 import json
 from pathlib import Path
@@ -24,10 +22,6 @@ SKIES = [(248, 224, 176), (216, 248, 216), (0, 96, 184), (0, 0, 0),
          (16, 72, 56), (24, 48, 72), (152, 224, 224), (248, 248, 248)]
 ANIMATED_FPS = 7.5     # (SMW: animated background tiles, candles and all, step every 8 frames)
 ARCHES = "SMW/Backgrounds/SNES - Super Mario World - Backgrounds - Arches (lit).png"   # tools/smw_arches.py
-OWN_SKY = True        # every SMW scene keeps the game's own background and sky
-INDOOR = {"S50", "S51", "S52", "S53", "S60", "S61", "S62", "S72",
-          "A0", "A1", "A2", "A5", "A6", "A7", "A8", "A9", "A10",
-          "A11", "A12", "A13", "A14", "A15", "A16", "A17"}
 
 _COLS = [8, 522, 1036, 1550]                      # panel left edges (both sheets)
 _STILL_ROWS = [28, 468, 908, 1348, 1788, 2228, 2688, 3148, 3668]
@@ -54,7 +48,7 @@ _ANIM_NAMES = ["Crystals (purple)", "Cave (brown)", "Cave (blue)", "Night sky", 
 
 
 def backgrounds():
-    """{id: {"name", "sheet", "frames": [[x, y, w, h], ...], "fps", "indoor"}}"""
+    """{id: {"name", "sheet", "frames": [[x, y, w, h], ...], "fps"}}"""
     return _backgrounds()
 
 
@@ -65,12 +59,10 @@ def _backgrounds():
         for c, x in enumerate(_COLS):
             name = _STILL_NAMES[r][c]
             if name:
-                out[f"S{r}{c}"] = {"name": name, "sheet": STILL, "frames": [[x, y, 512, h]], "fps": 0,
-                                   "indoor": OWN_SKY or f"S{r}{c}" in INDOOR}
+                out[f"S{r}{c}"] = {"name": name, "sheet": STILL, "frames": [[x, y, 512, h]], "fps": 0}
     for r, y in enumerate(_ANIM_ROWS):
         out[f"A{r}"] = {"name": _ANIM_NAMES[r], "sheet": ANIMATED,
-                        "frames": [[x, y, 512, 432] for x in _COLS], "fps": ANIMATED_FPS,
-                        "indoor": OWN_SKY or f"A{r}" in INDOOR}
+                        "frames": [[x, y, 512, 432] for x in _COLS], "fps": ANIMATED_FPS}
     # the sheet's Arches row is the arches plus two flame frames, not four frames
     out["A17"].update(sheet=ARCHES, frames=[[0, 0, 512, 432], [512, 0, 512, 432]])
     return out
