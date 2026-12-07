@@ -147,6 +147,15 @@ class Blooper(Passer):
     def plan(cls, scene, frames, behaviour):
         return plan_blooper(scene.hero.x, frames["walk"][0].h)
 
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+        # With babies trailing after it (SMB3's Blooper with kids): along the same path, so
+        # clear of him too (they're smaller), and it's not gone till the last one is.
+        e = super().arrive(scene, kind, frames, faces_left, behaviour)
+        if e is not None and e.spec.get("followers"):
+            e.path_end += e.spec["followers"] * e.spec["lag"]
+        return e
+
 
 class Flier(Passer):
     """A red Paratroopa flying in low, turning back short of him."""

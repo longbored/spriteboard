@@ -9,8 +9,9 @@
   body { margin:0; font:13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--text); background:var(--bg);
          display:grid; grid-template-columns: 230px 1fr 420px; height:100vh; overflow:hidden; }
   aside, section { overflow:auto; }
-  #maps { border-right:1px solid var(--line); padding:8px 0; }
-  #maps .games { display:flex; gap:6px; padding:0 12px 4px; }
+  #maps { border-right:1px solid var(--line); padding:0 0 8px; }
+  /* the games stay in view at the top as the list scrolls */
+  #maps .games { display:flex; gap:6px; padding:8px 12px 6px; position:sticky; top:0; z-index:1; background:var(--bg); border-bottom:1px solid var(--line); }
   #maps .games button { width:auto; display:inline-block; padding:3px 10px; background:#33373e; border:1px solid var(--line); border-radius:4px; }
   #maps .games button.on { background:#5a4a12; border-color:#8a7020; color:#ffe9a6; outline:none; }
   #maps h3 { margin:10px 12px 4px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }

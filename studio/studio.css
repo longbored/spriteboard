@@ -130,7 +130,9 @@ main.sprites {
 .sp-item:hover { background: var(--panel); }
 .sp-item.on { background: #33383e; }
 .sp-item .muted { font-size: 12px; }
-.sp-games { display: flex; gap: 6px; }
+.sp-list { padding-top: 0; }
+/* the games stay in view at the top as the list scrolls */
+.sp-games { display: flex; gap: 6px; position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 12px 0 8px; margin: 0 -12px; padding-left: 12px; padding-right: 12px; border-bottom: 1px solid var(--line); }
 .sp-games button { padding: 3px 10px; background: #33373e; border: 1px solid var(--line); border-radius: 4px; }
 .sp-games button.on { background: #5a4a12; border-color: #8a7020; color: #ffe9a6; }
 .sp-list h4 { font-size: 12px; font-weight: 600; color: var(--muted); margin: 6px 0 0 4px; }

@@ -191,7 +191,14 @@
     gen = s.gen;
     queue = [];
     if (scenesChanged) {
-      $("scene").innerHTML = s.scenes.map((l, i) => `<option value="${i}">${i + 1}: ${escape(l)}</option>`).join("");
+      // by game (the server sorts them by game, then level, then x)
+      let html = "", game = null;
+      s.scenes.forEach((l, i) => {
+        const g = (s.scene_games || [])[i];
+        if (g !== game) { html += `${game === null ? "" : "</optgroup>"}<optgroup label="${escape(g || "")}">`; game = g; }
+        html += `<option value="${i}">${escape(l)}</option>`;
+      });
+      $("scene").innerHTML = html + (game === null ? "" : "</optgroup>");
     }
     $("games").innerHTML = s.all_games.map((g) =>
       `<label><input type="checkbox" value="${g}" ${s.games.includes(g) ? "checked" : ""}> ${g}</label>`).join("");
@@ -202,11 +209,19 @@
     $("clock-rate").value = String(s.clock_rate);
   }
 
+  // everything the Sprites tab has: this level's mix first, then every enemy by game,
+  // then the characters (one walks the scene in place of the hero)
   function fillEnemies() {
-    const list = $("any-enemy").checked ? state.all_enemies : state.enemies;
     const was = $("enemy").value;
-    $("enemy").innerHTML = list.map((k) => `<option>${k}</option>`).join("");
-    if (list.includes(was)) $("enemy").value = was;
+    const opt = (k, label = k) => `<option value="${escape(k)}">${escape(label)}</option>`;
+    const group = (label, items) => (items.length ? `<optgroup label="${escape(label)}">${items.join("")}</optgroup>` : "");
+    const byGame = {};
+    for (const k of state.all_enemies) (byGame[k.split("_")[0].toUpperCase()] ||= []).push(k);
+    let html = group("This level", state.enemies.map((k) => opt(k === "oneup" ? "oneup" : k, k === "oneup" ? "1-up" : k)));
+    for (const g of Object.keys(byGame)) html += group(`${g} enemies`, byGame[g].map((k) => opt(k)));
+    html += group("Characters", (state.characters || []).map((k) => opt(`hero:${k}`, k)));
+    $("enemy").innerHTML = html;
+    if ([...$("enemy").options].some((o) => o.value === was)) $("enemy").value = was;
   }
 
   $("play").onclick = () => setPlaying(!playing);
@@ -223,8 +238,11 @@
     if (games.length) control({ action: "games", games });
     else applyState(state);                      // (at least one)
   };
-  $("any-enemy").onchange = fillEnemies;
-  $("spawn").onclick = () => control({ action: "spawn", kind: $("enemy").value });
+  $("spawn").onclick = () => {
+    const v = $("enemy").value;
+    if (v.startsWith("hero:")) control({ action: "hero", name: v.slice(5) });
+    else control({ action: "spawn", kind: v });
+  };
   $("set-time").onclick = () => control({ action: "time", time: $("time").value });
   $("now").onclick = () => control({ action: "time", now: true });
   $("clock-rate").onchange = (e) => control({ action: "clock_rate", rate: +e.target.value });

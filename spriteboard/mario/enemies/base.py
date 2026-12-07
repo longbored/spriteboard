@@ -477,12 +477,13 @@ class Enemy:
         """Along a planned path: the ones following it, Z's, a trail of bubbles."""
         if self.state == "path" and self.spec.get("followers"):
             # the ones behind it, along the same path
+            # (a Blooper's babies: their own frames, smaller, along its middle)
+            seq = self.frames.get("kid") or self.frames["walk"]
             for k in range(1, self.spec["followers"] + 1):
-                x, lift = self.path(self.t - k * self.spec["lag"])[:2]
-                walk = self.frames["walk"]
-                f = walk[int((self.anim + k * 0.3) / self.step_time) % len(walk)]
+                x, lift = self.path(max(self.t - k * self.spec["lag"], 0.0))[:2]
+                f = seq[int((self.anim + k * 0.3) / self.step_time) % len(seq)]
                 im = f.get((self.dir > 0) if self.faces_left else (self.dir < 0))
-                img.paste(im, (int(x), round(GROUND_Y - lift - f.h)), im)
+                img.paste(im, (int(x + (self.frames["walk"][0].w - f.w) / 2), round(GROUND_Y - lift - f.h)), im)
         if self.state == "path" and "zs" in self.frames and self.path_frame in (0, 1):
             # a Rip Van Fish asleep: its Z's, one after another, drifting up
             zs = self.frames["zs"]

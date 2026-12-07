@@ -5,6 +5,7 @@ import random
 from ..scene import GROUND_Y, W, clamp
 from .common import HERO_MID, HERO_W, KICK_GAP, KICK_REACH, SAFE_GAP, STAND_MAX, STAND_MIN, air_time, arc, art_height, contact_f, edge_gap, flight
 from .common import _hue_shift
+from .dodge import choose, first_hit
 from .games import tuning
 
 # How he goes about things on the panel (his moves themselves are his game's tuning: games.py)
@@ -13,6 +14,11 @@ EXIT_CHANCE = 0.6     # how often he leaves by a door or pipe, when there's one 
 SPIN_CHANCE = 0.4     # how often he spin-jumps a Galoomba or Rex rather than stomping it
 LAND_ON = 5           # px at least of his feet on something for a stomp to count
 HEAP_GAP = 3          # px clear of a Dry Bones' heap he comes down off it
+DONUT_SPARE = 0.35    # s to spare: he steps off a donut lift in time to be off it this long before
+                      # tune.DONUT_TIME (a skid he's in the middle of, 0.2 s, and the panel's frames)
+DONUT_STEP = 20       # px at most he has to step, to be off the ones he's on (from straddling two)
+DONUT_FRESH = 0.25    # ...onto ones he's been on less than this of DONUT_TIME (or off them)
+FEET = (4, 12)        # what of his 16 px frame stands on the floor (4 px of it is blank either side)
 
 
 class Hero:
@@ -67,6 +73,13 @@ class Hero:
         self.prey = None           # what he's just run into with it
         self.extra_clear = 0       # px higher this jump goes (onto a Grinder)
         self.others = []           # enemies still about but done with (a Dry Bones walking off): keep clear
+        self.donuts = []           # donut lifts in the floor (SMB3): [(x0, x1), ...] on the panel
+        self.donut_t = []          # ...s he's been on each, this time (0 off it)
+        self.donut_most = 0.0      # the longest he's been on one, this scene (for the checks)
+        self.donut_to = None       # where he's stepping to, to get off the one he's been on
+        self.dodge_to = None       # where he's stepping to, out of the way of something thrown
+        self.dodge_duck = False    # ducking under something thrown (this frame)
+        self.stuck = 0             # Micro-Goombas stuck to him (a Bomber Paragoomba's): no proper jumps
 
     def pick_spin(self, enemy):
         """Whether to spin-jump onto this one (a Galoomba or Rex, now and then)."""
@@ -355,6 +368,8 @@ class Hero:
     def face(self, d, skid=True):
         if self.ducking and not self.airborne:
             return                          # ducked, he stays as he is till it's past
+        if self.donut_to is not None and not self.airborne:
+            return                          # stepping off a donut lift: that way till he's off it
         if d != self.dir:
             self.dir = d
             if skid and self.can("skid") and not self.swimming:   # (never in water: SMW skids only on land)
@@ -471,6 +486,7 @@ class Hero:
         if self.skid > 0 and not self.airborne and self.can("dust") and self.dust_t <= 0:
             self.dust.append([self.mid - self.dir * 5, 0.0])
             self.dust_t = self.tune.DUST_EVERY
+        self._on_donuts(dt)                         # (even mid-skid)
         self.ducking = self._overhead(enemy)        # (even mid-skid)
         self.looking = not self.ducking and self._look_up(enemy)
         if enemy and enemy.state == "fly":
@@ -512,7 +528,9 @@ class Hero:
                 self.face(1 if gap > 0 else -1)
                 self.x += clamp(gap, -self.tune.WALK_SPEED * dt, self.tune.WALK_SPEED * dt)
         elif self.state in ("walk", "idle", "watch", "hunt", "kick"):
+            before = self.x, self.skid
             event = self._deal_with(dt, enemy, leaving)
+            self._off_donut(dt, enemy, before, event)
         elif self.state == "jump":
             h = self.jump_h
             peak = h + self.clearance + self.extra_clear
@@ -643,6 +661,8 @@ class Hero:
                 self.state, self.timer, self.away, self.sink_v = "idle", random.uniform(0.8, 2), None, 0.0
         if self.state == "sink":
             self.air_t += dt
+        if self.state not in ("walk", "idle", "watch", "hunt", "kick"):
+            self.donut_to = None
         self._slide(dt, enemy)
         self._swim(dt, enemy)
         self._splash(dt)
@@ -652,6 +672,88 @@ class Hero:
         self.looking = not self.ducking and self._look_up(enemy)
         return event
 
+    # --- donut lifts ------------------------------------------------------------------
+    # SMB3: one drops after he's been on it tune.DONUT_TIME without a break (stepping or
+    # hopping off starts it again). Walking, he's over one for 24 px of his walk, half that
+    # time; standing, before DONUT_STAY of it he steps over onto ones he isn't on (or off
+    # them), however he's standing (waiting, watching something come), and carries on.
+
+    def _donuts_at(self, x):
+        """The donut lifts his feet are on, standing at x."""
+        f0, f1 = int(x) + FEET[0], int(x) + FEET[1]          # (where he's drawn)
+        return [i for i, (x0, x1) in enumerate(self.donuts) if f0 < x1 and f1 > x0]
+
+    def _on_donuts(self, dt):
+        """Count how long he's been on each donut lift (none in the air)."""
+        if not self.donuts:
+            return
+        if len(self.donut_t) != len(self.donuts):
+            self.donut_t = [0.0] * len(self.donuts)
+        on = set(self._donuts_at(self.x)) if not self.airborne and self.lift <= 0 else set()
+        self.donut_t = [t + dt if i in on else 0.0 for i, t in enumerate(self.donut_t)]
+        self.donut_most = max(self.donut_most, max(self.donut_t, default=0.0))
+
+    def _off_donut(self, dt, enemy, before, event):
+        """On a donut lift too long: step over onto ones he's hardly been on (or off them),
+        in place of whatever he'd have done this frame (before: where he was, and his skid),
+        unless he's jumped or stomped."""
+        if not self.donuts or self.airborne or self.ducking or event:
+            self.donut_to = None
+            return
+        if self.donut_to is None:
+            left = self.tune.DONUT_TIME - DONUT_SPARE - max(self.donut_t, default=0.0)
+            ahead = self._donut_ahead(enemy, left)
+            if ahead is not None:
+                if abs(ahead - self.x) / self.tune.WALK_SPEED + 0.1 < left:
+                    return
+                self.donut_to = ahead
+            else:
+                if left > DONUT_STEP / self.tune.WALK_SPEED:
+                    return
+                self.donut_to = self._donut_spot(enemy, left * self.tune.WALK_SPEED)
+                if self.donut_to is None:
+                    return
+        self.x, self.skid = before          # (not where he was walking to, nor turning round)
+        gap = self.donut_to - self.x
+        if abs(gap) <= 0.5:
+            self.x, self.donut_to = self.donut_to, None
+            return
+        self.dir = 1 if gap > 0 else -1
+        self.x += clamp(gap, -self.tune.WALK_SPEED * dt, self.tune.WALK_SPEED * dt)
+        self.moved = True
+
+    def _donut_ahead(self, enemy, left):
+        """Waiting to time a stomp to the minute: the nearest fresh spot over towards it
+        (so it's still in reach when he has to jump), if he can get there in time and
+        it's clear of it; None otherwise (he steps off wherever's nearest)."""
+        if enemy is None or enemy.sync_at is None or enemy.popped or enemy.state != "walk":
+            return None
+        long = {i for i, t in enumerate(self.donut_t) if t >= DONUT_FRESH * self.tune.DONUT_TIME}
+        if not long & set(self._donuts_at(self.x)):
+            return None
+        toward = 1 if enemy.x > self.x else -1
+        lo, hi = max(self.lo, STAND_MIN), min(self.hi, STAND_MAX)
+        here = round(self.x)
+        for x in range(here, (math.floor(hi) if toward > 0 else math.ceil(lo)) + toward, toward):
+            if abs(x - self.x) > left * self.tune.WALK_SPEED or edge_gap(x, enemy.x, enemy.frame.w) < SAFE_GAP + 4:
+                return None
+            if not long & set(self._donuts_at(x)):
+                return x
+        return None
+
+    def _donut_spot(self, enemy, reach):
+        """The nearest spot where his feet are on no donut lift he's been on for long (on
+        fresh ones, or the floor); clear of what's coming, if there's one within reach px."""
+        long = {i for i, t in enumerate(self.donut_t) if t >= DONUT_FRESH * self.tune.DONUT_TIME}
+        lo, hi = max(self.lo, STAND_MIN), min(self.hi, STAND_MAX)      # (where he wanders: not to be turned back)
+        spots = sorted((x for x in range(math.ceil(lo), math.floor(hi) + 1)
+                        if not long & set(self._donuts_at(x))),
+                       key=lambda x: (abs(x - self.x), random.random()))
+        if enemy is not None and enemy.on_screen and not enemy.done:
+            clear = [x for x in spots if edge_gap(x, enemy.x, enemy.frame.w) >= SAFE_GAP and abs(x - self.x) <= reach]
+            spots = clear or spots
+        return spots[0] if spots else None
+
     # --- dealing with the enemy ------------------------------------------------------
     # On the ground and free to act, he asks the enemy what to do about it
     # (enemy.response) and does it: each of these returns 'stomp', 'kick', 'star',
@@ -659,6 +761,8 @@ class Hero:
 
     def _deal_with(self, dt, enemy, leaving):
         todo = enemy.response(self) if enemy else None
+        if todo != "dodge":
+            self.dodge_to = None
         if todo in ("fetch", "meet_star"):
             return getattr(self, "_" + todo)(dt, enemy)
         if self.star > 0 and self._prey(enemy):
@@ -826,6 +930,53 @@ class Hero:
                 self.state = "hunt"
                 self.walk(dt, self.tune.HUNT_SPEED)
 
+    def _dodge(self, dt, enemy):
+        """Something throwing things at him (a Hammer Bro, Spike...): keep his distance from
+        it, and get out of the way of what it throws (dodge.py: duck, step aside or hop,
+        whichever keeps him clear of all of it, as late as still works)."""
+        threats = enemy.threats()
+        away = -1 if enemy.x + enemy.frame.w / 2 > self.mid else 1
+        stand = art_height(self.look.stand)
+        walk = self.tune.WALK_SPEED
+        if self.dodge_to is not None:
+            # stepping aside: on till he's there, while that still keeps him clear
+            to, x0 = self.dodge_to, self.x
+            d = 1 if to > x0 else -1
+            if abs(to - x0) > 0.5 and first_hit(lambda t: (x0 + d * min(walk * t, abs(to - x0)), 0.0, stand),
+                                                threats) == math.inf:
+                self.state, self.dir = "hunt", d
+                self.x += clamp(to - x0, -walk * dt, walk * dt)
+                self.moved = True
+                return None
+            self.dodge_to = None
+        pick = choose(self, threats, away)
+        if pick is None:
+            # nothing on its way to him: keep his distance from it, facing it
+            if (enemy.on_screen and edge_gap(self.x, enemy.x, enemy.frame.w) < enemy.keep_away
+                    and STAND_MIN < self.x + away < STAND_MAX
+                    and first_hit(lambda t: (self.x + away * walk * t, 0.0, stand), threats, 0.4) == math.inf):
+                self.state, self.dir = "hunt", away
+                self.walk(dt, walk)
+            else:
+                self.state = "watch"
+                self.face(-away, skid=False)
+            return None
+        if pick == "duck":
+            self.state, self.dodge_duck = "watch", True
+        elif pick[0] == "step":
+            to = self.dodge_to = pick[1]
+            self.state, self.dir = "hunt", 1 if to > self.x else -1
+            self.x += clamp(to - self.x, -walk * dt, walk * dt)
+            self.moved = True
+        else:                                       # a hop, straight up; it goes under him
+            self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, pick[1], True
+            self.spin, self.extra_clear = False, 0
+        return None
+
+    def _shake_off(self, dt, enemy):
+        """Micro-Goombas stuck to him: little hops, over and over, till they drop off."""
+        self.state, self.air_t = "bump", 0.0
+
     def _watch_catch(self, dt, shell):
         """A blue Koopa's got the shell under its foot: watch."""
         self.state = "watch"
@@ -917,6 +1068,10 @@ class Hero:
         """Something passing by is right over him, low enough to touch his head
         standing but not crouched: duck (if he can)."""
         look = self.look
+        if self.dodge_duck:
+            self.dodge_duck = False
+            if self.can("duck") and not self.airborne:
+                return True
         if not self.can("duck") or self.airborne or not enemy:
             return False
         low, high = art_height(look.duck), art_height(look.stand) + 2
@@ -981,7 +1136,8 @@ class Hero:
             frame = look.run[int(self.anim / self.tune.RUN_STEP) % len(look.run)]
         elif self.sliding:
             frame = look.skid if (self.vx > 0) != (self.dir > 0) and self.can("skid") else look.stand
-        elif self.state in ("walk", "hunt", "kick", "enter", "exit", "shift", "to_exit") and look.walk:
+        elif (self.state in ("walk", "hunt", "kick", "enter", "exit", "shift", "to_exit")
+              or self.donut_to is not None) and look.walk:
             # (SMW: on ice his feet race; on the seabed, at 30 px/s, they step every 8
             # frames against 6 at a walk)
             ft = (self.tune.ICE_FRAME if self.slippery else self.tune.SEABED_FRAME if self.swimming

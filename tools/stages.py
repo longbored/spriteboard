@@ -21,7 +21,7 @@ def stage_files(sprites, game):
 
 
 def level_name(game, title):
-    """A new level's name: SMB1's are just its title ('1-1'); others' say the game
-    ('SMB3 2-Fortress', 'SMW Yoshi's Island 4 (1/2)')."""
+    """A new level's name: the game and its title ('SMB1 1-1', 'SMB3 2-Fortress',
+    'SMW Yoshi's Island 4 (1/2)')."""
     title = re.sub(r"\((\d)_(\d)", r"(\1/\2", title)
-    return title if game == "SMB1" else f"{game} {title}"
+    return f"{game} {title}"

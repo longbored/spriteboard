@@ -41,6 +41,13 @@ each feature; this is the overview.
   Torpedo Ted, Thwimps...); some do their own thing (Chucks, Magikoopa, Wendy
   and Lemmy, Bowser's fireballs). Nothing new comes in while an enemy that's
   been dealt with is still walking off.
+- **Dodging (SMB3's throwers):** Hammer, Boomerang and Fire Bros, Spike, the
+  Buster Beetle, the walking Ptooie. He looks ahead at everything in the air
+  and ducks, steps aside or hops, whichever keeps him clear of all of it
+  (`dodge.py`); nothing's thrown that he has no way out of. Paragoombas hop at
+  him and lose their wings to a stomp; a Bomber Paragoomba's Micro-Goombas
+  stick to him till he's hopped them off. Para-Beetles fly by; 3-1 and 3-5's
+  Blooper sometimes brings its babies. On donut lifts he steps off in time.
 - **Mario:** keeps 14 px (`SAFE_GAP`) from anything that would hurt him, and
   takes off for a stomp from as far off as his run in the air brings him down
   on it (`takeoff_gap`). He stomps, spin-jumps (a puff), kicks shells, ducks under things passing over,
@@ -204,3 +211,13 @@ the user's check.
   where it started (here it swims straight across, like the red one), and both
   bob 4 px each way (1 here: more would take them off the top). Not added:
   2-4, 3-4 and 5-2 have one each, in water not among our scenes.
+- **SMB3's throwers and winged Goombas** (captainsouthbird-smb3, prg002-004,
+  prg007): what's done is in the README. Checked in the disassembly: a Blooper's
+  babies do hurt Mario (`SObj_PlayerCollide`); Spike's ball flies level (no
+  gravity, `SpecialObj_Data` 0); a Para-Beetle never dives (it flies straight,
+  sagging a little when stood on); a Ptooie's ball has no collision of its own
+  (here it's still kept clear of). Not done: the Blooper that shoots its
+  babies out (7-4's water, 6-9's underground), the Heavy Bro (4-3, the Hand
+  Trap), riding a Para-Beetle, and the Micro-Goombas slowing his walk. The
+  Ptooie's ball is mostly above the panel (the plant, 23 px, fills most of its height).
+

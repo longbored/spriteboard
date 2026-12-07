@@ -14,7 +14,7 @@ from ..scene import GROUND_Y, Scene, W, H, clamp
 from ..catalog import VARIANTS, Catalog
 from ..sheets import SPRITES_DIR, _cut, load_cast
 from ..sprites import Sprite
-from .common import HERO_W, SLOWDOWN, STAND_MAX, STAND_MIN, art_height, edge_gap, frames, minute_of
+from .common import HERO_W, PANEL_FRAME, SLOWDOWN, STAND_MAX, STAND_MIN, art_height, edge_gap, frames, minute_of
 from .enemies import SKIP, enemy_class, make_enemy
 from .games import tuning
 from .hero import Hero
@@ -105,6 +105,8 @@ class MarioScene(Scene):
                                       spec.get("behaviour", "walk"))
 
         built, self.drifts = {}, {}
+        donuts = {}                                  # (level, x, top): [(x0, x1, y), ...] (SMB3's donut lifts)
+        donut_tiles = {tuple(c) for spec in theme.get("games", {}).values() for c in spec.get("donut_tiles", [])}
         scenes_file = theme_file.parent / SCENES_FILE.name
         if scenes_file.exists():                     # scenes built from the tileset
             data = json.loads(scenes_file.read_text())
@@ -127,6 +129,9 @@ class MarioScene(Scene):
                 tiles = sheet(sc.get("tileset") or data["tileset"])
                 built[key] = (self._from_tiles(tiles, sc, sheet), sc["underwater"], sc["background"] == "black",
                               None, None)
+                found = self._donuts(sc, donut_tiles)
+                if found:
+                    donuts[key] = found
 
         self.levels = []
         for level in theme["levels"]:
@@ -164,6 +169,8 @@ class MarioScene(Scene):
                     floor["ice"] = True
                 if floor["surface"] is not None or floor["waterfall"]:
                     underwater = True
+                # donut lifts in the floor: [(x0, x1, y), ...], the panel's x and the top of the tile
+                floor["donuts"] = donuts.get((level["name"], x, top), [])
                 # who comes in: the scene's own mix (the fish in a level's water room), else the level's
                 floor["enemies"] = opts.get("enemies") or level.get("enemies", {"smb1_goomba": 1})
                 pieces.append((Sprite.from_image(img), lo, hi, indoor, underwater, (level.get("name", ""), x, top),
@@ -297,6 +304,23 @@ class MarioScene(Scene):
         return big.crop((sc["dx"], sc["dy"], sc["dx"] + W, sc["dy"] + H))
 
     @staticmethod
+    def _donuts(sc, tiles):
+        """Where a built scene's floor is donut lifts (cells of `tiles`): [(x0, x1, y), ...],
+        the stretches of the panel and the top row of the tile, in the row he stands on."""
+        out = []
+        for r, line in enumerate(sc["grid"]):
+            y = r * 16 - sc["dy"]
+            if not GROUND_Y - 2 <= y <= GROUND_Y:          # (its top is the floor's)
+                continue
+            for c, cell in enumerate(line):
+                if (isinstance(cell, list) and tuple(cell[:2]) in tiles
+                        and "sheet" not in (cell[2] if len(cell) > 2 else {})):
+                    x0 = c * 16 - sc["dx"]
+                    if -16 < x0 < W:
+                        out.append((x0, x0 + 16, y))
+        return out
+
+    @staticmethod
     def _animate(img, anims, table, sheet):
         """The steps of a scene whose stage tiles animate (SMW ?-blocks, coins...):
         anims [[x, y, name], ...] on the scene, each cycling through table["frames"][name]
@@ -346,6 +370,7 @@ class MarioScene(Scene):
                                else float(GROUND_Y - floor["surface"]))
         self.hero.waterfall = bool(floor["waterfall"])
         self.hero.ice = True if floor["ice"] is True else [tuple(s) for s in floor["ice"]] if floor["ice"] else None
+        self.hero.donuts = [(x0, x1) for x0, x1, _ in floor["donuts"]]
         self.enemy = None
         self.walking_off = []
         self.star_given = False
@@ -730,6 +755,7 @@ class MarioScene(Scene):
         if self.enemy:
             self.enemy.hero_x, self.enemy.hero_dir, self.enemy.hero_lift = self.hero.x, self.hero.dir, self.hero.lift
             self.enemy.hero_h = art_height(self.hero.look.stand)
+            self.enemy.hero = self.hero
             self._keep_up(self.enemy)
             self.enemy.update(dt)
             if self.enemy.gone:
@@ -883,7 +909,16 @@ class MarioScene(Scene):
             frames, fps = steps
             piece = frames[int(self.t * fps) % len(frames)]
         im = piece.get()
+        shaking = [d for d, t in zip(self.floor["donuts"], self.hero.donut_t) if t > 0]
+        behind = img.copy() if shaking else None
         img.paste(im, (0, 0), im)
+        if shaking and int(self.t / PANEL_FRAME) % 2:
+            # a donut lift he's on shakes (SMB3: 1 px to the left every other frame)
+            for x0, x1, y in shaking:
+                box = (max(x0, 0), y, min(x1, W), min(y + 16, H))
+                img.paste(behind.crop(box), box[:2])
+                tile = im.crop(box)
+                img.paste(tile, (box[0] - 1, y), tile)
 
         for e in cast:
             if not e.behind_scenery:

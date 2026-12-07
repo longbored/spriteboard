@@ -9,6 +9,8 @@ an existing one needs only the theme entry.
 """
 from .base import SKIP, Enemy
 from .bowser import BowserFlames
+from .bros import Bro, BusterBeetle, Ptooie, Spike
+from .goombas import Bomber, ParaGoomba
 from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
 from .shells import BobOmb, Galoomba, Koopa, ParaBobOmb, ParaGaloomba, Rex, Shelled
 from .walkers import BonyBeetle, DryBones, MontyMole, Walker
@@ -21,7 +23,7 @@ from .throwers import Chuck, Magikoopa
 CLASSES = (Walker, Arc, Swimmer, Dozer, Flame, Blooper, Flier, Overhead, Thwimp, Hopper, Boo, Zigzag, Bubble,
            Leaper, Bullet, Grinder, SuperKoopa, Swooper, Paratroopa, DryBones, MontyMole, Magikoopa, Chuck,
            RockyWrench, Koopaling, BowserFlames, OneUp, Star, BonyBeetle, Fishbone, FishinBoo, Climber,
-           ParaGaloomba, Wave)
+           ParaGaloomba, Wave, Bro, Spike, BusterBeetle, Ptooie, ParaGoomba, Bomber)
 BY_BEHAVIOUR = {b: cls for cls in CLASSES for b in cls.BEHAVIOURS}
 
 

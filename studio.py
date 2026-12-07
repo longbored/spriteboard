@@ -21,6 +21,7 @@ import argparse
 import base64
 import json
 import logging
+import re
 import sys
 import threading
 from datetime import datetime, timedelta
@@ -82,7 +83,7 @@ class Board:
             cast=[looks[n] for n in names], games=self.games, playlist_file=None,
             clock_size=clock_cfg.get("size", "small"), clock_corner=clock_cfg.get("corner", "top-left"))
         levels = [lv for lv in self.theme["levels"] if lv.get("game", "SMB1") in self.games] or self.theme["levels"]
-        self.scene_list = []         # (level, piece, label), in mario.json's order, as demo.py numbers them
+        self.scene_list = []         # (level, piece, label), by game, then level (1-2 before 1-10), then x
         for li, lv in enumerate(self.scene.levels):
             for pi, piece in enumerate(lv["pieces"]):
                 x = levels[li]["pieces"][pi][0]
@@ -96,6 +97,16 @@ class Board:
                                         ("indoor", piece[3] and not piece[4] and lv["game"] != "SMW")) if on]
                 label = f"{lv['name'] or levels[li].get('sheet', '?')}, x={x}"
                 self.scene_list.append((li, pi, label + (f" ({', '.join(tags)})" if tags else "")))
+        order = {g: i for i, g in enumerate(GAMES)}
+
+        def natural(text):
+            return [(0, int(t), "") if t.isdigit() else (1, 0, t.lower()) for t in re.split(r"(\d+)", text)]
+
+        def key(item):
+            li, pi, _ = item
+            lv = self.scene.levels[li]
+            return (order.get(lv["game"], len(order)), natural(lv["name"] or ""), levels[li]["pieces"][pi][0])
+        self.scene_list.sort(key=key)
 
     # --- frames ---------------------------------------------------------------------
 
@@ -167,8 +178,10 @@ class Board:
             "gen": self.gen,
             "games": self.games, "all_games": list(GAMES),
             "scenes": [label for _, _, label in self.scene_list],
+            "scene_games": [s.levels[li]["game"] for li, _, _ in self.scene_list],
             "enemies": sorted(s.weights) + (["oneup"] if s.oneup else []),
             "all_enemies": sorted(s.enemy_kinds),
+            "characters": Catalog().names(kind="character"),
             "auto": s.auto,
             "time": self.now.strftime("%Y-%m-%dT%H:%M:%S"),
             "clock_rate": self.clock_rate,

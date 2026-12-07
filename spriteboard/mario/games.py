@@ -11,7 +11,7 @@ and SMB3 use SMW's for now.
 
 The hero, each enemy and the scene reach theirs as `.tune` (the current level's game).
 """
-from .common import air_time, contact_f, frames, game_rise, pull, rising, slowed, steps
+from .common import SLOWDOWN, air_time, contact_f, frames, game_rise, pull, rising, slowed, steps
 from .settings import PANEL
 
 
@@ -276,6 +276,11 @@ class SMB3(Tuning):
     STAR_HOP = game_rise(0x40, 3)      # 43 px (fit_height keeps it on the panel)
     STAR_FLASH_TAIL = frames(4)        # (SMB3: a palette every frame, every 4 in the last 64)
     STAR_TAIL = 64 / 60
+    # A donut lift (SMB3): stood on, it shakes, and after 32 frames of him on it (the
+    # count starts again if he steps or hops off) it drops. 32 frames is 48 px of his
+    # walk; here as long as 48 px of his walk takes (2.29 s), so it keeps the game's
+    # proportions with his moves. He never lets one go that long.
+    DONUT_TIME = 32 / 60 / SLOWDOWN
 
 
 TUNINGS = {"SMW": Tuning(), "SMB1": SMB1(), "SMB3": SMB3()}

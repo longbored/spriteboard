@@ -289,6 +289,28 @@
     return null;
   }
 
+  // the selected frame's edges under the pointer (within a few screen px of them), as
+  // {l, r, t, b}; null when it's not on one
+  function edgesAt(ev) {
+    const o = groups()[gi]?.frames[fi];
+    if (!o) return null;
+    const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    const [x, y, w, h] = box(o).map((v) => v * zoom), near = 5;
+    if (mx < x - near || mx > x + w + near || my < y - near || my > y + h + near) return null;
+    const e = { l: Math.abs(mx - x) <= near, r: Math.abs(mx - (x + w)) <= near,
+                t: Math.abs(my - y) <= near, b: Math.abs(my - (y + h)) <= near };
+    if (e.l && e.r) e.l = false;                 // (a tiny box: the right/bottom edge wins)
+    if (e.t && e.b) e.t = false;
+    return e.l || e.r || e.t || e.b ? e : null;
+  }
+
+  function edgeCursor(e) {
+    if (!e) return "";
+    if ((e.l && e.t) || (e.r && e.b)) return "nwse-resize";
+    if ((e.r && e.t) || (e.l && e.b)) return "nesw-resize";
+    return e.l || e.r ? "ew-resize" : "ns-resize";
+  }
+
   canvas.addEventListener("mousedown", (ev) => {
     if (!M || !sheet) return;
     const [px, py] = at(ev);
@@ -300,6 +322,11 @@
         renderForm(); changed();
       }
       $("sp-pick").checked = false;
+      return;
+    }
+    const edges = edgesAt(ev);
+    if (edges) {                                 // dragging an edge or corner: resizing it
+      drag = { kind: "resize", edges, start: box(groups()[gi].frames[fi]), moved: false };
       return;
     }
     const h = hit(px, py);
@@ -326,9 +353,26 @@
   window.addEventListener("mousemove", (ev) => {
     if (!active || !M || !sheet) return;
     if (ev.target === canvas || drag) readout(ev);
-    if (!drag) return;
+    if (!drag) {
+      if (ev.target === canvas) canvas.style.cursor = edgeCursor(edgesAt(ev));
+      return;
+    }
     const [px, py] = at(ev);
-    if (drag.kind === "move") {
+    if (drag.kind === "resize") {
+      // the edges dragged follow the pointer (a px boundary: the nearest one); the others stay
+      const r = canvas.getBoundingClientRect();
+      const gx = Math.round((ev.clientX - r.left) / zoom), gy = Math.round((ev.clientY - r.top) / zoom);
+      const [x, y, w, h] = drag.start, e = drag.edges;
+      let x0 = x, y0 = y, x1 = x + w, y1 = y + h;
+      if (e.l) x0 = Math.min(gx, x1 - 1);
+      if (e.r) x1 = Math.max(gx, x0 + 1);
+      if (e.t) y0 = Math.min(gy, y1 - 1);
+      if (e.b) y1 = Math.max(gy, y0 + 1);
+      const b = [x0, y0, x1 - x0, y1 - y0];
+      groups()[gi].frames[fi] = b[2] === M.size[0] && b[3] === M.size[1] ? b.slice(0, 2) : b;
+      drag.moved = drag.moved || b.some((v, i) => v !== drag.start[i]);
+      draw(); showFrame();
+    } else if (drag.kind === "move") {
       const o = groups()[gi].frames[fi];
       o[0] = drag.start[0] + px - drag.from[0];
       o[1] = drag.start[1] + py - drag.from[1];
@@ -347,7 +391,7 @@
   window.addEventListener("mouseup", () => {
     if (!drag) return;
     const d = drag; drag = null;
-    if (d.kind === "move") { if (d.moved) changed(); return; }
+    if (d.kind === "move" || d.kind === "resize") { if (d.moved) changed(); return; }
     const [x0, y0] = d.from, [x1, y1] = d.to;
     const w = Math.abs(x1 - x0) + 1, h = Math.abs(y1 - y0) + 1;
     if (w < 3 || h < 3) return;                  // (a click on the sheet, not a box)
@@ -633,10 +677,12 @@
     const o = groups()[gi]?.frames[fi];
     const note = $("f-frame-note");
     if (!o) { el.innerHTML = '<span class="muted small">none</span>'; if (note) note.textContent = ""; return; }
+    const g = groups()[gi];
     if (note) note.textContent = o.length === 4 ? "· its own size" : "· the entry's size";
     const [x, y, w, h] = box(o);
     el.innerHTML = `<label>x <input type="number" data-k="0" value="${x}"></label><label>y <input type="number" data-k="1" value="${y}"></label>
-      <label>w <input type="number" data-k="2" min="1" value="${w}"></label><label>h <input type="number" data-k="3" min="1" value="${h}"></label>`;
+      <label>w <input type="number" data-k="2" min="1" value="${w}"></label><label>h <input type="number" data-k="3" min="1" value="${h}"></label>
+      <button type="button" id="f-remove-frame" class="small" ${g.frames.length > 1 ? "" : 'disabled title="A group needs a frame: remove the group instead"'}>Remove frame</button>`;
   }
 
   // the form's controls (delegated: the form is redrawn as the entry changes)
@@ -644,6 +690,7 @@
     const t = ev.target.closest("button, [data-select], .chip");
     if (!t || !M) return;
     if (t.dataset.key !== undefined) { M.transparent.splice(+t.dataset.key, 1); renderForm(); changed(); }
+    else if (t.id === "f-remove-frame") removeFrame();
     else if (t.id === "f-pick") { $("sp-pick").checked = true; status("Click the colour on the sheet", ""); }
     else if (t.dataset.variant) { variant = t.dataset.variant; gi = fi = 0; renderForm(); draw(); scrollToFrame(); }
     else if (t.dataset.select !== undefined) { gi = +t.dataset.select; fi = 0; renderGroups(); draw(); showFrame(); scrollToFrame(); }

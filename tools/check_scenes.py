@@ -1,8 +1,9 @@
 """Check every scene of a game (SMW unless --game SMB1 / SMB3) with every enemy in its mix: send each in, watch it through,
 and flag anything odd (never comes in, never shows, touches the hero, a thrown shot
-hits him, he gets stuck, it's still going after 30 s, or an error).
+hits him, he gets stuck, it's still going after 30 s, he stays on a donut lift long
+enough for it to drop, or an error).
 
-    .venv/bin/python tools/check_scenes.py [--game SMB1] [trials per scene and enemy, default 3]
+    .venv/bin/python tools/check_scenes.py [--game SMB1] [--kind a,b] [trials per scene and enemy, default 3]
 
 Prints the number of runs, then one line per (level, enemy) with anything flagged.
 "Never really on screen" goes by what the enemy draws (`in_view`): for Bowser's
@@ -27,11 +28,17 @@ random.seed(1)                      # (the scene's first clouds are random)
 sc = m.MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi")], games=[GAME])
 sc.auto = False
 t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("America/Denver"))
+ONLY = None                      # --kind smb3_hammer_bro: only that enemy (or those, comma-separated)
+if "--kind" in args:
+    ONLY = set(args[args.index("--kind") + 1].split(","))
+    del args[args.index("--kind"):args.index("--kind") + 2]
 TRIALS = int(args[0]) if args else 3
 issues = collections.defaultdict(list); runs = 0
 for li, lv in enumerate(sc.levels):
     for pi in range(len(lv["pieces"])):
         for kind in list(lv["pieces"][pi][9]["enemies"]):
+            if ONLY and kind not in ONLY:
+                continue
             for trial in range(TRIALS):
                 random.seed(zlib.crc32(repr((li, pi, kind, trial)).encode()))
                 try:
@@ -64,6 +71,11 @@ for li, lv in enumerate(sc.levels):
                             if e.state == "path" and not e.passes_behind and m._touches(e.x, e.lift, e.frame.h, h.x, 0, e.frame.w, m.art_height(h.look.duck if h.ducking else h.look.stand)) and h.lift < 3:
                                 touch += 1
                             hh = m.art_height(h.look.duck) if h.ducking else m.art_height(h.look.stand)
+                            # what a thrower threw (and the thrower itself, while it's not to be stomped)
+                            if hasattr(e, "hazards") and e.state != "fall":
+                                if any(x < h.x + 14 and x + w > h.x + 2 and lift < h.lift + hh and lift + hh2 > h.lift
+                                       for x, lift, w, hh2 in e.hazards()):
+                                    shot_hits += 1
                             if e.shots:
                                 for sx, sl, sd, age in e.shots:
                                     if e.shot_hits(sx, sl, h.x, h.lift, hh):
@@ -82,6 +94,8 @@ for li, lv in enumerate(sc.levels):
                     if not seen_on: issues[(lv["name"], kind)].append("never really on screen")
                     if touch > 2: issues[(lv["name"], kind)].append(f"touched him {touch} frames")
                     if shot_hits: issues[(lv["name"], kind)].append(f"shot hit him {shot_hits} frames")
+                    if sc.hero.donut_most >= getattr(sc.tune, "DONUT_TIME", float("inf")):
+                        issues[(lv["name"], kind)].append(f"on a donut lift {sc.hero.donut_most:.2f} s: it'd drop")
                 except Exception as ex:
                     issues[(lv["name"], kind)].append("ERROR " + repr(ex) + " " + traceback.format_exc().splitlines()[-3])
 print("runs", runs)

@@ -74,6 +74,32 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
   $2C cyan); in 7-4's water Spike Cheeps, the spiky black fish, drift across
   from either edge, twice as fast leftwards as rightwards, as on the game's
   screen. Passers-by wait for the hero to stop walking before they come.
+  SMB3's throwers, which the hero dodges (he looks ahead at everything in the
+  air and ducks, steps aside or hops straight up, whichever keeps him clear of
+  all of it, as late as still works; nothing is thrown that he has no way out
+  of): Hammer Bros (the Hammer Bro rooms, 8-Hand Trap 1) pace back and forth
+  lobbing hammers and hop now and then; Boomerang Bros (1-3, 1-4, 2-4,
+  2-Pyramid, 8-Tank 1, the Hand Trap) throw boomerangs that fly out, turn and
+  come back just over his head; the Fire Bro (8-Hand Trap 1) spits fireballs,
+  two at a time, that bounce along the floor at him, and he hops them. Each
+  Bro walks on from the far side and, after a few throws, either walks back
+  off (he lets it go) or stops throwing for him to stomp. Spike (3-7, 6-6)
+  brings a spike ball up out of his mouth and throws it level, just over the
+  hero's head, then comes at him to be stomped. A Buster Beetle (5-1, 5-2,
+  6-5, 6-10) runs on holding an ice block, throws it so it comes down just
+  short of him and slides at him (he hops it), then gets stomped. A walking
+  Ptooie (6-1, 7-8) walks on, juggling its spike ball on its breath (mostly
+  above the panel), and walks back off; it can't be stomped, so he keeps
+  clear. A Paragoomba (1-1, 1-2, 1-3, 2-4, 3-4, 6-1, 6-10, 7-9) hops at him,
+  three little hops and a big one, then rests: he goes for it while it rests,
+  the first stomp takes its wings, the second flattens it. A Bomber Paragoomba
+  (1-2, 1-3, 3-4, 3-9, 5-1, 5-5, 8-2) flies over high dropping Micro-Goombas:
+  one that lands on him sticks, circling him, and he does lots of little hops
+  till each has shaken off (the ones that miss walk off). Para-Beetles (5-6)
+  fly by over his head, the green ones twice as fast as the red. In 3-1 and
+  3-5 a Blooper comes now and then with its babies trailing after it.
+  And on donut lifts (3-6, 4-Fortress 2, 6-7, 7-6, Bowser's Castle) he never
+  stands long enough for one to drop.
 - **The clock as the score:** when an enemy is stomped, the time pops out of it,
   floats to the top and stays there until the next stomp (before the first
   stomp it sits in its configured corner).
@@ -464,6 +490,20 @@ and the picker share:
     start at 5 px a frame and are cut short by letting go).
   - Stomped things that fall (Super Koopas, Swoopers, Monty Moles, fish) just
     drop, as in the game.
+  - Thrown things fly as the game works them out frame by frame, each game
+    frame 0.024 s and each px across 0.336 px (so across is slowed as
+    everything is, and up and down rising() and pull()). Across is slowed
+    more than up and down, so things on the floor take long to go by: he
+    hops as high as 44 px over a Fire Bro's fireball.
+  - A Hammer Bro's hammer goes up only just off the top of the panel (the
+    game's 36 px would hide it); a boomerang is let go 6 px over its Bro's head
+    and Spike's ball flies 2 px higher than the game's, so both pass just over
+    small Mario (who can't duck); a Buster Beetle throws from where its block
+    comes down short of him; a Ptooie's head is drawn 3 px down over its
+    leaves and its ball goes 0.3 as high.
+  - Throwers hold a throw he'd have no way out of; Bros stop throwing when
+    they wait to be stomped; Spike stops to throw; a Paragoomba doesn't start
+    hopping while he's coming for it, nor where it'd come down near him.
 
   What follows the game:
   - **Arcs:** jumps and bounces are parabolas.
