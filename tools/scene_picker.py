@@ -7,6 +7,11 @@ It reads and writes spriteboard/sprites/mario.json (only the "pieces", "top",
 "sky", "day_sky" and "underwater" of the level being saved, and for SMW its
 "background" and "bg_shift", adding the level if it's new) and can run
 tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps.
+
+Underwater and keeping the level's own sky are set per scene. Where all of a
+level's scenes agree, the level says it ("underwater": true, "day_sky"); where
+they don't, a scene that differs says so after its top: [x, lo, hi, top,
+{"underwater": true}] or {"own_sky": false}.
 """
 import base64
 import io
@@ -39,6 +44,10 @@ def dump(theme):
     text = json.dumps(theme, indent=4)
     text = re.sub(r"\[\s*([-0-9.,\s]+?)\s*\]",
                   lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + "]", text)
+    # a scene with its own settings, [x, lo, hi, top, {...}], on one line too
+    text = re.sub(r"\[\s*([-0-9,\s]+?),\s*\{\s*([^{}\[\]]*?)\s*\}\s*\]",
+                  lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + ", {"
+                  + ", ".join(v.strip() for v in m.group(2).split(",")) + "}]", text)
     return text + "\n"
 
 
@@ -84,7 +93,11 @@ def stage_tiles(sheet):
 def save(req):
     theme = json.loads(THEME.read_text())
     game, sheet = req["game"], req["sheet"]
-    pieces = [[int(x), int(lo), int(hi), int(top)] for x, lo, hi, top in req["pieces"]]
+    # [x, lo, hi, top, {"underwater": bool, "own_sky": bool}] (the settings: else the level's)
+    flags = lambda p, k: bool(p[4].get(k)) if len(p) > 4 else bool(req.get(k))
+    wet = [flags(p, "underwater") for p in req["pieces"]]
+    own = [flags(p, "own_sky") for p in req["pieces"]]
+    pieces = [[int(x), int(lo), int(hi), int(top)] for x, lo, hi, top, *_ in req["pieces"]]
     levels = theme["levels"]
     i = next((i for i, l in enumerate(levels) if l["sheet"] == sheet), None)
     if not pieces:
@@ -95,7 +108,14 @@ def save(req):
     # The most common top becomes the level's; the rest keep their own as a 4th number.
     tops = [p[3] for p in pieces]
     top = max(set(tops), key=tops.count)
-    rows = [p if p[3] != top else p[:3] for p in pieces]
+    rows = []
+    for p, w, o in zip(pieces, wet, own):
+        opts = {}
+        if any(wet) and not all(wet) and w:
+            opts["underwater"] = True                 # the level isn't, this scene is
+        if any(own) and not all(own) and not o:
+            opts["own_sky"] = False                   # the level keeps its sky, this scene doesn't
+        rows.append(p + [opts] if opts else p if p[3] != top else p[:3])
     if i is None:
         level = {"name": req.get("name") or stages.level_name(game, Path(sheet).stem.split(" Stages - ", 1)[-1]), "sheet": sheet}
         if game != "SMB1":                         # SMB1 is the default
@@ -106,9 +126,9 @@ def save(req):
     level["sky"] = [int(c) for c in req["sky"]]
     level["top"] = top
     level["pieces"] = rows
-    level.setdefault("enemies", smw.default_enemies(sheet, bool(req.get("underwater"))) if game == "SMW"
+    level.setdefault("enemies", smw.default_enemies(sheet, any(wet)) if game == "SMW"
                      else dict(DEFAULT_ENEMIES.get(game, {})))
-    if req.get("underwater"):
+    if all(wet):
         level["underwater"] = True
     else:
         level.pop("underwater", None)
@@ -121,7 +141,7 @@ def save(req):
             level["bg_shift"] = shift
         else:
             level.pop("bg_shift", None)
-    if req.get("own_sky"):
+    if any(own):
         level["day_sky"] = level["sky"]
     else:
         level.pop("day_sky", None)

@@ -119,8 +119,13 @@ class MarioScene(Scene):
         for level in theme["levels"]:
             night = level.get("night", False)           # black sky drawn into the scene
             pieces = []
+            own_sky = dict(SKY, day=(tuple(level.get("day_sky", level["sky"])),) * 2)   # one per level
             for x, lo, hi, *row in level["pieces"]:
                 top = row[0] if row else level["top"]
+                # a scene can keep its level's own day sky (SMB3's desert levels): its own
+                # say ({"own_sky": ...} after its top), else the level's ("day_sky")
+                opts = row[1] if len(row) > 1 else {}
+                palette = own_sky if opts.get("own_sky", "day_sky" in level) else None
                 if (level["name"], x, top) in built:
                     # indoors = a black background (underground, castle), not just no sky
                     # in view (a big hill can fill a scene)
@@ -142,14 +147,11 @@ class MarioScene(Scene):
                 # backdrop: (frames, fps) of a background layer between the sky and the scene (SMW);
                 # steps: (frames, fps) of the scene itself when its tiles animate (SMW ?-blocks, coins...)
                 pieces.append((Sprite.from_image(img), lo, hi, indoor, underwater, (level.get("name", ""), x, top),
-                               backdrop, steps))
+                               palette, backdrop, steps))
             if not pieces:
                 continue
             self.levels.append({"name": level.get("name", ""), "pieces": pieces,
                                 "game": level.get("game", "SMB1"),
-                                # a level can keep its own day sky (SMB3's desert levels)
-                                "palette": (dict(SKY, day=(tuple(level["day_sky"]),) * 2)
-                                            if "day_sky" in level else None),
                                 "enemies": level.get("enemies", {"smb1_goomba": 1}),
                                 "pipes": level.get("pipes", []),          # Wendy's castle
                                 "grinder_line": level.get("grinder_line"),
@@ -239,10 +241,12 @@ class MarioScene(Scene):
                     extra = cell[2] if len(cell) > 2 else {}
                     swap = {tuple(map(int, k.split(","))): tuple(v)
                             for k, v in extra.get("swap", {}).items()}
-                    see_through = tuple(map(int, extra["clear"].split(","))) if "clear" in extra else TILE_CLEAR
+                    # "clear": the see-through colours, space-separated ("224,163,216 255,204,197")
+                    see_through = ({tuple(map(int, c.split(","))) for c in extra["clear"].split()}
+                                   if "clear" in extra else {TILE_CLEAR})
                     source = sheet(extra["sheet"]) if "sheet" in extra else tiles     # (a redrawn tile)
                     tile = source.crop((x, y, x + 16, y + 16))
-                    clear = [(0, 0, 0, 255 if black else 0) if p[:3] == see_through
+                    clear = [(0, 0, 0, 255 if black else 0) if p[:3] in see_through
                              else (*swap.get(p[:3], p[:3]), p[3]) for p in tile.getdata()]
                     tile.putdata(clear)
                     big.paste(tile, (c * 16, r * 16))
@@ -267,7 +271,7 @@ class MarioScene(Scene):
         self.hero.star = star
         self.hero.swimming = bool(self.level["pieces"][self.piece_i][4] and self.hero.can("swim"))
         self.hero.slippery = bool(self.level.get("slippery"))
-        palette = self.level["palette"] or self.palettes.get(game, MARIO_SKY)
+        palette = self.level["pieces"][self.piece_i][6] or self.palettes.get(game, MARIO_SKY)
         if palette is not self.SKY_PALETTE:            # this game's own day sky
             self.SKY_PALETTE, self._sky_cache = palette, (None, None)
         self.enemy = None

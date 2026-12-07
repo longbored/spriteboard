@@ -42,7 +42,8 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
   use the level's indoor colours (`"indoor": "castle"` for 1-4, underground
   otherwise). A mostly-black scene counts as indoors even with a few
   sky-coloured pixels in it; `"underwater": true` marks a level whose water is
-  its sky colour (SMB3 3-1).
+  its sky colour (SMB3 3-1), or a single scene of a level that's partly
+  underwater (see `pieces` below).
 - **The loop:** the hero walks in from one side and wanders. Every so often an
   enemy walks on from either side: Goombas mostly, green Koopas now and then,
   and rarer Buzzy Beetles (Goomba-sized, but they leave a shell like a Koopa).
@@ -103,7 +104,9 @@ There are two themes (`"theme"` in `config.json`, or `--theme`):
 - **`mario.json` keys:**
   - each level: `sheet`, `sky` (the colour made transparent), `top` (the map
     row the slice starts at), `pieces` (`[x, walk_from, walk_to]`, with an
-    optional 4th number overriding `top`), `enemies` (kind → how often it's
+    optional 4th number overriding `top`, and after it optionally the scene's
+    own settings where they differ from the level's: `{"underwater": true}`,
+    `{"own_sky": false}`), `enemies` (kind → how often it's
     picked), and optionally `game` (`SMB1` if not given), `night`, `indoor`, and
     `day_sky` (its own day sky instead of its game's, as for SMB3's desert levels),
     and `erase` (map boxes `[x0, y0, x1, y1]` whose black pixels become sky, for
@@ -621,6 +624,8 @@ and the picker share:
   a nudge across and down, and SMW's 8 sky colours. The sky colour is the
   panel's day sky if "Keep this sky" is ticked, and fills indoor backgrounds.
   The preview animates animated backgrounds.
+- "Keep this sky" and "Underwater" are set for the selected scene (a new scene
+  starts with the selected one's), so a level can mix water and dry scenes.
 - Save writes the level's `pieces`, `top`, `sky` and `day_sky` (and SMW's
   `background` and `bg_shift`) into
   `mario.json` (new levels get goombas and koopas); Build scenes runs
@@ -701,7 +706,7 @@ A cottage under snow-capped mountains, with pixel-art characters:
 | `spriteboard/catalog.py` | Every sprite by name (`smb1_mario`, `smw_koopa_red`): one lookup for the characters and the enemies, and their frames cut from the sheets |
 | `spriteboard/sheets.py` | Cuts characters out of sprite sheets |
 | `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
-| `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets, laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, and SMW's `NPCs/`, `Overworld/`, `Backgrounds/`), and `Stages/` with a folder per world (`World 1/`, `Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (Mac only). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png` and `SMB3/scene-tiles.png` |
+| `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets, laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (Mac only). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png` and `SMB3/scene-tiles.png` |
 | `spriteboard/scene.py` | The cottage scene, plus the shared sky, weather and clock |
 | `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behaviour), the planners, each game's tuning (see docs/DEVELOPING.md) |
 | `spriteboard/astro.py` | Sunrise/sunset and moon phase (no network) |
@@ -812,7 +817,7 @@ The Pi needs nothing new installed: the service runs with the scoreboard's
 virtualenv, which already has the `rgbmatrix` driver and Pillow.
 
 ```bash
-rsync -av --exclude .venv --exclude __pycache__ --exclude emulator_config.json --exclude '/*.png' --exclude 'Stages/' --exclude 'SMW/Backgrounds' --exclude config.json --exclude '.playlist.json*' ./ pi@raspberrypi.local:spriteboard/ -e "ssh -o HostKeyAlias=raspberrypi.local"
+rsync -av --exclude .venv --exclude __pycache__ --exclude emulator_config.json --exclude '/*.png' --exclude 'Stages/' --exclude 'Backgrounds/' --exclude config.json --exclude '.playlist.json*' ./ pi@raspberrypi.local:spriteboard/ -e "ssh -o HostKeyAlias=raspberrypi.local"
 ssh -o HostKeyAlias=raspberrypi.local pi@raspberrypi.local
 cp ~/spriteboard/config.example.json ~/spriteboard/config.json      # then edit
 sudo cp ~/spriteboard/deploy/spriteboard.service /etc/systemd/system/

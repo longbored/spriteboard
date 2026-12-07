@@ -18,7 +18,11 @@ The two tilesets are laid out differently:
 - SMB3's packs tiles into columns with notes between them, so the tool searches
   the whole sheet: it compares, for every pixel, whether it matches the pixel to
   its right and the one below (that doesn't change with the palette), using an
-  FFT to try every position at once, then checks each hit properly.
+  FFT to try every position at once, then checks each hit properly. The sheet's
+  pink is see-through, as on the NES: it shows the backdrop, one flat colour,
+  which may be one of the tile's own colours too (black outlines on a black
+  backdrop); where it's the scene's background, the pink is cleared (and so is
+  any colour of the tile that's the background on the map).
 
 SMW is different (see tools/smw.py): its stages are foreground only, over a
 separate background. Its scenes are cut straight from the stage and the
@@ -51,11 +55,19 @@ GAMES = {
         "tileset": "SMB3/Tilesets/NES - Super Mario Bros. 3 - Tilesets - Stage Tiles.png",
         "method": "search",
         "sheet": [(153, 153, 153), (196, 196, 196)],   # the sheet's greys, around the tile columns
+        "see_through": (224, 163, 216),                # its pink: the backdrop shows there
         # Tiles the sheet can't give exactly (it draws coloured frames over some of
         # its tiles' edges) are redrawn from the map in the sheet's palette, here:
         "extra": "SMB3/scene-tiles.png",
     },
 }
+
+
+def piece_underwater(level, row):
+    """A scene's "underwater": its own (a 5th item {"underwater": ...} in mario.json's
+    [x, lo, hi, top, {...}]), else its level's; None if neither says."""
+    opts = row[1] if len(row) > 1 else {}
+    return opts.get("underwater", level.get("underwater"))
 
 
 def rgb(img):
@@ -141,22 +153,36 @@ class Search:
     def __init__(self, ts, game):
         self.T = codes(ts)
         self.Hs, self.Ws = self.T.shape
+        self.pink = pack(game["see_through"])
         th, tv = self._edges(self.T)
+        # an edge touching pink says nothing (the backdrop may or may not match the tile there)
+        pink = self.T == self.pink
+        th[pink[:, :-1] | pink[:, 1:]] = 0
+        tv[pink[:-1] | pink[1:]] = 0
         self.FH = np.fft.rfft2(th, s=self.T.shape)
         self.FV = np.fft.rfft2(tv, s=self.T.shape)
         sheet = np.zeros(self.T.shape, dtype=bool)
         for colour in game["sheet"]:
             sheet |= self.T == pack(colour)
-        self.sheet = np.cumsum(np.cumsum(np.pad(sheet, ((1, 0), (1, 0))), 0), 1)   # for counting quickly
+        # per window (top-left y, x): the edges that must match, and whether it's usable
+        # (on the sheet, off its greys, not all pink)
+        win = lambda a, h, w: self._windows(self._sums(a), h, w)
+        self.need = win(th != 0, 16, 15) + win(tv != 0, 15, 16)
+        self.usable = (win(sheet, 16, 16) == 0) & (win(~pink & ~sheet, 16, 16) > 0)
+
+    @staticmethod
+    def _sums(a):
+        return np.cumsum(np.cumsum(np.pad(a, ((1, 0), (1, 0))), 0), 1)
+
+    def _windows(self, s, h, w):
+        """Every (Hs-15) x (Ws-15) window's count (top-left y, x) of an h x w box."""
+        n, m = self.Hs - 15, self.Ws - 15
+        return s[h:h + n, w:w + m] - s[0:n, w:w + m] - s[h:h + n, 0:m] + s[0:n, 0:m]
 
     @staticmethod
     def _edges(a):
         return (np.where(a[:, :-1] == a[:, 1:], 1.0, -1.0),
                 np.where(a[:-1, :] == a[1:, :], 1.0, -1.0))
-
-    def _sheet_in(self, x, y):
-        s = self.sheet
-        return s[y + 16, x + 16] - s[y, x + 16] - s[y + 16, x] + s[y, x]
 
     def find(self, m, bg):
         H, W_ = self.Hs, self.Ws
@@ -166,16 +192,27 @@ class Search:
         ch = np.fft.irfft2(self.FH * np.fft.rfft2(kh), s=(H, W_))
         cv = np.fft.irfft2(self.FV * np.fft.rfft2(kv), s=(H, W_))
         # a window with top-left (y, x) ends at (y+15, x+14) across and (y+14, x+15) down
-        total = ch[15:H, 14:W_ - 1] + cv[14:H - 1, 15:W_]
+        total = ch[15:H, 14:W_ - 1][:H - 15, :W_ - 15] + cv[14:H - 1, 15:W_][:H - 15, :W_ - 15]
         hits = []
-        for y, x in zip(*np.nonzero(total > th.size + tv.size - 0.5)):
+        # every edge that must match does (pink's edges aside), on a usable window
+        for y, x in zip(*np.nonzero((total > self.need - 0.5) & self.usable)):
             y, x = int(y), int(x)
-            if y + 16 > H or x + 16 > W_ or self._sheet_in(x, y):
-                continue                                       # off the edge, or on the sheet's greys
             w = self.T[y:y + 16, x:x + 16]
-            pairs = set(zip(w.ravel().tolist(), m.ravel().tolist()))
-            if len({a for a, _ in pairs}) == len(pairs) == len({b for _, b in pairs}):
-                hits.append(((x, y), dict(pairs)))
+            see = w == self.pink
+            under = set(m[see].tolist())
+            if len(under) > 1:
+                continue                                       # the backdrop is one flat colour
+            pairs = set(zip(w[~see].tolist(), m[~see].tolist()))
+            if not (len({a for a, _ in pairs}) == len(pairs) == len({b for _, b in pairs})):
+                continue
+            if under:
+                backdrop = under.pop()
+                # the scene's background may also be a colour of the tile; any other
+                # backdrop is drawn as a colour of its own (the pink swapped for it)
+                if backdrop != bg and backdrop in {b for _, b in pairs}:
+                    continue
+                pairs.add((self.pink, backdrop))
+            hits.append(((x, y), dict(pairs)))
         return hits
 
 
@@ -243,7 +280,7 @@ def build_smw(theme):
                            "fg": refs[0],
                            "bg": refs[len(fgs):], "fps": bg["fps"], "bg_at": [bx, by],
                            "background": "black" if bg["indoor"] else "sky",
-                           "underwater": bool(level.get("underwater"))})
+                           "underwater": bool(piece_underwater(level, row))})
             if smw.fish_layer(level["sheet"]):
                 band = fish_band(top)
                 if band is not None:     # the fish across the whole layer, 8 cells wide
@@ -294,13 +331,14 @@ def main():
             # The background: sky if any shows; black if that's what fills the scene
             # (underground, castle, night); otherwise it's just covered up (a big hill).
             # Black wins over a sprinkling of sky-coloured pixels (SMB3 1-5's cave has
-            # sky-coloured dots and floor), and an "underwater" level is drawn whole
+            # sky-coloured dots and floor), and an "underwater" scene is drawn whole
             # (its water is opaque, not sky the time of day can change).
             values, counts = np.unique(window, return_counts=True)
             n_sky, n_black = int((window == sky).sum()), int((window == 0).sum())
             mostly_black = values[counts.argmax()] == 0 and n_sky * 4 < n_black
             bg = sky if (n_sky or values[counts.argmax()] != 0) and not mostly_black else 0
-            if level.get("underwater"):
+            wet = piece_underwater(level, row)
+            if wet:
                 bg = 0
             gx0, gy0 = x // 16 * 16, band + (top - band) // 16 * 16
             grid = []
@@ -321,7 +359,7 @@ def main():
                     line.append(key if cache[key] or "extra" in game else None)
                 grid.append(line)
             # (a level whose sky is that same blue, like the SMB3 2 airship, is just sky)
-            underwater = level.get("underwater", sky != pack(WATER) and bool((window == pack(WATER)).sum() > W * H // 4))
+            underwater = wet if wet is not None else (sky != pack(WATER) and bool((window == pack(WATER)).sum() > W * H // 4))
             tiles.append((game_name, level["name"], x, top, x - gx0, top - gy0, bg, underwater, grid))
 
     # Each game's palette: which tileset colour each map colour is, voted on by
@@ -360,7 +398,7 @@ def main():
 
     def cell(key):
         """The spot needing the fewest colours changed (the right palette, if the
-        sheet has it): [x, y], plus {"swap": {...}, "clear": "r,g,b"} if needed."""
+        sheet has it): [x, y], plus {"swap": {...}, "clear": "r,g,b r,g,b..."} if needed."""
         game_name, _, bg = key
         if key in extra_at:
             return extra_at[key]
@@ -377,9 +415,12 @@ def main():
         if swap:
             extra["swap"] = {"%d,%d,%d" % tuple(unpack(c)): unpack(v) for c, v in swap.items()}
         if GAMES[game_name]["method"] == "search":
-            clear = [c for c, v in mapping.items() if v == bg]
+            # the see-through pink first, else a colour of the tile that's the background
+            # every colour that's the background there (pink first), space-separated
+            clear = sorted((c for c, v in mapping.items() if v == bg),
+                           key=lambda c: c != pack(GAMES[game_name]["see_through"]))
             if clear:
-                extra["clear"] = "%d,%d,%d" % tuple(unpack(clear[0]))
+                extra["clear"] = " ".join("%d,%d,%d" % tuple(unpack(c)) for c in clear)
         return [x, y, extra] if extra else [x, y]
 
     # Pass 2: write them out.

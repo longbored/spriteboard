@@ -122,14 +122,17 @@
     <div class="row skies"><label>Sky</label><span id="skyPick"></span></div>
     <p class="help">The background lies on the stage as the game draws it, so a scene shows just what's around it on the map. Its sky is the colour picked here, at any hour (the panel's own day/night sky and weather don't show in SMW scenes). The nudge shifts it, for every scene of this level.</p>
   </div>
-  <div class="row"><label><input type="checkbox" id="ownSky"> Keep this sky on the panel (else <span id="skyNote">SMB3</span>'s usual sky)</label></div>
-  <div class="row"><label><input type="checkbox" id="underwater"> Underwater (the water is drawn as it is: no sky, sun or time-of-day colours)</label></div>
-
   <h4>Scenes</h4>
   <table>
-    <thead><tr><th>#</th><th>x</th><th>top</th><th>walk from</th><th>to</th><th></th></tr></thead>
+    <thead><tr><th>#</th><th>x</th><th>top</th><th>walk from</th><th>to</th><th></th><th></th></tr></thead>
     <tbody id="list"></tbody>
   </table>
+  <div id="sceneFlags">
+    <div class="help">Scene <span id="selNo"></span>:</div>
+    <div class="row"><label><input type="checkbox" id="ownSky"> Keep this sky on the panel (else <span id="skyNote">SMB3</span>'s usual sky)</label></div>
+    <div class="row"><label><input type="checkbox" id="underwater"> Underwater (the water is drawn as it is: no sky, sun or time-of-day colours)</label></div>
+    <p class="help">These are each scene's own; a new scene starts with the selected one's.</p>
+  </div>
   <div id="status"></div>
 </aside>
 
@@ -139,9 +142,9 @@ let GAME = localStorage.getItem("pickerGame") || "SMB3";
 let S = null;              // /api/state
 let cur = null;            // the open map entry
 let img = null, px = null; // its image and pixels
-let pieces = [];           // [{x, top, lo, hi}]
+let pieces = [];           // [{x, top, lo, hi, underwater, ownSky}]
 let sel = -1, dirty = false, pickingSky = false;
-let sky = [0, 0, 0], ownSky = false;
+let sky = [0, 0, 0];
 let hero = null;           // mirrored stand frame canvas
 let bgId = "S00", bgShift = [0, 0];   // SMW: the level's background and its nudge
 const bgImages = {};       // SMW background sheets, by path
@@ -160,7 +163,7 @@ async function load() {
   S = await (await fetch("api/state")).json();
   const g = S.games[GAME];
   const groups = {};
-  // grouped by world (its Stages/ folder: 'World 1', 'Grass Land', 'Yoshi's Island')
+  // grouped by world (its Stages/ folder: 'World 1', 'World 1 - Grass Land', 'Yoshi's Island')
   for (const m of g.maps) (groups[m.title.split(" - ")[0]] ||= []).push(m);
   const el = $("maps"); el.innerHTML = "";
   const tabs = document.createElement("div"); tabs.className = "games";
@@ -300,16 +303,15 @@ async function open(m) {
   const cc = c.getContext("2d"); cc.drawImage(img, 0, 0);
   px = cc.getImageData(0, 0, img.width, img.height).data;
   const L = m.level;
-  pieces = L ? L.pieces.map(([x, lo, hi, top]) => ({ x, lo, hi, top: top ?? L.top })) : [];
+  // a scene's own settings (after its top), else the level's
+  pieces = L ? L.pieces.map(([x, lo, hi, top, o = {}]) => ({ x, lo, hi, top: top ?? L.top,
+    underwater: o.underwater ?? !!L.underwater, ownSky: o.own_sky ?? !!L.day_sky })) : [];
   sky = L ? L.sky.slice() : isSMW() ? (m.sky || S.smw.skies[2]).slice() : guessSky();
-  ownSky = !!(L && L.day_sky);
   bgId = (L && L.background) || m.background || "S00";
   bgShift = (L && L.bg_shift) ? L.bg_shift.slice() : [0, 0];
   if (isSMW()) smwPanel();
   $("name").value = L ? L.name : m.name;
   $("name").disabled = !!L;
-  $("ownSky").checked = ownSky;
-  $("underwater").checked = !!(L && L.underwater);
   $("title").textContent = m.title + (m.number ? ` (level ${m.number})` : "");
   $("add").disabled = false;
   sel = pieces.length ? 0 : -1;
@@ -395,7 +397,7 @@ function preview() {
   if (!p) { pctx.fillStyle = "#000"; pctx.fillRect(0, 0, W, H); return; }
   if (isSMW()) { smwPreview(p); return; }
   const d = pctx.createImageData(W, H);
-  const panelSky = ownSky ? sky : S.games[GAME].sky;
+  const panelSky = p.ownSky ? sky : S.games[GAME].sky;
   // the builder's rule: sky shows through if any sky is in the window, else the background is black
   let nSky = 0, nBlack = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -404,8 +406,8 @@ function preview() {
     if (isSky(X, Y)) nSky++;
     else { const c = at(X, Y); if (!(c[0] | c[1] | c[2])) nBlack++; }
   }
-  // as the builder decides: underwater levels and mostly-black windows show the map as it is
-  const asIs = $("underwater").checked || (nBlack > W * H / 2 && nSky * 4 < nBlack);
+  // as the builder decides: underwater scenes and mostly-black windows show the map as it is
+  const asIs = p.underwater || (nBlack > W * H / 2 && nSky * 4 < nBlack);
   const anySky = nSky > 0 && !asIs;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const X = p.x + x, Y = p.top + y, o = (y * W + x) * 4;
@@ -435,7 +437,7 @@ async function tileFrames() {        // the animated tiles sheet, magenta see-th
 }
 
 function smwPreview(p) {
-  const bg = S.smw.backgrounds[bgId], panelSky = ownSky ? sky : S.games[GAME].sky;
+  const bg = S.smw.backgrounds[bgId], panelSky = p.ownSky ? sky : S.games[GAME].sky;
   const frames = bg.frames.map((_, f) => bgFrame(bgId, f));
   const T = S.smw.tiles, mine = stageTiles.filter(([x, y, n]) => {
     const [, , w, h] = T.anims[n][0];
@@ -475,6 +477,7 @@ function list() {
     const tr = document.createElement("tr"); if (i === sel) tr.className = "on";
     tr.innerHTML = `<td>${i + 1}</td>` +
       ["x", "top", "lo", "hi"].map(k => `<td><input type="number" data-k="${k}" value="${p[k]}"></td>`).join("") +
+      `<td class="help">${[p.underwater && "water", p.ownSky && "own sky"].filter(Boolean).join(", ")}</td>` +
       `<td><button class="b" title="Remove">✕</button></td>`;
     tr.onclick = e => { if (e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { select(i); scrollTo(i); } };
     tr.querySelectorAll("input").forEach(inp => {
@@ -490,9 +493,20 @@ function list() {
     tb.appendChild(tr);
   });
   $("heroX").min = pieces[sel]?.lo ?? 0; $("heroX").max = pieces[sel]?.hi ?? 48;
+  flags();
 }
 
-function select(i, redrawList = true) { sel = i; draw(); if (redrawList) list(); }
+// the selected scene's own settings, in the checkboxes
+function flags() {
+  const p = pieces[sel];
+  $("sceneFlags").style.display = p ? "" : "none";
+  if (!p) return;
+  $("selNo").textContent = sel + 1;
+  $("ownSky").checked = p.ownSky;
+  $("underwater").checked = p.underwater;
+}
+
+function select(i, redrawList = true) { sel = i; draw(); if (redrawList) list(); else flags(); }
 function remove(i) { pieces.splice(i, 1); sel = Math.min(sel, pieces.length - 1); setDirty(true); draw(); list(); }
 function scrollTo(i) {
   const p = pieces[i], z = zoom(), w = $("wrap");
@@ -555,7 +569,9 @@ window.addEventListener("mouseup", e => {
 function tileX(x) { return Math.max(0, Math.min(Math.floor((img.width - W) / 16) * 16, Math.round(x / 16) * 16)); }
 
 function addAt(mx, my, free) {
-  const p = { x: tileX(mx - W / 2), top: Math.max(0, Math.min(img.height - H, Math.round(my - GROUND))), lo: 0, hi: 48 };
+  const like = pieces[sel] || pieces[pieces.length - 1] || {};     // a new scene starts like the selected one
+  const p = { x: tileX(mx - W / 2), top: Math.max(0, Math.min(img.height - H, Math.round(my - GROUND))), lo: 0, hi: 48,
+              underwater: !!like.underwater, ownSky: !!like.ownSky };
   if ($("snap").checked && !free) snap(p);
   pieces.push(p); sel = pieces.length - 1; setDirty(true); draw(); list();
 }
@@ -592,8 +608,8 @@ window.addEventListener("keydown", e => {
 $("zoom").onchange = () => { if (img) { resize(); draw(); } };
 $("others").onchange = draw;
 $("heroX").oninput = preview;
-$("ownSky").onchange = () => { ownSky = $("ownSky").checked; setDirty(true); preview(); };
-$("underwater").onchange = () => { setDirty(true); preview(); };
+$("ownSky").onchange = () => { if (!pieces[sel]) return; pieces[sel].ownSky = $("ownSky").checked; setDirty(true); preview(); list(); };
+$("underwater").onchange = () => { if (!pieces[sel]) return; pieces[sel].underwater = $("underwater").checked; setDirty(true); preview(); list(); };
 $("pickSky").onclick = () => { pickingSky = !pickingSky; $("pickSky").classList.toggle("on", pickingSky); status(pickingSky ? "Click a sky pixel on the map." : ""); };
 $("save").onclick = save;
 $("discard").onclick = () => {
@@ -616,9 +632,8 @@ window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); 
 async function save() {
   if (!cur) return;
   if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
-  const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky, own_sky: ownSky,
-                 underwater: $("underwater").checked, background: bgId, bg_shift: bgShift,
-                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top]) };
+  const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky, background: bgId, bg_shift: bgShift,
+                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { underwater: p.underwater, own_sky: p.ownSky }]) };
   const r = await (await fetch("api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }
   setDirty(false);

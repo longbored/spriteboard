@@ -1,5 +1,5 @@
 """The stage maps, every game alike: each game's are in its Stages/ folder, a
-folder per world (SMB1's 'World 1', SMB3's 'Grass Land', SMW's 'Yoshi's Island'),
+folder per world (SMB1's 'World 1', SMB3's 'World 1 - Grass Land', SMW's 'Yoshi's Island'),
 each map named '<game prefix> - <world> Stages - <title>.png' ('1-1',
 '2-Fortress', 'Yoshi's Island 4 (1_2)'). Shared by scene_picker.py and lunar_magic.py.
 """
