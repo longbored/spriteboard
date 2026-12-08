@@ -18,8 +18,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from spriteboard.mario import MarioScene
-from spriteboard.scene import W, H
-from spriteboard.sheets import cast_names, load_cast
+from spriteboard.mario.scene import NotEnough
+from spriteboard.scene import ClockScene, W, H
+from spriteboard.sheets import cast_names, load_cast, sprites_dir, use_sheets
 
 HERE = Path(__file__).resolve().parent
 log = logging.getLogger("spriteboard")
@@ -83,15 +84,23 @@ def main():
 
     cfg = load_config(args.config)
     tz = ZoneInfo(cfg.get("timezone", "America/Denver"))
+    use_sheets(cfg.get("sprites_dir"))      # where the sprite sheets are, if not in spriteboard/sprites
     looks = load_cast()
-    names = cast_names(args.cast.split(",") if args.cast else cfg.get("cast") or list(looks))
-    log.info("cast: %s", ", ".join(names))
+    wanted = cast_names(args.cast.split(",") if args.cast else cfg.get("cast") or list(looks))
+    names = [n for n in wanted if n in looks]
+    if len(names) < len(wanted):
+        log.info("no sheet for %s: left out of the cast", ", ".join(n for n in wanted if n not in looks))
+    log.info("cast: %s", ", ".join(names) or "none")
     log.info("games: %s", ", ".join(cfg["games"]) if cfg.get("games") else "all")
     clock_cfg = cfg.get("clock", {})
-    scene = MarioScene(cast=[looks[n] for n in names], playlist_file=HERE / ".playlist.json",
-                       games=cfg.get("games"),
-                       clock_size=clock_cfg.get("size", "small"),
-                       clock_corner=clock_cfg.get("corner", "top-left"))
+    clock_kw = dict(clock_size=clock_cfg.get("size", "small"), clock_corner=clock_cfg.get("corner", "top-left"))
+    try:
+        scene = MarioScene(cast=[looks[n] for n in names], playlist_file=HERE / ".playlist.json",
+                           games=cfg.get("games"), **clock_kw)
+        log.info("%d level(s), %d enemies", len(scene.levels), len(scene.enemy_kinds))
+    except NotEnough as e:
+        log.warning("%s (looked in %s): showing just the clock", e, sprites_dir())
+        scene = ClockScene(**clock_kw)
 
     clock = Clock(tz, args.time, args.date, args.speed)
     step = 1 / args.fps

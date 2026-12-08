@@ -4,7 +4,7 @@ Reads and writes where each character's and enemy's frames are on its sheet:
 the characters in spriteboard/sprites/characters.json and the enemies in
 mario.json's "enemies". An entry is
 
-    {"sheet": "SMB1/....png", "size": [16, 16], "transparent": [r, g, b] or [[r, g, b], ...],
+    {"sheet": "smb1/enemies/enemies-bosses", "size": [16, 16], "transparent": [r, g, b] or [[r, g, b], ...],
      "frames": {"walk": [[x, y], [x, y, w, h]], "squished": [x, y, w, h]}, ...}
 
 a frame being its top-left corner ([x, y], the entry's size) or a box
@@ -14,9 +14,13 @@ kept as it is unless the page changes it. "family" names the character an entry
 is one form of (the walking, flying and net-climbing Koopas are all "koopa"):
 only the picker reads it, to list them together.
 
-Saving an enemy rewrites only that entry's lines in mario.json, so the rest
-of the file keeps its hand layout; characters.json is written whole (it has no
-hand layout to lose).
+Saving goes to sprites.json (yours, not committed: "to": "mine", the default), as
+only what differs from the repo's entry, so the repo's later changes to the rest
+still reach you; or to the repo's own files ("to": "repo"), which also takes the
+sprite out of sprites.json. There, saving an enemy rewrites only that entry's lines
+in mario.json, so the rest of the file keeps its hand layout; characters.json is
+written whole (it has no hand layout to lose). The page shows every entry with
+yours over it.
 
 The effects are listed too: the air bubble that rises from the hero under water
 (mario.json's "bubble", every game's unless the game has its own: "games" →
@@ -42,6 +46,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scene_picker import dump  # noqa: E402
 from spriteboard.catalog import VARIANTS, Catalog, game_of, prefix  # noqa: E402
+from spriteboard.sheets import (find_sheet, load_theme, set_sprite, sheet_ids, sprite_diff,  # noqa: E402
+                                sprite_overrides)
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "spriteboard" / "sprites"
@@ -55,15 +61,9 @@ FORM_KEYS = ("family", "sheet", "size", "transparent", "frames", "faces", "behav
 
 
 def _sheets():
-    """The sprite sheets: every game's alike, in its folders by kind ('SMB1/Enemies &
-    Bosses/...'), not its Stages/ or Backgrounds/; what's at a game's top is built
-    (SMW/scenes.png, SMB3/scene-tiles.png, and SMW/scene-tiles.png if any)."""
-    out = []
-    for p in sorted(SPRITES.rglob("*.png")):
-        parts = p.relative_to(SPRITES).parts
-        if len(parts) > 2 and parts[1] not in ("Stages", "Backgrounds"):
-            out.append("/".join(parts))
-    return out
+    """The sprite sheets that are here, by ID ("smw/enemies/goomba-bob-omb"), every
+    game's alike: not the stage maps or backgrounds."""
+    return [s for s in sheet_ids() if s.split("/")[1] not in ("stages", "backgrounds") and find_sheet(s)]
 
 
 def _behaviours():
@@ -97,6 +97,7 @@ def _effect_entry(effect, game, spec, shared=False):
             page["frames"] = {f"step{i + 1}": (st if len(st) > 1 else st[0]) for i, st in enumerate(steps)}
     name = "bubble" if shared else prefix(game) + effect
     return {"kind": "effect", "name": name, "game": game, "effect": effect, "shared": shared, "spec": page,
+            "key": "bubble" if shared else f"{game} {effect}",
             "settings": {"class": None, "settings": [], "notes": []}}
 
 
@@ -143,14 +144,14 @@ def _effect_spec(effect, page):
     return out
 
 
-def _save_effect(req):
+def _save_effect(req, to):
     effect, game, shared, new = req.get("effect"), req.get("game"), bool(req.get("shared")), bool(req.get("new"))
     if effect not in EFFECTS:
         raise ValueError(f"an effect is one of {', '.join(EFFECTS)}")
     spec = req["spec"]
     _check("effect", (prefix(game_of(spec.get("sheet", ""))) or "x") + effect, spec)
     out = _effect_spec(effect, spec)
-    theme = json.loads(THEME.read_text())
+    raw, seen = json.loads(THEME.read_text()), load_theme(THEME)       # (the repo's; with yours over it)
 
     def kept(old):
         """out in the order the entry had its keys, keeping any the page doesn't edit."""
@@ -162,27 +163,39 @@ def _save_effect(req):
     if shared:
         if effect != "bubble":
             raise ValueError("only the bubble is every game's")
-        theme["bubble"] = kept(theme.get("bubble"))
+        repo, now, key = raw, seen, "bubble"
+        slot = "bubble"
     else:
         game = game_of(spec["sheet"]) if new else game
-        if game not in theme.get("games", {}):
+        if game not in raw.get("games", {}):
             raise ValueError(f"no game {game!r} in mario.json")
-        gspec = theme["games"][game]
-        if new and effect in gspec:
+        repo, now, key, slot = raw["games"][game], seen["games"][game], f"{game} {effect}", effect
+        if new and slot in now:
             raise ValueError(f"{game} already has its own {effect}")
-        if not new and effect not in gspec:
+        if not new and slot not in now:
             raise ValueError(f"{game} has no {effect} of its own")
-        gspec[effect] = kept(gspec.get(effect))
-    _write(THEME, dump(theme))
+    merged = kept(now.get(slot))
+    if to == "mine":
+        set_sprite(key, sprite_diff(repo[slot], merged) if slot in repo else merged)
+    else:
+        repo[slot] = merged
+        _write(THEME, dump(raw))
+        if key in sprite_overrides():
+            set_sprite(key, None)
     return {"ok": True}
 
 
 def state():
-    theme = json.loads(THEME.read_text())
-    entries = [{"kind": e.kind, "name": e.name, "game": e.game, "spec": e.spec,
+    theme = load_theme(THEME)                            # (with your sprites.json over it)
+    repo = set(json.loads(CHARACTERS.read_text())) | set(json.loads(THEME.read_text())["enemies"])
+    mine = sprite_overrides()
+    entries = [{"kind": e.kind, "name": e.name, "game": e.game, "spec": e.spec, "key": e.name,
                 "settings": settings({"kind": e.kind, "spec": e.spec, "game": e.game})}
                for e in Catalog(SPRITES).entries()]
     effects = _effects(theme)
+    for e in entries + effects:
+        e["yours"] = sorted(mine.get(e["key"], {}))      # the keys sprites.json changes
+        e["in_repo"] = e["kind"] == "effect" or e["name"] in repo
     names = Counter(f for e in entries for spec in [e["spec"]] + [e["spec"][v] for v in VARIANTS if v in e["spec"]]
                     for f in (spec["frames"] if "frames" in spec else spec))
     others = Counter(k for e in entries for k in e["spec"] if k not in FORM_KEYS)
@@ -243,8 +256,8 @@ def _check(kind, name, spec):
         raise ValueError(f"its sheet is {p[:-1].upper()}'s, so its name starts {p}")
     if "family" in spec and not NAME.match(spec["family"] or ""):
         raise ValueError("a family is lower case letters, digits and _ (starting with a letter)")
-    sheet = SPRITES / spec.get("sheet", "")
-    if SPRITES not in sheet.resolve().parents or not sheet.is_file() or sheet.suffix != ".png":
+    sheet = find_sheet(spec.get("sheet", ""))
+    if sheet is None:
         raise ValueError(f"no sheet {spec.get('sheet')!r}")
     size = spec.get("size")
     if not (isinstance(size, list) and len(size) == 2 and all(isinstance(v, int) and v > 0 for v in size)):
@@ -314,23 +327,40 @@ def _write(path, text):
 
 
 def save(req):
+    """Save an entry: {"kind", "name", "spec", "new", "to": "mine" (sprites.json) or "repo"}."""
+    to = req.get("to", "mine")
+    if to not in ("mine", "repo"):
+        raise ValueError('save "to" is "mine" (sprites.json) or "repo"')
     if req.get("kind") == "effect":
-        return _save_effect(req)
+        return _save_effect(req, to)
     kind, name, spec, new = req["kind"], req["name"], req["spec"], bool(req.get("new"))
+    if kind not in ("character", "enemy"):
+        raise ValueError(f"unknown kind {kind!r}")
     _check(kind, name, spec)
     other = Catalog(SPRITES).get(name)
     if new and other:                                  # (one name, one sprite, in either file)
         raise ValueError(f"there's already a {other.kind} called {name}")
+    if not new and not other:
+        raise ValueError(f"no {kind} called {name}")
+    repo = json.loads(CHARACTERS.read_text()) if kind == "character" else json.loads(THEME.read_text())["enemies"]
+    if to == "mine":
+        set_sprite(name, sprite_diff(repo[name], spec) if name in repo else {"kind": kind, **spec})
+        return {"ok": True}
     if kind == "character":
-        chars = json.loads(CHARACTERS.read_text())
-        if new and name in chars:
-            raise ValueError(f"there's already a character called {name}")
-        if not new and name not in chars:
-            raise ValueError(f"no character called {name}")
-        chars[name] = spec
-        _write(CHARACTERS, dump(chars))
-    elif kind == "enemy":
-        _write(THEME, _replace_enemy(THEME.read_text(), name, spec, new))
+        repo[name] = spec
+        _write(CHARACTERS, dump(repo))
     else:
-        raise ValueError(f"unknown kind {kind!r}")
+        _write(THEME, _replace_enemy(THEME.read_text(), name, spec, name not in repo))
+    if name in sprite_overrides():
+        set_sprite(name, None)
+    return {"ok": True}
+
+
+def revert(req):
+    """Take a sprite out of sprites.json ({"key": its name, or an effect's "SMW splash"}):
+    the repo's entry again (one of yours that isn't in the repo is gone)."""
+    key = req.get("key")
+    if key not in sprite_overrides():
+        raise ValueError(f"{key!r} isn't in sprites.json")
+    set_sprite(key, None)
     return {"ok": True}

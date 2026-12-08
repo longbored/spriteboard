@@ -251,8 +251,18 @@ async function bgFrame(id, f) {
   if (bgCache[k]) return bgCache[k];
   const bg = S.smw.backgrounds[id], [x, y, w, h] = bg.frames[f];
   const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const cc = c.getContext("2d"); cc.drawImage(await bgSheet(bg.sheet), x, y, w, h, 0, 0, w, h);
+  const img = await bgSheet(bg.sheet);
+  const cc = c.getContext("2d"); cc.drawImage(img, x, y, w, h, 0, 0, w, h);
   const d = cc.getImageData(0, 0, w, h), ph = S.smw.placeholder;
+  if (bg.under) {                 // drawn over another panel, showing through its placeholder (the Arches' flames)
+    const [ux, uy] = bg.under, u = document.createElement("canvas"); u.width = w; u.height = h;
+    const uc = u.getContext("2d"); uc.drawImage(img, ux, uy, w, h, 0, 0, w, h);
+    const ud = uc.getImageData(0, 0, w, h).data;
+    for (let i = 0; i < d.data.length; i += 4)
+      if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) {
+        d.data[i] = ud[i]; d.data[i + 1] = ud[i + 1]; d.data[i + 2] = ud[i + 2];
+      }
+  }
   for (let i = 0; i < d.data.length; i += 4)
     if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) {
       d.data[i] = sky[0]; d.data[i + 1] = sky[1]; d.data[i + 2] = sky[2];

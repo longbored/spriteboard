@@ -12,16 +12,18 @@ game draws it.
 import json
 from pathlib import Path
 
+import numpy as np
+from PIL import Image
+
 
 PREFIX = "SNES - Super Mario World - "
 
-STILL = "SMW/Backgrounds/SNES - Super Mario World - Backgrounds - Backgrounds.png"
-ANIMATED = "SMW/Backgrounds/SNES - Super Mario World - Backgrounds - Backgrounds (Animated).png"
+STILL = "smw/backgrounds/backgrounds"
+ANIMATED = "smw/backgrounds/backgrounds-animated"
 PLACEHOLDER = (0, 132, 132)
 SKIES = [(248, 224, 176), (216, 248, 216), (0, 96, 184), (0, 0, 0),
          (16, 72, 56), (24, 48, 72), (152, 224, 224), (248, 248, 248)]
 ANIMATED_FPS = 7.5     # (SMW: animated background tiles, candles and all, step every 8 frames)
-ARCHES = "SMW/Backgrounds/SNES - Super Mario World - Backgrounds - Arches (lit).png"   # tools/smw_arches.py
 
 _COLS = [8, 522, 1036, 1550]                      # panel left edges (both sheets)
 _STILL_ROWS = [28, 468, 908, 1348, 1788, 2228, 2688, 3148, 3668]
@@ -48,7 +50,9 @@ _ANIM_NAMES = ["Crystals (purple)", "Cave (brown)", "Cave (blue)", "Night sky", 
 
 
 def backgrounds():
-    """{id: {"name", "sheet", "frames": [[x, y, w, h], ...], "fps"}}"""
+    """{id: {"name", "sheet", "frames": [[x, y, w, h], ...], "fps"}}, and "under": [x, y, w, h]
+    for one whose frames are drawn over another panel (its placeholder showing that
+    one through: panel() puts them together)."""
     return _backgrounds()
 
 
@@ -63,8 +67,23 @@ def _backgrounds():
     for r, y in enumerate(_ANIM_ROWS):
         out[f"A{r}"] = {"name": _ANIM_NAMES[r], "sheet": ANIMATED,
                         "frames": [[x, y, 512, 432] for x in _COLS], "fps": ANIMATED_FPS}
-    # the sheet's Arches row is the arches plus two flame frames, not four frames
-    out["A17"].update(sheet=ARCHES, frames=[[0, 0, 512, 432], [512, 0, 512, 432]])
+    # the sheet's Arches row isn't four frames: it's the arches, then the wall torches'
+    # two flame frames on their own (the rest placeholder), then the sheet's credit box.
+    # Each frame is a flame frame over the arches.
+    y = _ANIM_ROWS[17]
+    out["A17"].update(frames=[[_COLS[1], y, 512, 432], [_COLS[2], y, 512, 432]], under=[_COLS[0], y, 512, 432])
+    return out
+
+
+def panel(img, bg, frame):
+    """One frame of a background, cut from its sheet (a PIL image), with what's "under"
+    it showing through its placeholder (the Arches' torch flames over the arches)."""
+    x, y, w, h = frame
+    out = img.crop((x, y, x + w, y + h)).convert("RGB")
+    if "under" in bg:
+        ux, uy, uw, uh = bg["under"]
+        a, under = np.asarray(out), np.asarray(img.crop((ux, uy, ux + w, uy + h)).convert("RGB"))
+        out = Image.fromarray(np.where((a == PLACEHOLDER).all(2, keepdims=True), under, a))
     return out
 
 
@@ -275,7 +294,7 @@ def default_enemies(sheet, underwater=False):
 # find those tiles in its stage window (an exact match on any frame) and cycle
 # them. Frames are [x, y, w, h] on TILES, in the order the game shows them;
 # magenta is see-through. Turn blocks aren't here: they only spin once hit.
-TILES = "SMW/Miscellaneous/SNES - Super Mario World - Miscellaneous - Foreground Tiles (Animated).png"
+TILES = "smw/misc/foreground-tiles-animated"
 TILE_KEY = (248, 0, 248)
 TILE_FPS = 7.5                       # one step every 8 game frames
 _ROW = lambda y, xs, w=16, h=16: [[x, y, w, h] for x in xs]

@@ -1,6 +1,7 @@
 {
     "_comment": "Copy to config.json. Every key is optional.",
     "timezone": "America/Denver",
+    "sprites_dir": "~/Pictures/sprites",
     "games": ["SMB1", "SMB3", "SMW"],
     "dark": ["23:00", "06:30"],
     "panel": {"gpio_mapping": "adafruit-hat", "gpio_slowdown": 4, "brightness": 60}

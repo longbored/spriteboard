@@ -102,7 +102,7 @@
   }
 
   async function topUp() {
-    if (!playing || inFlight || !onLive) return;
+    if (!playing || inFlight || !onLive || !state || state.lacking) return;
     const want = Math.ceil(QUEUE_SECONDS * 1000 / interval());
     if (queue.length >= want) return;
     const atGen = gen;
@@ -180,7 +180,7 @@
     });
     const data = await r.json();
     if (data.error) { console.warn(data.error); return; }
-    if (data.changed === false) return;          // (a reload with nothing new)
+    if (data.changed === false && data.gen === gen) return;   // (a reload with nothing new, and nothing missed)
     applyState(data);
     if (!playing) stepOne();                     // show the change even while paused
   }
@@ -190,6 +190,13 @@
     state = s;
     gen = s.gen;
     queue = [];
+    // not enough sheets for a scene yet: say so, and where to say which file is which
+    $("lacking").hidden = !s.lacking;
+    $("live").classList.toggle("lacking", !!s.lacking);
+    if (s.lacking) {
+      $("lacking-why").textContent = s.lacking;
+      return;
+    }
     if (scenesChanged) {
       // by game (the server sorts them by game, then level, then x)
       let html = "", game = null;
@@ -261,7 +268,7 @@
   // --- tabs -------------------------------------------------------------------------
 
   function showTab() {
-    const tab = ["live", "scenes", "sprites"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "live";
+    const tab = ["live", "scenes", "sprites", "sheets"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "live";
     document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== tab; });
     document.querySelectorAll("nav .tab").forEach((a) => a.classList.toggle("on", a.hash === "#" + tab));
     const wasLive = onLive;

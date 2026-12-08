@@ -27,17 +27,20 @@ import threading
 from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 from zoneinfo import ZoneInfo
 
 from main import HERE, load_config
 from spriteboard.mario import THEME_FILE, MarioScene
+from spriteboard.mario.scene import NotEnough
 from spriteboard.scene import W, H
 from spriteboard.catalog import Catalog
-from spriteboard.sheets import cast_names, load_cast
+from spriteboard.sheets import (MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL, cast_names, find_sheet, load_cast, load_theme,
+                                sheet_path, sprites_dir, use_sheets)
 
 sys.path.insert(0, str(HERE / "tools"))
 import scene_picker as picker  # noqa: E402
+import sheet_mapper  # noqa: E402
 import sprite_picker  # noqa: E402
 
 PAGE_DIR = HERE / "studio"
@@ -68,25 +71,32 @@ class Board:
     @staticmethod
     def _files_stamp():
         """When the theme's files last changed (the picker saves mario.json; a build
-        rewrites scenes.json and the scene sheets)."""
+        rewrites scenes.json and the scene sheets; the Sheets tab saves sheets.json)."""
         folder = THEME_FILE.parent
-        files = list(folder.glob("*.json")) + list(folder.glob("*/scenes.png")) + list(folder.glob("*/scene-tiles.png"))
+        built = [sheet_path(s) for s in ("smw/built/scenes", "smw/built/scene-tiles", "smb3/built/scene-tiles")]
+        files = list(folder.glob("*.json")) + [f for f in built if f is not None and f.exists()]
+        files += [f for f in (MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL) if f.exists()]
         return tuple(sorted((f.name, f.stat().st_mtime) for f in files))
 
     def _build(self):
         self.stamp = self._files_stamp()
-        self.theme = json.loads(THEME_FILE.read_text())
+        self.theme = load_theme(THEME_FILE)
         clock_cfg = self.cfg.get("clock", {})
         looks = load_cast()
         names = cast_names(self.cfg.get("cast") or [n for n in ("smb1_mario", "smb1_luigi") if n in looks])
-        self.scene = MarioScene(
-            cast=[looks[n] for n in names], games=self.games, playlist_file=None,
-            clock_size=clock_cfg.get("size", "small"), clock_corner=clock_cfg.get("corner", "top-left"))
-        levels = [lv for lv in self.theme["levels"] if lv.get("game", "SMB1") in self.games] or self.theme["levels"]
+        names = [n for n in names if n in looks]
         self.scene_list = []         # (level, piece, label), by game, then level (1-2 before 1-10), then x
+        try:
+            self.scene = MarioScene(
+                cast=[looks[n] for n in names], games=self.games, playlist_file=None,
+                clock_size=clock_cfg.get("size", "small"), clock_corner=clock_cfg.get("corner", "top-left"))
+            self.lacking = None
+        except NotEnough as e:       # (the Sheets tab still works, to find the rest)
+            self.scene, self.lacking = None, f"{e} (looked in {sprites_dir()})"
+            return
         for li, lv in enumerate(self.scene.levels):
             for pi, piece in enumerate(lv["pieces"]):
-                x = levels[li]["pieces"][pi][0]
+                x = piece[5][1]                       # (its key: level, x, top)
                 floor = piece[9]
                 water = ("waterfall" if floor["waterfall"] else "wading" if floor["surface"] is not None
                          else "underwater")
@@ -95,7 +105,7 @@ class Board:
                 tags = [t for t, on in (("night", lv["night"]), (water, piece[4]), (ice, ice),
                                         ("teal outlines", floor["outlines"] == "teal"),
                                         ("indoor", piece[3] and not piece[4] and lv["game"] != "SMW")) if on]
-                label = f"{lv['name'] or levels[li].get('sheet', '?')}, x={x}"
+                label = f"{lv['name'] or '?'}, x={x}"
                 self.scene_list.append((li, pi, label + (f" ({', '.join(tags)})" if tags else "")))
         order = {g: i for i, g in enumerate(GAMES)}
 
@@ -105,13 +115,15 @@ class Board:
         def key(item):
             li, pi, _ = item
             lv = self.scene.levels[li]
-            return (order.get(lv["game"], len(order)), natural(lv["name"] or ""), levels[li]["pieces"][pi][0])
+            return (order.get(lv["game"], len(order)), natural(lv["name"] or ""), lv["pieces"][pi][5][1])
         self.scene_list.sort(key=key)
 
     # --- frames ---------------------------------------------------------------------
 
     def frames(self, n, skip):
         out = []
+        if self.scene is None:
+            return out
         for _ in range(n):
             for _ in range(skip):
                 self.now += timedelta(seconds=STEP * self.clock_rate)
@@ -174,6 +186,9 @@ class Board:
 
     def state(self):
         s = self.scene
+        if s is None:
+            return {"gen": self.gen, "lacking": self.lacking, "games": self.games, "all_games": list(GAMES),
+                    "scenes": [], "scene_games": [], "note": ""}
         return {
             "gen": self.gen,
             "games": self.games, "all_games": list(GAMES),
@@ -193,6 +208,16 @@ class Board:
         s = self.scene
         act = c.get("action")
         self.note = ""
+        if s is None:                                # not enough sheets: only a reload can help
+            if act not in ("reload", "games"):
+                raise ValueError(self.lacking)
+            if act == "games":
+                self.games = [g for g in c.get("games", []) if g in GAMES] or self.games
+            elif self._files_stamp() == self.stamp:
+                return False
+            self._build()
+            self.gen += 1
+            return True
         if act == "send":                            # any sprite by name: a character walks, an enemy comes in
             entry = Catalog().get(c.get("name"))
             if entry is None:
@@ -209,6 +234,9 @@ class Board:
                 return False                        # nothing changed: carry on as we were
             where = self.scene.level["pieces"][self.scene.piece_i][5]
             self._build()
+            if self.scene is None:
+                self.gen += 1
+                return True
             spot = next((i for i, (li, pi, _) in enumerate(self.scene_list)
                          if self.scene.levels[li]["pieces"][pi][5] == where), None)
             if spot is not None:
@@ -287,6 +315,14 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _png(self, path):
+        body = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def _picker(self, method):
         """The scene picker's own handlers, with /scenes stripped off the path."""
         if self.path in ("/scenes", "/scenes?"):
@@ -304,10 +340,21 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path == "/scenes" or url.path.startswith("/scenes/"):
             return self._picker("do_GET")
         if url.path.startswith("/sheets/"):              # a sprite sheet, for the Sprites tab
-            self.path = "/sprites/" + self.path[len("/sheets/"):]
-            return picker.Handler.do_GET(self)
+            found = find_sheet(unquote(url.path[len("/sheets/"):]))      # (by its ID)
+            if found is None:
+                return self.send_error(404)
+            return self._png(found)
         if url.path == "/api/sprites":
             return self._json(sprite_picker.state())
+        if url.path == "/api/sheets":
+            return self._json(sheet_mapper.state())
+        if url.path == "/api/sheets/detail":
+            return self._json(sheet_mapper.detail(q.get("id", [""])[0]))
+        if url.path == "/api/sheets/file":                # any PNG in sprites_dir, by its path there
+            found = sheet_mapper.file_path(q.get("path", [""])[0])
+            if found is None:
+                return self.send_error(404)
+            return self._png(found)
         if url.path == "/api/state":
             with b.lock:
                 return self._json(b.state())
@@ -324,11 +371,23 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if urlparse(self.path).path.startswith("/scenes/"):
             return self._picker("do_POST")
-        if urlparse(self.path).path in ("/api/sprites/save", "/api/sprites/settings"):
+        if urlparse(self.path).path in ("/api/sheets/choose", "/api/sheets/auto"):
+            req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            try:
+                out = (sheet_mapper.choose(req) if urlparse(self.path).path.endswith("/choose")
+                       else sheet_mapper.auto())
+            except (KeyError, ValueError, TypeError) as err:
+                return self._json({"ok": False, "error": str(err)}, 400)
+            with self.board.lock:                       # the board, with the sheets as they are now
+                self.board.control({"action": "reload"})
+            return self._json(out)
+        if urlparse(self.path).path in ("/api/sprites/save", "/api/sprites/settings", "/api/sprites/revert"):
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             try:
                 if urlparse(self.path).path.endswith("/settings"):
                     return self._json(sprite_picker.settings(req))
+                if urlparse(self.path).path.endswith("/revert"):
+                    return self._json(sprite_picker.revert(req))
                 return self._json(sprite_picker.save(req))
             except (KeyError, ValueError, TypeError) as err:
                 return self._json({"ok": False, "error": str(err)}, 400)
@@ -351,7 +410,11 @@ def main():
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to open it to the network")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    Handler.board = Board(load_config(args.config))
+    cfg = load_config(args.config)
+    use_sheets(cfg.get("sprites_dir"))      # where the sprite sheets are, if not in spriteboard/sprites
+    Handler.board = Board(cfg)
+    if Handler.board.lacking:
+        log.warning("%s: the Sheets tab says which file is which", Handler.board.lacking)
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     log.info("studio on http://%s:%d", "localhost" if args.host == "127.0.0.1" else args.host, args.port)
     server.serve_forever()

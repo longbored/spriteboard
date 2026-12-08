@@ -220,3 +220,24 @@ button.on-btn { border-color: var(--text); }
 .sp-set-sum { padding: 4px 6px 0; }
 .sp-notes ul { margin: 2px 0 0; padding-left: 18px; font-size: 12px; color: #e7c16d; }
 .dim { opacity: .7; }
+
+/* the Sheets tab */
+main.sheets .sh-have { padding: 4px 2px 0; overflow-wrap: anywhere; }
+main.sheets .sh-have a { color: #9fc3ff; }
+.sh-item.missing { color: var(--muted); }
+.sh-mark { display: inline-block; width: 1em; }
+.sh-cands { display: flex; flex-direction: column; gap: 6px; }
+.sh-cand { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; align-items: center; padding: 4px; border-radius: 6px; cursor: pointer; }
+.sh-cand:hover { background: var(--panel); }
+.sh-cand.on { background: #33383e; }
+.sh-cand img { max-width: 72px; max-height: 48px; image-rendering: pixelated; justify-self: center; background: repeating-conic-gradient(#202326 0 25%, #191b1e 0 50%) 0 0 / 8px 8px; }
+.sh-name { font-size: 12px; overflow-wrap: anywhere; }
+main.sheets #sh-canvas { image-rendering: pixelated; display: block; }
+main.sheets .warn { color: #f0a35e; }
+main.sheets .note { background: var(--panel); padding: 6px 8px; border-radius: 6px; }
+main.sheets code { overflow-wrap: anywhere; }
+main#live.lacking > .stage, main#live.lacking > .controls { display: none; }
+main#live.lacking { display: block; }
+.lacking-card a { color: #9fc3ff; }
+.sp-yours { color: #e0b44c; font-size: 10px; vertical-align: middle; }
+.sp-yours-note button { margin-left: 6px; }

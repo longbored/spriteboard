@@ -41,7 +41,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import smw  # noqa: E402
+from spriteboard.sheets import open_sheet, sheet_ids, sheet_map, sheet_path  # noqa: E402
 
 import numpy as np
 from PIL import Image
@@ -53,22 +55,29 @@ WATER = (32, 56, 236)          # SMB1 maps' underwater blue
 
 GAMES = {
     "SMB1": {
-        "tileset": "SMB1/Tilesets/NES - Super Mario Bros. - Tilesets - Tileset.png",
+        "tileset": "smb1/tilesets/tileset",
         "method": "cells",
         # the sheet's own backgrounds, between cells (Mushrooms and Snow use the second)
         "sheet": [(0, 41, 140), (12, 69, 176)],
         "clear": (148, 148, 255),          # see-through pixels in its cells
     },
     "SMB3": {
-        "tileset": "SMB3/Tilesets/NES - Super Mario Bros. 3 - Tilesets - Stage Tiles.png",
+        "tileset": "smb3/tilesets/stage-tiles",
         "method": "search",
         "sheet": [(153, 153, 153), (196, 196, 196)],   # the sheet's greys, around the tile columns
         "see_through": (224, 163, 216),                # its pink: the backdrop shows there
         # Tiles the sheet can't give exactly (it draws coloured frames over some of
         # its tiles' edges) are redrawn from the map in the sheet's palette, here:
-        "extra": "SMB3/scene-tiles.png",
+        "extra": "smb3/built/scene-tiles",
     },
 }
+
+
+def save(img, sheet, **kw):
+    """Write a built sheet where the maps put it."""
+    path = sheet_path(sheet)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(path, **kw)
 
 
 def piece_underwater(level, row):
@@ -224,18 +233,18 @@ class Search:
         return hits
 
 
-SMW_ATLAS = "SMW/scenes.png"
-SMW_EXTRA = "SMW/scene-tiles.png"     # stage tiles on none of SMW_SHEETS
-_MISC = "SMW/Miscellaneous/SNES - Super Mario World - Miscellaneous - "
+SMW_ATLAS = "smw/built/scenes"
+SMW_EXTRA = "smw/built/scene-tiles"     # stage tiles on none of SMW_SHEETS
+_MISC = "smw/misc/"
 # Where SMW stage tiles are looked for: every tileset sheet, then the loose
 # foreground tiles (still and animated), pipes and objects. Each scene takes a
 # tile from the sheet most of its level's tiles come from.
-SMW_SHEETS = sorted(str(f.relative_to(SPRITES)) for f in (SPRITES / "SMW" / "Tilesets").glob("*.png")) + [
-    _MISC + n + ".png" for n in ("Foreground Tiles (Static)", "Foreground Tiles (Animated)", "Pipes",
-                                 "Objects (Static)", "Objects (Animated)", "Ball Bar & Stretch Blocks",
-                                 "Lava Flow")]
+# (the tilesets in their files' order, so a tile on two of them comes from the same one)
+SMW_SHEETS = sorted(sheet_ids("smw/tilesets/"), key=lambda s: str(sheet_map()[s])) + [
+    _MISC + n for n in ("foreground-tiles-static", "foreground-tiles-animated", "pipes",
+                        "objects-static", "objects-animated", "ball-bar-stretch-blocks", "lava-flow")]
 # Sheets whose see-through isn't magenta: the pipes sheet's is the dark red round its pipes
-SMW_SEE_THROUGH = {_MISC + "Pipes.png": [(128, 16, 8)]}
+SMW_SEE_THROUGH = {_MISC + "pipes": [(128, 16, 8)]}
 _WEIGHTS = np.random.default_rng(1).integers(1, 2 ** 63, size=(16, 16), dtype=np.uint64) | np.uint64(1)
 
 
@@ -258,7 +267,7 @@ def tile_hash(t):
 
 # Colours a sheet uses both as see-through (round its tiles) and in them, so only
 # near() takes them for see-through: Switch Palace's light pink
-SMW_LOOSE = {"SMW/Tilesets/SNES - Super Mario World - Tilesets - Switch Palace _ Bonus Game Tileset.png": [(255, 128, 255)]}
+SMW_LOOSE = {"smw/tilesets/switch-palace-bonus-game-tileset": [(255, 128, 255)]}
 SMW_NEAR = 96       # how far (|dr|+|dg|+|db|) a sheet colour may be from the stage's, for a tile with no exact match
 SMW_ODD = 2         # ...and how many of its pixels may be odd ones out (the board sets them)
 
@@ -271,7 +280,7 @@ class SMWTiles:
     def __init__(self):
         self.sheets, self.rgb, self.loose, self.real = [], {}, {}, {}
         for name in SMW_SHEETS:
-            img = Image.open(SPRITES / name)
+            img = open_sheet(name)
             c = smw_codes(img, SMW_SEE_THROUGH.get(name, ()))
             raw = np.asarray(img.convert("RGB")).astype(np.int64)
             H_, W_ = c.shape
@@ -398,20 +407,20 @@ def build_smw(theme):
     rest cut into SMW_EXTRA), and its background window(s) in SMW_ATLAS (64x32
     each, 16 to a row)."""
     bgs, cells, scenes, sheets, found = smw.backgrounds(), [], [], {}, {}
-    tiles = np.asarray(Image.open(SPRITES / smw.TILES).convert("RGB"))
+    tiles = np.asarray(open_sheet(smw.TILES).convert("RGB"))
     lookup, looked, extra = SMWTiles(), {}, {}
     n_tiles = n_sheet = n_swapped = n_fill = n_quarters = 0
 
     def sheet(name):
         if name not in sheets:
-            sheets[name] = Image.open(SPRITES / name).convert("RGBA")
+            sheets[name] = open_sheet(name).convert("RGBA")
         return sheets[name]
 
     def bg_window(frame, bx, by, fill):
         """64x32 of a background panel from (bx, by), wrapping around across and
         down; its placeholder sky filled with `fill` (the level's sky colour)."""
         x, y, w, h = frame
-        panel = sheet(bgs_sheet).crop((x, y, x + w, y + h))
+        panel = smw.panel(sheet(bgs_sheet), bg, frame)      # (with what's under it: the Arches' flames)
         out = Image.new("RGBA", (W, H))
         for oy in range(-by, H, h):
             for ox in range(-bx, W, w):
@@ -549,14 +558,14 @@ def build_smw(theme):
         atlas = Image.new("RGBA", (16 * W, (len(cells) + 15) // 16 * H))
         for i, im in enumerate(cells):
             atlas.paste(im, (i % 16 * W, i // 16 * H))
-        atlas.save(SPRITES / SMW_ATLAS, optimize=True)
+        save(atlas, SMW_ATLAS, optimize=True)
         if extra:
             out = Image.new("RGBA", (16 * len(extra), 16))
             for i, a in extra.values():
                 out.paste(Image.fromarray(a), (16 * i, 0))
-            out.save(SPRITES / SMW_EXTRA, optimize=True)
+            save(out, SMW_EXTRA, optimize=True)
         else:                           # every tile is on a sheet
-            (SPRITES / SMW_EXTRA).unlink(missing_ok=True)
+            sheet_path(SMW_EXTRA).unlink(missing_ok=True)
         whole = sum(all(not isinstance(c, list) or (c[2] if len(c) > 2 else {}).get("sheet", sc["tileset"]) != SMW_EXTRA
                         for line in sc["grid"] for c in line) for sc in scenes)
         print(f"SMW: {len(scenes)} scenes; {n_sheet} of {n_tiles} stage tiles from the tileset sheets "
@@ -579,11 +588,11 @@ def main():
             continue                                    # cut whole, below
         game = GAMES[game_name]
         if game_name not in finders:
-            ts = rgb(Image.open(SPRITES / game["tileset"]))
+            ts = rgb(open_sheet(game["tileset"]))
             finders[game_name] = (Cells if game["method"] == "cells" else Search)(ts, game)
             print(f"{game_name}: tileset loaded")
         finder = finders[game_name]
-        m_img = rgb(Image.open(SPRITES / level["sheet"])).copy()
+        m_img = rgb(open_sheet(level["sheet"])).copy()
         sky = pack(level["sky"])
         # "erase": map boxes [x0, y0, x1, y1] (inclusive) whose black outline pixels
         # become sky, for things a 32-row window would cut off (palm trunks without
@@ -660,7 +669,7 @@ def main():
             tile.putdata(pixels)
             sheet.paste(tile, (16 * i, 0))
             extra_at[key] = [16 * i, 0, {"sheet": GAMES[game_name]["extra"]}]
-        sheet.save(SPRITES / GAMES[game_name]["extra"])
+        save(sheet, GAMES[game_name]["extra"])
         print(f"{game_name}: {len(items)} tiles redrawn from the map into {GAMES[game_name]['extra']}")
 
     def cell(key):

@@ -30,6 +30,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import smw  # noqa: E402
 import stages  # noqa: E402
+from spriteboard.sheets import open_sheet  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "spriteboard" / "sprites"
@@ -88,11 +89,11 @@ def main(folder):
     sheets = {}
     panels = {}
     for bid, bg in bgs.items():
-        sheets.setdefault(bg["sheet"], np.asarray(Image.open(SPRITES / bg["sheet"]).convert("RGB")))
+        sheets.setdefault(bg["sheet"], np.asarray(open_sheet(bg["sheet"]).convert("RGB")))
         panels[bid] = [sheets[bg["sheet"]][y:y + h, x:x + w] for x, y, w, h in bg["frames"]]
     out = {}
-    for sheet, world, title in stages.stage_files(SPRITES, "SMW"):
-        rgba = np.asarray(Image.open(SPRITES / sheet).convert("RGBA"))
+    for sheet, world, title in stages.stage_files("SMW"):
+        rgba = np.asarray(open_sheet(sheet).convert("RGBA"))
         alpha = rgba[..., 3] > 0
         level, share = find_level(rgba[..., :3], alpha, exports)
         entry = {"title": f"{world} - {title}", "level": level, "match": round(share, 2)}
@@ -127,7 +128,7 @@ def add_enemies(folder):
         if not entry.get("level") or entry["match"] < 0.4 or not f.exists():
             entry.pop("enemies_at", None)
             continue
-        vertical = Image.open(SPRITES / sheet).height > 432
+        vertical = open_sheet(sheet).height > 432
         entry["enemies_at"] = [s for s in smw.level_sprites(f.read_bytes(), vertical) if s[2] in smw.ENEMIES]
         seen.update({smw.ENEMIES[s[2]] for s in entry["enemies_at"]})
     OUT.write_text(json.dumps(table, indent=1) + "\n")

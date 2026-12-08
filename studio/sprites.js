@@ -134,7 +134,7 @@
   // game's prefix (smw_koopa_red: koopa_red)
   const familyLabel = (f) => f[0].toUpperCase() + f.slice(1).replace(/_/g, " ");
   const GAMES = ["SMB1", "SMB3", "SMW", "other"];
-  const gameOf = (sheet) => (GAMES.includes(sheet.split("/")[0]) ? sheet.split("/")[0] : "other");
+  const gameOf = (sheet) => (GAMES.includes(sheet.split("/")[0].toUpperCase()) ? sheet.split("/")[0].toUpperCase() : "other");
   const prefixOf = (game) => (game === "other" ? "" : game.toLowerCase() + "_");
   const shown = (e) => (e.name.startsWith(prefixOf(e.game)) ? e.name.slice(prefixOf(e.game).length) : e.name);
   let GAME = localStorage.getItem("pickerGame") || "SMB3";
@@ -157,7 +157,8 @@
     const n = Object.values(e.spec.frames).reduce((a, v) => a + (isFrame(v) ? 1 : v.length), 0);
     const on = M && !M.isNew && M.kind === e.kind && M.name === e.name ? " on" : "";
     const label = e.shared ? `${e.name} <span class="muted">every game's</span>` : shown(e);
-    return `<div class="sp-item${on}${cls}" data-kind="${e.kind}" data-name="${e.name}" title="${e.name}"><span>${label}</span><span class="muted">${n}</span></div>`;
+    const yours = e.yours && e.yours.length ? ` <span class="sp-yours" title="Yours: sprites.json changes ${e.yours.join(", ")}">●</span>` : "";
+    return `<div class="sp-item${on}${cls}" data-kind="${e.kind}" data-name="${e.name}" title="${e.name}"><span>${label}${yours}</span><span class="muted">${n}</span></div>`;
   }
 
   function renderList() {
@@ -234,7 +235,12 @@
   }
 
   // One frame cut off the sheet, see-through colours cleared, as a canvas.
-  function cut(o, keys = keyed()) {
+  function recolored() {                       // its "recolor": [[from, to], ...] as a lookup
+    const pairs = M.other.recolor || [];
+    return new Map(pairs.map(([a, b]) => [(a[0] << 16) | (a[1] << 8) | a[2], b]));
+  }
+
+  function cut(o, keys = keyed(), swap = recolored()) {
     const [x, y, w, h] = box(o);
     const c = document.createElement("canvas");
     c.width = Math.max(1, w); c.height = Math.max(1, h);
@@ -247,8 +253,11 @@
         if (sx < 0 || sy < 0 || sx >= sheet.w || sy >= sheet.h) continue;
         const s = (sy * sheet.w + sx) * 4, d = (j * w + i) * 4;
         const r = sheet.data[s], g = sheet.data[s + 1], b = sheet.data[s + 2];
-        if (keys.has((r << 16) | (g << 8) | b)) continue;
-        out.data[d] = r; out.data[d + 1] = g; out.data[d + 2] = b; out.data[d + 3] = sheet.data[s + 3];
+        const rgb = (r << 16) | (g << 8) | b;
+        if (keys.has(rgb)) continue;
+        const to = swap.get(rgb);
+        out.data[d] = to ? to[0] : r; out.data[d + 1] = to ? to[1] : g; out.data[d + 2] = to ? to[2] : b;
+        out.data[d + 3] = sheet.data[s + 3];
       }
     }
     cx.putImageData(out, 0, 0);
@@ -493,6 +502,18 @@
     return `<div class="sp-used">${esc(what[0].toUpperCase() + what.slice(1))}: ${esc(whose)}.<br><span class="dim">${esc(how)}</span></div>`;
   }
 
+  // where a save goes: "mine" (sprites.json, read over the repo's entries) or "repo"
+  // (mario.json / characters.json themselves); remembered in this browser
+  const saveTo = () => localStorage.getItem("spritesSaveTo") || "mine";
+
+  function yoursNote() {
+    if (!original || M.isNew || !original.yours || !original.yours.length) return "";
+    const what = original.in_repo ? `sprites.json changes its ${original.yours.map(esc).join(", ")}`
+      : "it's only in your sprites.json";
+    return `<p class="small sp-yours-note"><span class="sp-yours">●</span> Yours: ${what}.
+      <button id="f-revert" title="Take it out of sprites.json">${original.in_repo ? "Back to the repo's" : "Remove it"}</button></p>`;
+  }
+
   function renderForm() {
     const f = $("sp-form");
     if (!M) { f.innerHTML = ""; return; }
@@ -504,6 +525,7 @@
         <h3 class="${dirty ? "dirty" : ""}">${M.isNew ? "New " + M.kind : esc(M.name)}</h3>
         <span class="small">${M.kind}</span>
       </div>
+      ${yoursNote()}
       ${enemy && !M.isNew ? usedIn() : ""}
       ${effect ? effectNote() : ""}
 
@@ -518,7 +540,7 @@
             <datalist id="f-families">${S.families.map((n) => `<option>${n}</option>`).join("")}</datalist></div>` : ""}
           <label for="f-sheet">Sheet</label>
           <select id="f-sheet" title="${esc(M.sheet)}">${S.sheets.map((s) =>
-            `<option value="${esc(s)}" ${s === M.sheet ? "selected" : ""}>${esc(s.split("/").pop())}</option>`).join("")}</select>
+            `<option value="${esc(s)}" ${s === M.sheet ? "selected" : ""}>${esc(s.split("/").slice(1).join("/"))}</option>`).join("")}</select>
           <label for="f-w">Size</label>
           <div class="row">
             <input type="number" id="f-w" min="1" value="${M.size[0]}" aria-label="width"> ×
@@ -582,6 +604,10 @@
         <span class="grow"></span>
         <button id="f-try" title="Save, then watch it in Live">${effect ? "Save and go to Live" : "Save and try in Live"}</button>
       </div>
+      <div class="row small"><label for="f-to">Save to</label>
+        <select id="f-to" title="sprites.json: yours, not committed, read over the repo's entries (only what differs is kept). The repo's entry: mario.json or characters.json themselves.">
+          <option value="mine" ${saveTo() === "mine" ? "selected" : ""}>my sprites.json</option>
+          <option value="repo" ${saveTo() === "repo" ? "selected" : ""}>the repo's entry</option></select></div>
       <div class="status" id="f-status"></div>
      </div>`;
     renderGroups(); showFrame();
@@ -750,6 +776,7 @@
       gi = groups().length - 1; fi = 0;
       renderForm(); changed(); scrollToFrame();
     } else if (t.id === "f-save") save(false);
+    else if (t.id === "f-revert") revert();
     else if (t.id === "f-try") save(true);
     else if (t.id === "f-discard") {
       if (dirty && !confirm("Drop your changes?")) return;
@@ -760,6 +787,7 @@
   });
 
   $("sp-form").addEventListener("change", async (ev) => {
+    if (ev.target.id === "f-to") { localStorage.setItem("spritesSaveTo", ev.target.value); return; }
     const t = ev.target;
     if (!M) return;
     if (t.id === "f-name") M.name = t.value.trim();
@@ -842,7 +870,8 @@
     const spec = toSpec();
     const r = await fetch("api/sprites/save", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: M.kind, name: M.name, spec, new: M.isNew, effect: M.effect, shared: M.shared, game: M.game }),
+      body: JSON.stringify({ kind: M.kind, name: M.name, spec, new: M.isNew, effect: M.effect, shared: M.shared, game: M.game,
+                             to: saveTo() }),
     });
     const res = await r.json();
     if (!res.ok) { status(res.error, "err"); return; }
@@ -852,8 +881,24 @@
     M.isNew = false;
     setDirty(false);
     renderList(); renderForm();
-    status(`Saved ${was.name}`, "ok");
+    status(`Saved ${was.name} ${saveTo() === "mine" ? "in your sprites.json" : "in the repo's entry"}`, "ok");
     if (andTry) tryInLive(was);
+  }
+
+  async function revert() {
+    const key = original.key, was = { kind: M.kind, name: M.name };
+    if (!confirm(original.in_repo ? `Put ${M.name} back as the repo has it (and drop your changes to it)?`
+      : `Remove ${M.name}? It's only in your sprites.json.`)) return;
+    const res = await (await fetch("api/sprites/revert", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }),
+    })).json();
+    if (!res.ok) { status(res.error, "err"); return; }
+    S = await (await fetch("api/sprites")).json();
+    original = S.entries.find((e) => e.kind === was.kind && e.name === was.name);
+    setDirty(false);
+    if (original) { M = toModel(original); await useSheet(); } else { M = null; }
+    renderList(); renderForm(); draw();
+    status(original ? `${was.name} is the repo's again` : `Removed ${was.name}`, "ok");
   }
 
   async function tryInLive({ kind, name }) {
@@ -890,7 +935,7 @@
     // (a splash in steps: the steps in order, each step's first choice)
     const seq = M.kind === "effect" && groups().every((x) => /^step\d+$/.test(x.name))
       ? groups().slice().sort((a, b) => a.name.slice(4) - b.name.slice(4)).map((x) => x.frames[0]) : g.frames;
-    const key = JSON.stringify([seq, M.transparent, M.size, M.sheet]);
+    const key = JSON.stringify([seq, M.transparent, M.size, M.sheet, M.other.recolor || null]);
     if (key !== cutCache.key) cutCache = { key, frames: seq.map((o) => cut(o)) };
     const frames = cutCache.frames;
     const n = Math.floor(performance.now() / 1000 * previewFps(g.name));

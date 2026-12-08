@@ -11,7 +11,8 @@ so one name finds one sprite whichever file it's in:
     cat.frames("smb1_goomba", "castle")
     cat.names(kind="enemy", game="SMW")
 
-Sheets are opened once per catalog and shared by everything cut from them.
+Sheets are opened once per catalog and shared by everything cut from them. A
+sheet that isn't here raises MissingSheet; available(name) says beforehand.
 """
 import json
 from dataclasses import dataclass
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from .sheets import SPRITES_DIR, Look, _cut
+from .sheets import SPRITES_DIR, Look, _cut, find_sheet, load_characters, load_theme, open_sheet, recolor
 from .sprites import Sprite
 
 GAMES = ("SMB1", "SMB3", "SMW")
@@ -27,8 +28,8 @@ VARIANTS = ("underground", "castle")    # an enemy's frames again in those level
 
 
 def game_of(sheet):
-    """The game a sheet is from (its top folder), or "other"."""
-    top = sheet.split("/", 1)[0]
+    """The game a sheet is from (its ID's first part: "smw/..." is SMW's), or "other"."""
+    top = sheet.split("/", 1)[0].upper()
     return top if top in GAMES else "other"
 
 
@@ -61,7 +62,7 @@ class Catalog:
         for kind, path, key in (("character", chars, None), ("enemy", theme, "enemies")):
             if not path.exists():
                 continue
-            data = json.loads(path.read_text())
+            data = load_theme(path) if key else load_characters(path)      # (with sprites.json's over them)
             for name, spec in (data[key] if key else data).items():
                 if name.startswith("_"):
                     continue
@@ -92,17 +93,32 @@ class Catalog:
 
     # --- cutting them out -----------------------------------------------------------
 
-    def sheet(self, path):
-        """A sheet (relative to the sprites folder), opened once."""
-        if path not in self._sheets:
-            self._sheets[path] = Image.open(self.folder / path).convert("RGBA")
-        return self._sheets[path]
+    def has(self, path):
+        """Whether this sheet is here (find_sheet)."""
+        return path in self._sheets or find_sheet(path) is not None
+
+    def available(self, name):
+        """Whether this sprite's sheet is here."""
+        return self.has(self[name].spec["sheet"])
+
+    def sheet(self, path, recolored=None):
+        """A sheet (by its ID), opened once; MissingSheet if it isn't here. recolored:
+        [[from, to], ...] colours swapped (an entry's "recolor")."""
+        key = (path, json.dumps(recolored)) if recolored else path
+        if key not in self._sheets:
+            self._sheets[key] = (recolor(self.sheet(path), recolored) if recolored
+                                 else open_sheet(path).convert("RGBA"))
+        return self._sheets[key]
+
+    def source(self, spec):
+        """The sheet an entry's frames are cut from: its "sheet", with its "recolor"."""
+        return self.sheet(spec["sheet"], spec.get("recolor"))
 
     def frames(self, name, variant="frames"):
         """Its frames as Sprites, by frame name: a list for an animation, else one.
         variant: "frames", or an enemy's "underground" / "castle" colours."""
         spec = self[name].spec
-        src, size, key = self.sheet(spec["sheet"]), spec["size"], spec.get("transparent")
+        src, size, key = self.source(spec), spec["size"], spec.get("transparent")
         return {fname: ([_cut(src, o, size, key) for o in origins]
                         if isinstance(origins[0], list) else _cut(src, origins, size, key))
                 for fname, origins in spec[variant].items()}

@@ -57,3 +57,14 @@ class Scene:
         else:
             draw = {"large": font.draw_text}.get(self.clock_size, font.draw_tiny)
         draw(img, text, x, y, colour, outline=(0, 0, 0))
+
+
+class ClockScene(Scene):
+    """Just the clock, on black: what the board shows when its sheets don't make up
+    a scene (it takes a level, a hero and an enemy)."""
+
+    def render(self, now, dt):
+        from PIL import Image
+        img = Image.new("RGB", (W, H))
+        self._draw_clock(img, now)
+        return img

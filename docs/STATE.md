@@ -166,7 +166,7 @@ the user's check.
   candles: a white candle in a sconce with a ring of glow over it, the ring the
   game's animated "candle glow" (1-2-3-2). Only Ludwig's Castle (1/3) frames
   one. The Arches background with
-  its torches (A17, `tools/smw_arches.py`) isn't used by any scene.
+  its torches (A17) isn't used by any scene.
 - **Berries:** they play 1-2-3-2-1 as the sheet says. (The game steps four
   berry graphics, 1-2-3-4, but the rip has three.)
 - **Tall enemies:** Mario goes briefly off the top of the panel landing on a

@@ -13,10 +13,16 @@
     <a class="tab" href="#live">Live</a>
     <a class="tab" href="#scenes">Scenes</a>
     <a class="tab" href="#sprites">Sprites</a>
+    <a class="tab" href="#sheets">Sheets</a>
   </nav>
 </header>
 
 <main id="live" class="view">
+  <section class="card lacking-card" id="lacking" hidden>
+    <h2>Not enough sprite sheets for a scene yet</h2>
+    <p>It takes a level, a hero and an enemy. <span id="lacking-why" class="muted"></span></p>
+    <p>Say which of your files is which in the <a href="#sheets">Sheets</a> tab.</p>
+  </section>
   <section class="stage">
     <div class="panel-wrap"><canvas id="panel"></canvas></div>
 
@@ -127,7 +133,40 @@
   <aside class="sp-form" id="sp-form"></aside>
 </main>
 
+<main id="sheets" class="view sprites sheets" hidden>
+  <aside class="sp-list">
+    <div id="sh-games" class="sp-games"></div>
+    <div id="sh-have" class="sh-have small"></div>
+    <input id="sh-filter" type="search" placeholder="Filter">
+    <div class="row">
+      <label class="check"><input type="checkbox" id="sh-missing"> Missing only</label>
+      <button id="sh-auto" title="Give each missing sheet the file whose name clearly fits it best">Auto-match</button>
+    </div>
+    <div id="sh-items"></div>
+  </aside>
+
+  <section class="sp-sheet">
+    <div class="sp-bar">
+      <strong id="sh-title" class="sp-title">Pick a sheet</strong>
+      <label>Zoom
+        <select id="sh-zoom">
+          <option value="0.25">¼</option><option value="0.5">½</option><option value="1" selected>1</option>
+          <option value="2">2</option><option value="3">3</option>
+        </select>
+      </label>
+    </div>
+    <div class="sp-stage">
+      <div class="sp-scroll" id="sh-scroll"><canvas id="sh-canvas"></canvas></div>
+    </div>
+    <div class="sp-help small">The boxes are what the board cuts from this sheet: with the right file, they sit on its sprites (or, for a stage map, its scenes).
+      If they don't, the frames can be moved in the Sprites tab.</div>
+  </section>
+
+  <aside class="sp-form" id="sh-form"></aside>
+</main>
+
 <script src="live.js"></script>
 <script src="sprites.js"></script>
+<script src="sheets.js"></script>
 </body>
 </html>

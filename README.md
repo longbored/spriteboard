@@ -222,8 +222,9 @@ and the picker share:
   512-wide panels, each a whole background that repeats across. The animated
   sheet has one background per row, its 4 frames side by side (shown at 7.5 fps, the game's every 8 frames).
   The exception is Arches (`A17`): its row is the arches, then the wall
-  torches' two flame frames on their own, so `tools/smw_arches.py` draws each
-  flame frame over the arches into `Arches (lit).png`, a two-frame background.
+  torches' two flame frames on their own, so its two frames are the flame
+  frames with the arches showing through their placeholder (`under` in
+  `tools/smw.py`).
   Each has an id (`S00`... still, `A0`... animated) and a name. The panels'
   labels are only palette swatches, so the names are ours.
 - **Their sky:** every panel's sky is a placeholder teal (0, 132, 132) that
@@ -317,10 +318,10 @@ and the picker share:
   board draws them cycling, 8 steps at the game's 7.5 fps; the picker's preview cycles them too.
 - SMW scenes star SMW's small Mario and Luigi (`smw_mario`, `smw_luigi` in
   `characters.json`). In SMW, Luigi is
-  Mario in other colours, so `tools/smw_luigi.py` writes his sheet from
-  Mario's by swapping the game's 10-colour Mario palette for its Luigi one
-  (from Lunar Magic's `SMW_Shared.smwpal`, entries 276–295), and he uses
-  Mario's frames.
+  Mario in other colours, so his entry is Mario's sheet and frames with a
+  `recolor`: each `[Mario's colour, Luigi's]`, from the game's 10-colour Mario
+  and Luigi palettes (its shared palette, entries 276–295). Any entry can have
+  one, and yours can change it (see Sprite sheets).
   On their sheets each frame sits in a 48×48 box with a 16 px wide frame
   drawn around the sprite, all in teal shades (they mark tile edges and
   bounding boxes). Frames are cut from the 16 px frame with the feet on the
@@ -602,23 +603,25 @@ and the picker share:
     across).
 
   Then he charges back off.
-- **The clock** uses each game's own digits in its scenes (`font.HUD`), over
-  the `clock` size set in `config.json`, drawn just as the game draws them
-  and nothing added: all three come out 7 px tall, in the sheet's white
-  (`font.HUD_WHITE`).
-  - SMW: its HUD digits (`font.SMW`, the white row of the Fonts sheet: a 5 px
-    fill with 2 px strokes) in the sheet's own black outline
-    (`font.OUTLINED`), with a colon that sits within the digits rather than
-    the sheet's taller one.
-  - SMB1: its font's digits (`font.SMB1`, the top row of the tilemap box on
-    the "Title Screen, HUD and Miscellaneous" sheet: 7 px, 2 px strokes),
-    bare, as the game has them. The font has no colon, so it's two of its
-    2 px dots. They sit where the others' outlines reach, so all three line
-    up in the corner.
-  - SMB3: its font's digits (`font.SMB3`, the top row of the "HUD & Font"
-    sheet): a 5 px fill in the sheet's own black outline.
-  - The colon, which neither SMW's HUD row nor SMB3's font has like this,
-    takes an outline like their digits'.
+- **The clock** uses each game's own digits in its scenes, over the `clock`
+  size set in `config.json`, drawn just as the game draws them and nothing
+  added: all three come out 7 px tall, in the sheet's white. They're cut from
+  each game's font sheet when the scenes load (`"digits"` in `mario.json`'s
+  `games`: the sheet, its white as `fill`, its black as `outline` if the font
+  has one, and a box per digit, outline included), so none of the games'
+  pixels are in the code; without the sheet, that game's scenes keep the
+  clock's own digits.
+  - SMW: its HUD digits (the white row of the Fonts sheet: a 5 px fill with
+    2 px strokes) in the sheet's own black outline, with a colon that sits
+    within the digits rather than the sheet's taller one.
+  - SMB1: its font's digits (the top row of the tilemap box on the "Title
+    Screen, HUD and Miscellaneous" sheet: 7 px, 2 px strokes), bare, as the
+    game has them. The font has no colon, so it's two 2 px dots. They sit
+    where the others' outlines reach, so all three line up in the corner.
+  - SMB3: its font's digits (the top row of the "HUD & Font" sheet): a 5 px
+    fill in the sheet's own black outline.
+  - The colon and the blank between blinks are our own (`font.HUD_EXTRAS`),
+    sized to each game's digits, and outlined like SMW's and SMB3's digits.
 - **Ducking**, he stays facing as he was till it's past.
 - **Running, swimming, ice** (`run` and `swim` in `characters.json`, from the
   top two rows of SMW's Mario sheet):
@@ -706,9 +709,9 @@ and the picker share:
   he ducks till it's past: the swimming Cheep-Cheep (17 px up, planned for
   SMB's 16 px Mario) and the shots thrown over him. A Paratroopa's
   hops are long enough to clear him standing: he doesn't turn or duck, just
-  looks up as it bounces over. None of the ripped
-  sheets have the puff, so `tools/smw_smoke.py` draws it from the game's own
-  sprite graphics (Lunar Magic's `GFX00.bin`, tiles 0x60-0x67). On the enemy sheets each frame sits in a teal
+  looks up as it bounces over. The puff of smoke
+  a spin jump leaves is the Mario sheet's own (Smoke, under Other Sprites and
+  Effects). On the enemy sheets each frame sits in a teal
   (0, 192, 192) box on green (0, 158, 0); both are see-through. Darker teals
   are real colours (the Buzzy Beetle's shell). A new SMW level's `enemies`
   come from where the game puts its own (`smw.default_enemies()`, from the
@@ -796,23 +799,23 @@ sudo systemctl start spriteboard
 |---|---|
 | `main.py` | Entry point: panel or emulator, clock, main loop |
 | `demo.py` | Test program: every scene numbered, every enemy's defeat |
-| `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live tab) |
+| `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live), pick scenes (Scenes), place frames (Sprites) and say which file is which sheet (Sheets) |
 | `spriteboard/sprites.py` | `Sprite`: an image, drawn as it is or mirrored |
 | `spriteboard/catalog.py` | Every sprite by name (`smb1_mario`, `smw_koopa_red`): one lookup for the characters and the enemies, and their frames cut from the sheets |
-| `spriteboard/sheets.py` | Cuts characters out of sprite sheets |
+| `spriteboard/sheets.py` | Finds a sheet by its ID (through `sheets.example.json` and `sheets.json`) and cuts characters out of it |
 | `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
-| `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets, laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (Mac only). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png`, `SMB3/scene-tiles.png` (and `SMW/scene-tiles.png`, if a stage tile is on no sheet) |
+| `sheets.example.json` | Which file each sheet ID is, as named here; your own `sheets.json` goes over it |
+| `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets (not in the repo), laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (Mac only). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png`, `SMB3/scene-tiles.png` (and `SMW/scene-tiles.png`, if a stage tile is on no sheet) |
 | `spriteboard/scene.py` | The base scene: the panel's size and the clock |
 | `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behaviour), the planners, each game's tuning (see docs/DEVELOPING.md) |
-| `spriteboard/font.py` | Clock digits: 3×5 (small) and 5×7 (large) |
+| `spriteboard/font.py` | Clock digits: our own 3×5 (small) and 5×7 (large); the games' own, once cut from their font sheets |
 | `tools/build_scenes.py` | Rebuilds `scenes.json` (scenes as tileset tiles) from the level maps |
 | `tools/scene_picker.py` | Local web tool for choosing scenes by dragging boxes over a map |
+| `tools/sheets.py` | What sheets are here and what each adds; opens the games' pages |
+| `tools/sheet_mapper.py` | The studio's Sheets tab: which file is which sheet |
 | `tools/sprite_picker.py` | The studio's Sprites tab: reads and writes where frames are on the sheets |
 | `tools/smw.py` | SMW's backgrounds, stage list and default pairings, shared by the build and the picker |
 | `tools/lunar_magic.py` | Reads a Lunar Magic level export into `tools/smw_levels.json` (each stage's level number, background, sky and enemies) |
-| `tools/smw_luigi.py` | Writes SMW Luigi's sheet: the Mario sheet in the game's Luigi palette |
-| `tools/smw_arches.py` | Writes the two frames of the Arches background (arches with lit torches) |
-| `tools/smw_smoke.py` | Writes SMW's puff of smoke from the game's GFX00.bin |
 | `deploy/spriteboard.service` | systemd unit for the Pi |
 | `deploy/season.sh` | Switches the Pi between the scoreboard and the sprite board |
 
@@ -846,11 +849,17 @@ to draw a new frame into the selected group, or double-click to drop one the
 entry's size. The form has the sheet, the frame size, faces left, the
 see-through colours (+ pick, then click the sheet), the indoor colours
 (underground, castle), the groups, the behaviour and other settings, and a
-preview of the selected group at about the game's rate. Save checks every frame
-is on the sheet and writes only that entry (an enemy's lines in `mario.json`,
-the rest of the file as it was); "Save and try in Live" then sends it into the
-Live scene (an enemy walks on; a character takes over the scene). "New enemy"
-and "New character" start one from scratch.
+preview of the selected group at about the game's rate (in its `recolor`, if
+it has one: give it in Other). Save checks every frame is on the sheet and
+writes only that entry. "Save to" says where: **my sprites.json** (the
+default) keeps only what differs from the repo's entry in your `sprites.json`,
+so the repo's later changes to the rest still reach you; **the repo's entry**
+writes `characters.json` or `mario.json` itself (an enemy's lines, the rest of
+the file as it was) and takes it out of your `sprites.json`. The browser
+remembers which. A sprite of yours is marked ● in the list, and its form says
+what your `sprites.json` changes, with "Back to the repo's". "Save and try in
+Live" then sends it into the Live scene (an enemy walks on; a character takes
+over the scene). "New enemy" and "New character" start one from scratch.
 
 Its Effects are each game's air bubble under water (`mario.json`'s `bubble`,
 every game's unless the game has its own under `games`, as SMW and SMB3 do),
@@ -888,18 +897,88 @@ writes a single frame, scaled up 10×.
 
 ## Adding characters from a sprite sheet
 
-Put the PNG in its game's folder for its kind (e.g. `SMB1/Playable Characters/`) and add an
-entry to `characters.json`, with the sheet's path relative to that file:
-the frame size, the sheet's background colour (made transparent), and the
-top-left corner of each frame. `stand` is required; `walk` (a list, played in a
-loop), `skid` and `jump` are optional. Frames should face right. Sprites up to
-16 px tall fit best: the clock takes the top 8 rows.
+Give the sheet an ID (`<game>/<kind>/<name>`, e.g. `smb1/characters/mario`), say
+which file it is in `sheets.json` (or the studio's Sheets tab), and add an entry
+to `characters.json` with that ID as its `sheet`: the frame size, the sheet's
+background colour (made transparent), and the top-left corner of each frame.
+`stand` is required; `walk` (a list, played in a loop), `skid` and `jump` are
+optional. Frames should face right. Sprites up to 16 px tall fit best: the clock
+takes the top 8 rows.
+
+## Sprite sheets: whatever you have
+
+The sheets aren't in this repo. They come from The Spriters Resource:
+[Super Mario Bros.](https://www.spriters-resource.com/nes/supermariobros/),
+[Super Mario Bros. 3](https://www.spriters-resource.com/nes/supermariobros3/) and
+[Super Mario World](https://www.spriters-resource.com/snes/smarioworld/) (or
+anywhere else: a sheet laid out the same way works). The site doesn't take
+scripts, so the downloading is yours, in a browser:
+
+```bash
+python tools/sheets.py open SMW        # the game's page in your browser (SMB1, SMB3; all three if none)
+python tools/sheets.py status          # what's here, what's missing, what each would add (--all: every sheet)
+```
+
+The board's JSON never names a file. Every sheet has an ID
+(`smw/characters/mario`, `smw/enemies/goomba-bob-omb`, `smw/stages/yoshis-island-1`),
+and a map says which file each one is, by its path in your sprites folder
+(`spriteboard/sprites/`, or `sprites_dir`; see Settings):
+
+- `sheets.example.json` is this repo's map: the names and layout used here (each
+  game's folder, then the sheet's kind as the downloads are grouped, then the
+  stage maps by world). It's the layout to follow.
+- `sheets.json` (not committed) is yours, read over it: only the sheets you've
+  named differently, or keep somewhere else.
+
+The studio's **Sheets** tab writes `sheets.json` for you. It lists every sheet by
+game and kind, whether it's here and what it adds (heroes, enemies, levels).
+Pick one and it shows the files in your sprites folder whose names fit it best;
+click one to see it with the boxes the board cuts from that sheet drawn over it
+(on the sprites if it's the right file, off them if not), then **Use** it. Any
+file in the folder can be picked by name. **Auto-match** gives each missing sheet
+the file whose name clearly fits it best, and leaves the unclear ones to you.
+
+A sheet of yours that isn't laid out like the one here (Luigi on his own, a
+Goomba without the Bob-omb, another site's rip) needs its sprites described
+your way: `sprites.json` (not committed) is read over the repo's entries, by
+name. Each entry's keys replace the repo's: `sheet`, `frames`, `size`,
+`transparent`, `recolor` (`[[from, to], ...]` colours swapped, as SMW's Luigi
+is Mario in Luigi's colours); a `null` takes one out. A character or enemy goes
+by its name, an extra by what it is (`smoke`, `bubble`, `SMW splash`,
+`SMW digits`):
+
+```json
+{"sprites": {
+  "smb1_luigi": {"sheet": "smb1/characters/luigi", "frames": {"stand": [0, 0], "walk": [[16, 0], [32, 0]]}},
+  "smw_luigi": {"recolor": [[[80, 0, 0], [0, 80, 32]]]}
+}}
+```
+
+(with `smb1/characters/luigi` named in `sheets.json`).
+
+`SMW/scenes.png`, `SMW/scene-tiles.png` and `SMB3/scene-tiles.png` (the
+`.../built/...` IDs) aren't downloads: `tools/build_scenes.py` builds them from
+the other sheets, and without them those scenes are cut from the level maps
+instead.
+
+Every sheet is optional. The board uses what it finds and leaves the rest out:
+an enemy whose sheet isn't there never comes in, a scene whose tiles aren't
+there is cut from its level map instead (or left out, without that either), and
+the 1-up, the star, bubbles, splashes, puffs and the games' clock digits are
+each skipped alone (the clock falls back to its own digits). A level whose
+enemies are all missing gets stand-ins: whoever's on foot from the same game,
+else from any game. It takes one level, one hero and one enemy (one SMW level
+map, the Mario sheet and the Goomba & Bob-omb sheet is enough); with less, the
+board shows just the clock, the log says what it found and where it looked, and
+the studio's Live tab says so and points to the Sheets tab.
 
 ## Settings
 
 Copy `config.example.json` to `config.json` (it isn't committed). Every key is
 optional:
 
+- `sprites_dir`: the folder your sprite sheets are in, instead of `spriteboard/sprites/`
+  (e.g. `"~/Pictures/sprites"`); the paths in `sheets.json` are inside it. See Sprite sheets above
 - `clock`: `{"size": "small" | "large", "corner": "top-left" | "top-right" | "bottom-left" | "bottom-right" | "top-center"}`;
   the default is small, top-left
 - `cast`: which characters walk in SMB1's scenes, e.g. `["smb1_mario", "smb1_luigi"]` (the old names, `mario` and `luigi`, still work)

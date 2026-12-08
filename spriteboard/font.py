@@ -64,100 +64,46 @@ TINY = {  # 3x5 digits: the small clock and score pop-ups
 }
 TINY_HEIGHT = 5
 
-SMW = {  # SMW's HUD digits (the white row of SMW/Miscellaneous/...Fonts.png), filled part only
-    "0": [".####.", "##..##", "##..##", "##..##", ".####."],
-    "1": ["###", ".##", ".##", ".##", ".##"],
-    "2": [".####.", "##..##", "..###.", ".##...", "######"],
-    "3": ["#####.", "....##", "..###.", "....##", "#####."],
-    "4": ["..###.", ".#.##.", "#..##.", "######", "...##."],
-    "5": ["#####.", "##....", "#####.", "....##", "#####."],
-    "6": [".####.", "##....", "#####.", "##..##", ".####."],
-    "7": ["######", "##..##", "...##.", "..##..", "..##.."],
-    "8": [".####.", "##..##", ".####.", "##..##", ".####."],
-    "9": [".####.", "##..##", ".#####", "....##", ".####."],
-    # the sheet's colon reaches a row above and below the digits; this one sits within them
-    ":": ["..", "##", "..", "##", ".."],
-    " ": ["..", "..", "..", "..", ".."],
-    "-": ["...", "...", "###", "...", "..."],
-}
-SMW_HEIGHT = 5
+# The games' own digits, for the clock in that game's scenes, aren't here: they're cut
+# from each game's font sheet ("digits" in mario.json's "games") when its scenes load,
+# with add_hud. Without the sheet the clock keeps its own digits (TINY or GLYPHS).
+# HUD: {game: (glyphs, height, outlined)}, glyphs as above ("#" lit), and OUTLINED:
+# {game: {digit: rows}}, the digits as the sheets draw them, outline and all ("#" fill,
+# "x" their own black outline, one px round the fill), which the clock draws rather than
+# its own outline, which would round off corners the games leave square.
+HUD = {}
+OUTLINED = {}
+HUD_WHITE = {}       # ...in the white each sheet draws them in, day and night, as the games do
 
-SMB1 = {  # SMB1's font digits (the top row of the tilemap box on SMB1/Miscellaneous/...Title
-          # Screen, HUD and Miscellaneous.png): 7x7 in 8 px tiles, 2 px strokes
-    "0": ["..###..", ".#..##.", "##...##", "##...##", "##...##", ".##..#.", "..###.."],
-    "1": ["...##..", "..###..", "...##..", "...##..", "...##..", "...##..", ".######"],
-    "2": [".#####.", "##...##", "....###", "..####.", ".####..", "###....", "#######"],
-    "3": [".######", "....##.", "...##..", "..####.", ".....##", "##...##", ".#####."],
-    "4": ["...###.", "..####.", ".##.##.", "##..##.", "#######", "....##.", "....##."],
-    "5": ["######.", "##.....", "######.", ".....##", ".....##", "##...##", ".#####."],
-    "6": ["..####.", ".##....", "##.....", "######.", "##...##", "##...##", ".#####."],
-    "7": ["#######", "##...##", "....##.", "...##..", "..##...", "..##...", "..##..."],
-    "8": [".#####.", "##...##", "##...##", ".#####.", "##...##", "##...##", ".#####."],
-    "9": [".#####.", "##...##", "##...##", ".######", ".....##", "....##.", ".####.."],
-    # (the font has no colon: two of its 2 px dots)
-    ":": ["..", "##", "##", "..", "##", "##", ".."],
-    " ": ["..", "..", "..", "..", "..", "..", ".."],
-    "-": ["....", "....", "....", "####", "....", "....", "...."],
-}
-SMB1_HEIGHT = 7
-
-SMB3 = {  # SMB3's font digits (the top row of SMB3/Miscellaneous/...HUD & Font.png): the white fill inside
-          # their black outline (the clock's own outline draws that)
-    "0": [".####.", "##..##", "##..##", "##..##", ".####."],
-    "1": ["###.", ".##.", ".##.", ".##.", "####"],
-    "2": ["#####.", "....##", ".####.", "##....", "######"],
-    "3": ["#####.", "....##", ".####.", "....##", "#####."],
-    "4": ["##..#.", "##..#.", "##..#.", "######", "....#."],
-    "5": ["#####.", "##....", "#####.", "....##", "#####."],
-    "6": [".####.", "##....", "#####.", "##..##", ".####."],
-    "7": ["######", "....##", "...##.", "..##..", ".##..."],
-    "8": [".####.", "##..##", ".####.", "##..##", ".####."],
-    "9": [".####.", "##..##", ".#####", "....##", ".####."],
-    # (no colon in the font either)
-    ":": ["..", "##", "..", "##", ".."],
-    " ": ["..", "..", "..", "..", ".."],
-    "-": ["...", "...", "###", "...", "..."],
-}
-SMB3_HEIGHT = 5
-
-# The digits as the sheets draw them, outline and all (# fill, x their own black outline,
-# one px round the fill's glyph): the clock draws these outlines rather than its own,
-# which would round off corners the games leave square. (A colon, which neither font
-# has like this, gets one like their digits'.)
-OUTLINED = {
-  "smw": {
-    "0": [".xxxxxx.", "xx####xx", "x##xx##x", "x##xx##x", "x##xx##x", "xx####xx", ".xxxxxx."],
-    "1": ["xxxxx", "x###x", "xx##x", ".x##x", ".x##x", ".x##x", ".xxxx"],
-    "2": [".xxxxxx.", "xx####xx", "x##xx##x", "xxx###x.", ".x##xxxx", "x######x", "xxxxxxxx"],
-    "3": ["xxxxxxx.", "x#####xx", "xxxxx##x", "..x###x.", "xxxxx##x", "x#####xx", "xxxxxxx."],
-    "4": ["..xxxxx.", ".xx###x.", "xx#x##x.", "x#xx##xx", "x######x", "xxxx##xx", "...xxxx."],
-    "5": ["xxxxxxx.", "x#####x.", "x##xxxx.", "x#####xx", ".xxxx##x", "x#####xx", "xxxxxxx."],
-    "6": [".xxxxxx.", "xx####x.", "x##xxxx.", "x#####xx", "x##xx##x", "xx####xx", ".xxxxxx."],
-    "7": ["xxxxxxxx", "x######x", "x##xx##x", "xxxx##x.", "..x##x..", "..x##x..", "..xxxx.."],
-    "8": [".xxxxxx.", "xx####xx", "x##xx##x", ".x####x.", "x##xx##x", "xx####xx", ".xxxxxx."],
-    "9": [".xxxxxx.", "xx####xx", "x##xx##x", "xx#####x", ".xxxx##x", ".x####xx", ".xxxxxx."],
-  },
-  "smb3": {
-    "0": [".xxxxxx.", "xx####xx", "x##xx##x", "x##xx##x", "x##xx##x", "xx####xx", ".xxxxxx."],
-    "1": ["xxxxx.", "x###x.", "xx##x.", ".x##x.", "xx##xx", "x####x", "xxxxxx"],
-    "2": [".xxxxxx.", "x#####xx", "xxxxx##x", ".x####x.", "x##xxxxx", "x######x", "xxxxxxxx"],
-    "3": ["xxxxxxx.", "x#####xx", "xxxxx##x", ".x####x.", "xxxxx##x", "x#####xx", "xxxxxxx."],
-    "4": ["xxxxxxx.", "x##xx#x.", "x##xx#x.", "x##xx#xx", "x######x", "xxxxx#xx", "....xxx."],
-    "5": ["xxxxxxx.", "x#####x.", "x##xxxx.", "x#####xx", "xxxxx##x", "x#####xx", "xxxxxxx."],
-    "6": [".xxxxxx.", "xx####x.", "x##xxxx.", "x#####xx", "x##xx##x", "xx####xx", ".xxxxxx."],
-    "7": ["xxxxxxxx", "x######x", "xxxxx##x", "...x##xx", "..x##xx.", ".x##xx..", ".xxxx..."],
-    "8": [".xxxxxx.", "xx####xx", "x##xx##x", "xx####xx", "x##xx##x", "xx####xx", ".xxxxxx."],
-    "9": [".xxxxxx.", "xx####xx", "x##xx##x", "xx#####x", ".xxxx##x", ".x####xx", ".xxxxxx."],
-  },
+# What the fonts don't have (no colon in SMB1's or SMB3's, and SMW's reaches a row
+# above and below its digits): our own, sized to each game's digits
+HUD_EXTRAS = {
+    5: {":": ["..", "##", "..", "##", ".."], " ": ["..", "..", "..", "..", ".."],
+        "-": ["...", "...", "###", "...", "..."]},
+    7: {":": ["..", "##", "##", "..", "##", "##", ".."], " ": ["..", "..", "..", "..", "..", "..", ".."],
+        "-": ["....", "....", "....", "####", "....", "....", "...."]},
 }
 
-# The games' own digits, for the clock in that game's scenes: (glyphs, height, outlined).
-# Drawn just as the game draws them: SMW's and SMB3's in their own black outline, SMB1's
-# bare (its font has none), so all three come out 7 px tall.
-HUD = {"smw": (SMW, SMW_HEIGHT, True), "smb1": (SMB1, SMB1_HEIGHT, False),
-       "smb3": (SMB3, SMB3_HEIGHT, True)}
-# ...in the white each sheet draws them in, day and night, as the games do
-HUD_WHITE = {"smw": (248, 248, 248), "smb1": (255, 254, 255), "smb3": (252, 252, 252)}
+
+def add_hud(game, cells, fill, outline=None):
+    """A game's digits for the clock (game: "smw", "smb1"...), from cells
+    {digit: RGBA image}: each digit's fill colour lit, in a one px ring of its
+    outline colour if the font has one (outline), else just the lit pixels."""
+    glyphs, drawn = {}, {}
+    fill, outline = tuple(fill), tuple(outline) if outline else None
+    for d, img in cells.items():
+        px = img.convert("RGB").load()
+        w, h = img.size
+        rows = ["".join("#" if px[x, y] == fill else "x" if px[x, y] == outline else "."
+                        for x in range(w)) for y in range(h)]
+        if outline:
+            drawn[d] = rows
+            rows = [r[1:-1].replace("x", ".") for r in rows[1:-1]]
+        glyphs[d] = rows
+    height = len(next(iter(glyphs.values())))
+    HUD[game] = ({**HUD_EXTRAS.get(height, {}), **glyphs}, height, bool(outline))
+    OUTLINED[game] = drawn
+    HUD_WHITE[game] = fill
 
 
 def _pixels(glyphs, text, x, y):
@@ -174,15 +120,6 @@ def _pixels(glyphs, text, x, y):
 
 def tiny_width(text):
     return sum(len(TINY[c][0]) for c in text) + len(text) - 1
-
-
-def smw_width(text):
-    return sum(len(SMW[c][0]) for c in text) + len(text) - 1
-
-
-def draw_smw(img, text, x, y, colour, outline=None):
-    """SMW's HUD digits (5 px tall, 2 px strokes), top-left at (x, y)."""
-    _plot(img, _pixels(SMW, text, x, y), colour, outline)
 
 
 def hud_width(game, text):

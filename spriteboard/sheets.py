@@ -1,10 +1,10 @@
 """Characters cut from sprite sheets, described by sprites/characters.json.
 
-Each entry names a sheet (a PNG in the sprites folder), the frame size, the
+Each entry names a sheet (its ID: sheets.example.json says which file), the frame size, the
 sheet colour to make transparent, and where each frame's top-left corner is:
 
     "smb1_mario": {
-        "sheet": "sheet.png", "size": [16, 16], "transparent": [146, 144, 255],
+        "sheet": "smb1/characters/mario-luigi", "size": [16, 16], "transparent": [146, 144, 255],
         "frames": {"stand": [0, 8], "walk": [[20, 8], [38, 8]], "skid": [76, 8], "jump": [96, 8]}
     }
 
@@ -14,6 +14,7 @@ Frames should face right ("faces": "left" if the sheet draws them the other
 way); they're mirrored for walking left.
 """
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -23,6 +24,193 @@ from .sprites import Sprite
 
 SPRITES_DIR = Path(__file__).resolve().parent / "sprites"
 MANIFEST = SPRITES_DIR / "characters.json"
+
+ROOT = SPRITES_DIR.parent.parent
+# Which file is which sheet: the JSON calls each sheet by an ID ("smw/characters/mario"),
+# and only these maps name files. sheets.json (yours, not committed) is read over
+# sheets.example.json (this repo's names and layout); paths are relative to sprites_dir.
+MAP_EXAMPLE = ROOT / "sheets.example.json"
+MAP_LOCAL = ROOT / "sheets.json"
+# sheets made here from the others, and what makes them (not downloads)
+BUILT = {"smw/built/scenes": "tools/build_scenes.py", "smw/built/scene-tiles": "tools/build_scenes.py",
+         "smb3/built/scene-tiles": "tools/build_scenes.py"}
+# Your own sprites: sprites.json (not committed) is read over the repo's entries, by
+# name, so any sprite can come from a file of yours laid out your way (its own sheet,
+# frames, see-through colours, recolouring). See sprite_overrides().
+SPRITES_LOCAL = ROOT / "sprites.json"
+_where = {"dir": SPRITES_DIR, "local": MAP_LOCAL, "map": None, "sprites": SPRITES_LOCAL}
+
+
+class MissingSheet(FileNotFoundError):
+    """A sheet the JSON names that isn't here (not in the map, or no such file)."""
+
+
+def use_sheets(sprites_dir=None, local=MAP_LOCAL, sprites=SPRITES_LOCAL):
+    """Where the sheets are (the config's "sprites_dir"; spriteboard/sprites if None),
+    the map of your names to read over the example's, and your own sprites' entries."""
+    _where.update(dir=Path(sprites_dir).expanduser() if sprites_dir else SPRITES_DIR, local=Path(local), map=None,
+                  sprites=Path(sprites))
+
+
+def sprites_dir():
+    return _where["dir"]
+
+
+def sheet_map():
+    """{sheet ID: file as the maps give it}: sheets.json's over sheets.example.json's
+    (a null in sheets.json: none for that sheet)."""
+    if _where["map"] is None:
+        merged = {}
+        for f in (MAP_EXAMPLE, _where["local"]):
+            if f.exists():
+                merged.update(json.loads(f.read_text()).get("sheets", {}))
+        _where["map"] = {k: v for k, v in merged.items() if v}
+    return _where["map"]
+
+
+def sheet_ids(prefix=""):
+    """Every sheet ID the maps know, starting with prefix ("smw/tilesets/")."""
+    return sorted(k for k in sheet_map() if k.startswith(prefix))
+
+
+def sheet_path(sheet):
+    """Where this sheet's file is, or would go (a built one): the map's file under
+    sprites_dir. None if the maps don't have it."""
+    name = sheet_map().get(sheet)
+    return _where["dir"] / Path(name).expanduser() if name else None
+
+
+def find_sheet(sheet):
+    """This sheet's file, if it's there; else None."""
+    path = sheet_path(sheet)
+    return path if path is not None and path.is_file() else None
+
+
+def open_sheet(sheet):
+    """This sheet as a PIL image; MissingSheet if it isn't here."""
+    path = find_sheet(sheet)
+    if path is None:
+        raise MissingSheet(f"no sheet {sheet!r}" + ("" if sheet in sheet_map() else " in the maps"))
+    return Image.open(path)
+
+
+def local_map():
+    """{sheet ID: file} as sheets.json (yours) has it."""
+    local = _where["local"]
+    return json.loads(local.read_text()).get("sheets", {}) if local.exists() else {}
+
+
+def set_sheet(sheet, name):
+    """Save which file is this sheet in sheets.json (name relative to sprites_dir, or
+    a full path); None takes it out of sheets.json, back to sheets.example.json's."""
+    local = _where["local"]
+    data = json.loads(local.read_text()) if local.exists() else {
+        "_comment": "Which file is which sprite sheet, as you've named them (see sheets.example.json)."}
+    data.setdefault("sheets", {})[sheet] = name
+    if name is None:
+        del data["sheets"][sheet]
+    data["sheets"] = dict(sorted(data["sheets"].items()))
+    local.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+    _where["map"] = None
+
+
+# --- your own sprites: sprites.json over the repo's entries ---------------------------
+
+def sprite_overrides():
+    """{name: entry} from sprites.json: a character or enemy by its name ("smw_luigi"),
+    or one of the theme's extras by what it is ("smoke", "bubble", "SMW splash", "SMW
+    digits"). Its keys replace the repo entry's ("sheet", "frames", "transparent",
+    "recolor"...); a null takes one out."""
+    f = _where["sprites"]
+    return {k: v for k, v in json.loads(f.read_text()).get("sprites", {}).items()
+            if not k.startswith("_")} if f.exists() else {}
+
+
+def _over(entry, mine):
+    if not mine:
+        return entry
+    out = dict(entry)
+    for k, v in mine.items():
+        if v is None:
+            out.pop(k, None)
+        elif not k.startswith("_"):
+            out[k] = v
+    return out
+
+
+def _added(mine, kind, have):
+    """sprites.json's own sprites of this kind (not in the repo): {"kind": "enemy", ...}."""
+    return {n: {k: v for k, v in s.items() if k != "kind" and v is not None}
+            for n, s in mine.items() if s.get("kind") == kind and n not in have}
+
+
+def load_characters(path=MANIFEST):
+    """characters.json, with sprites.json's entries over it (and its own characters)."""
+    data = json.loads(Path(path).read_text())
+    mine = sprite_overrides()
+    out = {n: (s if n.startswith("_") else _over(s, mine.get(n))) for n, s in data.items()}
+    out.update(_added(mine, "character", out))
+    return out
+
+
+def load_theme(path=SPRITES_DIR / "mario.json"):
+    """mario.json, with sprites.json's entries over its enemies (by name) and its extras
+    ("smoke"; a game's as "SMW splash")."""
+    theme = json.loads(Path(path).read_text())
+    mine = sprite_overrides()
+    if not mine:
+        return theme
+    theme["enemies"] = {n: (s if n.startswith("_") else _over(s, mine.get(n)))
+                        for n, s in theme.get("enemies", {}).items()}
+    theme["enemies"].update(_added(mine, "enemy", theme["enemies"]))
+    for key, v in list(theme.items()):
+        if isinstance(v, dict) and "sheet" in v:
+            theme[key] = _over(v, mine.get(key))
+    for game, spec in theme.get("games", {}).items():
+        for key, v in list(spec.items()):
+            if isinstance(v, dict) and "sheet" in v:
+                spec[key] = _over(v, mine.get(f"{game} {key}"))
+        for name, v in mine.items():                 # a game's extra of yours it hasn't one of
+            g, _, key = name.partition(" ")
+            if g == game and key and key not in spec and v.get("sheet"):
+                spec[key] = {k: x for k, x in v.items() if x is not None}
+    return theme
+
+
+def sprite_diff(repo, entry):
+    """What sprites.json needs to make the repo's entry this one: the keys that differ,
+    and a null for each it no longer has. None if they're the same."""
+    out = {k: v for k, v in entry.items() if repo.get(k) != v}
+    out.update({k: None for k in repo if k not in entry})
+    return out or None
+
+
+def set_sprite(name, entry):
+    """Save a sprite's entry of yours in sprites.json (only what differs from the
+    repo's, as sprite_diff gives it); None takes it out (back to the repo's)."""
+    f = _where["sprites"]
+    data = json.loads(f.read_text()) if f.exists() else {
+        "_comment": "Your own sprites, over the repo's entries by name (see the README's Sprite sheets)."}
+    sprites = data.setdefault("sprites", {})
+    if entry is None:
+        sprites.pop(name, None)
+    else:
+        sprites[name] = entry
+    data["sprites"] = dict(sorted(sprites.items()))
+    text = json.dumps(data, indent=1, ensure_ascii=False)           # (number lists on one line, as in mario.json)
+    f.write_text(re.sub(r"\[\s*([-0-9.,\s]+?)\s*\]",
+                        lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + "]", text) + "\n")
+
+
+def recolor(img, pairs):
+    """img (RGBA) with each [from, to] colour pair swapped: "recolor": [[[r, g, b], [r, g, b]], ...]
+    in an entry (SMW's Luigi: Mario's frames in Luigi's colours)."""
+    import numpy as np
+    a = np.asarray(img.convert("RGBA"))
+    out = a.copy()
+    for src, dst in pairs:
+        out[(a[..., :3] == tuple(src)).all(2), :3] = tuple(dst)
+    return Image.fromarray(out)
 
 
 @dataclass
@@ -68,9 +256,10 @@ def cast_names(names):
 
 
 def load_cast(manifest=MANIFEST):
-    """Every character in the manifest, as {name: Look}. Empty if there's no manifest."""
+    """Every character in the manifest whose sheet is here, as {name: Look}. Empty if
+    there's no manifest."""
     if not manifest.exists():
         return {}
     from .catalog import Catalog                   # (it builds on this module's Look and _cut)
     cat = Catalog(manifest.parent)
-    return {name: cat.look(name) for name in cat.names(kind="character")}
+    return {name: cat.look(name) for name in cat.names(kind="character") if cat.available(name)}

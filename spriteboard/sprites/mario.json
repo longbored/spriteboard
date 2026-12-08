@@ -3,7 +3,7 @@
     "levels": [
         {
             "name": "SMB1 1-1",
-            "sheet": "SMB1/Stages/World 1/NES - Super Mario Bros. - World 1 Stages - 1-1.png",
+            "sheet": "smb1/stages/1-1",
             "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "[x, walk_from, walk_to]: each 64px window's left edge on the map, and where the hero may wander in it",
@@ -22,7 +22,7 @@
         },
         {
             "name": "SMB1 1-2",
-            "sheet": "SMB1/Stages/World 1/NES - Super Mario Bros. - World 1 Stages - 1-2.png",
+            "sheet": "smb1/stages/1-2",
             "sky": [92, 148, 252],
             "top": 375,
             "_pieces": "a 4th number overrides top: the outdoor start and end sit higher on this map, and 2572 stands on a ledge of bricks",
@@ -38,7 +38,7 @@
         },
         {
             "name": "SMB1 1-3",
-            "sheet": "SMB1/Stages/World 1/NES - Super Mario Bros. - World 1 Stages - 1-3.png",
+            "sheet": "smb1/stages/1-3",
             "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "ground at the start and end; in between, on top of the three treetops wider than the panel",
@@ -56,7 +56,7 @@
         },
         {
             "name": "SMB1 1-4",
-            "sheet": "SMB1/Stages/World 1/NES - Super Mario Bros. - World 1 Stages - 1-4.png",
+            "sheet": "smb1/stages/1-4",
             "sky": [92, 148, 252],
             "top": 135,
             "indoor": "castle",
@@ -73,7 +73,7 @@
         },
         {
             "name": "SMB1 2-1",
-            "sheet": "SMB1/Stages/World 2/NES - Super Mario Bros. - World 2 Stages - 2-1.png",
+            "sheet": "smb1/stages/2-1",
             "sky": [92, 148, 252],
             "top": 136,
             "_pieces": "the cloud floor up the beanstalk, a fence, trees",
@@ -91,7 +91,7 @@
         },
         {
             "name": "SMB1 2-2",
-            "sheet": "SMB1/Stages/World 2/NES - Super Mario Bros. - World 2 Stages - 2-2.png",
+            "sheet": "smb1/stages/2-2",
             "sky": [92, 148, 252],
             "top": 423,
             "_pieces": "the seabed: a Cheep-Cheep swims past now and then, rising over the hero's head",
@@ -105,7 +105,7 @@
         },
         {
             "name": "SMB1 2-3",
-            "sheet": "SMB1/Stages/World 2/NES - Super Mario Bros. - World 2 Stages - 2-3.png",
+            "sheet": "smb1/stages/2-3",
             "sky": [92, 148, 252],
             "top": 137,
             "_pieces": "long bridges with open sky below; Cheep-Cheeps leap up under the hero",
@@ -119,7 +119,7 @@
         },
         {
             "name": "SMB1 3-1",
-            "sheet": "SMB1/Stages/World 3/NES - Super Mario Bros. - World 3 Stages - 3-1.png",
+            "sheet": "smb1/stages/3-1",
             "sky": [92, 148, 252],
             "top": 423,
             "night": true,
@@ -137,7 +137,7 @@
         },
         {
             "name": "SMB1 3-3",
-            "sheet": "SMB1/Stages/World 3/NES - Super Mario Bros. - World 3 Stages - 3-3.png",
+            "sheet": "smb1/stages/3-3",
             "sky": [92, 148, 252],
             "top": 136,
             "night": true,
@@ -153,7 +153,7 @@
         },
         {
             "name": "SMB1 4-3",
-            "sheet": "SMB1/Stages/World 4/NES - Super Mario Bros. - World 4 Stages - 4-3.png",
+            "sheet": "smb1/stages/4-3",
             "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "mushroom tops",
@@ -171,7 +171,7 @@
         },
         {
             "name": "SMB1 5-1",
-            "sheet": "SMB1/Stages/World 5/NES - Super Mario Bros. - World 5 Stages - 5-1.png",
+            "sheet": "smb1/stages/5-1",
             "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "white trees and a fence",
@@ -188,7 +188,7 @@
         },
         {
             "name": "SMB1 6-2",
-            "sheet": "SMB1/Stages/World 6/NES - Super Mario Bros. - World 6 Stages - 6-2.png",
+            "sheet": "smb1/stages/6-2",
             "sky": [92, 148, 252],
             "top": 423,
             "night": true,
@@ -205,7 +205,7 @@
         },
         {
             "name": "SMB1 6-3",
-            "sheet": "SMB1/Stages/World 6/NES - Super Mario Bros. - World 6 Stages - 6-3.png",
+            "sheet": "smb1/stages/6-3",
             "sky": [92, 148, 252],
             "top": 119,
             "night": true,
@@ -223,7 +223,7 @@
         {
             "name": "SMB3 1-1",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 1 - Grass Land/NES - Super Mario Bros. 3 - Grass Land Stages - 1-1.png",
+            "sheet": "smb3/stages/1-1",
             "sky": [181, 235, 242],
             "top": 360,
             "_pieces": "Grass Land 1-1: the raised wooden ground, bushes, and on top of the white/pink blocks, the floating pink block, the brick stack and the cloud row (pipes, ? blocks and wood blocks are solid; the big coloured blocks are background)",
@@ -244,7 +244,7 @@
         {
             "name": "SMB3 1-2",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 1 - Grass Land/NES - Super Mario Bros. 3 - Grass Land Stages - 1-2.png",
+            "sheet": "smb3/stages/1-2",
             "sky": [181, 235, 242],
             "top": 376,
             "_pieces": "a big hill on grass; a row of round bushes",
@@ -262,7 +262,7 @@
         {
             "name": "SMB3 1-3",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 1 - Grass Land/NES - Super Mario Bros. 3 - Grass Land Stages - 1-3.png",
+            "sheet": "smb3/stages/1-3",
             "sky": [181, 235, 242],
             "top": 824,
             "_pieces": "pastel blocks; a tree hill",
@@ -281,7 +281,7 @@
         {
             "name": "SMB3 1-4",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 1 - Grass Land/NES - Super Mario Bros. 3 - Grass Land Stages - 1-4.png",
+            "sheet": "smb3/stages/1-4",
             "sky": [181, 235, 242],
             "top": 328,
             "_pieces": "bushes and a hill, at the end",
@@ -298,7 +298,7 @@
         {
             "name": "SMB3 1-5",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 1 - Grass Land/NES - Super Mario Bros. 3 - Grass Land Stages - 1-5.png",
+            "sheet": "smb3/stages/1-5",
             "sky": [181, 235, 242],
             "top": 840,
             "_pieces": "a hill and bushes, at the end",
@@ -314,7 +314,7 @@
         {
             "name": "SMB3 1-6",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 1 - Grass Land/NES - Super Mario Bros. 3 - Grass Land Stages - 1-6.png",
+            "sheet": "smb3/stages/1-6",
             "sky": [181, 235, 242],
             "top": 392,
             "_pieces": "bushes on wooden ground, at the end",
@@ -332,7 +332,7 @@
         {
             "name": "SMB3 2-1",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 2 - Desert Land/NES - Super Mario Bros. 3 - Desert Land Stages - 2-1.png",
+            "sheet": "smb3/stages/2-1",
             "sky": [146, 144, 255],
             "top": 392,
             "_pieces": "pyramids",
@@ -348,7 +348,7 @@
         {
             "name": "SMB3 2-4",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 2 - Desert Land/NES - Super Mario Bros. 3 - Desert Land Stages - 2-4.png",
+            "sheet": "smb3/stages/2-4",
             "sky": [255, 204, 197],
             "top": 392,
             "_pieces": "desert ground by a palm; on top of the block wall between palms",
@@ -371,7 +371,7 @@
         {
             "name": "SMB3 2-2",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 2 - Desert Land/NES - Super Mario Bros. 3 - Desert Land Stages - 2-2.png",
+            "sheet": "smb3/stages/2-2",
             "sky": [146, 144, 255],
             "top": 152,
             "pieces": [
@@ -386,7 +386,7 @@
         {
             "name": "SMB3 2-3",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 2 - Desert Land/NES - Super Mario Bros. 3 - Desert Land Stages - 2-3.png",
+            "sheet": "smb3/stages/2-3",
             "sky": [146, 144, 255],
             "top": 327,
             "pieces": [
@@ -400,7 +400,7 @@
         {
             "name": "SMB3 2-5",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 2 - Desert Land/NES - Super Mario Bros. 3 - Desert Land Stages - 2-5.png",
+            "sheet": "smb3/stages/2-5",
             "sky": [255, 204, 197],
             "top": 358,
             "pieces": [
@@ -415,7 +415,7 @@
         {
             "name": "SMB3 2-Airship",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 2 - Desert Land/NES - Super Mario Bros. 3 - Desert Land Stages - 2-Airship.png",
+            "sheet": "smb3/stages/2-airship",
             "sky": [66, 64, 255],
             "top": 216,
             "pieces": [
@@ -433,7 +433,7 @@
         {
             "name": "SMB3 2-Fortress",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 2 - Desert Land/NES - Super Mario Bros. 3 - Desert Land Stages - 2-Fortress.png",
+            "sheet": "smb3/stages/2-fortress",
             "sky": [0, 0, 0],
             "top": 744,
             "pieces": [
@@ -449,7 +449,7 @@
         {
             "name": "SMB3 2-Pyramid",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 2 - Desert Land/NES - Super Mario Bros. 3 - Desert Land Stages - 2-Pyramid.png",
+            "sheet": "smb3/stages/2-pyramid",
             "sky": [146, 144, 255],
             "top": 680,
             "pieces": [
@@ -466,7 +466,7 @@
         {
             "name": "SMB3 1-Fortress",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 1 - Grass Land/NES - Super Mario Bros. 3 - Grass Land Stages - 1-Fortress.png",
+            "sheet": "smb3/stages/1-fortress",
             "sky": [0, 0, 0],
             "top": 328,
             "pieces": [
@@ -481,7 +481,7 @@
         {
             "name": "SMB3 3-1",
             "game": "SMB3",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-1.png",
+            "sheet": "smb3/stages/3-1",
             "sky": [72, 205, 222],
             "top": 152,
             "pieces": [
@@ -498,7 +498,7 @@
         },
         {
             "name": "SMB1 5-2",
-            "sheet": "SMB1/Stages/World 5/NES - Super Mario Bros. - World 5 Stages - 5-2.png",
+            "sheet": "smb1/stages/5-2",
             "sky": [27, 89, 153],
             "top": 423,
             "pieces": [
@@ -512,7 +512,7 @@
         },
         {
             "name": "SMW Yoshi's Island 1",
-            "sheet": "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 1.png",
+            "sheet": "smw/stages/yoshis-island-1",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -533,7 +533,7 @@
         },
         {
             "name": "SMW #6 Wendy's Castle (1/3)",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - #6 Wendy's Castle (1_3).png",
+            "sheet": "smw/stages/6-wendys-castle-1-3",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -552,7 +552,7 @@
         },
         {
             "name": "SMW #6 Wendy's Castle (3/3)",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - #6 Wendy's Castle (3_3).png",
+            "sheet": "smw/stages/6-wendys-castle-3-3",
             "game": "SMW",
             "sky": [0, 0, 0],
             "top": 296,
@@ -589,7 +589,7 @@
         },
         {
             "name": "SMW Choco-Ghost House (1/2)",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Choco-Ghost House (1_2).png",
+            "sheet": "smw/stages/choco-ghost-house-1-2",
             "game": "SMW",
             "sky": [0, 0, 0],
             "top": 264,
@@ -607,7 +607,7 @@
         },
         {
             "name": "SMW Choco-Ghost House (2/2)",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Choco-Ghost House (2_2).png",
+            "sheet": "smw/stages/choco-ghost-house-2-2",
             "game": "SMW",
             "sky": [0, 0, 0],
             "top": 232,
@@ -622,7 +622,7 @@
         },
         {
             "name": "SMW Chocolate Island 1",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 1.png",
+            "sheet": "smw/stages/chocolate-island-1",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -640,7 +640,7 @@
         },
         {
             "name": "SMW Chocolate Island 2 (1/4)",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (1_4).png",
+            "sheet": "smw/stages/chocolate-island-2-1-4",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -665,7 +665,7 @@
         },
         {
             "name": "SMW Chocolate Island 2 (2/4) - Variation (3/3)",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (2_4) - Variation (3_3).png",
+            "sheet": "smw/stages/chocolate-island-2-2-4-variation-3-3",
             "game": "SMW",
             "sky": [152, 224, 224],
             "top": 360,
@@ -689,7 +689,7 @@
         },
         {
             "name": "SMW Chocolate Island 2 (3/4) - Variation (1/3)",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (3_4) - Variation (1_3).png",
+            "sheet": "smw/stages/chocolate-island-2-3-4-variation-1-3",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 344,
@@ -713,7 +713,7 @@
         },
         {
             "name": "SMW Chocolate Island 2 (4/4) - Variation (2/2)",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (4_4) - Variation (2_2).png",
+            "sheet": "smw/stages/chocolate-island-2-4-4-variation-2-2",
             "game": "SMW",
             "sky": [152, 224, 224],
             "top": 360,
@@ -737,7 +737,7 @@
         },
         {
             "name": "SMW Chocolate Island 4 (Sub Area)",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 4 (Sub Area).png",
+            "sheet": "smw/stages/chocolate-island-4-sub-area",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 488,
@@ -758,7 +758,7 @@
         },
         {
             "name": "SMW Chocolate Island 4",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 4.png",
+            "sheet": "smw/stages/chocolate-island-4",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -779,7 +779,7 @@
         },
         {
             "name": "SMW Chocolate Island 5 (Sub Area)",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 5 (Sub Area).png",
+            "sheet": "smw/stages/chocolate-island-5-sub-area",
             "game": "SMW",
             "sky": [248, 224, 176],
             "top": 360,
@@ -802,7 +802,7 @@
         },
         {
             "name": "SMW #2 Morton's Castle (3/3)",
-            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - #2 Morton's Castle (3_3).png",
+            "sheet": "smw/stages/2-mortons-castle-3-3",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 1688,
@@ -818,7 +818,7 @@
         },
         {
             "name": "SMW Donut Ghost House (2/3)",
-            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Ghost House (2_3).png",
+            "sheet": "smw/stages/donut-ghost-house-2-3",
             "game": "SMW",
             "sky": [152, 224, 224],
             "top": 264,
@@ -833,7 +833,7 @@
         },
         {
             "name": "SMW Donut Plains 1 (Sub Area)",
-            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 1 (Sub Area).png",
+            "sheet": "smw/stages/donut-plains-1-sub-area",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 88,
@@ -854,7 +854,7 @@
         },
         {
             "name": "SMW Donut Plains 1",
-            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 1.png",
+            "sheet": "smw/stages/donut-plains-1",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 264,
@@ -871,7 +871,7 @@
         },
         {
             "name": "SMW Donut Plains 3 - Switch Off",
-            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 3 - Switch Off.png",
+            "sheet": "smw/stages/donut-plains-3-switch-off",
             "game": "SMW",
             "sky": [216, 248, 216],
             "top": 360,
@@ -890,7 +890,7 @@
         },
         {
             "name": "SMW Donut Secret 1",
-            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 1.png",
+            "sheet": "smw/stages/donut-secret-1",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 280,
@@ -908,7 +908,7 @@
         },
         {
             "name": "SMW Donut Secret 2",
-            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 2.png",
+            "sheet": "smw/stages/donut-secret-2",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 103,
@@ -932,7 +932,7 @@
         },
         {
             "name": "SMW Donut Secret House (1/3)",
-            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret House (1_3).png",
+            "sheet": "smw/stages/donut-secret-house-1-3",
             "game": "SMW",
             "sky": [24, 48, 72],
             "top": 232,
@@ -956,7 +956,7 @@
         },
         {
             "name": "SMW Donut Secret House (3/3)",
-            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret House (3_3).png",
+            "sheet": "smw/stages/donut-secret-house-3-3",
             "game": "SMW",
             "sky": [24, 48, 72],
             "top": 344,
@@ -971,7 +971,7 @@
         },
         {
             "name": "SMW Green Switch Palace (1/1)",
-            "sheet": "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Green Switch Palace (1_1).png",
+            "sheet": "smw/stages/green-switch-palace-1-1",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -989,7 +989,7 @@
         },
         {
             "name": "SMW #5 Roy's Castle",
-            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - #5 Roy's Castle.png",
+            "sheet": "smw/stages/5-roys-castle",
             "game": "SMW",
             "sky": [0, 0, 0],
             "top": 295,
@@ -1005,7 +1005,7 @@
         },
         {
             "name": "SMW Forest Secret Area",
-            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Secret Area.png",
+            "sheet": "smw/stages/forest-secret-area",
             "game": "SMW",
             "sky": [216, 248, 216],
             "top": 200,
@@ -1025,7 +1025,7 @@
         },
         {
             "name": "SMW Forest of Illusion 1",
-            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 1.png",
+            "sheet": "smw/stages/forest-of-illusion-1",
             "game": "SMW",
             "sky": [216, 248, 216],
             "top": 376,
@@ -1049,7 +1049,7 @@
         },
         {
             "name": "SMW Forest of Illusion 2",
-            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 2.png",
+            "sheet": "smw/stages/forest-of-illusion-2",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 343,
@@ -1064,7 +1064,7 @@
         },
         {
             "name": "SMW Forest of Illusion 3",
-            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 3.png",
+            "sheet": "smw/stages/forest-of-illusion-3",
             "game": "SMW",
             "sky": [248, 224, 176],
             "top": 376,
@@ -1084,7 +1084,7 @@
         },
         {
             "name": "SMW Forest of Illusion 4 (Sub Area A)",
-            "sheet": "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 4 (Sub Area A).png",
+            "sheet": "smw/stages/forest-of-illusion-4-sub-area-a",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 375,
@@ -1101,7 +1101,7 @@
         },
         {
             "name": "SMW Bonus Game",
-            "sheet": "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Bonus Game.png",
+            "sheet": "smw/stages/bonus-game",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 170,
@@ -1116,7 +1116,7 @@
         },
         {
             "name": "SMW Fortress Boss Room",
-            "sheet": "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Fortress Boss Room.png",
+            "sheet": "smw/stages/fortress-boss-room",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 152,
@@ -1130,7 +1130,7 @@
         },
         {
             "name": "SMW Ghost House Exit",
-            "sheet": "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Ghost House Exit.png",
+            "sheet": "smw/stages/ghost-house-exit",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -1144,7 +1144,7 @@
         },
         {
             "name": "SMW Awesome",
-            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Awesome.png",
+            "sheet": "smw/stages/awesome",
             "game": "SMW",
             "sky": [248, 248, 248],
             "top": 343,
@@ -1167,7 +1167,7 @@
         },
         {
             "name": "SMW Funky",
-            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Funky.png",
+            "sheet": "smw/stages/funky",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -1184,7 +1184,7 @@
         },
         {
             "name": "SMW Gnarly (1/2)",
-            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Gnarly (1_2).png",
+            "sheet": "smw/stages/gnarly-1-2",
             "game": "SMW",
             "sky": [152, 224, 224],
             "top": 1208,
@@ -1199,7 +1199,7 @@
         },
         {
             "name": "SMW Mondo (1/2)",
-            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Mondo (1_2).png",
+            "sheet": "smw/stages/mondo-1-2",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 328,
@@ -1213,7 +1213,7 @@
         },
         {
             "name": "SMW Mondo (Sub Area)",
-            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Mondo (Sub Area).png",
+            "sheet": "smw/stages/mondo-sub-area",
             "game": "SMW",
             "sky": [216, 248, 216],
             "top": 342,
@@ -1228,7 +1228,7 @@
         },
         {
             "name": "SMW Outrageous",
-            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Outrageous.png",
+            "sheet": "smw/stages/outrageous",
             "game": "SMW",
             "sky": [216, 248, 216],
             "top": 376,
@@ -1247,7 +1247,7 @@
         },
         {
             "name": "SMW Way Cool (Sub Area A)",
-            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool (Sub Area A).png",
+            "sheet": "smw/stages/way-cool-sub-area-a",
             "game": "SMW",
             "sky": [248, 224, 176],
             "top": 360,
@@ -1262,7 +1262,7 @@
         },
         {
             "name": "SMW Way Cool - Switch Off",
-            "sheet": "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool - Switch Off.png",
+            "sheet": "smw/stages/way-cool-switch-off",
             "game": "SMW",
             "sky": [216, 248, 216],
             "top": 360,
@@ -1277,7 +1277,7 @@
         },
         {
             "name": "SMW Star World 1 (1/2)",
-            "sheet": "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 1 (1_2).png",
+            "sheet": "smw/stages/star-world-1-1-2",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 984,
@@ -1296,7 +1296,7 @@
         },
         {
             "name": "SMW Star World 2 (1/2)",
-            "sheet": "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 2 (1_2).png",
+            "sheet": "smw/stages/star-world-2-1-2",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -1313,7 +1313,7 @@
         },
         {
             "name": "SMW Star World 3",
-            "sheet": "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 3.png",
+            "sheet": "smw/stages/star-world-3",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -1328,7 +1328,7 @@
         },
         {
             "name": "SMW Star World 4",
-            "sheet": "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 4.png",
+            "sheet": "smw/stages/star-world-4",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 216,
@@ -1346,7 +1346,7 @@
         },
         {
             "name": "SMW #4 Ludwig's Castle (1/3)",
-            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - #4 Ludwig's Castle (1_3).png",
+            "sheet": "smw/stages/4-ludwigs-castle-1-3",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 247,
@@ -1361,7 +1361,7 @@
         },
         {
             "name": "SMW #4 Ludwig's Castle (3/3)",
-            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - #4 Ludwig's Castle (3_3).png",
+            "sheet": "smw/stages/4-ludwigs-castle-3-3",
             "game": "SMW",
             "sky": [0, 0, 0],
             "top": 1000,
@@ -1381,7 +1381,7 @@
         },
         {
             "name": "SMW Butter Bridge 1 (1/2)",
-            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 1 (1_2).png",
+            "sheet": "smw/stages/butter-bridge-1-1-2",
             "game": "SMW",
             "sky": [152, 224, 224],
             "top": 312,
@@ -1397,7 +1397,7 @@
         },
         {
             "name": "SMW Butter Bridge 1 (2/2)",
-            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 1 (2_2).png",
+            "sheet": "smw/stages/butter-bridge-1-2-2",
             "game": "SMW",
             "sky": [152, 224, 224],
             "top": 280,
@@ -1413,7 +1413,7 @@
         },
         {
             "name": "SMW Cheese Bridge Area",
-            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cheese Bridge Area.png",
+            "sheet": "smw/stages/cheese-bridge-area",
             "game": "SMW",
             "sky": [248, 224, 176],
             "top": 328,
@@ -1428,7 +1428,7 @@
         },
         {
             "name": "SMW Cookie Mountain",
-            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cookie Mountain.png",
+            "sheet": "smw/stages/cookie-mountain",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -1444,7 +1444,7 @@
         },
         {
             "name": "SMW Soda Lake (1/2)",
-            "sheet": "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Soda Lake (1_2).png",
+            "sheet": "smw/stages/soda-lake-1-2",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -1461,7 +1461,7 @@
         },
         {
             "name": "SMW #7 Larry's Castle (1/2)",
-            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - #7 Larry's Castle (1_2).png",
+            "sheet": "smw/stages/7-larrys-castle-1-2",
             "game": "SMW",
             "sky": [0, 0, 0],
             "top": 360,
@@ -1475,7 +1475,7 @@
         },
         {
             "name": "SMW #7 Larry's Castle (2/2)",
-            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - #7 Larry's Castle (2_2).png",
+            "sheet": "smw/stages/7-larrys-castle-2-2",
             "game": "SMW",
             "sky": [0, 0, 0],
             "top": 296,
@@ -1490,7 +1490,7 @@
         },
         {
             "name": "SMW Back Door",
-            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Back Door.png",
+            "sheet": "smw/stages/back-door",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 328,
@@ -1504,7 +1504,7 @@
         },
         {
             "name": "SMW Bowser Boss Room",
-            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Bowser Boss Room.png",
+            "sheet": "smw/stages/bowser-boss-room",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 168,
@@ -1519,7 +1519,7 @@
         },
         {
             "name": "SMW Front Door (Door Hub 1-4)",
-            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door Hub 1-4).png",
+            "sheet": "smw/stages/front-door-door-hub-1-4",
             "game": "SMW",
             "sky": [248, 248, 248],
             "top": 344,
@@ -1533,7 +1533,7 @@
         },
         {
             "name": "SMW Sunken Ghost Ship (1/3)",
-            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (1_3).png",
+            "sheet": "smw/stages/sunken-ghost-ship-1-3",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 216,
@@ -1547,7 +1547,7 @@
         },
         {
             "name": "SMW Sunken Ghost Ship (2/3)",
-            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (2_3).png",
+            "sheet": "smw/stages/sunken-ghost-ship-2-3",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 328,
@@ -1563,7 +1563,7 @@
         },
         {
             "name": "SMW Sunken Ghost Ship (3/3)",
-            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (3_3).png",
+            "sheet": "smw/stages/sunken-ghost-ship-3-3",
             "game": "SMW",
             "sky": [0, 0, 0],
             "top": 5032,
@@ -1581,7 +1581,7 @@
         },
         {
             "name": "SMW Valley Ghost House (2/3)",
-            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley Ghost House (2_3).png",
+            "sheet": "smw/stages/valley-ghost-house-2-3",
             "game": "SMW",
             "sky": [248, 248, 248],
             "top": 312,
@@ -1604,7 +1604,7 @@
         },
         {
             "name": "SMW Valley of Bowser 3",
-            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 3.png",
+            "sheet": "smw/stages/valley-of-bowser-3",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -1622,7 +1622,7 @@
         },
         {
             "name": "SMW Valley of Bowser 4",
-            "sheet": "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 4.png",
+            "sheet": "smw/stages/valley-of-bowser-4",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 56,
@@ -1636,7 +1636,7 @@
         },
         {
             "name": "SMW #3 Lemmy's Castle (4/4)",
-            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - #3 Lemmy's Castle (4_4).png",
+            "sheet": "smw/stages/3-lemmys-castle-4-4",
             "game": "SMW",
             "sky": [0, 0, 0],
             "top": 296,
@@ -1669,7 +1669,7 @@
         },
         {
             "name": "SMW Vanilla Dome 1",
-            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 1.png",
+            "sheet": "smw/stages/vanilla-dome-1",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -1689,7 +1689,7 @@
         },
         {
             "name": "SMW Vanilla Dome 2",
-            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 2.png",
+            "sheet": "smw/stages/vanilla-dome-2",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 232,
@@ -1705,7 +1705,7 @@
         },
         {
             "name": "SMW Vanilla Dome 4",
-            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 4.png",
+            "sheet": "smw/stages/vanilla-dome-4",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 232,
@@ -1722,7 +1722,7 @@
         },
         {
             "name": "SMW Vanilla Fortress (1/2)",
-            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Fortress (1_2).png",
+            "sheet": "smw/stages/vanilla-fortress-1-2",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 359,
@@ -1739,7 +1739,7 @@
         },
         {
             "name": "SMW Vanilla Secret 1 (1/3)",
-            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 1 (1_3).png",
+            "sheet": "smw/stages/vanilla-secret-1-1-3",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 600,
@@ -1756,7 +1756,7 @@
         },
         {
             "name": "SMW Vanilla Secret 2",
-            "sheet": "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 2.png",
+            "sheet": "smw/stages/vanilla-secret-2",
             "game": "SMW",
             "sky": [152, 224, 224],
             "top": 360,
@@ -1772,7 +1772,7 @@
         },
         {
             "name": "SMW #1 Iggy's Castle (1/2)",
-            "sheet": "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - #1 Iggy's Castle (1_2).png",
+            "sheet": "smw/stages/1-iggys-castle-1-2",
             "game": "SMW",
             "sky": [0, 0, 0],
             "top": 360,
@@ -1792,7 +1792,7 @@
         },
         {
             "name": "SMW Yoshi's Island 2",
-            "sheet": "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 2.png",
+            "sheet": "smw/stages/yoshis-island-2",
             "game": "SMW",
             "sky": [248, 224, 176],
             "top": 360,
@@ -1808,7 +1808,7 @@
         },
         {
             "name": "SMW Yoshi's Island 3",
-            "sheet": "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 3.png",
+            "sheet": "smw/stages/yoshis-island-3",
             "game": "SMW",
             "sky": [0, 96, 184],
             "top": 360,
@@ -1824,7 +1824,7 @@
         },
         {
             "name": "SMW Yoshi's Island 4 (1/2)",
-            "sheet": "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 4 (1_2).png",
+            "sheet": "smw/stages/yoshis-island-4-1-2",
             "game": "SMW",
             "sky": [152, 224, 224],
             "top": 72,
@@ -1840,7 +1840,7 @@
         },
         {
             "name": "SMW Chocolate Island 3",
-            "sheet": "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 3.png",
+            "sheet": "smw/stages/chocolate-island-3",
             "game": "SMW",
             "sky": [216, 248, 216],
             "top": 360,
@@ -1856,7 +1856,7 @@
         },
         {
             "name": "SMB3 2-Hammer Brother 1",
-            "sheet": "SMB3/Stages/World 2 - Desert Land/NES - Super Mario Bros. 3 - Desert Land Stages - 2-Hammer Brother 1.png",
+            "sheet": "smb3/stages/2-hammer-brother-1",
             "game": "SMB3",
             "sky": [255, 204, 197],
             "top": 392,
@@ -1871,7 +1871,7 @@
         },
         {
             "name": "SMB3 2-Quicksand",
-            "sheet": "SMB3/Stages/World 2 - Desert Land/NES - Super Mario Bros. 3 - Desert Land Stages - 2-Quicksand.png",
+            "sheet": "smb3/stages/2-quicksand",
             "game": "SMB3",
             "sky": [146, 144, 255],
             "top": 392,
@@ -1885,7 +1885,7 @@
         },
         {
             "name": "SMB3 3-2",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-2.png",
+            "sheet": "smb3/stages/3-2",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 328,
@@ -1900,7 +1900,7 @@
         },
         {
             "name": "SMB3 3-3",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-3.png",
+            "sheet": "smb3/stages/3-3",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 328,
@@ -1915,7 +1915,7 @@
         },
         {
             "name": "SMB3 3-4",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-4.png",
+            "sheet": "smb3/stages/3-4",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 376,
@@ -1931,7 +1931,7 @@
         },
         {
             "name": "SMB3 3-5",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-5.png",
+            "sheet": "smb3/stages/3-5",
             "game": "SMB3",
             "sky": [72, 205, 222],
             "top": 376,
@@ -1947,7 +1947,7 @@
         },
         {
             "name": "SMB3 3-6",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-6.png",
+            "sheet": "smb3/stages/3-6",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 88,
@@ -1962,7 +1962,7 @@
         },
         {
             "name": "SMB3 3-7",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-7.png",
+            "sheet": "smb3/stages/3-7",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 568,
@@ -1979,7 +1979,7 @@
         },
         {
             "name": "SMB3 3-8",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-8.png",
+            "sheet": "smb3/stages/3-8",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 200,
@@ -1994,7 +1994,7 @@
         },
         {
             "name": "SMB3 3-9",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-9.png",
+            "sheet": "smb3/stages/3-9",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 392,
@@ -2011,7 +2011,7 @@
         },
         {
             "name": "SMB3 3-Airship",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-Airship.png",
+            "sheet": "smb3/stages/3-airship",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 104,
@@ -2026,7 +2026,7 @@
         },
         {
             "name": "SMB3 3-Fortress 1",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-Fortress 1.png",
+            "sheet": "smb3/stages/3-fortress-1",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 248,
@@ -2043,7 +2043,7 @@
         },
         {
             "name": "SMB3 3-Fortress 2",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-Fortress 2.png",
+            "sheet": "smb3/stages/3-fortress-2",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 136,
@@ -2059,7 +2059,7 @@
         },
         {
             "name": "SMB3 3-Hammer Brother 2 & 3",
-            "sheet": "SMB3/Stages/World 3 - Water Land/NES - Super Mario Bros. 3 - Water Land Stages - 3-Hammer Brother 2 & 3.png",
+            "sheet": "smb3/stages/3-hammer-brother-2-3",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 392,
@@ -2076,7 +2076,7 @@
         },
         {
             "name": "SMB3 4-1",
-            "sheet": "SMB3/Stages/World 4 - Giant Land/NES - Super Mario Bros. 3 - Giant Land Stages - 4-1.png",
+            "sheet": "smb3/stages/4-1",
             "game": "SMB3",
             "sky": [179, 243, 204],
             "top": 376,
@@ -2093,7 +2093,7 @@
         },
         {
             "name": "SMB3 4-2",
-            "sheet": "SMB3/Stages/World 4 - Giant Land/NES - Super Mario Bros. 3 - Giant Land Stages - 4-2.png",
+            "sheet": "smb3/stages/4-2",
             "game": "SMB3",
             "sky": [179, 243, 204],
             "top": 328,
@@ -2109,7 +2109,7 @@
         },
         {
             "name": "SMB3 4-3",
-            "sheet": "SMB3/Stages/World 4 - Giant Land/NES - Super Mario Bros. 3 - Giant Land Stages - 4-3.png",
+            "sheet": "smb3/stages/4-3",
             "game": "SMB3",
             "sky": [179, 243, 204],
             "top": 280,
@@ -2124,7 +2124,7 @@
         },
         {
             "name": "SMB3 4-4",
-            "sheet": "SMB3/Stages/World 4 - Giant Land/NES - Super Mario Bros. 3 - Giant Land Stages - 4-4.png",
+            "sheet": "smb3/stages/4-4",
             "game": "SMB3",
             "sky": [179, 243, 204],
             "top": 376,
@@ -2139,7 +2139,7 @@
         },
         {
             "name": "SMB3 4-6",
-            "sheet": "SMB3/Stages/World 4 - Giant Land/NES - Super Mario Bros. 3 - Giant Land Stages - 4-6.png",
+            "sheet": "smb3/stages/4-6",
             "game": "SMB3",
             "sky": [179, 243, 204],
             "top": 392,
@@ -2154,7 +2154,7 @@
         },
         {
             "name": "SMB3 4-Airship",
-            "sheet": "SMB3/Stages/World 4 - Giant Land/NES - Super Mario Bros. 3 - Giant Land Stages - 4-Airship.png",
+            "sheet": "smb3/stages/4-airship",
             "game": "SMB3",
             "sky": [179, 243, 204],
             "top": 168,
@@ -2169,7 +2169,7 @@
         },
         {
             "name": "SMB3 4-Fortress 2",
-            "sheet": "SMB3/Stages/World 4 - Giant Land/NES - Super Mario Bros. 3 - Giant Land Stages - 4-Fortress 2.png",
+            "sheet": "smb3/stages/4-fortress-2",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 328,
@@ -2183,7 +2183,7 @@
         },
         {
             "name": "SMB3 5-1",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-1.png",
+            "sheet": "smb3/stages/5-1",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 376,
@@ -2201,7 +2201,7 @@
         },
         {
             "name": "SMB3 5-2",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-2.png",
+            "sheet": "smb3/stages/5-2",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 824,
@@ -2218,7 +2218,7 @@
         },
         {
             "name": "SMB3 5-4",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-4.png",
+            "sheet": "smb3/stages/5-4",
             "game": "SMB3",
             "sky": [66, 64, 255],
             "top": 370,
@@ -2232,7 +2232,7 @@
         },
         {
             "name": "SMB3 5-5",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-5.png",
+            "sheet": "smb3/stages/5-5",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 264,
@@ -2247,7 +2247,7 @@
         },
         {
             "name": "SMB3 5-6",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-6.png",
+            "sheet": "smb3/stages/5-6",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 312,
@@ -2263,7 +2263,7 @@
         },
         {
             "name": "SMB3 5-7",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-7.png",
+            "sheet": "smb3/stages/5-7",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 231,
@@ -2277,7 +2277,7 @@
         },
         {
             "name": "SMB3 5-8",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-8.png",
+            "sheet": "smb3/stages/5-8",
             "game": "SMB3",
             "sky": [66, 64, 255],
             "top": 210,
@@ -2291,7 +2291,7 @@
         },
         {
             "name": "SMB3 5-9",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-9.png",
+            "sheet": "smb3/stages/5-9",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 310,
@@ -2305,7 +2305,7 @@
         },
         {
             "name": "SMB3 5-Airship",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-Airship.png",
+            "sheet": "smb3/stages/5-airship",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 152,
@@ -2319,7 +2319,7 @@
         },
         {
             "name": "SMB3 5-Fortress 1",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-Fortress 1.png",
+            "sheet": "smb3/stages/5-fortress-1",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 760,
@@ -2333,7 +2333,7 @@
         },
         {
             "name": "SMB3 5-Fortress 2",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-Fortress 2.png",
+            "sheet": "smb3/stages/5-fortress-2",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 168,
@@ -2347,7 +2347,7 @@
         },
         {
             "name": "SMB3 5-Tower (Down)",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-Tower (Down).png",
+            "sheet": "smb3/stages/5-tower-down",
             "game": "SMB3",
             "sky": [66, 64, 255],
             "top": 295,
@@ -2361,7 +2361,7 @@
         },
         {
             "name": "SMB3 5-Tower (Up)",
-            "sheet": "SMB3/Stages/World 5 - Sky Land/NES - Super Mario Bros. 3 - Sky Land Stages - 5-Tower (Up).png",
+            "sheet": "smb3/stages/5-tower-up",
             "game": "SMB3",
             "sky": [66, 64, 255],
             "top": 360,
@@ -2376,7 +2376,7 @@
         },
         {
             "name": "SMB3 6-1",
-            "sheet": "SMB3/Stages/World 6 - Ice Land/NES - Super Mario Bros. 3 - Ice Land Stages - 6-1.png",
+            "sheet": "smb3/stages/6-1",
             "game": "SMB3",
             "sky": [192, 223, 255],
             "top": 504,
@@ -2394,7 +2394,7 @@
         },
         {
             "name": "SMB3 6-10",
-            "sheet": "SMB3/Stages/World 6 - Ice Land/NES - Super Mario Bros. 3 - Ice Land Stages - 6-10.png",
+            "sheet": "smb3/stages/6-10",
             "game": "SMB3",
             "sky": [192, 223, 255],
             "top": 344,
@@ -2411,7 +2411,7 @@
         },
         {
             "name": "SMB3 6-2",
-            "sheet": "SMB3/Stages/World 6 - Ice Land/NES - Super Mario Bros. 3 - Ice Land Stages - 6-2.png",
+            "sheet": "smb3/stages/6-2",
             "game": "SMB3",
             "sky": [192, 223, 255],
             "top": 392,
@@ -2426,7 +2426,7 @@
         },
         {
             "name": "SMB3 6-3",
-            "sheet": "SMB3/Stages/World 6 - Ice Land/NES - Super Mario Bros. 3 - Ice Land Stages - 6-3.png",
+            "sheet": "smb3/stages/6-3",
             "game": "SMB3",
             "sky": [192, 223, 255],
             "top": 328,
@@ -2440,7 +2440,7 @@
         },
         {
             "name": "SMB3 6-5",
-            "sheet": "SMB3/Stages/World 6 - Ice Land/NES - Super Mario Bros. 3 - Ice Land Stages - 6-5.png",
+            "sheet": "smb3/stages/6-5",
             "game": "SMB3",
             "sky": [192, 223, 255],
             "top": 824,
@@ -2457,7 +2457,7 @@
         },
         {
             "name": "SMB3 6-6",
-            "sheet": "SMB3/Stages/World 6 - Ice Land/NES - Super Mario Bros. 3 - Ice Land Stages - 6-6.png",
+            "sheet": "smb3/stages/6-6",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 728,
@@ -2474,7 +2474,7 @@
         },
         {
             "name": "SMB3 6-7",
-            "sheet": "SMB3/Stages/World 6 - Ice Land/NES - Super Mario Bros. 3 - Ice Land Stages - 6-7.png",
+            "sheet": "smb3/stages/6-7",
             "game": "SMB3",
             "sky": [192, 223, 255],
             "top": 280,
@@ -2489,7 +2489,7 @@
         },
         {
             "name": "SMB3 6-9",
-            "sheet": "SMB3/Stages/World 6 - Ice Land/NES - Super Mario Bros. 3 - Ice Land Stages - 6-9.png",
+            "sheet": "smb3/stages/6-9",
             "game": "SMB3",
             "sky": [192, 223, 255],
             "top": 200,
@@ -2504,7 +2504,7 @@
         },
         {
             "name": "SMB3 6-Airship",
-            "sheet": "SMB3/Stages/World 6 - Ice Land/NES - Super Mario Bros. 3 - Ice Land Stages - 6-Airship.png",
+            "sheet": "smb3/stages/6-airship",
             "game": "SMB3",
             "sky": [192, 223, 255],
             "top": 184,
@@ -2520,7 +2520,7 @@
         },
         {
             "name": "SMB3 6-Fortress 2",
-            "sheet": "SMB3/Stages/World 6 - Ice Land/NES - Super Mario Bros. 3 - Ice Land Stages - 6-Fortress 2.png",
+            "sheet": "smb3/stages/6-fortress-2",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 152,
@@ -2535,7 +2535,7 @@
         },
         {
             "name": "SMB3 6-Fortress 3",
-            "sheet": "SMB3/Stages/World 6 - Ice Land/NES - Super Mario Bros. 3 - Ice Land Stages - 6-Fortress 3.png",
+            "sheet": "smb3/stages/6-fortress-3",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 360,
@@ -2550,7 +2550,7 @@
         },
         {
             "name": "SMB3 7-1",
-            "sheet": "SMB3/Stages/World 7 - Pipe Land/NES - Super Mario Bros. 3 - Pipe Land Stages - 7-1.png",
+            "sheet": "smb3/stages/7-1",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 1832,
@@ -2566,7 +2566,7 @@
         },
         {
             "name": "SMB3 7-2",
-            "sheet": "SMB3/Stages/World 7 - Pipe Land/NES - Super Mario Bros. 3 - Pipe Land Stages - 7-2.png",
+            "sheet": "smb3/stages/7-2",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 344,
@@ -2582,7 +2582,7 @@
         },
         {
             "name": "SMB3 7-3",
-            "sheet": "SMB3/Stages/World 7 - Pipe Land/NES - Super Mario Bros. 3 - Pipe Land Stages - 7-3.png",
+            "sheet": "smb3/stages/7-3",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 392,
@@ -2596,7 +2596,7 @@
         },
         {
             "name": "SMB3 7-4",
-            "sheet": "SMB3/Stages/World 7 - Pipe Land/NES - Super Mario Bros. 3 - Pipe Land Stages - 7-4.png",
+            "sheet": "smb3/stages/7-4",
             "game": "SMB3",
             "sky": [66, 64, 255],
             "top": 776,
@@ -2611,7 +2611,7 @@
         },
         {
             "name": "SMB3 7-5",
-            "sheet": "SMB3/Stages/World 7 - Pipe Land/NES - Super Mario Bros. 3 - Pipe Land Stages - 7-5.png",
+            "sheet": "smb3/stages/7-5",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 600,
@@ -2626,7 +2626,7 @@
         },
         {
             "name": "SMB3 7-6",
-            "sheet": "SMB3/Stages/World 7 - Pipe Land/NES - Super Mario Bros. 3 - Pipe Land Stages - 7-6.png",
+            "sheet": "smb3/stages/7-6",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 1816,
@@ -2641,7 +2641,7 @@
         },
         {
             "name": "SMB3 7-8",
-            "sheet": "SMB3/Stages/World 7 - Pipe Land/NES - Super Mario Bros. 3 - Pipe Land Stages - 7-8.png",
+            "sheet": "smb3/stages/7-8",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 584,
@@ -2656,7 +2656,7 @@
         },
         {
             "name": "SMB3 7-9",
-            "sheet": "SMB3/Stages/World 7 - Pipe Land/NES - Super Mario Bros. 3 - Pipe Land Stages - 7-9.png",
+            "sheet": "smb3/stages/7-9",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 392,
@@ -2672,7 +2672,7 @@
         },
         {
             "name": "SMB3 7-Airship",
-            "sheet": "SMB3/Stages/World 7 - Pipe Land/NES - Super Mario Bros. 3 - Pipe Land Stages - 7-Airship.png",
+            "sheet": "smb3/stages/7-airship",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 184,
@@ -2687,7 +2687,7 @@
         },
         {
             "name": "SMB3 7-Fortress 1",
-            "sheet": "SMB3/Stages/World 7 - Pipe Land/NES - Super Mario Bros. 3 - Pipe Land Stages - 7-Fortress 1.png",
+            "sheet": "smb3/stages/7-fortress-1",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 248,
@@ -2702,7 +2702,7 @@
         },
         {
             "name": "SMB3 7-Fortress 2",
-            "sheet": "SMB3/Stages/World 7 - Pipe Land/NES - Super Mario Bros. 3 - Pipe Land Stages - 7-Fortress 2.png",
+            "sheet": "smb3/stages/7-fortress-2",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 360,
@@ -2716,7 +2716,7 @@
         },
         {
             "name": "SMB3 8-1",
-            "sheet": "SMB3/Stages/World 8 - Dark Land/NES - Super Mario Bros. 3 - Dark Land Stages - 8-1.png",
+            "sheet": "smb3/stages/8-1",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 392,
@@ -2732,7 +2732,7 @@
         },
         {
             "name": "SMB3 8-2",
-            "sheet": "SMB3/Stages/World 8 - Dark Land/NES - Super Mario Bros. 3 - Dark Land Stages - 8-2.png",
+            "sheet": "smb3/stages/8-2",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 152,
@@ -2749,7 +2749,7 @@
         },
         {
             "name": "SMB3 8-Airship",
-            "sheet": "SMB3/Stages/World 8 - Dark Land/NES - Super Mario Bros. 3 - Dark Land Stages - 8-Airship.png",
+            "sheet": "smb3/stages/8-airship",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 72,
@@ -2763,7 +2763,7 @@
         },
         {
             "name": "SMB3 8-Battleship",
-            "sheet": "SMB3/Stages/World 8 - Dark Land/NES - Super Mario Bros. 3 - Dark Land Stages - 8-Battleship.png",
+            "sheet": "smb3/stages/8-battleship",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 8,
@@ -2778,7 +2778,7 @@
         },
         {
             "name": "SMB3 8-Bowser's Castle",
-            "sheet": "SMB3/Stages/World 8 - Dark Land/NES - Super Mario Bros. 3 - Dark Land Stages - 8-Bowser's Castle.png",
+            "sheet": "smb3/stages/8-bowsers-castle",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 376,
@@ -2794,7 +2794,7 @@
         },
         {
             "name": "SMB3 8-Fortress",
-            "sheet": "SMB3/Stages/World 8 - Dark Land/NES - Super Mario Bros. 3 - Dark Land Stages - 8-Fortress.png",
+            "sheet": "smb3/stages/8-fortress",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 312,
@@ -2808,7 +2808,7 @@
         },
         {
             "name": "SMB3 8-Hand Trap 1",
-            "sheet": "SMB3/Stages/World 8 - Dark Land/NES - Super Mario Bros. 3 - Dark Land Stages - 8-Hand Trap 1.png",
+            "sheet": "smb3/stages/8-hand-trap-1",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 312,
@@ -2826,7 +2826,7 @@
         },
         {
             "name": "SMB3 8-Hand Trap 2",
-            "sheet": "SMB3/Stages/World 8 - Dark Land/NES - Super Mario Bros. 3 - Dark Land Stages - 8-Hand Trap 2.png",
+            "sheet": "smb3/stages/8-hand-trap-2",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 312,
@@ -2841,7 +2841,7 @@
         },
         {
             "name": "SMB3 8-Tank 1",
-            "sheet": "SMB3/Stages/World 8 - Dark Land/NES - Super Mario Bros. 3 - Dark Land Stages - 8-Tank 1.png",
+            "sheet": "smb3/stages/8-tank-1",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 104,
@@ -2856,7 +2856,7 @@
         },
         {
             "name": "SMB3 8-Tank 2",
-            "sheet": "SMB3/Stages/World 8 - Dark Land/NES - Super Mario Bros. 3 - Dark Land Stages - 8-Tank 2.png",
+            "sheet": "smb3/stages/8-tank-2",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 136,
@@ -2872,7 +2872,7 @@
     "enemies": {
         "smw_bony_beetle": {
             "_comment": "SMW Bony Beetle (Ludwig's Castle, Vanilla Fortress): walks like a Dry Bones, and every so often stops and puts its spikes up (it can't be stomped then); stomped, it falls into a heap and gets up again",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -2899,7 +2899,7 @@
         },
         "smw_fishbone": {
             "_comment": "SMW Fishbone (the water in Vanilla Fortress): swims past over the hero's head in spurts, wagging its tail as it speeds up and gliding, now and then blinking",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [24, 16],
             "faces": "left",
             "transparent": [
@@ -2920,7 +2920,7 @@
         },
         "smw_fishin_boo": {
             "_comment": "SMW Fishin' Boo (Choco-Ghost House): only its flame on its line shows, the Boo up out of view; it swings back and forth over the hero (he ducks) and is reeled up out of sight",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Fishin' Boo.png",
+            "sheet": "smw/enemies/fishin-boo",
             "size": [16, 16],
             "transparent": [
                 [0, 158, 0],
@@ -2940,7 +2940,7 @@
         "smw_net_koopa_green": {
             "_comment": "SMW green net Koopa (Iggy's and Ludwig's Castles): climbs across the fence, in front of it (facing away, over the hero's head: he ducks) or behind it (facing out, lower down, behind him)",
             "family": "koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 32],
             "transparent": [
                 [0, 192, 192],
@@ -2963,7 +2963,7 @@
         "smw_net_koopa_red": {
             "_comment": "SMW red net Koopa: as the green, at half its speed",
             "family": "koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 32],
             "transparent": [
                 [0, 192, 192],
@@ -2985,7 +2985,7 @@
         "smw_para_goomba": {
             "_comment": "SMW Para-Goomba (Chocolate Island 5, Donut Plains 4): floats down on its parachute, swinging, a way off from the hero; landed, it's a Galoomba",
             "family": "goomba",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "sheet": "smw/enemies/goomba-bob-omb",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3014,7 +3014,7 @@
         "smw_para_bobomb": {
             "_comment": "SMW Para-Bomb (Chocolate Island 5): floats down on its parachute, swinging, a way off from the hero; landed, it's a Bob-omb",
             "family": "bobomb",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "sheet": "smw/enemies/goomba-bob-omb",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3059,7 +3059,7 @@
         },
         "smb1_goomba": {
             "family": "goomba",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 16],
             "transparent": [
                 [146, 144, 255],
@@ -3090,7 +3090,7 @@
         "smb1_beetle": {
             "_comment": "Buzzy Beetle: Goomba-sized, but a stomp leaves a shell to kick, like a Koopa",
             "family": "beetle",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3121,7 +3121,7 @@
         },
         "smb1_koopa": {
             "family": "koopa",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 24],
             "faces": "left",
             "transparent": [
@@ -3153,7 +3153,7 @@
         "smb1_cheep": {
             "_comment": "red Cheep-Cheep: leaps up from below (2-3's bridges); a stomp flips it and it drops away",
             "family": "cheep",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3171,7 +3171,7 @@
         "smb1_cheep_flyby": {
             "_comment": "a red Cheep-Cheep flying past, up and away or down and in; never touches the hero",
             "family": "cheep",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3189,7 +3189,7 @@
         "smb1_paratroopa": {
             "_comment": "green Koopa Paratroopa: hops in, over the hero in one long hop, and off the other side",
             "family": "koopa",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 24],
             "faces": "left",
             "transparent": [
@@ -3219,7 +3219,7 @@
         "smb1_bullet": {
             "_comment": "Bullet Bill: flies straight across at ground height; the hero stomps it (it drops away) or jumps clean over it",
             "family": "bullet",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3236,7 +3236,7 @@
         "smb1_cheep_swim": {
             "_comment": "a red Cheep-Cheep swimming past on the seabed, rising over the hero's head; never touches him",
             "family": "cheep",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3253,7 +3253,7 @@
         },
         "smb1_flame": {
             "_comment": "one of Bowser's flames: roars in from the right just over the hero's head; never touches him",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [24, 8],
             "transparent": [
                 [146, 144, 255],
@@ -3270,7 +3270,7 @@
         },
         "smb3_goomba": {
             "family": "goomba",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "transparent": [
                 [41, 88, 124],
@@ -3286,7 +3286,7 @@
         },
         "smb3_koopa": {
             "family": "koopa",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3312,7 +3312,7 @@
         "smb3_drybones": {
             "_comment": "Dry Bones (fortress palette): a stomp knocks it into a heap of bones; it shakes, gets up and walks off",
             "family": "drybones",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 28],
             "faces": "left",
             "transparent": [
@@ -3336,7 +3336,7 @@
         "smb3_boo": {
             "_comment": "Boo (fortress palette): glides up behind the hero with its one chasing face (it has no walk), hides its face when he turns round, then floats away; never touches him",
             "family": "boo",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3353,7 +3353,7 @@
         },
         "smb3_cannonball": {
             "_comment": "an airship cannonball: flies straight across like a Bullet Bill",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "transparent": [
                 [41, 88, 124],
@@ -3369,7 +3369,7 @@
         "smb3_bullet": {
             "_comment": "SMB3 Bullet Bill",
             "family": "bullet",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3386,7 +3386,7 @@
         "smb3_cheep_swim": {
             "_comment": "SMB3 red Cheep-Cheep swimming past just over the hero's head",
             "family": "cheep",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3404,7 +3404,7 @@
         "smb3_cheep_green": {
             "_comment": "SMB3 green Cheep-Cheep (OBJ_GREENCHEEP, $77): swims slowly past over the hero's head, bobbing (the game: 1/2 px a frame, its up-and-down speed turning every 64 frames, and back 48 px either side of where it started); its colours are the level's sprite palette 2, so the fortresses' water rooms (3-Fortress 1 and 2) draw it light blue (\"castle\": $2C) and 6-6's underground water teal-outlined; it can't be stomped",
             "family": "cheep",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3433,7 +3433,7 @@
         "smb3_spike_cheep": {
             "_comment": "SMB3 Spike Cheep: the green Cheep-Cheep's object with its Var1 set, drawn as the spiky black fish (row 2's black and green: body and lips); only 7-4's underwater section sends them, in from the left or right edge at a random height (Level_Event 2), straight across, bobbing like the green one: rightwards 1/2 px a frame, leftwards 1 px a frame on the screen; it can't be stomped",
             "family": "cheep",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3456,7 +3456,7 @@
         },
         "smb3_blooper": {
             "_comment": "Blooper: pulses across the water, tentacles out on each push, bunched up as it sinks; never touches the hero",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "transparent": [
                 [41, 88, 124],
@@ -3472,7 +3472,7 @@
         },
         "smb3_rocky": {
             "_comment": "Rocky Wrench: pops up out of a hatch in the airship deck, throws a spinning wrench (cyan once thrown) that the hero hops over, then gets stomped back down",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3502,7 +3502,7 @@
         "smw_koopa": {
             "_comment": "SMW green Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
             "family": "koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 27],
             "faces": "left",
             "transparent": [
@@ -3536,7 +3536,7 @@
         "smw_koopa_red": {
             "_comment": "SMW red Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
             "family": "koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 27],
             "faces": "left",
             "transparent": [
@@ -3571,7 +3571,7 @@
         "smw_koopa_blue": {
             "_comment": "SMW blue Koopa: as the others, but quicker, and out of its shell it comes to sooner; a shell kicked at it it catches under its foot and kicks back at the hero, who stomps it to a stop (as in the game, where it's the blue shell-less Koopa that does this)",
             "family": "koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 27],
             "faces": "left",
             "transparent": [
@@ -3613,7 +3613,7 @@
         "smw_koopa_yellow": {
             "_comment": "SMW yellow Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
             "family": "koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 27],
             "faces": "left",
             "transparent": [
@@ -3649,7 +3649,7 @@
         "smw_paratroopa": {
             "_comment": "SMW green Paratroopa: hops in, over the hero in one long hop, and off the other side",
             "family": "koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [22, 28],
             "faces": "left",
             "transparent": [
@@ -3668,7 +3668,7 @@
         "smw_paratroopa_red": {
             "_comment": "SMW red Paratroopa: flies in low and hovers short of the hero; stomped, it loses its wings and drops as a red Koopa (wingless), which the next stomp knocks out of its shell, and he kicks the shell after it; or he runs into it with the star",
             "family": "koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [22, 28],
             "faces": "left",
             "transparent": [
@@ -3688,7 +3688,7 @@
         "smw_goomba": {
             "_comment": "SMW's round Goomba (a Galoomba): stomped, it flips upside down and kicks its feet in place till the hero kicks it away in an arc; spin-jumped, it goes up in a puff of smoke",
             "family": "goomba",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "sheet": "smw/enemies/goomba-bob-omb",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3705,7 +3705,7 @@
         },
         "smw_rex": {
             "_comment": "Rex: the first stomp squashes it into a small, faster Rex (\"shrink\" for a moment, then walking \"small\"); a second stomp flattens it. A spin jump puffs it away in one",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Rex, Blargg, & Dino-Rhino.png",
+            "sheet": "smw/enemies/rex-blargg-dino-rhino",
             "size": [20, 32],
             "faces": "left",
             "transparent": [
@@ -3727,7 +3727,7 @@
         },
         "smw_spike_top": {
             "_comment": "SMW Spike Top: crawls along like a Buzzy Beetle (30 px/s in the game), but spiked: no stomping it; the hero spin-jumps off its back (the game bounces him off, it lives) and lands behind it, and it crawls on",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
+            "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3744,7 +3744,7 @@
         },
         "smw_swooper": {
             "_comment": "SMW Swooper: hangs at the top a way off, dives at the hero levelling out low, and flies on at him: he stomps it (it drops away) or jumps clean over it",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
+            "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
             "transparent": [
                 [0, 192, 192],
@@ -3763,7 +3763,7 @@
         },
         "smw_monty_mole": {
             "_comment": "SMW Monty Mole: the dirt shakes a way off (a mound in the ground, or a clod in a wall a way up), it bursts out in a hop (bits of dirt flying) and runs at the hero (SMW: up to 90 px/s); stomped, it drops away",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
+            "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3794,7 +3794,7 @@
         "smw_beetle": {
             "_comment": "SMW Buzzy Beetle (its teal shades are its own, not see-through)",
             "family": "beetle",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
+            "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3819,7 +3819,7 @@
         "smw_boo": {
             "_comment": "SMW Boo: glides up behind the hero tongue out (one face: it has no walk), covers its face when he turns round, then floats away",
             "family": "boo",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [16, 16],
             "transparent": [
                 [0, 192, 192],
@@ -3836,7 +3836,7 @@
         "smw_drybones": {
             "_comment": "SMW Dry Bones: now and then stops to throw a spinning bone over the hero's head (he ducks); a stomp knocks it into a heap of bones; it gets up and walks off",
             "family": "drybones",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [24, 32],
             "faces": "left",
             "transparent": [
@@ -3874,7 +3874,7 @@
         "smw_cheep_swim": {
             "_comment": "SMW Cheep-Cheep swimming past just over the hero's head",
             "family": "cheep",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
+            "sheet": "smw/enemies/aquatic-enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3891,7 +3891,7 @@
         },
         "smw_blurp": {
             "_comment": "SMW Blurp (the goggled fish) swimming past just over the hero's head, drifting gently up and down",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
+            "sheet": "smw/enemies/aquatic-enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3910,7 +3910,7 @@
         },
         "smw_rip_van_fish": {
             "_comment": "SMW Rip Van Fish: swims in, settles on the seabed a way off from the hero, dozes (its Z's rising) and swims back off (walk: swimming; sleep: dozing)",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
+            "sheet": "smw/enemies/aquatic-enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3938,7 +3938,7 @@
         "smw_cheep": {
             "_comment": "SMW Cheep-Cheep leaping up from below; a stomp flips it and it drops away",
             "family": "cheep",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
+            "sheet": "smw/enemies/aquatic-enemies",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3956,7 +3956,7 @@
         "smw_bullet": {
             "_comment": "SMW Bullet Bill",
             "family": "bullet",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "sheet": "smw/enemies/object-enemies-hazards",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -3973,7 +3973,7 @@
         "smw_wendy": {
             "_comment": "Wendy (SMW): rises out of a pipe the hero isn't on, taunts him (one of taunt_a...taunt_g, looping; A and B side-on, turned to face him), and goes back down; stomped, she's squashed (\"hit\": the sheet's Taunt H) and drops back into her pipe (in the game she takes three stomps; here each one just sends her back down)",
             "family": "wendy",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
+            "sheet": "smw/enemies/lemmy-wendy",
             "size": [30, 25],
             "transparent": [
                 [115, 247, 239],
@@ -4027,7 +4027,7 @@
         "smw_wendy_puppet": {
             "_comment": "a Wendy puppet (SMW): rises out of a pipe and goes back down, no taunting; stomped, it's squashed and drops back in",
             "family": "wendy",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
+            "sheet": "smw/enemies/lemmy-wendy",
             "size": [32, 26],
             "transparent": [
                 [115, 247, 239],
@@ -4048,7 +4048,7 @@
         "smw_lemmy": {
             "_comment": "Lemmy (SMW), in Wendy's room as his own has uneven pipes: as Wendy, rises out of a pipe, taunts, goes back down; stomped, squashed and back down",
             "family": "lemmy",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
+            "sheet": "smw/enemies/lemmy-wendy",
             "size": [30, 26],
             "transparent": [
                 [115, 247, 239],
@@ -4102,7 +4102,7 @@
         "smw_lemmy_puppet": {
             "_comment": "a Lemmy puppet (SMW): rises out of a pipe and goes back down; stomped, it's squashed and drops back in",
             "family": "lemmy",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lemmy & Wendy.png",
+            "sheet": "smw/enemies/lemmy-wendy",
             "size": [32, 24],
             "transparent": [
                 [115, 247, 239],
@@ -4122,7 +4122,7 @@
         },
         "smw_zigzag": {
             "_comment": "a Zigzag Lava Bubble (SMW, Lemmy's and Wendy's rooms): bounces through at 45 degrees, off the floor and back up; never touches the hero. The sheet's rows lead with the rounded end up-left (walk) and down-left (down), mirrored going right",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Fireball Enemies.png",
+            "sheet": "smw/enemies/fireball-enemies",
             "size": [16, 16],
             "transparent": [
                 [0, 158, 0],
@@ -4144,7 +4144,7 @@
         "smw_masked_koopa_red": {
             "_comment": "SMW red masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
             "family": "masked_koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 24],
             "faces": "left",
             "transparent": [
@@ -4169,7 +4169,7 @@
         "smw_masked_koopa_green": {
             "_comment": "SMW green masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
             "family": "masked_koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 24],
             "faces": "left",
             "transparent": [
@@ -4194,7 +4194,7 @@
         "smw_masked_koopa_yellow": {
             "_comment": "SMW yellow masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
             "family": "masked_koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 24],
             "faces": "left",
             "transparent": [
@@ -4219,7 +4219,7 @@
         "smw_masked_koopa_blue": {
             "_comment": "SMW blue masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
             "family": "masked_koopa",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Koopas & Masked Koopas.png",
+            "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 24],
             "faces": "left",
             "transparent": [
@@ -4244,7 +4244,7 @@
         "smw_bobomb": {
             "_comment": "SMW Bob-omb: stomped, it's on its back kicking its feet like a Galoomba; kicked, it arcs off to the far end of the panel and explodes there",
             "family": "bobomb",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "sheet": "smw/enemies/goomba-bob-omb",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -4278,7 +4278,7 @@
         },
         "smw_spiny": {
             "_comment": "SMW Spiny: can't be stomped; the hero spin-jumps off its back and lands behind it, and it walks on",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Lakitu & Spiny.png",
+            "sheet": "smw/enemies/lakitu-spiny",
             "size": [16, 16],
             "transparent": [
                 [0, 192, 192],
@@ -4294,7 +4294,7 @@
         },
         "smw_thwimp": {
             "_comment": "SMW Thwimp: hops in, lands short of the hero, pauses and mostly hops back out the way it came (now and then on over him); never touches him",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "sheet": "smw/enemies/object-enemies-hazards",
             "size": [16, 16],
             "transparent": [
                 [0, 192, 192],
@@ -4309,7 +4309,7 @@
         },
         "smw_grinder": {
             "_comment": "SMW Grinder rolling along a line guide (the level's grinder_line); the hero jumps clean over it or spin-bounces off it",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "sheet": "smw/enemies/object-enemies-hazards",
             "size": [32, 32],
             "transparent": [
                 [0, 192, 192],
@@ -4325,7 +4325,7 @@
         },
         "smw_torpedo_ted": {
             "_comment": "SMW Torpedo Ted: zooms by just over the hero's head underwater, picking up speed as it goes (SMW: from its launcher, by 1/16 px a frame every 4 frames, to 2 px a frame; it comes on at 14, already going) and trailing bubbles, which follow it off (he ducks)",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "sheet": "smw/enemies/object-enemies-hazards",
             "size": [32, 16],
             "faces": "left",
             "transparent": [
@@ -4354,7 +4354,7 @@
         "smw_boo_buddies": {
             "_comment": "SMW Boo Buddies: three Boos in a line gliding by over the hero's head, tongues out (he ducks)",
             "family": "boo",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [16, 16],
             "transparent": [
                 [0, 192, 192],
@@ -4374,7 +4374,7 @@
         "smw_goomba_bubble": {
             "_comment": "SMW Goomba in a bubble, floating by over the hero's head (he ducks)",
             "family": "goomba",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "sheet": "smw/enemies/goomba-bob-omb",
             "size": [30, 30],
             "transparent": [
                 [0, 192, 192],
@@ -4397,7 +4397,7 @@
         "smw_bobomb_bubble": {
             "_comment": "SMW Bob-omb in a bubble, floating by over the hero's head (he ducks)",
             "family": "bobomb",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Goomba & Bob-Omb.png",
+            "sheet": "smw/enemies/goomba-bob-omb",
             "size": [30, 30],
             "transparent": [
                 [0, 192, 192],
@@ -4420,7 +4420,7 @@
         "smw_cheep_bubble": {
             "_comment": "SMW Cheep-Cheep in a bubble: floats in overhead and pops short of the hero; the fish flops on the ground and he kicks it away",
             "family": "cheep",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
+            "sheet": "smw/enemies/aquatic-enemies",
             "size": [32, 32],
             "transparent": [
                 [248, 0, 248],
@@ -4442,7 +4442,7 @@
         },
         "smw_magikoopa": {
             "_comment": "SMW Magikoopa: fades in a little way from the hero, casts his magic over the hero's head (he ducks), then the hero stomps him or he fades away",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Magikoopa.png",
+            "sheet": "smw/enemies/magikoopa",
             "size": [24, 32],
             "transparent": [
                 [10, 104, 10]
@@ -4562,7 +4562,7 @@
         },
         "smw_chuck": {
             "_comment": "SMW Chucks: charge in from the far edge (run), then one of: pitch baseballs over the hero's head (he ducks); hop about, clapping at the top of the high hops (Clappin' Chuck: clap); punt a football or two that bounce clean over him and off (Puntin' Chuck: punt, football, kick_star; he waits at the far edge for those); or stand looking round (Lookout Chuck: look) - then charge back off the way he came",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Chargin' Chucks.png",
+            "sheet": "smw/enemies/chargin-chucks",
             "size": [24, 28],
             "transparent": [
                 [1, 162, 215]
@@ -4635,7 +4635,7 @@
         },
         "smw_bowser_fire": {
             "_comment": "Bowser's fireballs (SMW boss room): fall one after another on every other tile, leaving the hero's own tile and every second one clear, burn a while, then vanish in their puff; he stands still and looks up",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Fireball Enemies.png",
+            "sheet": "smw/enemies/fireball-enemies",
             "size": [16, 16],
             "transparent": [
                 [0, 158, 0],
@@ -4659,7 +4659,7 @@
         },
         "smw_mechakoopa": {
             "_comment": "SMW Mechakoopa (Bowser's): walks at a walker's pace; stomped, it's knocked flat with its key turning (knocked) till the hero kicks it away in an arc; spin-jumped, it's gone in a puff. Walks a step every 4 frames, through its 4.",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Mechakoopa.png",
+            "sheet": "smw/enemies/mechakoopa",
             "size": [30, 24],
             "faces": "left",
             "transparent": [
@@ -4684,7 +4684,7 @@
         },
         "smw_super_koopa": {
             "_comment": "SMW Super Koopa (the yellow-caped ones; the red-caped ones drop a power-up, so they're left out): flies in either just over the hero's head (he ducks) or level with him (he jumps on it, and it drops away)",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Super Koopas.png",
+            "sheet": "smw/enemies/super-koopas",
             "size": [23, 16],
             "faces": "left",
             "transparent": [
@@ -4703,7 +4703,7 @@
         "smb1_cheep_swim_green": {
             "_comment": "a green Cheep-Cheep swimming past (2-2), at half the red one's speed (smbdis SwimCCXMoveData: $40 a frame against the red's $80, 1/4 px); 2-2's frenzy sends two green to every red (world 2: the LFSR under $AA); in a water level SMB1's green palette draws it grey and white",
             "family": "cheep",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 16],
             "faces": "left",
             "transparent": [
@@ -4722,7 +4722,7 @@
         "smb1_koopa_red": {
             "_comment": "red Koopa Troopa: as the green one (in the game it turns round at a ledge rather than walking off; here the ground is flat); one palette everywhere",
             "family": "koopa",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 24],
             "faces": "left",
             "transparent": [
@@ -4740,7 +4740,7 @@
         "smb1_paratroopa_red": {
             "_comment": "red Koopa Paratroopa: flies in low and hovers short of the hero (the game's fly up and down in place); stomped, it loses its wings and drops as a red Koopa (wingless)",
             "family": "koopa",
-            "sheet": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
+            "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 24],
             "faces": "left",
             "transparent": [
@@ -4759,7 +4759,7 @@
         "smw_eerie_wavy": {
             "_comment": "SMW wavy Eerie (sprite 39, and the group of 5): rides a wave across, down on the floor either side of the hero and its crest over his head (he ducks); the game's 96 px wave, only as deep as clears him ducked (the game's 36 px swing won't fit)",
             "family": "eerie",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [16, 16],
             "frames": {
                 "walk": [
@@ -4777,7 +4777,7 @@
         "smw_eerie": {
             "family": "eerie",
             "_comment": "SMW Eerie: a ghost house ghost drifting straight across just over the hero's head (he ducks); SMW: 1 px a frame toward him (EerieSpeedX $10), its two frames every 8 game frames (SetAnimationFrame); the wavy ones (sprite 39, and the group of 5) are smw_eerie_wavy",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Dry Bones & Boo Variants.png",
+            "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [16, 16],
             "frames": {
                 "walk": [
@@ -4793,7 +4793,7 @@
             ]
         },
         "smb3_spiny": {
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "frames": {
                 "walk": [
@@ -4809,7 +4809,7 @@
             "family": "spiny"
         },
         "smb3_beetle": {
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "frames": {
                 "walk": [
@@ -4831,7 +4831,7 @@
             "family": "beetle"
         },
         "smb3_paragoomba": {
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "frames": {
                 "walk": [
@@ -4854,7 +4854,7 @@
         },
         "smb3_hammer_bro": {
             "_comment": "Hammer Bro: walks on, paces back and forth throwing hammers in arcs (the hero keeps out of their reach, or steps or hops out of their way), hops now and then; then walks back off, or stops throwing for him to stomp",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
                 [68, 145, 190]
@@ -4881,7 +4881,7 @@
         },
         "smb3_boomerang_bro": {
             "_comment": "Boomerang Bro: walks on, paces (stopping a moment each way), throwing boomerangs that fly out, turn and come back low for him to hop; then walks back off, or stops for him to stomp",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
                 [68, 145, 190]
@@ -4916,7 +4916,7 @@
         },
         "smb3_fire_bro": {
             "_comment": "Fire Bro: walks on, paces, stops to spit fireballs, two at a time, that bounce along the floor at him (he hops them); then walks back off, or stops for him to stomp",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
                 [68, 145, 190]
@@ -4947,7 +4947,7 @@
         },
         "smb3_spike": {
             "_comment": "Spike: walks on, stops a way off, brings a spike ball up out of his mouth over his head and throws it, level, at head height (the hero ducks it); then comes at him to be stomped",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
                 [68, 145, 190]
@@ -4976,7 +4976,7 @@
         },
         "smb3_buster": {
             "_comment": "Buster Beetle: runs on holding an ice block over its head, throws it at the hero (it arcs down and slides along the floor; he hops it), then comes at him to be stomped",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
                 [68, 145, 190]
@@ -4998,7 +4998,7 @@
         },
         "smb3_ptooie": {
             "_comment": "Walking Ptooie: a Piranha Plant on its leaves, walking on, juggling its spike ball on its breath, and walking back off; it can't be stomped, so the hero keeps clear of it",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
                 [68, 145, 190]
@@ -5022,7 +5022,7 @@
         },
         "smb3_bomber": {
             "_comment": "Bomber Paragoomba (tan): flies over high, dropping Micro-Goombas; one that lands on the hero sticks, and he can't jump properly till he's shaken it off with lots of little hops",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
                 [68, 145, 190]
@@ -5044,7 +5044,7 @@
         },
         "smb3_parabeetle": {
             "_comment": "Para-Beetle (red): flies slowly by over the hero's head (it never dives in SMB3)",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
                 [68, 145, 190]
@@ -5065,7 +5065,7 @@
         },
         "smb3_parabeetle_green": {
             "_comment": "Para-Beetle (green): flies by over the hero's head, twice as fast as the red",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
                 [68, 145, 190],
@@ -5087,7 +5087,7 @@
         },
         "smb3_blooper_kids": {
             "_comment": "Blooper with kids: pulses in with its babies trailing after it along the same path, bobs in front of the hero, and away; the babies hurt as much as it does, so their path clears him too",
-            "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
+            "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "transparent": [
                 [41, 88, 124],
@@ -5108,7 +5108,7 @@
             "lag": 0.35
         },
         "smw_pidget_bill": {
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "sheet": "smw/enemies/object-enemies-hazards",
             "size": [16, 16],
             "frames": {
                 "walk": [
@@ -5124,7 +5124,7 @@
         },
         "smw_green_bubble": {
             "_comment": "SMW Big Bubble (Vanilla and Valley Ghost Houses): drifts across toward the hero on its slow wave, down in from above, low over his head (he ducks under it) and back up out (walk: the sheet's loop 1-2-3-2, 8 frames a step, as the game's)",
-            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "sheet": "smw/enemies/object-enemies-hazards",
             "size": [16, 16],
             "behaviour": "big_bubble",
             "frames": {
@@ -5149,7 +5149,7 @@
     "_night": "night: true marks maps with a black sky drawn in; they join the shuffle only after sunset",
     "_oneup": "the 1-up mushroom: slides in now and then (chance: of any arrival) for the hero to catch, and always on the hour, caught right as the hour changes",
     "oneup": {
-        "sheet": "SMB1/Miscellaneous/NES - Super Mario Bros. - Miscellaneous - Items, Objects and NPCs.png",
+        "sheet": "smb1/misc/items-objects-and-npcs",
         "size": [16, 16],
         "transparent": [
             [146, 144, 255],
@@ -5161,21 +5161,26 @@
     },
     "bubble": {
         "_comment": "the air bubble that rises from the hero underwater (in the character sheet's tilemap)",
-        "sheet": "SMB1/Playable Characters/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
+        "sheet": "smb1/characters/mario-luigi",
         "frame": [168, 280, 8, 8],
         "transparent": [
             [108, 106, 255]
         ]
     },
     "smoke": {
-        "_comment": "SMW's puff of smoke, for an enemy spin-jumped on (tools/smw_smoke.py)",
-        "sheet": "SMW/Miscellaneous/SNES - Super Mario World - Miscellaneous - Smoke Puff.png",
+        "_comment": "SMW's puff of smoke, for an enemy spin-jumped on or hit by a shot (the Mario sheet's Smoke, under Other Sprites and Effects)",
+        "sheet": "smw/characters/mario",
         "size": [16, 16],
+        "transparent": [
+            [0, 164, 164],
+            [0, 132, 132],
+            [0, 100, 100]
+        ],
         "frames": [
-            [0, 0],
-            [16, 0],
-            [32, 0],
-            [48, 0]
+            [230, 1722],
+            [248, 1722],
+            [266, 1722],
+            [284, 1722]
         ]
     },
     "_games": "each level's game: its day sky colour, and (for any but SMB1) which characters walk its scenes",
@@ -5184,7 +5189,24 @@
             "cast": [
                 "smb1_mario",
                 "smb1_luigi"
-            ]
+            ],
+            "digits": {
+                "_comment": "the clock's digits: SMB1's font, the top row of the tilemap box (no outline)",
+                "sheet": "smb1/misc/title-screen-hud-and-miscellaneous",
+                "fill": [255, 254, 255],
+                "frames": {
+                    "0": [262, 8, 7, 7],
+                    "1": [270, 8, 7, 7],
+                    "2": [278, 8, 7, 7],
+                    "3": [286, 8, 7, 7],
+                    "4": [294, 8, 7, 7],
+                    "5": [302, 8, 7, 7],
+                    "6": [310, 8, 7, 7],
+                    "7": [318, 8, 7, 7],
+                    "8": [326, 8, 7, 7],
+                    "9": [334, 8, 7, 7]
+                }
+            }
         },
         "SMB3": {
             "cast": [
@@ -5200,7 +5222,7 @@
             ],
             "splash": {
                 "_comment": "where he goes into or out of the water's surface, wading: six steps, each of the last three one of a pair at random (the sheet's 1-2-1 pairs)",
-                "sheet": "SMB3/Miscellaneous/NES - Super Mario Bros. 3 - Miscellaneous - Particles and Effects.png",
+                "sheet": "smb3/misc/particles-and-effects",
                 "transparent": [
                     [68, 145, 190],
                     [92, 204, 242]
@@ -5225,7 +5247,7 @@
             },
             "spray": {
                 "_comment": "a waterfall's spray on his head (the sheet's first of its four)",
-                "sheet": "SMB3/Miscellaneous/NES - Super Mario Bros. 3 - Miscellaneous - Particles and Effects.png",
+                "sheet": "smb3/misc/particles-and-effects",
                 "transparent": [
                     [68, 145, 190],
                     [92, 204, 242]
@@ -5239,13 +5261,13 @@
             },
             "bubble": {
                 "_comment": "SMB3's own air bubble under water (the Particles sheet's Bubble, Normal)",
-                "sheet": "SMB3/Miscellaneous/NES - Super Mario Bros. 3 - Miscellaneous - Particles and Effects.png",
+                "sheet": "smb3/misc/particles-and-effects",
                 "transparent": [68, 145, 190],
                 "frame": [1, 334, 8, 8]
             },
             "puff": {
                 "_comment": "SMB3's puff of smoke (the Particles sheet's Puff, Normal): 8 frames each, big to little, flipping upside down as it goes (the game's poof); a Piranha Plant dies in it, and what he runs into with the star (a hammer, a boomerang, a spike ball) vanishes in it",
-                "sheet": "SMB3/Miscellaneous/NES - Super Mario Bros. 3 - Miscellaneous - Particles and Effects.png",
+                "sheet": "smb3/misc/particles-and-effects",
                 "transparent": [68, 145, 190],
                 "frames": [
                     [1, 21, 16, 16],
@@ -5253,6 +5275,24 @@
                     [35, 21, 16, 16],
                     [52, 21, 16, 16]
                 ]
+            },
+            "digits": {
+                "_comment": "the clock's digits: SMB3's font, the top row, white in its black outline",
+                "sheet": "smb3/misc/hud-font",
+                "fill": [252, 252, 252],
+                "outline": [0, 0, 0],
+                "frames": {
+                    "0": [77, 31, 8, 7],
+                    "1": [88, 31, 6, 7],
+                    "2": [97, 31, 8, 7],
+                    "3": [107, 31, 8, 7],
+                    "4": [117, 31, 8, 7],
+                    "5": [127, 31, 8, 7],
+                    "6": [137, 31, 8, 7],
+                    "7": [147, 31, 8, 7],
+                    "8": [157, 31, 8, 7],
+                    "9": [167, 31, 8, 7]
+                }
             }
         },
         "SMW": {
@@ -5262,7 +5302,7 @@
             ],
             "oneup": {
                 "_comment": "SMW's green 1-up mushroom and its red \"1UP\"",
-                "sheet": "SMW/Miscellaneous/SNES - Super Mario World - Miscellaneous - Objects (Static).png",
+                "sheet": "smw/misc/objects-static",
                 "size": [16, 16],
                 "transparent": [
                     [248, 0, 248],
@@ -5273,7 +5313,7 @@
             },
             "star": {
                 "_comment": "the star: bounces in; the hero catches it and, flashing, runs into whatever's about for STAR_TIME s",
-                "sheet": "SMW/Miscellaneous/SNES - Super Mario World - Miscellaneous - Objects (Animated).png",
+                "sheet": "smw/misc/objects-animated",
                 "size": [16, 16],
                 "transparent": [
                     [248, 0, 248],
@@ -5289,7 +5329,7 @@
             },
             "bubble": {
                 "_comment": "SMW's own air bubble (bottom left of the Mario sheet)",
-                "sheet": "SMW/Playable Characters/SNES - Super Mario World - Playable Characters - Mario.png",
+                "sheet": "smw/characters/mario",
                 "frame": [450, 1726, 8, 8],
                 "transparent": [
                     [0, 164, 164],
@@ -5299,7 +5339,7 @@
             },
             "splash": {
                 "_comment": "SMW's own water splash, where he goes into or out of the water's surface (the Mario sheet's Water Splash, its five frames in turn)",
-                "sheet": "SMW/Playable Characters/SNES - Super Mario World - Playable Characters - Mario.png",
+                "sheet": "smw/characters/mario",
                 "transparent": [
                     [0, 164, 164],
                     [0, 132, 132],
@@ -5312,6 +5352,24 @@
                     [362, 1722, 16, 16],
                     [380, 1722, 16, 16]
                 ]
+            },
+            "digits": {
+                "_comment": "the clock's digits: SMW's HUD numbers, the white row with its black outline",
+                "sheet": "smw/misc/fonts",
+                "fill": [248, 248, 248],
+                "outline": [0, 0, 0],
+                "frames": {
+                    "0": [8, 129, 8, 7],
+                    "1": [17, 129, 5, 7],
+                    "2": [24, 129, 8, 7],
+                    "3": [32, 129, 8, 7],
+                    "4": [40, 129, 8, 7],
+                    "5": [48, 129, 8, 7],
+                    "6": [56, 129, 8, 7],
+                    "7": [64, 129, 8, 7],
+                    "8": [72, 129, 8, 7],
+                    "9": [80, 129, 8, 7]
+                }
             }
         }
     },

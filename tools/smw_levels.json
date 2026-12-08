@@ -1,5 +1,5 @@
 {
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - #6 Wendy's Castle (1_3).png": {
+ "smw/stages/6-wendys-castle-1-3": {
   "title": "Chocolate Island - #6 Wendy's Castle (1_3)",
   "level": "01A",
   "match": 1.0,
@@ -87,7 +87,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - #6 Wendy's Castle (2_3).png": {
+ "smw/stages/6-wendys-castle-2-3": {
   "title": "Chocolate Island - #6 Wendy's Castle (2_3)",
   "level": "0D4",
   "match": 1.0,
@@ -145,7 +145,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - #6 Wendy's Castle (3_3).png": {
+ "smw/stages/6-wendys-castle-3-3": {
   "title": "Chocolate Island - #6 Wendy's Castle (3_3)",
   "level": "094",
   "match": 1.0,
@@ -164,7 +164,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Choco-Ghost House (1_2).png": {
+ "smw/stages/choco-ghost-house-1-2": {
   "title": "Chocolate Island - Choco-Ghost House (1_2)",
   "level": "021",
   "match": 1.0,
@@ -263,7 +263,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Choco-Ghost House (2_2).png": {
+ "smw/stages/choco-ghost-house-2-2": {
   "title": "Chocolate Island - Choco-Ghost House (2_2)",
   "level": "0FC",
   "match": 1.0,
@@ -337,7 +337,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Fortress (1_2).png": {
+ "smw/stages/chocolate-fortress-1-2": {
   "title": "Chocolate Island - Chocolate Fortress (1_2)",
   "level": "01B",
   "match": 0.99,
@@ -461,7 +461,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Fortress (2_2).png": {
+ "smw/stages/chocolate-fortress-2-2": {
   "title": "Chocolate Island - Chocolate Fortress (2_2)",
   "level": "0EF",
   "match": 1.0,
@@ -575,7 +575,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 1 (Sub Area).png": {
+ "smw/stages/chocolate-island-1-sub-area": {
   "title": "Chocolate Island - Chocolate Island 1 (Sub Area)",
   "level": "0BE",
   "match": 0.8,
@@ -599,7 +599,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 1.png": {
+ "smw/stages/chocolate-island-1": {
   "title": "Chocolate Island - Chocolate Island 1",
   "level": "022",
   "match": 0.99,
@@ -737,7 +737,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (1_4).png": {
+ "smw/stages/chocolate-island-2-1-4": {
   "title": "Chocolate Island - Chocolate Island 2 (1_4)",
   "level": "024",
   "match": 1.0,
@@ -795,17 +795,17 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (2_4) - Variation (1_3).png": {
+ "smw/stages/chocolate-island-2-2-4-variation-1-3": {
   "title": "Chocolate Island - Chocolate Island 2 (2_4) - Variation (1_3)",
   "level": "0CF",
   "match": 0.2
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (2_4) - Variation (2_3).png": {
+ "smw/stages/chocolate-island-2-2-4-variation-2-3": {
   "title": "Chocolate Island - Chocolate Island 2 (2_4) - Variation (2_3)",
   "level": "0CF",
   "match": 0.24
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (2_4) - Variation (3_3).png": {
+ "smw/stages/chocolate-island-2-2-4-variation-3-3": {
   "title": "Chocolate Island - Chocolate Island 2 (2_4) - Variation (3_3)",
   "level": "0CF",
   "match": 0.93,
@@ -818,7 +818,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (3_4) - Variation (1_3).png": {
+ "smw/stages/chocolate-island-2-3-4-variation-1-3": {
   "title": "Chocolate Island - Chocolate Island 2 (3_4) - Variation (1_3)",
   "level": "024",
   "match": 0.69,
@@ -876,7 +876,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (3_4) - Variation (2_3).png": {
+ "smw/stages/chocolate-island-2-3-4-variation-2-3": {
   "title": "Chocolate Island - Chocolate Island 2 (3_4) - Variation (2_3)",
   "level": "024",
   "match": 0.74,
@@ -934,7 +934,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (3_4) - Variation (3_3).png": {
+ "smw/stages/chocolate-island-2-3-4-variation-3-3": {
   "title": "Chocolate Island - Chocolate Island 2 (3_4) - Variation (3_3)",
   "level": "0CE",
   "match": 1.0,
@@ -947,7 +947,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (4_4) - Variation (1_2).png": {
+ "smw/stages/chocolate-island-2-4-4-variation-1-2": {
   "title": "Chocolate Island - Chocolate Island 2 (4_4) - Variation (1_2)",
   "level": "0CD",
   "match": 0.5,
@@ -960,7 +960,7 @@
   "bg_match": 0.99,
   "enemies_at": []
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 2 (4_4) - Variation (2_2).png": {
+ "smw/stages/chocolate-island-2-4-4-variation-2-2": {
   "title": "Chocolate Island - Chocolate Island 2 (4_4) - Variation (2_2)",
   "level": "0CD",
   "match": 0.95,
@@ -973,7 +973,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 3 (Sub Area).png": {
+ "smw/stages/chocolate-island-3-sub-area": {
   "title": "Chocolate Island - Chocolate Island 3 (Sub Area)",
   "level": "0D7",
   "match": 0.61,
@@ -986,7 +986,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 3.png": {
+ "smw/stages/chocolate-island-3": {
   "title": "Chocolate Island - Chocolate Island 3",
   "level": "023",
   "match": 0.99,
@@ -1130,7 +1130,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 4 (Sub Area).png": {
+ "smw/stages/chocolate-island-4-sub-area": {
   "title": "Chocolate Island - Chocolate Island 4 (Sub Area)",
   "level": "0EA",
   "match": 0.99,
@@ -1138,7 +1138,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 4.png": {
+ "smw/stages/chocolate-island-4": {
   "title": "Chocolate Island - Chocolate Island 4",
   "level": "01D",
   "match": 0.99,
@@ -1167,7 +1167,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 5 (Sub Area).png": {
+ "smw/stages/chocolate-island-5-sub-area": {
   "title": "Chocolate Island - Chocolate Island 5 (Sub Area)",
   "level": "0C0",
   "match": 0.97,
@@ -1180,7 +1180,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Island 5.png": {
+ "smw/stages/chocolate-island-5": {
   "title": "Chocolate Island - Chocolate Island 5",
   "level": "01C",
   "match": 0.95,
@@ -1338,7 +1338,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Secret (1_4).png": {
+ "smw/stages/chocolate-secret-1-4": {
   "title": "Chocolate Island - Chocolate Secret (1_4)",
   "level": "117",
   "match": 1.0,
@@ -1397,7 +1397,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Secret (2_4).png": {
+ "smw/stages/chocolate-secret-2-4": {
   "title": "Chocolate Island - Chocolate Secret (2_4)",
   "level": "1ED",
   "match": 1.0,
@@ -1486,7 +1486,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Secret (3_4).png": {
+ "smw/stages/chocolate-secret-3-4": {
   "title": "Chocolate Island - Chocolate Secret (3_4)",
   "level": "1EC",
   "match": 0.99,
@@ -1584,7 +1584,7 @@
    ]
   ]
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Secret (4_4).png": {
+ "smw/stages/chocolate-secret-4-4": {
   "title": "Chocolate Island - Chocolate Secret (4_4)",
   "level": "1EE",
   "match": 1.0,
@@ -1592,7 +1592,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Chocolate Island/SNES - Super Mario World - Chocolate Island Stages - Chocolate Secret (Sub Area).png": {
+ "smw/stages/chocolate-secret-sub-area": {
   "title": "Chocolate Island - Chocolate Secret (Sub Area)",
   "level": "1C0",
   "match": 1.0,
@@ -1611,7 +1611,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - #2 Morton's Castle (1_3).png": {
+ "smw/stages/2-mortons-castle-1-3": {
   "title": "Donut Plains - #2 Morton's Castle (1_3)",
   "level": "007",
   "match": 1.0,
@@ -1650,7 +1650,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - #2 Morton's Castle (2_3).png": {
+ "smw/stages/2-mortons-castle-2-3": {
   "title": "Donut Plains - #2 Morton's Castle (2_3)",
   "level": "0E8",
   "match": 1.0,
@@ -1689,7 +1689,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - #2 Morton's Castle (3_3).png": {
+ "smw/stages/2-mortons-castle-3-3": {
   "title": "Donut Plains - #2 Morton's Castle (3_3)",
   "level": "0E7",
   "match": 0.99,
@@ -1732,14 +1732,14 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Ghost House (1_3).png": {
+ "smw/stages/donut-ghost-house-1-3": {
   "title": "Donut Plains - Donut Ghost House (1_3)",
   "level": "004",
   "match": 0.99,
   "bg_match": 0.79,
   "enemies_at": []
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Ghost House (2_3).png": {
+ "smw/stages/donut-ghost-house-2-3": {
   "title": "Donut Plains - Donut Ghost House (2_3)",
   "level": "0DE",
   "match": 1.0,
@@ -1773,7 +1773,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Ghost House (3_3).png": {
+ "smw/stages/donut-ghost-house-3-3": {
   "title": "Donut Plains - Donut Ghost House (3_3)",
   "level": "0FE",
   "match": 0.99,
@@ -1807,21 +1807,21 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Ghost House (Alternative Exit).png": {
+ "smw/stages/donut-ghost-house-alternative-exit": {
   "title": "Donut Plains - Donut Ghost House (Alternative Exit)",
   "level": "0C4",
   "match": 1.0,
   "bg_match": 0.72,
   "enemies_at": []
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 1 (Sub Area).png": {
+ "smw/stages/donut-plains-1-sub-area": {
   "title": "Donut Plains - Donut Plains 1 (Sub Area)",
   "level": "0E3",
   "match": 0.77,
   "bg_match": 0.7,
   "enemies_at": []
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 1.png": {
+ "smw/stages/donut-plains-1": {
   "title": "Donut Plains - Donut Plains 1",
   "level": "017",
   "match": 0.96,
@@ -1989,7 +1989,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 2 (1_2).png": {
+ "smw/stages/donut-plains-2-1-2": {
   "title": "Donut Plains - Donut Plains 2 (1_2)",
   "level": "009",
   "match": 1.0,
@@ -2127,14 +2127,14 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 2 (2_2).png": {
+ "smw/stages/donut-plains-2-2-2": {
   "title": "Donut Plains - Donut Plains 2 (2_2)",
   "level": "0FF",
   "match": 1.0,
   "bg_match": 0.7,
   "enemies_at": []
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 2 (Sub Area).png": {
+ "smw/stages/donut-plains-2-sub-area": {
   "title": "Donut Plains - Donut Plains 2 (Sub Area)",
   "level": "0E9",
   "match": 1.0,
@@ -2153,7 +2153,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 3 - Switch Off.png": {
+ "smw/stages/donut-plains-3-switch-off": {
   "title": "Donut Plains - Donut Plains 3 - Switch Off",
   "level": "005",
   "match": 0.95,
@@ -2247,7 +2247,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 3 - Switch On.png": {
+ "smw/stages/donut-plains-3-switch-on": {
   "title": "Donut Plains - Donut Plains 3 - Switch On",
   "level": "005",
   "match": 0.95,
@@ -2341,7 +2341,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 4 (Sub Area A).png": {
+ "smw/stages/donut-plains-4-sub-area-a": {
   "title": "Donut Plains - Donut Plains 4 (Sub Area A)",
   "level": "0C3",
   "match": 1.0,
@@ -2359,7 +2359,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 4 (Sub Area B).png": {
+ "smw/stages/donut-plains-4-sub-area-b": {
   "title": "Donut Plains - Donut Plains 4 (Sub Area B)",
   "level": "0D2",
   "match": 0.98,
@@ -2413,7 +2413,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Plains 4.png": {
+ "smw/stages/donut-plains-4": {
   "title": "Donut Plains - Donut Plains 4",
   "level": "006",
   "match": 0.99,
@@ -2596,7 +2596,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 1 (Sub Area).png": {
+ "smw/stages/donut-secret-1-sub-area": {
   "title": "Donut Plains - Donut Secret 1 (Sub Area)",
   "level": "0C2",
   "match": 0.96,
@@ -2655,7 +2655,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 1.png": {
+ "smw/stages/donut-secret-1": {
   "title": "Donut Plains - Donut Secret 1",
   "level": "00A",
   "match": 1.0,
@@ -2814,7 +2814,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 2 (Sub Area).png": {
+ "smw/stages/donut-secret-2-sub-area": {
   "title": "Donut Plains - Donut Secret 2 (Sub Area)",
   "level": "1C6",
   "match": 0.83,
@@ -2838,7 +2838,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret 2.png": {
+ "smw/stages/donut-secret-2": {
   "title": "Donut Plains - Donut Secret 2",
   "level": "10B",
   "match": 0.99,
@@ -2977,7 +2977,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret House (1_3).png": {
+ "smw/stages/donut-secret-house-1-3": {
   "title": "Donut Plains - Donut Secret House (1_3)",
   "level": "013",
   "match": 1.0,
@@ -3001,7 +3001,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret House (2_3).png": {
+ "smw/stages/donut-secret-house-2-3": {
   "title": "Donut Plains - Donut Secret House (2_3)",
   "level": "0ED",
   "match": 0.99,
@@ -3035,7 +3035,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Donut Secret House (3_3).png": {
+ "smw/stages/donut-secret-house-3-3": {
   "title": "Donut Plains - Donut Secret House (3_3)",
   "level": "0E4",
   "match": 1.0,
@@ -3064,7 +3064,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Green Switch Palace (1_1).png": {
+ "smw/stages/green-switch-palace-1-1": {
   "title": "Donut Plains - Green Switch Palace (1_1)",
   "level": "008",
   "match": 1.0,
@@ -3123,7 +3123,7 @@
    ]
   ]
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Green Switch Palace (2_2).png": {
+ "smw/stages/green-switch-palace-2-2": {
   "title": "Donut Plains - Green Switch Palace (2_2)",
   "level": "0C9",
   "match": 1.0,
@@ -3131,7 +3131,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Donut Plains/SNES - Super Mario World - Donut Plains Stages - Top Secret Area.png": {
+ "smw/stages/top-secret-area": {
   "title": "Donut Plains - Top Secret Area",
   "level": "003",
   "match": 0.97,
@@ -3144,7 +3144,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - #5 Roy's Castle.png": {
+ "smw/stages/5-roys-castle": {
   "title": "Forest of Illusion - #5 Roy's Castle",
   "level": "020",
   "match": 1.0,
@@ -3193,7 +3193,7 @@
    ]
   ]
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Blue Switch Palace (1_1).png": {
+ "smw/stages/blue-switch-palace-1-1": {
   "title": "Forest of Illusion - Blue Switch Palace (1_1)",
   "level": "121",
   "match": 0.97,
@@ -3242,7 +3242,7 @@
    ]
   ]
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Blue Switch Palace (2_2).png": {
+ "smw/stages/blue-switch-palace-2-2": {
   "title": "Forest of Illusion - Blue Switch Palace (2_2)",
   "level": "1D7",
   "match": 1.0,
@@ -3250,7 +3250,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Fortress (1_2).png": {
+ "smw/stages/forest-fortress-1-2": {
   "title": "Forest of Illusion - Forest Fortress (1_2)",
   "level": "01F",
   "match": 1.0,
@@ -3293,7 +3293,7 @@
    ]
   ]
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Fortress (2_2).png": {
+ "smw/stages/forest-fortress-2-2": {
   "title": "Forest of Illusion - Forest Fortress (2_2)",
   "level": "0D6",
   "match": 0.99,
@@ -3492,7 +3492,7 @@
    ]
   ]
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Ghost House (1_2).png": {
+ "smw/stages/forest-ghost-house-1-2": {
   "title": "Forest of Illusion - Forest Ghost House (1_2)",
   "level": "11D",
   "match": 1.0,
@@ -3620,21 +3620,21 @@
    ]
   ]
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Ghost House (2_2).png": {
+ "smw/stages/forest-ghost-house-2-2": {
   "title": "Forest of Illusion - Forest Ghost House (2_2)",
   "level": "1FA",
   "match": 0.97,
   "bg_match": 0.74,
   "enemies_at": []
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Ghost House (Alternative Exit).png": {
+ "smw/stages/forest-ghost-house-alternative-exit": {
   "title": "Forest of Illusion - Forest Ghost House (Alternative Exit)",
   "level": "1E6",
   "match": 1.0,
   "bg_match": 0.72,
   "enemies_at": []
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest Secret Area.png": {
+ "smw/stages/forest-secret-area": {
   "title": "Forest of Illusion - Forest Secret Area",
   "level": "122",
   "match": 0.88,
@@ -3748,7 +3748,7 @@
    ]
   ]
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 1.png": {
+ "smw/stages/forest-of-illusion-1": {
   "title": "Forest of Illusion - Forest of Illusion 1",
   "level": "11E",
   "match": 1.0,
@@ -3882,7 +3882,7 @@
    ]
   ]
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 2.png": {
+ "smw/stages/forest-of-illusion-2": {
   "title": "Forest of Illusion - Forest of Illusion 2",
   "level": "120",
   "match": 1.0,
@@ -4200,7 +4200,7 @@
    ]
   ]
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 3 (Sub Area).png": {
+ "smw/stages/forest-of-illusion-3-sub-area": {
   "title": "Forest of Illusion - Forest of Illusion 3 (Sub Area)",
   "level": "1F8",
   "match": 1.0,
@@ -4208,7 +4208,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 3.png": {
+ "smw/stages/forest-of-illusion-3": {
   "title": "Forest of Illusion - Forest of Illusion 3",
   "level": "123",
   "match": 0.99,
@@ -4232,7 +4232,7 @@
    ]
   ]
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 4 (Sub Area A).png": {
+ "smw/stages/forest-of-illusion-4-sub-area-a": {
   "title": "Forest of Illusion - Forest of Illusion 4 (Sub Area A)",
   "level": "1C1",
   "match": 0.99,
@@ -4306,7 +4306,7 @@
    ]
   ]
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 4 (Sub Area B).png": {
+ "smw/stages/forest-of-illusion-4-sub-area-b": {
   "title": "Forest of Illusion - Forest of Illusion 4 (Sub Area B)",
   "level": "1DF",
   "match": 1.0,
@@ -4314,7 +4314,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Forest of Illusion/SNES - Super Mario World - Forest of Illusion Stages - Forest of Illusion 4.png": {
+ "smw/stages/forest-of-illusion-4": {
   "title": "Forest of Illusion - Forest of Illusion 4",
   "level": "11F",
   "match": 0.98,
@@ -4423,64 +4423,64 @@
    ]
   ]
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Bonus Game.png": {
+ "smw/stages/bonus-game": {
   "title": "Miscellaneous - Bonus Game",
   "level": null,
   "match": 0.0
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Boss Test Room (Unused).png": {
+ "smw/stages/boss-test-room-unused": {
   "title": "Miscellaneous - Boss Test Room (Unused)",
   "level": "0DC",
   "match": 0.1
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Castle & Fortress Entrance (PAL, Revision 1).png": {
+ "smw/stages/castle-fortress-entrance-pal-revision-1": {
   "title": "Miscellaneous - Castle & Fortress Entrance (PAL, Revision 1)",
   "level": null,
   "match": 0.0
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Castle & Fortress Entrance.png": {
+ "smw/stages/castle-fortress-entrance": {
   "title": "Miscellaneous - Castle & Fortress Entrance",
   "level": null,
   "match": 0.0
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Fortress Boss Room.png": {
+ "smw/stages/fortress-boss-room": {
   "title": "Miscellaneous - Fortress Boss Room",
   "level": null,
   "match": 0.0
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Ghost House Entrance.png": {
+ "smw/stages/ghost-house-entrance": {
   "title": "Miscellaneous - Ghost House Entrance",
   "level": "0E4",
   "match": 0.14
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Ghost House Exit.png": {
+ "smw/stages/ghost-house-exit": {
   "title": "Miscellaneous - Ghost House Exit",
   "level": "0EB",
   "match": 1.0,
   "bg_match": 0.72,
   "enemies_at": []
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Goal Bonus Game.png": {
+ "smw/stages/goal-bonus-game": {
   "title": "Miscellaneous - Goal Bonus Game",
   "level": null,
   "match": 0.0
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Iggy's & Larry's Castle - Boss Room.png": {
+ "smw/stages/iggys-larrys-castle-boss-room": {
   "title": "Miscellaneous - Iggy's & Larry's Castle - Boss Room",
   "level": null,
   "match": 0.0
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Ludwig's Castle - Boss Room.png": {
+ "smw/stages/ludwigs-castle-boss-room": {
   "title": "Miscellaneous - Ludwig's Castle - Boss Room",
   "level": null,
   "match": 0.0
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Morton's & Roy's Castle - Boss Room (Assembled).png": {
+ "smw/stages/mortons-roys-castle-boss-room-assembled": {
   "title": "Miscellaneous - Morton's & Roy's Castle - Boss Room (Assembled)",
   "level": null,
   "match": 0.0
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Title Screen Stage.png": {
+ "smw/stages/title-screen-stage": {
   "title": "Miscellaneous - Title Screen Stage",
   "level": "0C7",
   "match": 0.99,
@@ -4534,7 +4534,7 @@
    ]
   ]
  },
- "SMW/Stages/Miscellaneous/SNES - Super Mario World - Miscellaneous Stages - Welcome Screen Stage.png": {
+ "smw/stages/welcome-screen-stage": {
   "title": "Miscellaneous - Welcome Screen Stage",
   "level": "1D6",
   "match": 0.55,
@@ -4547,7 +4547,7 @@
   "bg_match": 0.93,
   "enemies_at": []
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Awesome.png": {
+ "smw/stages/awesome": {
   "title": "Special World - Awesome",
   "level": "12D",
   "match": 0.98,
@@ -4746,7 +4746,7 @@
    ]
   ]
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Funky.png": {
+ "smw/stages/funky": {
   "title": "Special World - Funky",
   "level": "125",
   "match": 0.93,
@@ -4899,7 +4899,7 @@
    ]
   ]
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Gnarly (1_2).png": {
+ "smw/stages/gnarly-1-2": {
   "title": "Special World - Gnarly (1_2)",
   "level": "12A",
   "match": 0.93,
@@ -4929,7 +4929,7 @@
   ],
   "bg_y": 512
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Gnarly (2_2).png": {
+ "smw/stages/gnarly-2-2": {
   "title": "Special World - Gnarly (2_2)",
   "level": "1C4",
   "match": 0.96,
@@ -4953,7 +4953,7 @@
    ]
   ]
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Groovy.png": {
+ "smw/stages/groovy": {
   "title": "Special World - Groovy",
   "level": "128",
   "match": 1.0,
@@ -5132,7 +5132,7 @@
    ]
   ]
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Mondo (1_2).png": {
+ "smw/stages/mondo-1-2": {
   "title": "Special World - Mondo (1_2)",
   "level": "127",
   "match": 0.52,
@@ -5310,14 +5310,14 @@
    ]
   ]
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Mondo (2_2).png": {
+ "smw/stages/mondo-2-2": {
   "title": "Special World - Mondo (2_2)",
   "level": "1E1",
   "match": 1.0,
   "bg_match": 0.7,
   "enemies_at": []
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Mondo (Sub Area).png": {
+ "smw/stages/mondo-sub-area": {
   "title": "Special World - Mondo (Sub Area)",
   "level": "1E0",
   "match": 0.98,
@@ -5330,7 +5330,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Outrageous.png": {
+ "smw/stages/outrageous": {
   "title": "Special World - Outrageous",
   "level": "126",
   "match": 1.0,
@@ -5484,7 +5484,7 @@
    ]
   ]
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Tubular.png": {
+ "smw/stages/tubular": {
   "title": "Special World - Tubular",
   "level": "12B",
   "match": 0.88,
@@ -5583,7 +5583,7 @@
    ]
   ]
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool (Sub Area A).png": {
+ "smw/stages/way-cool-sub-area-a": {
   "title": "Special World - Way Cool (Sub Area A)",
   "level": "1C8",
   "match": 0.56,
@@ -5596,7 +5596,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool (Sub Area B).png": {
+ "smw/stages/way-cool-sub-area-b": {
   "title": "Special World - Way Cool (Sub Area B)",
   "level": "1C9",
   "match": 1.0,
@@ -5609,7 +5609,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool - Switch Off.png": {
+ "smw/stages/way-cool-switch-off": {
   "title": "Special World - Way Cool - Switch Off",
   "level": "12C",
   "match": 0.93,
@@ -5793,7 +5793,7 @@
    ]
   ]
  },
- "SMW/Stages/Special World/SNES - Super Mario World - Special World Stages - Way Cool - Switch On.png": {
+ "smw/stages/way-cool-switch-on": {
   "title": "Special World - Way Cool - Switch On",
   "level": "12C",
   "match": 0.95,
@@ -5977,7 +5977,7 @@
    ]
   ]
  },
- "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 1 (1_2).png": {
+ "smw/stages/star-world-1-1-2": {
   "title": "Star World - Star World 1 (1_2)",
   "level": "134",
   "match": 1.0,
@@ -6086,7 +6086,7 @@
    ]
   ]
  },
- "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 1 (2_2).png": {
+ "smw/stages/star-world-1-2-2": {
   "title": "Star World - Star World 1 (2_2)",
   "level": "1D6",
   "match": 1.0,
@@ -6099,7 +6099,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 2 (1_2).png": {
+ "smw/stages/star-world-2-1-2": {
   "title": "Star World - Star World 2 (1_2)",
   "level": "130",
   "match": 1.0,
@@ -6292,7 +6292,7 @@
    ]
   ]
  },
- "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 2 (2_2).png": {
+ "smw/stages/star-world-2-2-2": {
   "title": "Star World - Star World 2 (2_2)",
   "level": "1D5",
   "match": 1.0,
@@ -6305,7 +6305,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 3.png": {
+ "smw/stages/star-world-3": {
   "title": "Star World - Star World 3",
   "level": "132",
   "match": 1.0,
@@ -6318,7 +6318,7 @@
    ]
   ]
  },
- "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 4.png": {
+ "smw/stages/star-world-4": {
   "title": "Star World - Star World 4",
   "level": "135",
   "match": 1.0,
@@ -6486,7 +6486,7 @@
    ]
   ]
  },
- "SMW/Stages/Star World/SNES - Super Mario World - Star World Stages - Star World 5.png": {
+ "smw/stages/star-world-5": {
   "title": "Star World - Star World 5",
   "level": "136",
   "match": 1.0,
@@ -6649,7 +6649,7 @@
    ]
   ]
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - #4 Ludwig's Castle (1_3).png": {
+ "smw/stages/4-ludwigs-castle-1-3": {
   "title": "Twin Bridges - #4 Ludwig's Castle (1_3)",
   "level": "00E",
   "match": 1.0,
@@ -6697,7 +6697,7 @@
    ]
   ]
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - #4 Ludwig's Castle (2_3).png": {
+ "smw/stages/4-ludwigs-castle-2-3": {
   "title": "Twin Bridges - #4 Ludwig's Castle (2_3)",
   "level": "0DC",
   "match": 1.0,
@@ -6745,7 +6745,7 @@
    ]
   ]
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - #4 Ludwig's Castle (3_3).png": {
+ "smw/stages/4-ludwigs-castle-3-3": {
   "title": "Twin Bridges - #4 Ludwig's Castle (3_3)",
   "level": "0DB",
   "match": 1.0,
@@ -6864,7 +6864,7 @@
    ]
   ]
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 1 (1_2).png": {
+ "smw/stages/butter-bridge-1-1-2": {
   "title": "Twin Bridges - Butter Bridge 1 (1_2)",
   "level": "00C",
   "match": 0.97,
@@ -6978,7 +6978,7 @@
    ]
   ]
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 1 (2_2).png": {
+ "smw/stages/butter-bridge-1-2-2": {
   "title": "Twin Bridges - Butter Bridge 1 (2_2)",
   "level": "0F3",
   "match": 1.0,
@@ -6991,7 +6991,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 2 (Sub Area).png": {
+ "smw/stages/butter-bridge-2-sub-area": {
   "title": "Twin Bridges - Butter Bridge 2 (Sub Area)",
   "level": "0DD",
   "match": 0.73,
@@ -7004,7 +7004,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Butter Bridge 2.png": {
+ "smw/stages/butter-bridge-2": {
   "title": "Twin Bridges - Butter Bridge 2",
   "level": "00D",
   "match": 0.95,
@@ -7278,7 +7278,7 @@
    ]
   ]
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cheese Bridge Area (Sub Area A).png": {
+ "smw/stages/cheese-bridge-area-sub-area-a": {
   "title": "Twin Bridges - Cheese Bridge Area (Sub Area A)",
   "level": "0C8",
   "match": 0.94,
@@ -7361,7 +7361,7 @@
    ]
   ]
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cheese Bridge Area (Sub Area B).png": {
+ "smw/stages/cheese-bridge-area-sub-area-b": {
   "title": "Twin Bridges - Cheese Bridge Area (Sub Area B)",
   "level": "0BF",
   "match": 1.0,
@@ -7374,7 +7374,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cheese Bridge Area.png": {
+ "smw/stages/cheese-bridge-area": {
   "title": "Twin Bridges - Cheese Bridge Area",
   "level": "00F",
   "match": 0.93,
@@ -7543,7 +7543,7 @@
    ]
   ]
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cookie Mountain (Sub Area).png": {
+ "smw/stages/cookie-mountain-sub-area": {
   "title": "Twin Bridges - Cookie Mountain (Sub Area)",
   "level": "0C1",
   "match": 0.8,
@@ -7567,7 +7567,7 @@
    ]
   ]
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Cookie Mountain.png": {
+ "smw/stages/cookie-mountain": {
   "title": "Twin Bridges - Cookie Mountain",
   "level": "010",
   "match": 0.99,
@@ -7801,7 +7801,7 @@
    ]
   ]
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Soda Lake (1_2).png": {
+ "smw/stages/soda-lake-1-2": {
   "title": "Twin Bridges - Soda Lake (1_2)",
   "level": "011",
   "match": 0.99,
@@ -7980,7 +7980,7 @@
    ]
   ]
  },
- "SMW/Stages/Twin Bridges/SNES - Super Mario World - Twin Bridges Stages - Soda Lake (2_2).png": {
+ "smw/stages/soda-lake-2-2": {
   "title": "Twin Bridges - Soda Lake (2_2)",
   "level": "0C6",
   "match": 1.0,
@@ -7993,7 +7993,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - #7 Larry's Castle (1_2).png": {
+ "smw/stages/7-larrys-castle-1-2": {
   "title": "Valley of Bowser - #7 Larry's Castle (1_2)",
   "level": "110",
   "match": 0.99,
@@ -8067,7 +8067,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - #7 Larry's Castle (2_2).png": {
+ "smw/stages/7-larrys-castle-2-2": {
   "title": "Valley of Bowser - #7 Larry's Castle (2_2)",
   "level": "1FE",
   "match": 1.0,
@@ -8191,7 +8191,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Back Door.png": {
+ "smw/stages/back-door": {
   "title": "Valley of Bowser - Back Door",
   "level": "10E",
   "match": 1.0,
@@ -8239,12 +8239,12 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Bowser Boss Room.png": {
+ "smw/stages/bowser-boss-room": {
   "title": "Valley of Bowser - Bowser Boss Room",
   "level": null,
   "match": 0.0
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 1).png": {
+ "smw/stages/front-door-door-1": {
   "title": "Valley of Bowser - Front Door (Door 1)",
   "level": "1D4",
   "match": 1.0,
@@ -8297,7 +8297,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 2).png": {
+ "smw/stages/front-door-door-2": {
   "title": "Valley of Bowser - Front Door (Door 2)",
   "level": "1D3",
   "match": 1.0,
@@ -8351,7 +8351,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 3).png": {
+ "smw/stages/front-door-door-3": {
   "title": "Valley of Bowser - Front Door (Door 3)",
   "level": "1D2",
   "match": 1.0,
@@ -8410,7 +8410,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 4).png": {
+ "smw/stages/front-door-door-4": {
   "title": "Valley of Bowser - Front Door (Door 4)",
   "level": "1D1",
   "match": 1.0,
@@ -8469,7 +8469,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 5).png": {
+ "smw/stages/front-door-door-5": {
   "title": "Valley of Bowser - Front Door (Door 5)",
   "level": "1CF",
   "match": 1.0,
@@ -8517,7 +8517,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 6).png": {
+ "smw/stages/front-door-door-6": {
   "title": "Valley of Bowser - Front Door (Door 6)",
   "level": "1CE",
   "match": 1.0,
@@ -8595,7 +8595,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 7).png": {
+ "smw/stages/front-door-door-7": {
   "title": "Valley of Bowser - Front Door (Door 7)",
   "level": "1CD",
   "match": 1.0,
@@ -8614,7 +8614,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door 8).png": {
+ "smw/stages/front-door-door-8": {
   "title": "Valley of Bowser - Front Door (Door 8)",
   "level": "1CC",
   "match": 1.0,
@@ -8668,7 +8668,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door Hub 1-4).png": {
+ "smw/stages/front-door-door-hub-1-4": {
   "title": "Valley of Bowser - Front Door (Door Hub 1-4)",
   "level": "10D",
   "match": 1.0,
@@ -8681,7 +8681,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Front Door (Door Hub 5-8).png": {
+ "smw/stages/front-door-door-hub-5-8": {
   "title": "Valley of Bowser - Front Door (Door Hub 5-8)",
   "level": "1D0",
   "match": 1.0,
@@ -8694,14 +8694,14 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (1_3).png": {
+ "smw/stages/sunken-ghost-ship-1-3": {
   "title": "Valley of Bowser - Sunken Ghost Ship (1_3)",
   "level": "018",
   "match": 0.77,
   "bg_match": 0.81,
   "enemies_at": []
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (2_3).png": {
+ "smw/stages/sunken-ghost-ship-2-3": {
   "title": "Valley of Bowser - Sunken Ghost Ship (2_3)",
   "level": "0F8",
   "match": 1.0,
@@ -8749,7 +8749,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Sunken Ghost Ship (3_3).png": {
+ "smw/stages/sunken-ghost-ship-3-3": {
   "title": "Valley of Bowser - Sunken Ghost Ship (3_3)",
   "level": "0F7",
   "match": 0.85,
@@ -9029,7 +9029,7 @@
   ],
   "bg_y": 4768
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley Fortress.png": {
+ "smw/stages/valley-fortress": {
   "title": "Valley of Bowser - Valley Fortress",
   "level": "111",
   "match": 1.0,
@@ -9117,14 +9117,14 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley Ghost House (1_3).png": {
+ "smw/stages/valley-ghost-house-1-3": {
   "title": "Valley of Bowser - Valley Ghost House (1_3)",
   "level": "114",
   "match": 0.99,
   "bg_match": 0.8,
   "enemies_at": []
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley Ghost House (2_3).png": {
+ "smw/stages/valley-ghost-house-2-3": {
   "title": "Valley of Bowser - Valley Ghost House (2_3)",
   "level": "1DD",
   "match": 0.91,
@@ -9193,7 +9193,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley Ghost House (3_3).png": {
+ "smw/stages/valley-ghost-house-3-3": {
   "title": "Valley of Bowser - Valley Ghost House (3_3)",
   "level": "1DB",
   "match": 0.99,
@@ -9222,7 +9222,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 1 (1_2).png": {
+ "smw/stages/valley-of-bowser-1-1-2": {
   "title": "Valley of Bowser - Valley of Bowser 1 (1_2)",
   "level": "116",
   "match": 1.0,
@@ -9391,7 +9391,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 1 (2_2).png": {
+ "smw/stages/valley-of-bowser-1-2-2": {
   "title": "Valley of Bowser - Valley of Bowser 1 (2_2)",
   "level": "1E5",
   "match": 1.0,
@@ -9399,7 +9399,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 2 (1_3).png": {
+ "smw/stages/valley-of-bowser-2-1-3": {
   "title": "Valley of Bowser - Valley of Bowser 2 (1_3)",
   "level": "115",
   "match": 1.0,
@@ -9487,14 +9487,14 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 2 (2_3).png": {
+ "smw/stages/valley-of-bowser-2-2-3": {
   "title": "Valley of Bowser - Valley of Bowser 2 (2_3)",
   "level": "1E3",
   "match": 1.0,
   "bg_match": 0.78,
   "enemies_at": []
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 2 (3_3).png": {
+ "smw/stages/valley-of-bowser-2-3-3": {
   "title": "Valley of Bowser - Valley of Bowser 2 (3_3)",
   "level": "1E2",
   "match": 1.0,
@@ -9517,7 +9517,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 3.png": {
+ "smw/stages/valley-of-bowser-3": {
   "title": "Valley of Bowser - Valley of Bowser 3",
   "level": "113",
   "match": 0.98,
@@ -9636,7 +9636,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 4 (Sub Area).png": {
+ "smw/stages/valley-of-bowser-4-sub-area": {
   "title": "Valley of Bowser - Valley of Bowser 4 (Sub Area)",
   "level": "1BF",
   "match": 1.0,
@@ -9690,7 +9690,7 @@
    ]
   ]
  },
- "SMW/Stages/Valley of Bowser/SNES - Super Mario World - Valley of Bowser Stages - Valley of Bowser 4.png": {
+ "smw/stages/valley-of-bowser-4": {
   "title": "Valley of Bowser - Valley of Bowser 4",
   "level": "10F",
   "match": 0.99,
@@ -9774,7 +9774,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - #3 Lemmy's Castle (1_4).png": {
+ "smw/stages/3-lemmys-castle-1-4": {
   "title": "Vanilla Dome - #3 Lemmy's Castle (1_4)",
   "level": "11C",
   "match": 0.98,
@@ -9828,7 +9828,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - #3 Lemmy's Castle (2_4).png": {
+ "smw/stages/3-lemmys-castle-2-4": {
   "title": "Vanilla Dome - #3 Lemmy's Castle (2_4)",
   "level": "1F4",
   "match": 1.0,
@@ -9841,7 +9841,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - #3 Lemmy's Castle (3_4).png": {
+ "smw/stages/3-lemmys-castle-3-4": {
   "title": "Vanilla Dome - #3 Lemmy's Castle (3_4)",
   "level": "1F3",
   "match": 1.0,
@@ -9909,7 +9909,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - #3 Lemmy's Castle (4_4).png": {
+ "smw/stages/3-lemmys-castle-4-4": {
   "title": "Vanilla Dome - #3 Lemmy's Castle (4_4)",
   "level": "093",
   "match": 1.0,
@@ -9928,7 +9928,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Red Switch Palace (1_1).png": {
+ "smw/stages/red-switch-palace-1-1": {
   "title": "Vanilla Dome - Red Switch Palace (1_1)",
   "level": "11B",
   "match": 0.98,
@@ -9987,7 +9987,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Red Switch Palace (2_2).png": {
+ "smw/stages/red-switch-palace-2-2": {
   "title": "Vanilla Dome - Red Switch Palace (2_2)",
   "level": "1D8",
   "match": 1.0,
@@ -9995,7 +9995,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 1 (Sub Area).png": {
+ "smw/stages/vanilla-dome-1-sub-area": {
   "title": "Vanilla Dome - Vanilla Dome 1 (Sub Area)",
   "level": "1EF",
   "match": 0.99,
@@ -10063,7 +10063,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 1.png": {
+ "smw/stages/vanilla-dome-1": {
   "title": "Vanilla Dome - Vanilla Dome 1",
   "level": "11A",
   "match": 1.0,
@@ -10247,7 +10247,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 2 (Sub Area).png": {
+ "smw/stages/vanilla-dome-2-sub-area": {
   "title": "Vanilla Dome - Vanilla Dome 2 (Sub Area)",
   "level": "1C3",
   "match": 1.0,
@@ -10291,7 +10291,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 2.png": {
+ "smw/stages/vanilla-dome-2": {
   "title": "Vanilla Dome - Vanilla Dome 2",
   "level": "118",
   "match": 0.99,
@@ -10525,7 +10525,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 3 (Sub Area).png": {
+ "smw/stages/vanilla-dome-3-sub-area": {
   "title": "Vanilla Dome - Vanilla Dome 3 (Sub Area)",
   "level": "1C2",
   "match": 0.99,
@@ -10574,7 +10574,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 3.png": {
+ "smw/stages/vanilla-dome-3": {
   "title": "Vanilla Dome - Vanilla Dome 3",
   "level": "10A",
   "match": 0.98,
@@ -10803,7 +10803,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 4 (Sub Area).png": {
+ "smw/stages/vanilla-dome-4-sub-area": {
   "title": "Vanilla Dome - Vanilla Dome 4 (Sub Area)",
   "level": "1F5",
   "match": 0.97,
@@ -10817,7 +10817,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Dome 4.png": {
+ "smw/stages/vanilla-dome-4": {
   "title": "Vanilla Dome - Vanilla Dome 4",
   "level": "119",
   "match": 0.98,
@@ -10895,7 +10895,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Fortress (1_2).png": {
+ "smw/stages/vanilla-fortress-1-2": {
   "title": "Vanilla Dome - Vanilla Fortress (1_2)",
   "level": "00B",
   "match": 1.0,
@@ -11024,7 +11024,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Fortress (2_2).png": {
+ "smw/stages/vanilla-fortress-2-2": {
   "title": "Vanilla Dome - Vanilla Fortress (2_2)",
   "level": "0E0",
   "match": 1.0,
@@ -11198,7 +11198,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Ghost House (1_2).png": {
+ "smw/stages/vanilla-ghost-house-1-2": {
   "title": "Vanilla Dome - Vanilla Ghost House (1_2)",
   "level": "107",
   "match": 0.98,
@@ -11287,14 +11287,14 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Ghost House (2_2).png": {
+ "smw/stages/vanilla-ghost-house-2-2": {
   "title": "Vanilla Dome - Vanilla Ghost House (2_2)",
   "level": "1EA",
   "match": 0.94,
   "bg_match": 0.77,
   "enemies_at": []
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 1 (1_3).png": {
+ "smw/stages/vanilla-secret-1-1-3": {
   "title": "Vanilla Dome - Vanilla Secret 1 (1_3)",
   "level": "109",
   "match": 1.0,
@@ -11358,7 +11358,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 1 (2_3).png": {
+ "smw/stages/vanilla-secret-1-2-3": {
   "title": "Vanilla Dome - Vanilla Secret 1 (2_3)",
   "level": "1F0",
   "match": 1.0,
@@ -11372,7 +11372,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 1 (3_3).png": {
+ "smw/stages/vanilla-secret-1-3-3": {
   "title": "Vanilla Dome - Vanilla Secret 1 (3_3)",
   "level": "1F1",
   "match": 1.0,
@@ -11386,7 +11386,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 2 (Sub Area).png": {
+ "smw/stages/vanilla-secret-2-sub-area": {
   "title": "Vanilla Dome - Vanilla Secret 2 (Sub Area)",
   "level": "0D8",
   "match": 0.97,
@@ -11394,7 +11394,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 2.png": {
+ "smw/stages/vanilla-secret-2": {
   "title": "Vanilla Dome - Vanilla Secret 2",
   "level": "001",
   "match": 0.99,
@@ -11633,7 +11633,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 3 (1_2).png": {
+ "smw/stages/vanilla-secret-3-1-2": {
   "title": "Vanilla Dome - Vanilla Secret 3 (1_2)",
   "level": "002",
   "match": 0.63,
@@ -11737,7 +11737,7 @@
    ]
   ]
  },
- "SMW/Stages/Vanilla Dome/SNES - Super Mario World - Vanilla Dome Stages - Vanilla Secret 3 (2_2).png": {
+ "smw/stages/vanilla-secret-3-2-2": {
   "title": "Vanilla Dome - Vanilla Secret 3 (2_2)",
   "level": "0CB",
   "match": 1.0,
@@ -11750,7 +11750,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - #1 Iggy's Castle (1_2).png": {
+ "smw/stages/1-iggys-castle-1-2": {
   "title": "Yoshi's Island - #1 Iggy's Castle (1_2)",
   "level": "101",
   "match": 0.98,
@@ -11854,14 +11854,14 @@
    ]
   ]
  },
- "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - #1 Iggy's Castle (2_2).png": {
+ "smw/stages/1-iggys-castle-2-2": {
   "title": "Yoshi's Island - #1 Iggy's Castle (2_2)",
   "level": "1FC",
   "match": 0.98,
   "bg_match": 0.9,
   "enemies_at": []
  },
- "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yellow Switch Palace (2_2).png": {
+ "smw/stages/yellow-switch-palace-2-2": {
   "title": "Yoshi's Island - Yellow Switch Palace (2_2)",
   "level": "0CA",
   "match": 1.0,
@@ -11869,7 +11869,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's House.png": {
+ "smw/stages/yoshis-house": {
   "title": "Yoshi's Island - Yoshi's House",
   "level": "104",
   "match": 0.98,
@@ -11882,7 +11882,7 @@
   "bg_match": 1.0,
   "enemies_at": []
  },
- "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 1.png": {
+ "smw/stages/yoshis-island-1": {
   "title": "Yoshi's Island - Yoshi's Island 1",
   "level": "105",
   "match": 1.0,
@@ -12036,7 +12036,7 @@
    ]
   ]
  },
- "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 2.png": {
+ "smw/stages/yoshis-island-2": {
   "title": "Yoshi's Island - Yoshi's Island 2",
   "level": "106",
   "match": 0.99,
@@ -12155,7 +12155,7 @@
    ]
   ]
  },
- "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 3.png": {
+ "smw/stages/yoshis-island-3": {
   "title": "Yoshi's Island - Yoshi's Island 3",
   "level": "103",
   "match": 0.99,
@@ -12204,7 +12204,7 @@
    ]
   ]
  },
- "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 4 (1_2).png": {
+ "smw/stages/yoshis-island-4-1-2": {
   "title": "Yoshi's Island - Yoshi's Island 4 (1_2)",
   "level": "102",
   "match": 0.87,
@@ -12313,7 +12313,7 @@
    ]
   ]
  },
- "SMW/Stages/Yoshi's Island/SNES - Super Mario World - Yoshi's Island Stages - Yoshi's Island 4 (2_2).png": {
+ "smw/stages/yoshis-island-4-2-2": {
   "title": "Yoshi's Island - Yoshi's Island 4 (2_2)",
   "level": "1FF",
   "match": 1.0,

@@ -12,7 +12,7 @@ from PIL import Image, ImageChops
 from .. import font
 from ..scene import GROUND_Y, Scene, W, H, clamp
 from ..catalog import VARIANTS, Catalog
-from ..sheets import SPRITES_DIR, _cut, load_cast
+from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme
 from ..sprites import Sprite
 from .common import HERO_W, PANEL_FRAME, SLOWDOWN, STAND_MAX, STAND_MIN, art_height, edge_gap, frames, minute_of
 from .enemies import SKIP, enemy_class, make_enemy
@@ -50,6 +50,10 @@ TILE_CLEAR = (148, 148, 255)                  # see-through pixels on the tilese
 OUTLINE_BLACK, OUTLINE_TEAL = (0, 0, 0), (0, 64, 77)
 
 
+class NotEnough(Exception):
+    """The sheets here don't make up a scene: it takes a level, a hero and an enemy."""
+
+
 def recoloured(frames, old, new):
     """These frames ({name: Sprite or [Sprite, ...]}) with colour old swapped for new."""
     def one(s):
@@ -67,20 +71,37 @@ class MarioScene(Scene):
         games: only these games' levels (["SMW"]); all of them if None."""
         super().__init__(**kw)
         self.base_clock_size = self.clock_size
-        theme = json.loads(theme_file.read_text())
+        theme = load_theme(theme_file)               # (with your sprites.json over it)
         if games:
             theme["levels"] = [lv for lv in theme["levels"] if lv.get("game", "SMB1") in games] or theme["levels"]
-        folder = theme_file.parent
         catalog = Catalog(theme_file.parent)       # every sprite by name, and the sheets, opened once
         sheet = catalog.sheet
+        source = catalog.source                    # an entry's sheet, recoloured if it says
+
+        # Every sheet is optional: whatever's missing (an enemy, a scene's tiles, the
+        # 1-up...) is left out, and what's here still makes a scene, as long as there's
+        # a level, a hero and an enemy (NotEnough otherwise).
+        self.missing = {"enemies": [], "scenes": [], "extras": []}
+
+        def optional(what, make, default=None):
+            """make(), or default if a sheet it needs isn't here."""
+            try:
+                return make()
+            except MissingSheet:
+                self.missing["extras"].append(what)
+                return default
 
         smoke = []                       # SMW's puff of smoke, for a spin-jumped Galoomba
         if "smoke" in theme:
             spec = theme["smoke"]
-            smoke = [_cut(sheet(spec["sheet"]), o, spec["size"], spec.get("transparent")) for o in spec["frames"]]
+            smoke = optional("smoke", lambda: [_cut(source(spec), o, spec["size"], spec.get("transparent"))
+                                               for o in spec["frames"]], [])
         self.enemy_kinds = {}
         for kind in catalog.names(kind="enemy"):
             spec = catalog[kind].spec
+            if not catalog.available(kind):
+                self.missing["enemies"].append(kind)
+                continue
 
             def finish(frames):
                 if spec.get("stomped") == "flip":   # a Galoomba: on its back once stomped
@@ -111,30 +132,28 @@ class MarioScene(Scene):
         if scenes_file.exists():                     # scenes built from the tileset
             data = json.loads(scenes_file.read_text())
             for sc in data["scenes"]:
-                key = (sc["level"], sc["x"], sc["top"])
-                if "image" in sc:                    # SMW: over its own background, cut whole
-                    atlas = sheet(sc["image"])
-                    cut = lambda xy: atlas.crop((xy[0], xy[1], xy[0] + W, xy[1] + H))
-                    fg = self._from_tiles(sheet(sc["tileset"]), sc, sheet, black=False, see_through=())
-                    steps = self._animate(fg, sc["anims"], data["tile_anims"], sheet) if "anims" in sc else None
-                    built[key] = (steps[0] if steps else fg, sc["underwater"], sc["background"] == "black",
-                                  ([Sprite.from_image(cut(b)) for b in sc["bg"]], sc.get("fps", 0)),
-                                  ([Sprite.from_image(f) for f in steps], sc["fg_fps"]) if steps else None)
-                    if "drift" in sc:            # a layer drifting across in front (SMW's fish)
-                        band = Image.new("RGBA", (W * len(sc["drift"]), H))
-                        for i, xy in enumerate(sc["drift"]):
-                            band.paste(cut(xy), (i * W, 0))
-                        self.drifts[key] = (Sprite.from_image(band), sc["drift_speed"] * DRIFT_SCALE)
-                    continue
-                tiles = sheet(sc.get("tileset") or data["tileset"])
-                built[key] = (self._from_tiles(tiles, sc, sheet), sc["underwater"], sc["background"] == "black",
-                              None, None)
-                found = self._donuts(sc, donut_tiles)
-                if found:
-                    donuts[key] = found
+                try:
+                    self._build_scene(sc, data, sheet, built, donuts, donut_tiles)
+                except MissingSheet:
+                    pass            # (not built: cut from its level map instead, if that's here)
+
+        def on_foot(kinds):
+            return [k for k in kinds if enemy_class(self.enemy_kinds[k][3], self.enemy_kinds[k][0]).ON_FOOT]
+
+        def mix(wanted, game):
+            """This enemy mix less what isn't here. If none of it is: whoever's on foot
+            from the same game, else from any game, else whatever's here, evenly."""
+            here = {k: w for k, w in wanted.items() if k in self.enemy_kinds}
+            if here or not self.enemy_kinds:
+                return here
+            same = [k for k in self.enemy_kinds if catalog[k].game == game]
+            stand_in = on_foot(same) or on_foot(self.enemy_kinds) or same or list(self.enemy_kinds)
+            return dict.fromkeys(stand_in, 1)
 
         self.levels = []
+        skipped = []
         for level in theme["levels"]:
+            game = level.get("game", "SMB1")
             night = level.get("night", False)           # black sky drawn into the scene
             pieces = []
             sky = tuple(level["sky"])                   # the level's own: always drawn behind its scenes
@@ -147,10 +166,11 @@ class MarioScene(Scene):
                     img, underwater, dark, backdrop, steps = built[(level["name"], x, top)]
                     indoor = (dark or underwater) and not night
                 else:                                   # no tiles for it: cut from the level map
-                    if not (folder / level["sheet"]).exists():
-                        # a scene saved since the last build, and its map isn't here (the Pi
-                        # doesn't get the stage maps): leave it out till the scenes are rebuilt
-                        log.warning("no built scene or map for %s at %d, %d: skipped", level.get("name"), x, top)
+                    if not catalog.has(level["sheet"]):
+                        # not built (a scene saved since the last build, or its tileset isn't
+                        # here) and its map isn't here either (the Pi doesn't get the stage
+                        # maps): leave it out
+                        skipped.append(f"{level.get('name')} at {x}, {top}")
                         continue
                     src = sheet(level["sheet"])
                     img = src.crop((x, top, x + W, top + H))
@@ -172,14 +192,14 @@ class MarioScene(Scene):
                 # donut lifts in the floor: [(x0, x1, y), ...], the panel's x and the top of the tile
                 floor["donuts"] = donuts.get((level["name"], x, top), [])
                 # who comes in: the scene's own mix (the fish in a level's water room), else the level's
-                floor["enemies"] = opts.get("enemies") or level.get("enemies", {"smb1_goomba": 1})
+                floor["enemies"] = mix(opts.get("enemies") or level.get("enemies", {"smb1_goomba": 1}), game)
                 pieces.append((Sprite.from_image(img), lo, hi, indoor, underwater, (level.get("name", ""), x, top),
                                sky, backdrop, steps, floor))
             if not pieces:
                 continue
             self.levels.append({"name": level.get("name", ""), "pieces": pieces,
-                                "game": level.get("game", "SMB1"),
-                                "enemies": level.get("enemies", {"smb1_goomba": 1}),
+                                "game": game,
+                                "enemies": mix(level.get("enemies", {"smb1_goomba": 1}), game),
                                 "pipes": level.get("pipes", []),          # Wendy's castle
                                 "grinder_line": level.get("grinder_line"),
                                 "nets": level.get("nets", []),
@@ -190,24 +210,26 @@ class MarioScene(Scene):
                                 "night": level.get("night", False)})
 
         def oneup(spec):
-            src, key = sheet(spec["sheet"]), spec.get("transparent")
+            src, key = source(spec), spec.get("transparent")
             return {"frames": {"walk": [_cut(src, spec["frame"], spec["size"], key)]},
                     "label": _cut(src, spec["label"], None, key),
                     "chance": spec.get("chance", 0.05)}
         # the 1-up mushroom: the theme's, or a game's own ("games": {"SMW": {"oneup": ...}})
-        self.oneups = {None: oneup(theme["oneup"]) if "oneup" in theme else None}
+        self.oneups = {None: optional("1-up", lambda: oneup(theme["oneup"])) if "oneup" in theme else None}
         for game, spec in theme.get("games", {}).items():
             if "oneup" in spec:
-                self.oneups[game] = oneup(dict(theme.get("oneup", {}), **spec["oneup"]))
+                one = optional(f"{game} 1-up", lambda: oneup(dict(theme.get("oneup", {}), **spec["oneup"])))
+                if one:
+                    self.oneups[game] = one
         # the star, for a game that has one ("games": {"SMW": {"star": ...}})
         self.starmen = {}
         for game, spec in theme.get("games", {}).items():
             if "star" in spec:
                 st = spec["star"]
-                src = sheet(st["sheet"])
-                self.starmen[game] = {"frames": {"walk": [_cut(src, o, st["size"], st.get("transparent"))
-                                                        for o in st["frames"]]},
-                                    "chance": st.get("chance", 0.05)}
+                star = optional(f"{game} star", lambda: [_cut(source(st), o, st["size"], st.get("transparent"))
+                                                         for o in st["frames"]])
+                if star:
+                    self.starmen[game] = {"frames": {"walk": star}, "chance": st.get("chance", 0.05)}
         self.to_change = 60.0        # s till the next minute change
         self.fade, self.fading_in = 0.0, False   # to black, leaving by a door or pipe
         self.popups = []             # "1UP"s floating up: [sprite, x, y, seconds left]
@@ -218,11 +240,15 @@ class MarioScene(Scene):
         self.game_bubbles = {}       # a game's own bubble ("games": {"SMW": {"bubble": ...}})
         if "bubble" in theme:
             spec = theme["bubble"]
-            self.bubble = _cut(sheet(spec["sheet"]), spec["frame"], None, spec.get("transparent"))
+            self.bubble = optional("bubble", lambda: _cut(source(spec), spec["frame"], None,
+                                                          spec.get("transparent")))
         for game, gspec in theme.get("games", {}).items():
             if "bubble" in gspec:
                 spec = gspec["bubble"]
-                self.game_bubbles[game] = _cut(sheet(spec["sheet"]), spec["frame"], None, spec.get("transparent"))
+                bubble = optional(f"{game} bubble", lambda: _cut(source(spec), spec["frame"], None,
+                                                                 spec.get("transparent")))
+                if bubble:
+                    self.game_bubbles[game] = bubble
         # a game's splash at the water's surface and spray from a waterfall ("games": {"SMB3":
         # {"splash": ...}}): each a list of steps, each step one frame or a choice of frames
         # and its puff of smoke ("puff": SMB3's poof), handed to its enemies as their "poof"
@@ -231,9 +257,20 @@ class MarioScene(Scene):
             for key, store in (("splash", self.splash_fx), ("spray", self.spray_fx), ("puff", self.puff_fx)):
                 if key in gspec:
                     spec = gspec[key]
-                    src, clear = sheet(spec["sheet"]), spec.get("transparent")
-                    store[game] = [[_cut(src, f, None, clear) for f in (step if isinstance(step[0], list) else [step])]
-                                   for step in spec["frames"]]
+                    fx = optional(f"{game} {key}", lambda: [
+                        [_cut(source(spec), f, None, spec.get("transparent"))
+                         for f in (step if isinstance(step[0], list) else [step])] for step in spec["frames"]])
+                    if fx:
+                        store[game] = fx
+        # the clock's digits in each game's scenes, cut from its font sheet ("digits"); without
+        # it the clock keeps its own
+        for game, gspec in theme.get("games", {}).items():
+            if "digits" in gspec:
+                spec = gspec["digits"]
+                cells = optional(f"{game} digits", lambda: {d: source(spec).crop((x, y, x + w, y + h))
+                                                            for d, (x, y, w, h) in spec["frames"].items()})
+                if cells:
+                    font.add_hud(game.lower(), cells, spec["fill"], spec.get("outline"))
         self.piece_seconds = theme.get("piece_minutes", 3) * 60
         self.enemy_every = theme.get("enemy_every", [15, 45])
         # Each game (SMB1, SMB3...) has its own Mario and Luigi.
@@ -241,11 +278,23 @@ class MarioScene(Scene):
         # in "games" and come from characters.json.
         games = theme.get("games", {"SMB1": {}})
         all_looks = load_cast(theme_file.parent / "characters.json")
+        cast = cast or list(all_looks.values())     # (none of the config's here: anyone who is)
         self.casts = {}
         for game, spec in games.items():
             names = spec.get("cast")
             self.casts[game] = [all_looks[n] for n in names if n in all_looks] if names else cast
         self.looks = cast
+        if skipped:
+            log.info("%d scene(s) left out, no tiles or map for them: %s", len(skipped),
+                     ", ".join(skipped[:3]) + (", ..." if len(skipped) > 3 else ""))
+        for what, names in self.missing.items():
+            if names:
+                log.info("%d %s left out, no sheet for them: %s", len(names), what,
+                         ", ".join(names[:5]) + (", ..." if len(names) > 5 else ""))
+        lacking = [what for what, have in (("a level", self.levels), ("a hero", cast), ("an enemy", self.enemy_kinds))
+                   if not have]
+        if lacking:
+            raise NotEnough("no sheets here for " + " or ".join(lacking))
         self.shuffle = theme.get("order", "shuffle") == "shuffle"
         # how often each member of a cast walks a scene, by place in the cast (Mario first)
         self.cast_weights = theme.get("cast_weights", [1])
@@ -262,6 +311,31 @@ class MarioScene(Scene):
         self.flame_start = None     # where Bowser's fireballs start (kept while he steps over to a gap)
         self.chuck_plan = None      # a Chuck's plan, kept while the hero steps over for it
         self._start_piece()
+
+    def _build_scene(self, sc, data, sheet, built, donuts, donut_tiles):
+        """One scene of scenes.json, drawn from its tiles into built (and its drifting
+        layer, its donut lifts); MissingSheet if a sheet it needs isn't here."""
+        key = (sc["level"], sc["x"], sc["top"])
+        if "image" in sc:                    # SMW: over its own background, cut whole
+            atlas = sheet(sc["image"])
+            cut = lambda xy: atlas.crop((xy[0], xy[1], xy[0] + W, xy[1] + H))
+            fg = self._from_tiles(sheet(sc["tileset"]), sc, sheet, black=False, see_through=())
+            steps = self._animate(fg, sc["anims"], data["tile_anims"], sheet) if "anims" in sc else None
+            built[key] = (steps[0] if steps else fg, sc["underwater"], sc["background"] == "black",
+                          ([Sprite.from_image(cut(b)) for b in sc["bg"]], sc.get("fps", 0)),
+                          ([Sprite.from_image(f) for f in steps], sc["fg_fps"]) if steps else None)
+            if "drift" in sc:            # a layer drifting across in front (SMW's fish)
+                band = Image.new("RGBA", (W * len(sc["drift"]), H))
+                for i, xy in enumerate(sc["drift"]):
+                    band.paste(cut(xy), (i * W, 0))
+                self.drifts[key] = (Sprite.from_image(band), sc["drift_speed"] * DRIFT_SCALE)
+            return
+        tiles = sheet(sc.get("tileset") or data["tileset"])
+        built[key] = (self._from_tiles(tiles, sc, sheet), sc["underwater"], sc["background"] == "black",
+                      None, None)
+        found = self._donuts(sc, donut_tiles)
+        if found:
+            donuts[key] = found
 
     @staticmethod
     def _from_tiles(tiles, sc, sheet, black=None, see_through=(TILE_CLEAR,)):

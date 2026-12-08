@@ -6,3 +6,5 @@ config.json
 .playlist.json*
 .golden*.json
 .coverage
+sheets.json
+sprites.json

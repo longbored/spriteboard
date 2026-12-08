@@ -1,7 +1,7 @@
 {
     "_comment": "Frame origins (top-left x, y) on the sheet; see spriteboard/sheets.py.",
     "smb1_mario": {
-        "sheet": "SMB1/Playable Characters/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
+        "sheet": "smb1/characters/mario-luigi",
         "size": [16, 16],
         "transparent": [146, 144, 255],
         "frames": {
@@ -16,7 +16,7 @@
         }
     },
     "smb1_luigi": {
-        "sheet": "SMB1/Playable Characters/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
+        "sheet": "smb1/characters/mario-luigi",
         "size": [16, 16],
         "transparent": [146, 144, 255],
         "frames": {
@@ -31,7 +31,7 @@
         }
     },
     "smb3_mario": {
-        "sheet": "SMB3/Playable Characters/NES - Super Mario Bros. 3 - Playable Characters - Mario & Luigi.png",
+        "sheet": "smb3/characters/mario-luigi",
         "size": [16, 16],
         "transparent": [68, 145, 190],
         "frames": {
@@ -57,7 +57,7 @@
         "faces": "left"
     },
     "smb3_luigi": {
-        "sheet": "SMB3/Playable Characters/NES - Super Mario Bros. 3 - Playable Characters - Mario & Luigi.png",
+        "sheet": "smb3/characters/mario-luigi",
         "size": [16, 16],
         "transparent": [68, 145, 190],
         "frames": {
@@ -83,7 +83,7 @@
         "faces": "left"
     },
     "smw_mario": {
-        "sheet": "SMW/Playable Characters/SNES - Super Mario World - Playable Characters - Mario.png",
+        "sheet": "smw/characters/mario",
         "size": [16, 22],
         "transparent": [
             [0, 164, 164],
@@ -133,13 +133,48 @@
         "faces": "left"
     },
     "smw_luigi": {
-        "sheet": "SMW/Playable Characters/SNES - Super Mario World - Playable Characters - Luigi (SMW palette).png",
+        "sheet": "smw/characters/mario",
+        "_recolor": "SMW's Luigi is Mario in Luigi's palette (the game's shared palette, colours 276-285 -> 286-295): each [Mario's, Luigi's]",
         "size": [16, 22],
         "transparent": [
             [0, 164, 164],
             [0, 132, 132],
             [0, 100, 100],
             [0, 76, 76]
+        ],
+        "recolor": [
+            [
+                [248, 208, 192],
+                [248, 200, 152]
+            ],
+            [
+                [80, 0, 0],
+                [0, 80, 32]
+            ],
+            [
+                [248, 64, 112],
+                [0, 248, 120]
+            ],
+            [
+                [32, 48, 136],
+                [56, 0, 120]
+            ],
+            [
+                [64, 128, 152],
+                [112, 40, 248]
+            ],
+            [
+                [128, 216, 200],
+                [152, 104, 248]
+            ],
+            [
+                [176, 40, 96],
+                [0, 192, 88]
+            ],
+            [
+                [248, 112, 104],
+                [248, 144, 40]
+            ]
         ],
         "frames": {
             "stand": [24, 64, 16, 22],
@@ -182,5 +217,5 @@
         },
         "faces": "left"
     },
-    "_smw": "SMW's small Mario, and Luigi drawn from the same sheet in SMW's Luigi colours (tools/smw_luigi.py): each frame is cut from the 16 px wide box drawn around it on the sheet, with the feet on the bottom row; the box shades are all see-through. The sheet draws him facing left. \"spin\": the spin jump's four turns; \"kick\": kicking a shell; \"duck\": cap pulled down, crouching, for something passing over his head; \"look_up\": watching something well over his head."
+    "_smw": "SMW's small Mario, and Luigi drawn from the same sheet in SMW's Luigi colours (his \"recolor\"): each frame is cut from the 16 px wide box drawn around it on the sheet, with the feet on the bottom row; the box shades are all see-through. The sheet draws him facing left. \"spin\": the spin jump's four turns; \"kick\": kicking a shell; \"duck\": cap pulled down, crouching, for something passing over his head; \"look_up\": watching something well over his head."
 }

@@ -32,6 +32,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import smw  # noqa: E402
 import stages  # noqa: E402
+from spriteboard.sheets import find_sheet, open_sheet  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "spriteboard" / "sprites"
@@ -64,7 +65,7 @@ def state():
     for game in GAMES:
         levels = {l["sheet"]: l for l in theme["levels"] if l.get("game", "SMB1") == game}
         maps = []
-        for sheet, world, title in stages.stage_files(SPRITES, game):
+        for sheet, world, title in stages.stage_files(game):
             m = {"sheet": sheet, "title": f"{world} - {title}", "name": stages.level_name(game, title),
                  "level": levels.get(sheet)}
             if game == "SMW":                # its maps are foreground only: a background and sky go behind
@@ -87,13 +88,11 @@ _TILES = {}
 def stage_tiles(sheet):
     """[[x, y, name], ...]: where the stage's ?-blocks, coins... are (smw.find_tiles)."""
     if sheet not in _TILES:
-        f = (SPRITES / sheet).resolve()
-        if SPRITES not in f.parents or not f.is_file():
+        if find_sheet(sheet) is None or find_sheet(smw.TILES) is None:
             return []
         import numpy as np
-        from PIL import Image
-        tiles = np.asarray(Image.open(SPRITES / smw.TILES).convert("RGB"))
-        _TILES[sheet] = smw.find_tiles(np.asarray(Image.open(f).convert("RGBA")), tiles)
+        tiles = np.asarray(open_sheet(smw.TILES).convert("RGB"))
+        _TILES[sheet] = smw.find_tiles(np.asarray(open_sheet(sheet).convert("RGBA")), tiles)
     return _TILES[sheet]
 
 
@@ -227,9 +226,9 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(scenes())
         elif path == "/api/tiles":                  # an SMW stage's animated tiles
             self._json(stage_tiles(parse_qs(urlparse(self.path).query).get("sheet", [""])[0]))
-        elif path.startswith("/sprites/"):
-            f = (SPRITES / path[len("/sprites/"):]).resolve()
-            if SPRITES not in f.parents or not f.is_file() or f.suffix != ".png":
+        elif path.startswith("/sprites/"):           # a sheet, by its ID
+            f = find_sheet(path[len("/sprites/"):])
+            if f is None:
                 return self.send_error(404)
             body = f.read_bytes()
             self.send_response(200)
