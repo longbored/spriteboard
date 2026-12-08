@@ -4806,6 +4806,7 @@
                 [68, 145, 190]
             ],
             "faces": "left",
+            "spiky": true,
             "family": "spiny"
         },
         "smb3_beetle": {

@@ -77,6 +77,13 @@ of its own frame groups). The groups of frames it draws are declared in
 can say what each group does and flag one nothing draws. `"shot"` is still a
 plain key (the form's "Other keys"); `"recolor"` is the Colors tab's.
 
+The Sprites tab's Behavior replays the enemy being edited against Mario
+(`sprite_picker.replay`: the real class, in a scene of its own game), every
+time a setting changes, unsaved, and draws its path in a color per state (the
+class's own `state` names: "hang", "swoop"...). Hovering a setting picks out
+the states it shapes: those its `Setting` lists in `states`, else those its
+key names (`swoop_time`: "swoop").
+
 **One that does something new:**
 
 1. Subclass `Enemy` (or the class nearest it) in the `enemies/` module that fits.

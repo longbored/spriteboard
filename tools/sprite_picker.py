@@ -366,3 +366,77 @@ def revert(req):
         raise ValueError(f"{key!r} isn't in sprites.json")
     set_sprite(key, None)
     return {"ok": True}
+
+
+# --- a replay: the enemy being edited, run against Mario ---------------------------------
+
+REPLAY_DT = 1 / 30
+REPLAY_MAX = 20.0          # s at most
+REPLAY_AFTER = 1.0         # s more once it's gone
+
+
+def replay(sc, req):
+    """Run an enemy as this entry has it ({"name", "spec"}; "at": [level, piece] to
+    choose the scene) in one of its game's scenes, against Mario, for as long as it's
+    about: every frame drawn (a strip of panels, as a PNG) and where it was and what
+    it was doing ("state"), so the studio can show its path and the time each part
+    takes. sc: a MarioScene of the replay's own (not Live's)."""
+    import base64
+    import io
+    import random
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    from spriteboard.scene import W, H
+    kind, spec = req["name"], req["spec"]
+    _check("enemy", kind, spec)
+    game = game_of(spec["sheet"])
+    sc.use_enemy(kind, spec)
+    used = [(li, pi) for li, lv in enumerate(sc.levels) if lv["game"] == game
+            for pi, piece in enumerate(lv["pieces"]) if kind in piece[9]["enemies"]]
+    others = [(li, pi) for li, lv in enumerate(sc.levels) if lv["game"] == game for pi in range(len(lv["pieces"]))]
+    if not others:
+        raise ValueError(f"there are no {game} scenes here to try it in")
+    at = tuple(req["at"]) if req.get("at") and tuple(req["at"]) in others else (used or others)[0]
+    random.seed(req.get("seed", 1))                  # (the same run each time, for the same settings)
+    sc.goto(*at)
+    sc.enemy, sc.pending, sc.walking_off = None, None, []
+    t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("America/Denver"))
+    clock = [0.0]
+
+    def step():
+        clock[0] += REPLAY_DT
+        return sc.render(t0 + timedelta(seconds=clock[0]), REPLAY_DT)
+
+    for _ in range(20):                              # (the hero settles in first)
+        step()
+    sc._spawn(kind)
+    frames, track, seen, after = [], [], None, 0
+    for n in range(int(REPLAY_MAX / REPLAY_DT)):
+        if sc.enemy is None and sc.pending == kind and sc.hero.state == "idle":
+            sc._spawn(kind)                          # (one that waits for him to stand still)
+        frames.append(step())
+        mine = sc.enemy if sc.enemy is not None and sc.enemy.kind == kind else \
+            next((o for o in sc.walking_off if o.kind == kind), None)
+        h = sc.hero
+        e = None
+        if mine is not None:
+            seen = type(mine).__name__
+            f = mine.frame
+            e = [round(mine.x + mine.frames["walk"][0].w / 2, 2), round(mine.top_y, 2), f.w, f.h, mine.state, mine.dir]
+        elif seen:
+            after += 1
+        track.append({"e": e, "h": [round(h.x, 2), h.state]})
+        if after * REPLAY_DT >= REPLAY_AFTER or (not seen and n * REPLAY_DT > 8):
+            break                                    # gone, or it never came
+    strip = Image.new("RGB", (W, H * len(frames)))
+    for i, img in enumerate(frames):
+        strip.paste(img, (0, i * H))
+    buf = io.BytesIO()
+    strip.save(buf, "PNG", optimize=False, compress_level=3)
+    lv = sc.levels[at[0]]
+    return {"ok": True, "dt": REPLAY_DT, "w": W, "h": H, "frames": len(frames),
+            "strip": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii"),
+            "track": track, "came": bool(seen), "class": seen or None,
+            "at": list(at), "scene": f"{lv['name']}, x={lv['pieces'][at[1]][5][1]}",
+            "scenes": [[li, pi, f"{sc.levels[li]['name']}, x={sc.levels[li]['pieces'][pi][5][1]}", (li, pi) in used]
+                       for li, pi in (used + [p for p in others if p not in used])]}

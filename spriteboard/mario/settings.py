@@ -50,6 +50,8 @@ class Setting:
     game: object = None        # what following the game gives, where the default isn't that
     why: str = ""              # ...and why not
     options: tuple = ()        # a "choice"'s choices; a "groups"' prefix
+    states: tuple = ()         # the states of the enemy it shapes ("hang", "swoop"), where its
+                               # key doesn't say (the studio's replay marks them as it's changed)
 
 
 @dataclass(frozen=True)
@@ -158,7 +160,7 @@ def describe(cls, spec, tune):
     for key, s in settings_of(cls).items():
         default = resolve(s.default, tune)
         game, why = game_value(s, tune)
-        out.append({"key": key, "unit": s.unit, "meaning": s.meaning, "options": list(s.options),
+        out.append({"key": key, "unit": s.unit, "meaning": s.meaning, "options": list(s.options), "states": list(s.states),
                     "default": _plain(default), "game": _plain(game), "why": why,
                     "in_game": None if game == PANEL else in_game_terms(game, s.unit),
                     "differs": game != PANEL and _plain(game) != _plain(default)})

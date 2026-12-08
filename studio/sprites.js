@@ -107,6 +107,7 @@
     original = entry;
     if (entry.game && GAMES.includes(entry.game) && entry.game !== GAME) GAME = entry.game;   // (its game's list)
     M = toModel(entry); pick = null; canvas.classList.remove("picking");
+    if (!replay || replay.name !== entry.name) { replay = null; replayKey = ""; replayAt = null; rIdx = 0; }
     variant = "frames"; gi = 0; fi = 0;
     setDirty(false);
     const asked = entry.settings ? true : await refreshSettings();
@@ -590,6 +591,7 @@
       <div class="status" id="f-status"></div>
      </div>`;
     renderGroups(); showFrame();
+    wantReplay();
   }
 
   const PANE_HTML = {
@@ -643,7 +645,8 @@
 
     colors: () => colorsHtml(),
 
-    behavior: () => `<section class="sp-sec">
+    behavior: () => `<section class="sp-sec">${replayHtml()}</section>
+      <section class="sp-sec">
         <div class="sp-grid">
           <label for="f-behavior">Moves</label>
           <select id="f-behavior"><option value="">walk (the default)</option>${S.behaviors.filter((b) => b !== "walk").map((b) =>
@@ -740,6 +743,161 @@
     if (last) { last.focus(); try { last.showPicker(); } catch (e) { /* (not on every browser) */ } }
   }
 
+  // --- its movement, replayed: the real class run against Mario (sprite_picker.replay) ----
+  // Every change to its settings runs it again, unsaved. Its path is drawn over the panel
+  // in a color per state (hang, swoop...), the time each state takes under it; a
+  // setting's row, hovered, picks out the states it shapes.
+
+  let replay = null, replayKey = "", replayAt = null, replayTimer = 0, replayBusy = false;
+  let rIdx = 0, rPlay = true, rLight = null;
+  const replayImg = new Image();
+  const RS = 4;                                     // (the panel at 4×)
+
+  function replayHtml() {
+    const r = replay;
+    const scenes = r && r.scenes ? r.scenes : [];
+    return `<div class="sp-replay">
+        <canvas id="f-replay" width="${64 * RS}" height="${32 * RS}" title="Click to pause or play"></canvas>
+        <div class="sp-tl" id="f-tl">${r && r.segments ? r.segments.map((g) =>
+          `<div class="seg" data-state="${esc(g.state)}" style="flex: ${g.n}; ${g.state ? `background: ${stateColor(g.state)}` : ""}"
+            title="${esc(g.state || "not on the panel")}: ${(g.n * r.dt).toFixed(1)} s">${g.n * r.dt > 0.6 ? esc(g.state || "") : ""}</div>`).join("")
+          + '<i class="head" id="f-tl-head"></i>' : ""}</div>
+        <div class="row small sp-replay-bar">
+          <button id="f-rplay" title="Play or pause (or click the panel)">${rPlay ? "❚❚" : "▶"}</button>
+          <span id="f-rinfo" class="grow">${r ? (r.came ? `${esc(r.class || "")} · ${(r.frames * r.dt).toFixed(1)} s` : '<span class="warn">it never came in here</span>') : "running it…"}</span>
+          ${scenes.length ? `<select id="f-rscene" title="The scene it's tried in (★: one whose mix has it)">${scenes.map(([li, pi, name, mine]) =>
+            `<option value="${li},${pi}" ${r.at[0] === li && r.at[1] === pi ? "selected" : ""}>${mine ? "★ " : ""}${esc(name)}</option>`).join("")}</select>` : ""}
+        </div>
+        <div class="small muted" id="f-rerr"></div>
+      </div>`;
+  }
+
+  function stateColor(state) {
+    const i = replay && replay.states ? replay.states.indexOf(state) : 0;
+    return `hsl(${HUES[(i < 0 ? 0 : i) % HUES.length]} 70% 55%)`;
+  }
+
+  function wantReplay(now) {
+    if (!M || M.kind !== "enemy" || pane !== "behavior") return;
+    const key = JSON.stringify([toSpec(), replayAt]);
+    if (key === replayKey && !now) return;
+    clearTimeout(replayTimer);
+    replayTimer = setTimeout(() => runReplay(key), now ? 0 : 250);
+  }
+
+  async function runReplay(key) {
+    if (replayBusy) { replayTimer = setTimeout(() => runReplay(key), 150); return; }
+    replayBusy = true;
+    const name = M.isNew ? (prefixOf(gameOf(M.sheet)) + "new_one") : M.name;
+    let res;
+    try {
+      const r = await fetch("api/sprites/replay", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, spec: toSpec(), at: replayAt }),
+      });
+      res = await r.json();
+      if (!r.ok || !res.ok) throw new Error(res.error || r.statusText);
+    } catch (e) {
+      replayBusy = false;
+      const el = $("f-rerr");
+      if (el) el.innerHTML = `<span class="warn">Couldn't run it: ${esc(e.message)}</span>`;
+      return;
+    }
+    replayBusy = false;
+    replayKey = key;
+    res.states = [];
+    res.segments = [];
+    for (const f of res.track) {
+      const st = f.e ? f.e[4] : null;
+      if (st && !res.states.includes(st)) res.states.push(st);
+      const last = res.segments[res.segments.length - 1];
+      if (last && last.state === st) last.n++; else res.segments.push({ state: st, n: 1 });
+    }
+    replayImg.src = res.strip;
+    await replayImg.decode().catch(() => {});
+    if (!replay || rIdx >= res.frames) rIdx = 0;
+    res.name = M.name;
+    replay = res;
+    const holder = document.querySelector(".sp-replay");
+    if (holder && M && pane === "behavior") holder.outerHTML = replayHtml();
+  }
+
+  // what a setting shapes: the states it says, else those its key names (hang, swoop_time)
+  function statesOf(key) {
+    if (!replay) return null;
+    const s = M.settings.find((x) => x.key === key);
+    if (s && s.states && s.states.length) return s.states;
+    const parts = key.split("_");
+    const hit = replay.states.filter((st) => key === st || parts.includes(st) || key.startsWith(st));
+    return hit.length ? hit : null;
+  }
+
+  function replayTick() {
+    setTimeout(replayTick, 1000 / 30);
+    const c = $("f-replay");
+    if (!active || !c || !replay || !replayImg.complete) return;
+    if (rPlay) rIdx = (rIdx + 1) % replay.frames;
+    const cx = c.getContext("2d");
+    cx.imageSmoothingEnabled = false;
+    cx.drawImage(replayImg, 0, rIdx * replay.h, replay.w, replay.h, 0, 0, replay.w * RS, replay.h * RS);
+    cx.fillStyle = "rgba(0, 0, 0, .25)";
+    cx.fillRect(0, 0, c.width, c.height);
+    // its path: where its middle was, a dot every other frame, in its state's color
+    replay.track.forEach((f, i) => {
+      if (!f.e || i % 2) return;
+      const [x, top, , h, st] = f.e;
+      cx.globalAlpha = rLight && !rLight.includes(st) ? 0.15 : i <= rIdx ? 1 : 0.55;
+      cx.fillStyle = stateColor(st);
+      cx.fillRect(x * RS - 2, (top + h / 2) * RS - 2, 4, 4);
+    });
+    cx.globalAlpha = 1;
+    const f = replay.track[rIdx];
+    if (f && f.e) {                                  // where it is now
+      const [x, top, w, h] = f.e;
+      cx.strokeStyle = "#fff";
+      cx.strokeRect((x - w / 2) * RS + 0.5, top * RS + 0.5, w * RS - 1, h * RS - 1);
+    }
+    const head = $("f-tl-head");
+    if (head) head.style.left = (rIdx / Math.max(1, replay.frames - 1) * 100) + "%";
+    document.querySelectorAll("#f-tl .seg").forEach((el) => {
+      el.style.opacity = rLight && !rLight.includes(el.dataset.state) ? 0.25 : 1;
+    });
+  }
+
+  function scrub(ev) {
+    const el = $("f-tl");
+    if (!el || !replay) return;
+    const r = el.getBoundingClientRect();
+    rIdx = Math.max(0, Math.min(replay.frames - 1, Math.round((ev.clientX - r.left) / r.width * (replay.frames - 1))));
+  }
+  let scrubbing = false;
+  $("sp-form").addEventListener("mousedown", (ev) => {
+    if (ev.target.closest("#f-tl")) { scrubbing = true; rPlay = false; scrub(ev); syncPlay(); ev.preventDefault(); }
+    else if (ev.target.id === "f-replay") { rPlay = !rPlay; syncPlay(); }
+  });
+  window.addEventListener("mousemove", (ev) => { if (scrubbing) scrub(ev); });
+  window.addEventListener("mouseup", () => { scrubbing = false; });
+  function syncPlay() { const b = $("f-rplay"); if (b) b.textContent = rPlay ? "❚❚" : "▶"; }
+  $("sp-form").addEventListener("mouseover", (ev) => {
+    const row = ev.target.closest("[data-row]");
+    rLight = row ? statesOf(row.dataset.row) : null;
+  });
+  $("sp-form").addEventListener("mouseleave", () => { rLight = null; });
+
+  // a number's slider: from 0 (or below, if it can be) to a good way past the default
+  // and the game's, in steps that suit its unit
+  function sliderRange(s) {
+    const nums = [s.default, s.game, M.values[s.key]].flat().filter((x) => typeof x === "number");
+    if (!nums.length || [s.default].flat().some((x) => typeof x !== "number")) return null;
+    const step = { frames: 1, px: 1, "px/s": 0.5, "px/s up": 0.5, "px/s/s": 1, s: 0.05, chance: 0.01 }[s.unit] || 0.05;
+    const base = Math.max(...[s.default, s.game].flat().filter((x) => typeof x === "number").map(Math.abs), step * 10);
+    let max = s.unit === "chance" ? 1 : base * 2.5;
+    max = Math.max(max, ...nums.map((x) => Math.abs(x) * 1.1));
+    const mag = Math.pow(10, Math.floor(Math.log10(max)));
+    max = Math.ceil(max / mag) * mag;
+    return { min: nums.some((x) => x < 0) ? -max : 0, max, step };
+  }
+
   // --- its settings ---------------------------------------------------------------------
   // Every setting its class reads (settings.py), with its default in its game, what the
   // game has, and the entry's override if any. An override is taken to be what the game
@@ -799,7 +957,24 @@
       return `<div class="sp-checks">${names.map((n) =>
         `<label class="check"><input type="checkbox" data-set="${s.key}" data-group="${esc(n)}" ${on.has(n) ? "checked" : ""}> ${esc(n)}</label>`).join("")}</div>`;
     }
-    return `<input data-set="${s.key}" value="${has ? esc(fmt(v)) : ""}" placeholder="${esc(fmt(s.default))}">`;
+    return `<input data-set="${s.key}" class="num" value="${has ? esc(fmt(v)) : ""}" placeholder="${esc(fmt(s.default))}">${
+      has ? `<button class="reset" data-reset="${s.key}" title="Back to the default (${esc(fmt(s.default))})">↺</button>` : ""}`;
+  }
+
+  // a number's slider, under its row: the game's value marked on it
+  function sliderHtml(s, has) {
+    if (WORDS.includes(s.unit)) return "";
+    const r = sliderRange(s);
+    if (!r) return "";
+    const now = has ? M.values[s.key] : s.default, vals = Array.isArray(now) ? now : [now];
+    const pct = (x) => Math.max(0, Math.min(100, (x - r.min) / (r.max - r.min) * 100));
+    const games = (Array.isArray(s.game) ? s.game : [s.game]).filter((x) => typeof x === "number");
+    return `<div class="sl ${vals.length > 1 ? "pair" : ""}">${vals.map((x, i) =>
+        `<input type="range" data-slide="${s.key}" data-i="${i}" min="${r.min}" max="${r.max}" step="${r.step}" value="${x}"
+          aria-label="${esc(s.key)}${vals.length > 1 ? (i ? " (most)" : " (least)") : ""}">`).join("")}
+        ${games.map((g) => `<span class="tick" style="left: calc(7px + (100% - 14px) * ${pct(g) / 100})" title="The game's: ${esc(fmt(g))}"></span>`).join("")}
+        <span class="ends small"><span>${esc(fmt(r.min))}</span><span>${esc(fmt(r.max))}</span></span>
+      </div>`;
   }
 
   function settingsTable() {
@@ -817,10 +992,11 @@
       const reason = has ? `<input class="sp-why" data-why="${s.key}" value="${esc(M.why[s.key] || "")}" placeholder="if it isn't the game's for this one, why">`
         : differs && s.why ? `<div class="sp-why-text">${esc(s.why)}</div>`
         : differs ? `<div class="sp-why-text dim">not the game's (no reason given yet)</div>` : "";
-      return `<div class="sp-set ${has ? "has" : ""} ${differs ? "differs" : ""}">
+      return `<div class="sp-set ${has ? "has" : ""} ${differs ? "differs" : ""}" data-row="${s.key}">
           <label title="${esc(s.meaning)}">${esc(s.key)}</label>
           <div class="sp-set-val">${input}<span class="unit">${esc(WORDS.includes(s.unit) ? "" : s.unit)}</span></div>
           <div class="sp-set-game" title="What the game has">${game}</div>
+          ${sliderHtml(s, has) ? `<div class="sp-set-slide">${sliderHtml(s, has)}</div>` : ""}
           <div class="sp-set-note">${esc(s.meaning)}${reason}</div>
         </div>`;
     }).join("");
@@ -973,6 +1149,8 @@
       renderForm();
       status(pick ? "Click the color on the sheet" + (pick === "swap" ? " to swap" : " to leave out") : "", "");
     }
+    else if (t.id === "f-rplay") { rPlay = !rPlay; syncPlay(); }
+    else if (t.dataset.reset !== undefined) { delete M.values[t.dataset.reset]; renderForm(); changed(); }
     else if (t.dataset.pane) { pane = t.dataset.pane; localStorage.setItem("spritesPane", pane); renderForm(); }
     else if (t.dataset.pal) addSwap(t.dataset.pal.split(",").map(Number));
     else if (t.dataset.swapDel !== undefined) { M.recolor.splice(+t.dataset.swapDel, 1); renderForm(); changed(); }
@@ -1067,6 +1245,8 @@
     } else if (t.dataset.why !== undefined) { M.why[t.dataset.why] = t.value.trim(); renderForm(); }
     else if (t.id === "f-comment") M.comment = t.value.trim();
     else if (t.id === "f-mirror") return;
+    else if (t.id === "f-rscene") { replayAt = t.value.split(",").map(Number); wantReplay(true); return; }
+    else if (t.dataset.slide !== undefined) renderForm();       // (let go: the row says what it differs by)
     else if (t.dataset.swapTo !== undefined) { M.recolor[+t.dataset.swapTo][1] = fromHex(t.value); renderForm(); }
     else if (t.id === "f-copy-colors" && t.value) {
       const e = S.entries.find((x) => x.name === t.value);
@@ -1097,9 +1277,24 @@
     changed();
   });
 
-  // a swapped color's new one, live as it's picked (the preview follows)
+  // a swapped color's new one, live as it's picked (the preview follows); a setting's
+  // slider, live as it's dragged (the replay runs again)
   $("sp-form").addEventListener("input", (ev) => {
     const t = ev.target;
+    if (t.dataset.slide !== undefined) {
+      const s = M.settings.find((x) => x.key === t.dataset.slide);
+      const cur = s.key in M.values ? M.values[s.key] : s.default;
+      let v = +t.value;
+      if (Array.isArray(cur)) {
+        v = cur.slice(); v[+t.dataset.i] = +t.value;
+        if (v[0] > v[1]) v = [v[1], v[0]];
+      }
+      M.values[s.key] = v;
+      const row = t.closest("[data-row]");
+      if (row) { row.classList.add("has"); const box = row.querySelector("[data-set]"); if (box) box.value = fmt(v); }
+      changed(); wantReplay();
+      return;
+    }
     if (t.dataset.swapTo === undefined) return;
     M.recolor[+t.dataset.swapTo][1] = fromHex(t.value);
     const code = t.parentElement.querySelector("code");
@@ -1214,4 +1409,5 @@
   window.addEventListener("beforeunload", (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ""; } });
   onTab();
   previewTick();
+  replayTick();
 })();

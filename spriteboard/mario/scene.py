@@ -96,34 +96,13 @@ class MarioScene(Scene):
             spec = theme["smoke"]
             smoke = optional("smoke", lambda: [_cut(source(spec), o, spec["size"], spec.get("transparent"))
                                                for o in spec["frames"]], [])
+        self.catalog, self.smoke = catalog, smoke
         self.enemy_kinds = {}
         for kind in catalog.names(kind="enemy"):
-            spec = catalog[kind].spec
             if not catalog.available(kind):
                 self.missing["enemies"].append(kind)
                 continue
-
-            def finish(frames):
-                if spec.get("stomped") == "flip":   # a Galoomba: on its back once stomped
-                    frames["flipped"] = frames.get("knocked") or [     # (a Mechakoopa: knocked flat, key turning)
-                        Sprite.from_image(f.image.transpose(Image.FLIP_TOP_BOTTOM)) for f in frames["walk"]]
-                    if "flash" in frames:           # (a Bob-omb's fuse running out, on its back)
-                        frames["flash_flipped"] = [Sprite.from_image(f.image.transpose(Image.FLIP_TOP_BOTTOM))
-                                                   for f in frames["flash"]]
-                if (spec.get("stomped") in ("flip", "shrink") or spec.get("spin")) and smoke:
-                    frames["puff"] = smoke          # what a spin jump leaves of it
-                if spec.get("shot") and smoke:
-                    frames["smoke"] = smoke         # what a thrown thing leaves where it hits
-                # the rest of its entry the enemy itself needs
-                frames["_spec"] = {k: v for k, v in spec.items() if k not in NOT_SPEC}
-                return frames
-            frames = finish(catalog.frames(kind))
-            # its colors indoors (SMB1's underground Goombas...): the same enemy otherwise
-            variants = {v: finish(catalog.frames(kind, v)) for v in VARIANTS if v in spec}
-            if catalog[kind].game == "SMB3":            # its dark-area colors (OUTLINE_TEAL)
-                variants["teal"] = finish(recolored(catalog.frames(kind), OUTLINE_BLACK, OUTLINE_TEAL))
-            self.enemy_kinds[kind] = (frames, variants, spec.get("faces") == "left",
-                                      spec.get("behavior", "walk"))
+            self.enemy_kinds[kind] = self._load_enemy(kind)
 
         built, self.drifts = {}, {}
         donuts = {}                                  # (level, x, top): [(x0, x1, y), ...] (SMB3's donut lifts)
@@ -558,6 +537,36 @@ class MarioScene(Scene):
         else:
             mid = e.x + e.frame.w / 2
             e.slippery = any(x0 <= mid < x1 for x0, x1 in ice)
+
+    def _load_enemy(self, kind):
+        """(frames, variants, faces_left, behavior) of an enemy, cut as its entry says."""
+        catalog, smoke, spec = self.catalog, self.smoke, self.catalog[kind].spec
+
+        def finish(frames):
+            if spec.get("stomped") == "flip":   # a Galoomba: on its back once stomped
+                frames["flipped"] = frames.get("knocked") or [     # (a Mechakoopa: knocked flat, key turning)
+                    Sprite.from_image(f.image.transpose(Image.FLIP_TOP_BOTTOM)) for f in frames["walk"]]
+                if "flash" in frames:           # (a Bob-omb's fuse running out, on its back)
+                    frames["flash_flipped"] = [Sprite.from_image(f.image.transpose(Image.FLIP_TOP_BOTTOM))
+                                               for f in frames["flash"]]
+            if (spec.get("stomped") in ("flip", "shrink") or spec.get("spin")) and smoke:
+                frames["puff"] = smoke          # what a spin jump leaves of it
+            if spec.get("shot") and smoke:
+                frames["smoke"] = smoke         # what a thrown thing leaves where it hits
+            # the rest of its entry the enemy itself needs
+            frames["_spec"] = {k: v for k, v in spec.items() if k not in NOT_SPEC}
+            return frames
+        frames = finish(catalog.frames(kind))
+        # its colors indoors (SMB1's underground Goombas...): the same enemy otherwise
+        variants = {v: finish(catalog.frames(kind, v)) for v in VARIANTS if v in spec}
+        if catalog[kind].game == "SMB3":            # its dark-area colors (OUTLINE_TEAL)
+            variants["teal"] = finish(recolored(catalog.frames(kind), OUTLINE_BLACK, OUTLINE_TEAL))
+        return (frames, variants, spec.get("faces") == "left", spec.get("behavior", "walk"))
+
+    def use_enemy(self, kind, spec):
+        """This enemy as this entry has it (the studio's replay of one being edited)."""
+        self.catalog.put(kind, "enemy", spec)
+        self.enemy_kinds[kind] = self._load_enemy(kind)
 
     def goto(self, level_i, piece_i):
         """Show this piece now, with the hero already on it (for the demo)."""

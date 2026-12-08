@@ -118,6 +118,19 @@ class Board:
             return (order.get(lv["game"], len(order)), natural(lv["name"] or ""), lv["pieces"][pi][5][1])
         self.scene_list.sort(key=key)
 
+    def replay(self, req):
+        """The Sprites tab's replay of an enemy being edited (sprite_picker.replay), in a
+        scene of its own, made the first time and again when the theme's files change."""
+        if getattr(self, "replay_scene", None) is None or self.replay_stamp != self._files_stamp():
+            self.replay_stamp = self._files_stamp()
+            looks = load_cast()
+            names = [n for n in cast_names(self.cfg.get("cast") or ["smb1_mario"]) if n in looks]
+            clock_cfg = self.cfg.get("clock", {})
+            self.replay_scene = MarioScene(cast=[looks[n] for n in names], playlist_file=None,
+                                           clock_size=clock_cfg.get("size", "small"),
+                                           clock_corner=clock_cfg.get("corner", "top-left"))
+        return sprite_picker.replay(self.replay_scene, req)
+
     # --- frames ---------------------------------------------------------------------
 
     def frames(self, n, skip):
@@ -381,6 +394,13 @@ class Handler(SimpleHTTPRequestHandler):
             with self.board.lock:                       # the board, with the sheets as they are now
                 self.board.control({"action": "reload"})
             return self._json(out)
+        if urlparse(self.path).path == "/api/sprites/replay":
+            req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            try:
+                with self.board.lock:                   # (the replay's scene shares the random numbers)
+                    return self._json(self.board.replay(req))
+            except (KeyError, ValueError, TypeError, NotEnough) as err:
+                return self._json({"ok": False, "error": str(err)}, 400)
         if urlparse(self.path).path in ("/api/sprites/save", "/api/sprites/settings", "/api/sprites/revert"):
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             try:

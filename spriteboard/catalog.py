@@ -91,6 +91,10 @@ class Catalog:
     def names(self, kind=None, game=None):
         return [e.name for e in self.entries(kind, game)]
 
+    def put(self, name, kind, spec):
+        """Use this entry for this sprite (new, or in place of the file's)."""
+        self._entries[name] = Entry(name, kind, game_of(spec["sheet"]), spec)
+
     # --- cutting them out -----------------------------------------------------------
 
     def has(self, path):
