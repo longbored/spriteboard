@@ -68,9 +68,14 @@ says why under `"_why"` where its value isn't the game's for it. The studio's
 Sprites tab lists them all. A new number an enemy goes by is a new `Setting` in
 its class (read with `self.setting("key")`, or `cls.setting_in(frames, tune,
 "key")` before it's made), not a module constant: that's how the studio shows it
-and how an entry can change it. `"shot"`, `"wingless"`, `"side_on"`,
-`"stomped"`, `"explodes"`, `"spin"` and `"spiky"` say what it is rather than
-how much, and stay plain keys (the form's "Other").
+and how an entry can change it. What it is rather than how much (`"stomped"`, `"spiky"`, `"explodes"`,
+`"spin"`, `"wingless"`, `"side_on"`...) is declared the same way, in `FLAGS`,
+with a unit saying what control the studio gives it: "flag" (yes or no),
+"choice" (one of its options), "enemy" (another of its game's), "groups" (some
+of its own frame groups). The groups of frames it draws are declared in
+`FRAMES` (`Frames`: what each is for, and whether it's needed), so the studio
+can say what each group does and flag one nothing draws. `"shot"` is still a
+plain key (the form's "Other keys"); `"recolor"` is the Colors tab's.
 
 **One that does something new:**
 

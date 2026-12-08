@@ -57,7 +57,7 @@
     const keys = new Set(set.settings.map((s) => s.key));
     const other = {}, values = {};
     for (const [k, v] of Object.entries(spec)) {
-      if (S.form_keys.includes(k)) continue;
+      if (S.form_keys.includes(k) || k === "recolor") continue;
       if (keys.has(k)) values[k] = v; else other[k] = v;
     }
     return {
@@ -71,6 +71,7 @@
       behavior: spec.behavior || "",
       comment: spec._comment || "",
       other,
+      recolor: (spec.recolor || []).map(([a, b]) => [a.slice(), b.slice()]),   // [[from, to], ...] (the Colors tab)
       settings: set.settings, notes: set.notes, cls: set.class,   // what its class reads (settings.py)
       frames: set.frames || [],                                   // ...and the frame groups it draws
       values,                                                     // ...and the entry's overrides
@@ -90,6 +91,7 @@
     if (M.transparent.length) out.transparent = M.transparent.length === 1 && M.singleKey ? M.transparent[0] : M.transparent;
     for (const v of VARIANTS) if (M.sets[v]) out[v] = framesOf(M.sets[v]);
     if (M.behavior) out.behavior = M.behavior;
+    if (M.recolor.length) out.recolor = M.recolor;
     Object.assign(out, M.other, M.values);
     const why = Object.fromEntries(Object.entries(M.why).filter(([k, v]) => v && k in M.values));
     if (Object.keys(why).length) out._why = why;
@@ -104,7 +106,7 @@
     if (dirty && !confirm(`Drop the changes to ${M.name}?`)) return;
     original = entry;
     if (entry.game && GAMES.includes(entry.game) && entry.game !== GAME) GAME = entry.game;   // (its game's list)
-    M = toModel(entry);
+    M = toModel(entry); pick = null; canvas.classList.remove("picking");
     variant = "frames"; gi = 0; fi = 0;
     setDirty(false);
     const asked = entry.settings ? true : await refreshSettings();
@@ -237,7 +239,7 @@
 
   // One frame cut off the sheet, see-through colors cleared, as a canvas.
   function recolored() {                       // its "recolor": [[from, to], ...] as a lookup
-    const pairs = M.other.recolor || [];
+    const pairs = M.recolor || [];
     return new Map(pairs.map(([a, b]) => [(a[0] << 16) | (a[1] << 8) | a[2], b]));
   }
 
@@ -343,14 +345,17 @@
   canvas.addEventListener("mousedown", (ev) => {
     if (!M || !sheet) return;
     const [px, py] = at(ev);
-    if ($("sp-pick").checked) {
+    if (pick) {                                  // a color off the sheet, for the Colors tab
       const s = (py * sheet.w + px) * 4, c = [sheet.data[s], sheet.data[s + 1], sheet.data[s + 2]];
+      const was = pick;
+      pick = null; canvas.classList.remove("picking"); status("", "");
+      if (was === "swap") { addSwap(c); return; }
       if (!M.transparent.some((k) => k.join() === c.join())) {
         M.transparent.push(c);
         if (M.transparent.length > 1) M.singleKey = false;
-        renderForm(); changed();
+        changed();
       }
-      $("sp-pick").checked = false;
+      renderForm();
       return;
     }
     const edges = edgesAt(ev);
@@ -363,6 +368,7 @@
       [gi, fi] = h;
       const o = groups()[gi].frames[fi];
       drag = { kind: "move", from: [px, py], start: o.slice(), moved: false };
+      if (pane !== "frames") { pane = "frames"; localStorage.setItem("spritesPane", pane); renderForm(); }   // (a frame picked: its tab)
       renderGroups(); draw(); showFrame();
     } else {
       drag = { kind: "draw", from: [px, py], to: [px, py] };
@@ -383,7 +389,7 @@
     if (!active || !M || !sheet) return;
     if (ev.target === canvas || drag) readout(ev);
     if (!drag) {
-      if (ev.target === canvas) canvas.style.cursor = edgeCursor(edgesAt(ev));
+      if (ev.target === canvas) canvas.style.cursor = pick ? "copy" : edgeCursor(edgesAt(ev));
       return;
     }
     const [px, py] = at(ev);
@@ -518,7 +524,6 @@
   // keys the code reads that have no control of their own yet (the rest of Other is
   // read by nothing, and flagged)
   const OTHER_KEYS = {
-    recolor: [null, "colors swapped as its frames are cut: [[[r, g, b], [r, g, b]], ...], each from, then to"],
     shot: ["enemy", 'what it throws: "frames" (its group), "at" (where from), "speed", "chance"'],
     walk_frame_time: ["character", "seconds each walking frame shows (0.1)"],
     speed: ["character", "how fast he walks (7)"],
@@ -534,88 +539,42 @@
     }).join("")}</ul>`;
   }
 
+  // The form is in tabs, so each part has room: Sheet (what it's cut from), Frames,
+  // Colors (see-through and swapped), and Behavior (an enemy's moves and settings) or
+  // More (a character's or effect's other keys and notes). The preview stays on top.
+  const PANES = { sheet: "Sheet", frames: "Frames", colors: "Colors", behavior: "Behavior", more: "More" };
+  function panes() {
+    return ["sheet", "frames", "colors", M.kind === "enemy" ? "behavior" : "more"];
+  }
+  let pane = localStorage.getItem("spritesPane") || "frames";
+
   function renderForm() {
     const f = $("sp-form");
     if (!M) { f.innerHTML = ""; return; }
-    const other = Object.keys(M.other).length ? JSON.stringify(M.other, null, 1).replace(/\n\s*/g, " ") : "";
+    if (!panes().includes(pane)) pane = pane === "behavior" || pane === "more" ? panes()[3] : "frames";
     const enemy = M.kind === "enemy", effect = M.kind === "effect";
+    const count = { colors: M.transparent.length + M.recolor.length, behavior: Object.keys(M.values).length,
+                    frames: groups().length };
     f.innerHTML = `
-     <div class="sp-form-body">
+     <div class="sp-form-top">
       <div class="sp-head">
         <h3 class="${dirty ? "dirty" : ""}">${M.isNew ? "New " + M.kind : esc(M.name)}</h3>
-        <span class="small">${M.kind}</span>
+        <span class="small">${M.kind}${M.cls ? " · " + esc(M.cls) : ""}</span>
       </div>
       ${yoursNote()}
-      ${enemy && !M.isNew ? usedIn() : ""}
-      ${effect ? effectNote() : ""}
-
-      <section class="sp-sec">
-        <div class="sp-grid">
-          ${M.isNew && effect ? `<label for="f-effect">Effect</label>
-            <select id="f-effect">${Object.keys(S.effects).map((k) => `<option ${k === M.effect ? "selected" : ""}>${k}</option>`).join("")}</select>` : ""}
-          ${M.isNew && !effect ? `<label for="f-name">Name</label>
-            <input id="f-name" value="${esc(M.name)}" placeholder="e.g. smw_goomba (its game, then what it is)">` : ""}
-          ${enemy ? `<label for="f-family" title="The character it's a form of: the list puts a family's entries together (only the picker reads it)">Family</label>
-            <div><input id="f-family" list="f-families" value="${esc(M.family)}" placeholder="none, e.g. koopa">
-            <datalist id="f-families">${S.families.map((n) => `<option>${n}</option>`).join("")}</datalist></div>` : ""}
-          <label for="f-sheet">Sheet</label>
-          <select id="f-sheet" title="${esc(M.sheet)}">${S.sheets.map((s) =>
-            `<option value="${esc(s)}" ${s === M.sheet ? "selected" : ""}>${esc(s.split("/").slice(1).join("/"))}</option>`).join("")}</select>
-          <label for="f-w">Size</label>
-          <div class="row">
-            <input type="number" id="f-w" min="1" value="${M.size[0]}" aria-label="width"> ×
-            <input type="number" id="f-h" min="1" value="${M.size[1]}" aria-label="height">
-            ${effect ? "" : `<label class="check" title="The sheet draws it facing left (it's mirrored to face right)"><input type="checkbox" id="f-faces" ${M.facesLeft ? "checked" : ""}> Faces left</label>`}
-          </div>
-          <label>See-through</label>
-          <div class="row" id="f-keys">${M.transparent.map((c, i) =>
-            `<span class="swatch" title="rgb(${c.join(", ")})"><i style="background: rgb(${c.join(",")})"></i><button data-key="${i}" title="Remove">×</button></span>`).join("")}
-            <button id="f-pick" title="Then click the color on the sheet">+ pick</button></div>
+      <div class="sp-top-row">
+        <canvas id="f-preview" title="${esc(groups()[gi]?.name || "")}, at about the game's rate"></canvas>
+        <div class="sp-top-info">
+          ${enemy && !M.isNew ? usedIn() : ""}
+          ${effect ? effectNote() : ""}
+          <div class="small">Preview: <strong>${esc(groups()[gi]?.name || "none")}</strong><br>
+            <label class="check"><input type="checkbox" id="f-mirror"> the other way</label></div>
         </div>
-      </section>
-
-      <section class="sp-sec">
-        <h4>Frames</h4>
-        <div class="row">${VARIANTS.filter((v) => M.sets[v]).map((v) =>
-          `<button data-variant="${v}" class="${v === variant ? "on-btn" : ""}">${VARIANT_LABEL[v]}</button>`).join("")}
-          ${enemy && VARIANTS.some((v) => !M.sets[v]) ? `<select id="f-add-variant"><option value="">+ indoor colors…</option>${
-            VARIANTS.filter((v) => !M.sets[v]).map((v) => `<option value="${v}">${VARIANT_LABEL[v]}</option>`).join("")}</select>` : ""}
-        </div>
-        <div id="f-groups" class="sp-groups"></div>
-        <div class="row">
-          <input id="f-group-name" class="grow" list="f-names" placeholder="${effect ? (M.effect === "bubble" ? "a bubble is one group, bubble" : `new group: step1, step2...`) : "new group, e.g. walk"}">
-          <datalist id="f-names"></datalist>
-          <button id="f-add-group">+ group</button>
-        </div>
-        <div class="sp-frame">
-          <span class="small">Selected frame <span id="f-frame-note"></span></span>
-          <div id="f-frame" class="sp-xywh"></div>
-        </div>
-      </section>
-
-      <section class="sp-sec">
-        <h4>Preview</h4>
-        <div class="preview"><canvas id="f-preview"></canvas>
-          <div class="small">${esc(groups()[gi]?.name || "")} at about the game's rate<br>
-            <label class="check"><input type="checkbox" id="f-mirror"> the other way</label></div></div>
-      </section>
-
-      <section class="sp-sec">
-        <h4>${enemy ? "Behavior" : effect ? "Notes" : "Settings"}</h4>
-        <div class="sp-grid">
-          ${enemy ? `<label for="f-behavior">Moves</label>
-          <select id="f-behavior"><option value="">walk (the default)</option>${S.behaviors.filter((b) => b !== "walk").map((b) =>
-            `<option ${b === M.behavior ? "selected" : ""}>${b}</option>`).join("")}</select>` : ""}
-        </div>
-        ${enemy ? settingsTable() : ""}
-        <div class="sp-grid">
-          ${effect ? "" : `<label for="f-other" title="Any other keys of the entry, as JSON (what isn't one of its settings above)">Other</label>
-          <div><textarea id="f-other" rows="3" placeholder="nothing else">${esc(other)}</textarea>${otherNote()}</div>`}
-          <label for="f-comment">Notes</label>
-          <textarea id="f-comment" rows="4">${esc(M.comment)}</textarea>
-        </div>
-      </section>
+      </div>
+      <nav class="sp-tabs">${panes().map((p) => `<button data-pane="${p}" class="${p === pane ? "on" : ""}">${PANES[p]}${
+        count[p] ? ` <span class="n">${count[p]}</span>` : ""}</button>`).join("")}</nav>
      </div>
+     <div class="sp-form-body">${PANE_HTML[pane]()}</div>
 
      <div class="sp-actions">
       <div class="row">
@@ -631,6 +590,154 @@
       <div class="status" id="f-status"></div>
      </div>`;
     renderGroups(); showFrame();
+  }
+
+  const PANE_HTML = {
+    sheet: () => {
+      const enemy = M.kind === "enemy", effect = M.kind === "effect";
+      return `<section class="sp-sec">
+        <div class="sp-grid">
+          ${M.isNew && effect ? `<label for="f-effect">Effect</label>
+            <select id="f-effect">${Object.keys(S.effects).map((k) => `<option ${k === M.effect ? "selected" : ""}>${k}</option>`).join("")}</select>` : ""}
+          ${M.isNew && !effect ? `<label for="f-name">Name</label>
+            <input id="f-name" value="${esc(M.name)}" placeholder="e.g. smw_goomba (its game, then what it is)">` : ""}
+          ${enemy ? `<label for="f-family" title="The character it's a form of: the list puts a family's entries together (only the picker reads it)">Family</label>
+            <div><input id="f-family" list="f-families" value="${esc(M.family)}" placeholder="none, e.g. koopa">
+            <datalist id="f-families">${S.families.map((n) => `<option>${n}</option>`).join("")}</datalist></div>` : ""}
+          <label for="f-sheet">Sheet</label>
+          <select id="f-sheet" title="${esc(M.sheet)}">${S.sheets.map((s) =>
+            `<option value="${esc(s)}" ${s === M.sheet ? "selected" : ""}>${esc(s.split("/").slice(1).join("/"))}</option>`).join("")}</select>
+          <label for="f-w">Frame size</label>
+          <div class="row">
+            <input type="number" id="f-w" min="1" value="${M.size[0]}" aria-label="width"> ×
+            <input type="number" id="f-h" min="1" value="${M.size[1]}" aria-label="height">
+          </div>
+          ${effect ? "" : `<span></span><label class="check" title="The sheet draws it facing left (it's mirrored to face right)"><input type="checkbox" id="f-faces" ${M.facesLeft ? "checked" : ""}> The sheet draws it facing left</label>`}
+        </div>
+        <p class="small muted">The sheet is an ID; which file it is, is the Sheets tab's. A frame's own size can differ: drag its edges on the sheet.</p>
+      </section>`;
+    },
+
+    frames: () => {
+      const enemy = M.kind === "enemy", effect = M.kind === "effect";
+      return `<section class="sp-sec">
+        <div class="row">${VARIANTS.filter((v) => M.sets[v]).map((v) =>
+          `<button data-variant="${v}" class="${v === variant ? "on-btn" : ""}">${VARIANT_LABEL[v]}</button>`).join("")}
+          ${enemy && VARIANTS.some((v) => !M.sets[v]) ? `<select id="f-add-variant"><option value="">+ indoor colors…</option>${
+            VARIANTS.filter((v) => !M.sets[v]).map((v) => `<option value="${v}">${VARIANT_LABEL[v]}</option>`).join("")}</select>` : ""}
+        </div>
+        <div id="f-groups" class="sp-groups"></div>
+        <div class="row">
+          <input id="f-group-name" class="grow" list="f-names" placeholder="${effect ? (M.effect === "bubble" ? "a bubble is one group, bubble" : `new group: step1, step2...`) : "new group, e.g. walk"}">
+          <datalist id="f-names"></datalist>
+          <button id="f-add-group">+ group</button>
+        </div>
+      </section>
+      <section class="sp-sec">
+        <div class="sp-frame">
+          <span class="small">Selected frame <span id="f-frame-note"></span></span>
+          <div id="f-frame" class="sp-xywh"></div>
+        </div>
+      </section>`;
+    },
+
+    colors: () => colorsHtml(),
+
+    behavior: () => `<section class="sp-sec">
+        <div class="sp-grid">
+          <label for="f-behavior">Moves</label>
+          <select id="f-behavior"><option value="">walk (the default)</option>${S.behaviors.filter((b) => b !== "walk").map((b) =>
+            `<option ${b === M.behavior ? "selected" : ""}>${b}</option>`).join("")}</select>
+        </div>
+        ${settingsTable()}
+      </section>
+      ${moreHtml()}`,
+
+    more: () => moreHtml(),
+  };
+
+  function moreHtml() {
+    const other = Object.keys(M.other).length ? JSON.stringify(M.other, null, 1).replace(/\n\s*/g, " ") : "";
+    return `<section class="sp-sec">
+        ${M.kind === "effect" ? "" : `<label class="sp-lab" for="f-other" title="Any other keys of the entry, as JSON (what has no control of its own)">Other keys</label>
+          <textarea id="f-other" rows="3" placeholder="nothing else">${esc(other)}</textarea>${otherNote()}`}
+        <label class="sp-lab" for="f-comment">Notes</label>
+        <textarea id="f-comment" rows="4" placeholder="anything worth knowing about it (its _comment)">${esc(M.comment)}</textarea>
+      </section>`;
+  }
+
+  // --- its colors: see-through, and swapped ("recolor") -----------------------------------
+
+  const rgbKey = (c) => (c[0] << 16) | (c[1] << 8) | c[2];
+  const hex = (c) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+  const fromHex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  let pick = null;                                  // picking a color off the sheet: "keys" or "swap"
+
+  // the colors in its frames (every set's), most used first, see-through ones left out
+  let paletteCache = { key: "", colors: [] };
+  function palette() {
+    if (!sheet) return [];
+    const key = JSON.stringify([M.sheet, M.size, M.sets, M.transparent]);
+    if (key === paletteCache.key) return paletteCache.colors;
+    const keys = keyed(), n = new Map();
+    for (const set of Object.values(M.sets))
+      for (const g of set)
+        for (const o of g.frames) {
+          const [x, y, w, h] = box(o);
+          for (let j = Math.max(0, y); j < Math.min(sheet.h, y + h); j++)
+            for (let i = Math.max(0, x); i < Math.min(sheet.w, x + w); i++) {
+              const s = (j * sheet.w + i) * 4;
+              if (sheet.data[s + 3] === 0) continue;
+              const k = (sheet.data[s] << 16) | (sheet.data[s + 1] << 8) | sheet.data[s + 2];
+              if (!keys.has(k)) n.set(k, (n.get(k) || 0) + 1);
+            }
+        }
+    const colors = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 32)
+      .map(([k]) => [(k >> 16) & 255, (k >> 8) & 255, k & 255]);
+    paletteCache = { key, colors };
+    return colors;
+  }
+
+  function colorsHtml() {
+    const swatch = (c, extra = "") => `<i class="sw" style="background: rgb(${c.join(",")})" title="rgb(${c.join(", ")})" ${extra}></i>`;
+    const swapped = new Set(M.recolor.map(([a]) => rgbKey(a)));
+    const donors = S.entries.filter((e) => e.spec && e.spec.recolor && e.name !== M.name);
+    return `<section class="sp-sec">
+        <h4>See-through</h4>
+        <p class="small muted">The sheet's background: these colors are left out where it's cut.</p>
+        <div class="row wrap" id="f-keys">${M.transparent.map((c, i) =>
+          `<span class="swatch">${swatch(c)}<button data-key="${i}" title="Remove">×</button></span>`).join("") || '<span class="small muted">none</span>'}
+          <button id="f-pick" class="${pick === "keys" ? "on-btn" : ""}" title="Then click the color on the sheet">+ pick from the sheet</button></div>
+      </section>
+      <section class="sp-sec">
+        <h4>Swapped colors</h4>
+        <p class="small muted">Each color on the left is drawn as the one on the right (SMW's Luigi: Mario's frames in Luigi's greens).
+          If your sheet's colors aren't the repo's, these are what to fix.</p>
+        <div class="sp-swaps">${M.recolor.map(([a, b], i) => `<div class="swap">
+            ${swatch(a)}<span class="arrow">→</span>
+            <input type="color" data-swap-to="${i}" value="${hex(b)}" title="rgb(${b.join(", ")})">
+            <code class="small">${hex(a)} → ${hex(b)}</code>
+            <button data-swap-del="${i}" title="Remove">×</button></div>`).join("") || '<span class="small muted">none: drawn as the sheet has it</span>'}</div>
+        <div class="small muted">Its colors (click one to swap it):</div>
+        <div class="sp-palette">${palette().map((c) =>
+          `<button class="pal ${swapped.has(rgbKey(c)) ? "used" : ""}" data-pal="${c.join(",")}" title="rgb(${c.join(", ")})${swapped.has(rgbKey(c)) ? ": swapped" : ""}" style="background: rgb(${c.join(",")})"></button>`).join("")
+          || '<span class="small muted">no frames yet</span>'}</div>
+        <div class="row">
+          <button id="f-pick-swap" class="${pick === "swap" ? "on-btn" : ""}" title="Then click the color on the sheet">+ pick from the sheet</button>
+          ${donors.length ? `<select id="f-copy-colors"><option value="">Copy another's…</option>${
+            donors.map((e) => `<option value="${esc(e.name)}">${esc(e.name)} (${e.spec.recolor.length})</option>`).join("")}</select>` : ""}
+          ${M.recolor.length ? '<button id="f-swap-clear">Clear</button>' : ""}
+        </div>
+      </section>`;
+  }
+
+  function addSwap(c) {
+    if (M.recolor.some(([a]) => rgbKey(a) === rgbKey(c))) { status(`rgb(${c.join(", ")}) is already swapped`, ""); return; }
+    M.recolor.push([c.slice(), c.slice()]);
+    renderForm(); changed();
+    const inputs = document.querySelectorAll("[data-swap-to]");
+    const last = inputs[inputs.length - 1];
+    if (last) { last.focus(); try { last.showPicker(); } catch (e) { /* (not on every browser) */ } }
   }
 
   // --- its settings ---------------------------------------------------------------------
@@ -860,7 +967,16 @@
     if (!t || !M) return;
     if (t.dataset.key !== undefined) { M.transparent.splice(+t.dataset.key, 1); renderForm(); changed(); }
     else if (t.id === "f-remove-frame") removeFrame();
-    else if (t.id === "f-pick") { $("sp-pick").checked = true; status("Click the color on the sheet", ""); }
+    else if (t.id === "f-pick" || t.id === "f-pick-swap") {
+      pick = pick === (t.id === "f-pick" ? "keys" : "swap") ? null : t.id === "f-pick" ? "keys" : "swap";
+      canvas.classList.toggle("picking", !!pick);
+      renderForm();
+      status(pick ? "Click the color on the sheet" + (pick === "swap" ? " to swap" : " to leave out") : "", "");
+    }
+    else if (t.dataset.pane) { pane = t.dataset.pane; localStorage.setItem("spritesPane", pane); renderForm(); }
+    else if (t.dataset.pal) addSwap(t.dataset.pal.split(",").map(Number));
+    else if (t.dataset.swapDel !== undefined) { M.recolor.splice(+t.dataset.swapDel, 1); renderForm(); changed(); }
+    else if (t.id === "f-swap-clear") { if (confirm("Take out every swapped color?")) { M.recolor = []; renderForm(); changed(); } }
     else if (t.dataset.variant) { variant = t.dataset.variant; gi = fi = 0; renderForm(); draw(); scrollToFrame(); }
     else if (t.dataset.select !== undefined) { gi = +t.dataset.select; fi = 0; renderGroups(); draw(); showFrame(); scrollToFrame(); }
     else if (t.dataset.frame) { [gi, fi] = t.dataset.frame.split(",").map(Number); renderGroups(); draw(); showFrame(); scrollToFrame(); }
@@ -951,11 +1067,19 @@
     } else if (t.dataset.why !== undefined) { M.why[t.dataset.why] = t.value.trim(); renderForm(); }
     else if (t.id === "f-comment") M.comment = t.value.trim();
     else if (t.id === "f-mirror") return;
+    else if (t.dataset.swapTo !== undefined) { M.recolor[+t.dataset.swapTo][1] = fromHex(t.value); renderForm(); }
+    else if (t.id === "f-copy-colors" && t.value) {
+      const e = S.entries.find((x) => x.name === t.value);
+      if (M.recolor.length && !confirm(`Use ${e.name}'s ${e.spec.recolor.length} swapped colors in place of these?`)) { renderForm(); return; }
+      M.recolor = e.spec.recolor.map(([a, b]) => [a.slice(), b.slice()]);
+      renderForm();
+    }
     else if (t.id === "f-other") {
       try {
         const v = t.value.trim() ? JSON.parse(t.value) : {};
         if (typeof v !== "object" || Array.isArray(v)) throw new Error("not an object");
         for (const k of S.form_keys) if (k in v) throw new Error(`${k} is set above`);
+        if ("recolor" in v) throw new Error("recolor is the Colors tab's");
         for (const s of M.settings) if (s.key in v) throw new Error(`${s.key} is one of its settings above`);
         M.other = v; status("", "");
       } catch (e) { status(`Other settings: ${e.message}`, "err"); return; }
@@ -970,6 +1094,16 @@
       g.frames[fi] = b[2] === M.size[0] && b[3] === M.size[1] ? b.slice(0, 2) : b;
       showFrame(); scrollToFrame();
     } else return;
+    changed();
+  });
+
+  // a swapped color's new one, live as it's picked (the preview follows)
+  $("sp-form").addEventListener("input", (ev) => {
+    const t = ev.target;
+    if (t.dataset.swapTo === undefined) return;
+    M.recolor[+t.dataset.swapTo][1] = fromHex(t.value);
+    const code = t.parentElement.querySelector("code");
+    if (code) code.textContent = `${hex(M.recolor[+t.dataset.swapTo][0])} → ${t.value}`;
     changed();
   });
 
@@ -1049,7 +1183,7 @@
     // (a splash in steps: the steps in order, each step's first choice)
     const seq = M.kind === "effect" && groups().every((x) => /^step\d+$/.test(x.name))
       ? groups().slice().sort((a, b) => a.name.slice(4) - b.name.slice(4)).map((x) => x.frames[0]) : g.frames;
-    const key = JSON.stringify([seq, M.transparent, M.size, M.sheet, M.other.recolor || null]);
+    const key = JSON.stringify([seq, M.transparent, M.size, M.sheet, M.recolor]);
     if (key !== cutCache.key) cutCache = { key, frames: seq.map((o) => cut(o)) };
     const frames = cutCache.frames;
     const n = Math.floor(performance.now() / 1000 * previewFps(g.name));

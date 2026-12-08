@@ -17,7 +17,7 @@ class Walker(Enemy):
     small, or spiky: not at all)."""
     BEHAVIORS = ("walk",)
     FLAGS = (
-        Setting("stomped", None, "choice", "what a stomp does, if not what its frames say (squished flat, or into its shell if it has a shell group): flipped on its back (a Galoomba), or squashed small (a Rex)", options=("flip", "shrink")),
+        Setting("stomped", None, "choice", "what a stomp does, if not what its frames say (squished flat, or into its shell if it has a shell group): knocked out and dropped (fall), flipped on its back (flip, a Galoomba), or squashed small (shrink, a Rex)", options=("fall", "flip", "shrink")),
         Setting("spiky", False, "flag", "it can't be stomped (a Spiny): he spin-jumps off it, or waits for it to pass"),
     )
     ON_FOOT = True
