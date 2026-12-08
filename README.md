@@ -90,7 +90,16 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
   short of him and slides at him (he hops it), then gets stomped. A walking
   Ptooie (6-1, 7-8) walks on, juggling its spike ball on its breath (mostly
   above the panel), and walks back off; it can't be stomped, so he keeps
-  clear. A Paragoomba (1-1, 1-2, 1-3, 2-4, 3-4, 6-1, 6-10, 7-9) hops at him,
+  clear. With the star he runs into any of them (they come in then too):
+  a Bro, Spike or the Buster Beetle is knocked over and away, and the Ptooie
+  vanishes in SMB3's puff of smoke (a Piranha Plant's "poof" death in the
+  game: 8 frames a step, big to little, flipping upside down every 2). What
+  they've thrown that he runs into puffs away as well (as the game's star
+  does to a hammer or spike ball), and what's still in the air once its
+  thrower's knocked out puffs away then (the game's flies on). The puff is
+  `puff` under `games` → `SMB3` in `mario.json`; the scene hands it to that
+  game's enemies as their `poof`. SMB3 has its own air bubble under water
+  too (`bubble` there, the Particles sheet's). A Paragoomba (1-1, 1-2, 1-3, 2-4, 3-4, 6-1, 6-10, 7-9) hops at him,
   three little hops and a big one, then rests: he goes for it while it rests,
   the first stomp takes its wings, the second flattens it. A Bomber Paragoomba
   (1-2, 1-3, 3-4, 3-9, 5-1, 5-5, 8-2) flies over high dropping Micro-Goombas:
@@ -191,7 +200,9 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
     (straight across just over his head: `speed`, `bob`, and `followers`/`lag`
     for a line of them, `trail` frames streaming behind), `bubble` (floats in
     and pops against him; what's in it hops about on the ground, `flop`, and
-    he kicks it), `thwimp` (hops in, pauses, hops back out), `grinder` (rolls along
+    he kicks it once it's really against him), `big_bubble` (SMW's big green
+    bubble: drifts across on the game's wave, down over his head and back up),
+    `thwimp` (hops in, pauses, hops back out), `grinder` (rolls along
     the level's `grinder_line`), `magikoopa`, `chuck`, `blooper` or `wrench` (Rocky
     Wrench, with `aim`, `throw`, `duck` and the thrown `wrench`'s spin).
     SMB3's enemy sheet is full of notes and palette swatches: take frames only
@@ -383,7 +394,15 @@ and the picker share:
   bubble floats in and pops as it touches him (as in the game; left alone,
   it pops by itself after 8.5 s, flashing for the last 3), and the fish hops
   about on the ground, now and then flipping over, till he kicks it away,
-  knocked out and upside down. A Thwimp hops in,
+  knocked out and upside down (only once their art touches: not from a step
+  off, nor while it's hopping past his head). SMW's big green bubble (Vanilla
+  and Valley Ghost Houses; sprite 90 in the disassembly) drifts across toward
+  him at the game's 1 px a frame (14 here), rising and falling on the game's
+  wave (its speed changing 1/16 px a frame every 4 frames, between +-1: 64 px
+  top to bottom, 256 px across from one low to the next), timed so its low is
+  right over him, just clear of his head ducked; he ducks under it. It's
+  64 px tall, so only its bottom ever shows. It squashes and stretches 1-2-3-2,
+  8 frames a step, as in the game. A Thwimp hops in,
   lands short of him and mostly hops back. A Grinder rolls along a line guide
   (`grinder_line: [x0, x1, y]` on the stage, in Wendy's Castle 1/3's first
   scene): he jumps clean over it or spin-bounces off it. A Spiny (`spiky`)
@@ -529,9 +548,9 @@ and the picker share:
   - **Bowser's fireballs:** they zigzag as they fall, one about every third
     of a second.
 - **Rip Van Fish** (`smw_rip_van_fish`, behaviour `doze`, open water): swims
-  in, slowing, and settles on the seabed SAFE_GAP from the hero, dozes a few
-  seconds with its Z's (`zs`) rising over its head, then turns round and swims
-  back off.
+  in (`walk`), slowing, and settles on the seabed SAFE_GAP from the hero, dozes
+  a few seconds (`sleep`) with its Z's (`zs`) rising over its head, then turns
+  round and swims back off.
 - **Spike Top** (`smw_spike_top`; Donut Secret 2, Vanilla Dome 1 and 2): crawls
   in like a Buzzy Beetle (the game's 30 px/s, so 7 here) but can't be stomped
   (`spiky`, like the Spiny): the hero spin-jumps off its back, lands behind it,
@@ -547,8 +566,11 @@ and the picker share:
   Island 2): the dirt mound (`dirt`) shakes 26–36 px from the hero for the
   game's 32 frames, then it bursts out in a hop (`out`), four bits of dirt
   (`chunk`) flying, and runs at him (the game's chasing kind tops out at
-  90 px/s, here 21). He stomps or spin-jumps it. The game also has a kind
-  that hops along without chasing; that one isn't used.
+  90 px/s, here 21). He stomps or spin-jumps it. Or (`wall`, 60% of the
+  time: the levels have 21 of the game's ledge kind to 14 ground ones) it's a
+  clod in a wall 4-6 px up (`wall` frames) that shakes, bursts (`wall_chunk`
+  bits) and it leaps out (`wall_pop`) and drops to the ground. The game also
+  has a kind that hops along without chasing; that one isn't used.
 - **The stomp bounce:** off anything, the game bounces Mario up at 3 px a
   frame. Off a Buzzy Beetle's shell or a flipped Galoomba he comes down just
   beside it (`KICK_GAP`), the side he came from, then kicks it. Off anything
@@ -666,7 +688,7 @@ and the picker share:
   parachutes a way off from him, swinging as in the game (1 px every 2
   frames down), and once down they're a Galoomba or a Bob-omb.
 - **The star** comes at most once a scene, and while he has it only enemies
-  on foot come in. With the minute near, he kicks a shell rather than wait
+  on foot come in (SMB3's throwers count: he runs into them). With the minute near, he kicks a shell rather than wait
   for its Koopa to get back in.
 - **Effects** (bottom left of SMW's Mario sheet, in `characters.json`): a
   little puff of `dust` at his feet as he skids round, the `kick_fx` burst
@@ -829,6 +851,14 @@ is on the sheet and writes only that entry (an enemy's lines in `mario.json`,
 the rest of the file as it was); "Save and try in Live" then sends it into the
 Live scene (an enemy walks on; a character takes over the scene). "New enemy"
 and "New character" start one from scratch.
+
+Its Effects are each game's air bubble under water (`mario.json`'s `bubble`,
+every game's unless the game has its own under `games`, as SMW and SMB3 do),
+its splash at the water's surface and waterfall spray (SMB3's `splash` and
+`spray`, SMW's `splash`), and its puff of smoke (SMB3's `puff`). A bubble is one frame, in a group called bubble; a splash or spray is
+one group named for it (a frame a step), or groups step1, step2... (each step
+one frame, or a choice of frames picked at random). The preview plays them at
+the board's rate. "New effect" gives a game one of its own.
 
 A name is its game, then what it is: `smb1_mario`, `smw_luigi`, `smb1_goomba`,
 `smb3_cheep_swim`, `smw_koopa_red`, `smw_net_koopa_green` (Save refuses one whose

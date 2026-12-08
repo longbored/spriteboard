@@ -342,6 +342,11 @@ class Parachuting:
             return
         super().act(dt)
 
+    def _flipped(self):
+        # the swing's frames go from leaning one way to the other: never mirrored, or
+        # it leans against the way it's drifting
+        return False if self.state == "float" else super()._flipped()
+
     @property
     def frame(self):
         if self.state == "float":

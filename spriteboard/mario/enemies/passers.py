@@ -9,7 +9,7 @@ from PIL import ImageOps
 from ...scene import GROUND_Y, H, W
 from ..common import SLOWDOWN, _check, _touches, art_height, edge_gap, fit_height, frames, game_rise, launch, slowed
 from ..planners import (
-    hop_side, plan_arc, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
+    hop_side, plan_arc, plan_big_bubble, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
     plan_hops, plan_overhead, plan_swim, plan_thwimp, plan_wave, plan_zigzag)
 from ..settings import PANEL, Setting, Tune, value
 from .base import SKIP, Enemy
@@ -126,6 +126,14 @@ class Dozer(Passer):
         return plan_doze(scene.hero.x, h, w, art_height(scene.hero.look.stand),
                          cls.set(frames, scene, "speed"), cls.set(frames, scene, "doze"))
 
+    @property
+    def frame(self):
+        # its path's frames: 0-1 asleep (its "sleep"), 2-3 swimming (its "walk")
+        if self.state == "path" and self.path_frame is not None:
+            seq = self.frames["sleep"] if self.path_frame < 2 else self.frames["walk"]
+            return seq[self.path_frame % 2 % len(seq)]
+        return super().frame
+
 
 class Flame(Passer):
     """One of Bowser's flames (SMB1) roaring past over his head."""
@@ -189,6 +197,22 @@ class Overhead(Passer):
         trail = frames.get("trail")
         return plan_overhead(hero.x, h, w, hero.low, s("speed"), s("bob"), s("followers") * s("lag"),
                              s("accel"), 2 * trail[0].w + 2 if trail else 0, s("top"))
+
+
+class BigBubble(Passer):
+    """A big green bubble (SMW's ghost houses): drifts across toward him on its slow
+    wave, coming down over his head (he ducks under it) and back up."""
+    BEHAVIOURS = ("big_bubble",)
+    DIFFERS = ("Its wave is timed so its low point comes right over him (the game's lows fall where "
+               "they will). Only its bottom shows: it's twice as tall as the panel.",)
+    SETTINGS = (
+        Setting("speed", slowed(60), "px/s", "across, toward him (the game: 1 px a frame)"),
+    )
+
+    @classmethod
+    def plan(cls, scene, frames, behaviour):
+        hero, f = scene.hero, frames["walk"][0]
+        return plan_big_bubble(hero.x, f.h, f.w, hero.low, cls.set(frames, scene, "speed"))
 
 
 class Wave(Passer):
@@ -630,6 +654,25 @@ class Bubble(Passer):
             self.upside_down = not self.upside_down
         if random.random() < 0.5:
             self.dir = 1 if vx > 0 else -1
+
+    def kick_reach(self, hero):
+        # The flopping fish: only once it's really against him (their art touching), as
+        # in the game, where it's kicked by running into it; not from a step off, or
+        # while it's hopping over his head.
+        if self.state != "shell":
+            return super().kick_reach(hero)
+        fish = self.frame.image.getbbox()
+        him = hero.look.stand.image.getbbox()
+        if not fish or not him:
+            return False
+        fl, fr = fish[0], fish[2]
+        if self._flipped():
+            fl, fr = self.frame.w - fr, self.frame.w - fl
+        hl, hr = him[0], him[2]
+        if hero.dir < 0:                             # (his art faces right)
+            hl, hr = hero.look.stand.w - hr, hero.look.stand.w - hl
+        apart = max(self.x + fl - (hero.x + hr), hero.x + hl - (self.x + fr))
+        return apart <= 0 and self.lift - hero.lift < art_height(hero.look.stand)
 
     def kick(self, direction):
         # (SMW: kicked, it's knocked out: up at 2 px a frame and 1 across, upside down)

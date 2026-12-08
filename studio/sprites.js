@@ -62,6 +62,7 @@
     }
     return {
       kind: entry.kind, name: entry.name, isNew: !!entry.isNew, game: entry.game,
+      effect: entry.effect || null, shared: !!entry.shared,       // (an effect: which, and every game's or its own)
       sheet: spec.sheet, size: spec.size.slice(),
       transparent: !t ? [] : isFrame(t) ? [t.slice()] : t.map((c) => c.slice()),
       singleKey: !!t && isFrame(t),
@@ -155,7 +156,8 @@
   function item(e, cls = "") {
     const n = Object.values(e.spec.frames).reduce((a, v) => a + (isFrame(v) ? 1 : v.length), 0);
     const on = M && !M.isNew && M.kind === e.kind && M.name === e.name ? " on" : "";
-    return `<div class="sp-item${on}${cls}" data-kind="${e.kind}" data-name="${e.name}" title="${e.name}"><span>${shown(e)}</span><span class="muted">${n}</span></div>`;
+    const label = e.shared ? `${e.name} <span class="muted">every game's</span>` : shown(e);
+    return `<div class="sp-item${on}${cls}" data-kind="${e.kind}" data-name="${e.name}" title="${e.name}"><span>${label}</span><span class="muted">${n}</span></div>`;
   }
 
   function renderList() {
@@ -166,8 +168,17 @@
     for (const game of [GAME]) {
       const chars = S.entries.filter((e) => e.kind === "character" && e.game === game && match(e));
       const list = S.entries.filter((e) => e.kind === "enemy" && e.game === game && match(e));
-      if (!chars.length && !list.length) html += `<p class="muted">Nothing${q ? " matches" : ""} here.</p>`;
+      const fx = S.entries.filter((e) => e.kind === "effect" && e.game === game && match(e));
+      if (!chars.length && !list.length && !fx.length) html += `<p class="muted">Nothing${q ? " matches" : ""} here.</p>`;
       if (chars.length) html += "<h4>Characters</h4>" + chars.map((e) => item(e, " in")).join("");
+      if (fx.length || !q) {
+        // its effects; a game without a bubble of its own uses every game's
+        const shared = S.entries.find((e) => e.kind === "effect" && e.shared);
+        const own = fx.some((e) => e.effect === "bubble" && !e.shared);
+        html += "<h4>Effects</h4>" + fx.map((e) => item(e, " in")).join("")
+          + (shared && shared.game !== game && !own ? `<div class="sp-item in dim" data-kind="effect" data-name="${shared.name}" title="It uses every game's (${shared.game}'s sheet): give it its own with New effect">bubble <span class="muted">every game's</span></div>` : "")
+          + (!fx.length && !(shared && shared.game !== game && !own) ? '<p class="muted small in">none</p>' : "");
+      }
       if (!list.length) continue;
       html += "<h4>Enemies</h4>";
       // a family with more than one here gets a heading; the rest stand alone, all in name order
@@ -196,6 +207,13 @@
     // on the sheet open now if it's this game's, else this game's first
     const sheet = M && gameOf(M.sheet) === GAME ? M.sheet : S.sheets.find((s) => gameOf(s) === GAME) || S.sheets[0];
     const base = M && sheet === M.sheet ? { sheet, transparent: toSpec().transparent } : { sheet };
+    if (kind === "effect") {
+      const spec = { sheet: base.sheet, size: [8, 8], frames: { bubble: [0, 0] } };
+      if (base.transparent) spec.transparent = base.transparent;
+      const game = gameOf(spec.sheet);
+      open({ kind, name: prefixOf(game) + "bubble", isNew: true, game, effect: "bubble", spec }).then(() => setDirty(true));
+      return;
+    }
     const spec = { sheet: base.sheet, size: [16, 16], frames: kind === "character" ? { stand: [0, 0] } : { walk: [[0, 0]] } };
     if (base.transparent) spec.transparent = base.transparent;
     if (kind === "enemy") spec.faces = "left";
@@ -203,6 +221,7 @@
   }
   $("sp-new-enemy").onclick = () => newEntry("enemy");
   $("sp-new-char").onclick = () => newEntry("character");
+  $("sp-new-effect").onclick = () => newEntry("effect");
 
   // --- frames -----------------------------------------------------------------------
 
@@ -464,11 +483,21 @@
       list || '<span class="dim">no level yet; it only comes on where a level lists it</span>'}</div>`;
   }
 
+  // what an effect is, where it shows, and how its frames are laid out
+  function effectNote() {
+    const what = S.effects[M.effect] || "";
+    const whose = M.shared ? "every game's, unless the game has its own (mario.json's \"bubble\")"
+      : `${M.game}'s own (mario.json's "games" → "${M.game}" → "${M.effect}")`;
+    const how = M.effect === "bubble" ? "One frame, in a group called bubble."
+      : "One group named " + M.effect + " (a frame a step), or groups step1, step2... in order, each step one frame or a choice of frames (picked at random).";
+    return `<div class="sp-used">${esc(what[0].toUpperCase() + what.slice(1))}: ${esc(whose)}.<br><span class="dim">${esc(how)}</span></div>`;
+  }
+
   function renderForm() {
     const f = $("sp-form");
     if (!M) { f.innerHTML = ""; return; }
     const other = Object.keys(M.other).length ? JSON.stringify(M.other, null, 1).replace(/\n\s*/g, " ") : "";
-    const enemy = M.kind === "enemy";
+    const enemy = M.kind === "enemy", effect = M.kind === "effect";
     f.innerHTML = `
      <div class="sp-form-body">
       <div class="sp-head">
@@ -476,10 +505,13 @@
         <span class="small">${M.kind}</span>
       </div>
       ${enemy && !M.isNew ? usedIn() : ""}
+      ${effect ? effectNote() : ""}
 
       <section class="sp-sec">
         <div class="sp-grid">
-          ${M.isNew ? `<label for="f-name">Name</label>
+          ${M.isNew && effect ? `<label for="f-effect">Effect</label>
+            <select id="f-effect">${Object.keys(S.effects).map((k) => `<option ${k === M.effect ? "selected" : ""}>${k}</option>`).join("")}</select>` : ""}
+          ${M.isNew && !effect ? `<label for="f-name">Name</label>
             <input id="f-name" value="${esc(M.name)}" placeholder="e.g. smw_goomba (its game, then what it is)">` : ""}
           ${enemy ? `<label for="f-family" title="The character it's a form of: the list puts a family's entries together (only the picker reads it)">Family</label>
             <div><input id="f-family" list="f-families" value="${esc(M.family)}" placeholder="none, e.g. koopa">
@@ -491,7 +523,7 @@
           <div class="row">
             <input type="number" id="f-w" min="1" value="${M.size[0]}" aria-label="width"> ×
             <input type="number" id="f-h" min="1" value="${M.size[1]}" aria-label="height">
-            <label class="check" title="The sheet draws it facing left (it's mirrored to face right)"><input type="checkbox" id="f-faces" ${M.facesLeft ? "checked" : ""}> Faces left</label>
+            ${effect ? "" : `<label class="check" title="The sheet draws it facing left (it's mirrored to face right)"><input type="checkbox" id="f-faces" ${M.facesLeft ? "checked" : ""}> Faces left</label>`}
           </div>
           <label>See-through</label>
           <div class="row" id="f-keys">${M.transparent.map((c, i) =>
@@ -509,7 +541,7 @@
         </div>
         <div id="f-groups" class="sp-groups"></div>
         <div class="row">
-          <input id="f-group-name" class="grow" list="f-names" placeholder="new group, e.g. walk">
+          <input id="f-group-name" class="grow" list="f-names" placeholder="${effect ? (M.effect === "bubble" ? "a bubble is one group, bubble" : `new group: step1, step2...`) : "new group, e.g. walk"}">
           <datalist id="f-names">${S.frame_names.map((n) => `<option>${n}</option>`).join("")}</datalist>
           <button id="f-add-group">+ group</button>
         </div>
@@ -527,7 +559,7 @@
       </section>
 
       <section class="sp-sec">
-        <h4>${enemy ? "Behaviour" : "Settings"}</h4>
+        <h4>${enemy ? "Behaviour" : effect ? "Notes" : "Settings"}</h4>
         <div class="sp-grid">
           ${enemy ? `<label for="f-behaviour">Moves</label>
           <select id="f-behaviour"><option value="">walk (the default)</option>${S.behaviours.filter((b) => b !== "walk").map((b) =>
@@ -535,8 +567,8 @@
         </div>
         ${enemy ? settingsTable() : ""}
         <div class="sp-grid">
-          <label for="f-other" title="Any other keys of the entry, as JSON (what isn't one of its settings above)">Other</label>
-          <textarea id="f-other" rows="3" placeholder='e.g. {"speed": 20, "anim": 6}'>${esc(other)}</textarea>
+          ${effect ? "" : `<label for="f-other" title="Any other keys of the entry, as JSON (what isn't one of its settings above)">Other</label>
+          <textarea id="f-other" rows="3" placeholder='e.g. {"speed": 20, "anim": 6}'>${esc(other)}</textarea>`}
           <label for="f-comment">Notes</label>
           <textarea id="f-comment" rows="4">${esc(M.comment)}</textarea>
         </div>
@@ -548,7 +580,7 @@
         <button id="f-save" class="primary">Save</button>
         <button id="f-discard">Discard</button>
         <span class="grow"></span>
-        <button id="f-try" title="Save, then watch it in Live">Save and try in Live</button>
+        <button id="f-try" title="Save, then watch it in Live">${effect ? "Save and go to Live" : "Save and try in Live"}</button>
       </div>
       <div class="status" id="f-status"></div>
      </div>`;
@@ -722,7 +754,7 @@
     else if (t.id === "f-discard") {
       if (dirty && !confirm("Drop your changes?")) return;
       setDirty(false);
-      if (original.isNew) { M = null; original = null; $("sp-title").textContent = "Pick a character or enemy"; renderForm(); draw(); renderList(); }
+      if (original.isNew) { M = null; original = null; $("sp-title").textContent = "Pick a character, enemy or effect"; renderForm(); draw(); renderList(); }
       else open(original);
     }
   });
@@ -731,7 +763,19 @@
     const t = ev.target;
     if (!M) return;
     if (t.id === "f-name") M.name = t.value.trim();
-    else if (t.id === "f-sheet") { M.sheet = t.value; await useSheet(); renderChips(); }
+    else if (t.id === "f-effect") {
+      // a new effect's kind: its name, and its frames' group named to match
+      M.effect = t.value;
+      M.name = prefixOf(gameOf(M.sheet)) + M.effect;
+      const g = M.sets.frames;
+      if (g.length === 1) { g[0].name = M.effect; g[0].list = M.effect !== "bubble" || g[0].frames.length > 1; }
+      renderForm();
+    }
+    else if (t.id === "f-sheet") {
+      M.sheet = t.value;
+      if (M.isNew && M.kind === "effect") { M.game = gameOf(M.sheet); M.name = prefixOf(M.game) + M.effect; }
+      await useSheet(); renderChips();
+    }
     else if (t.id === "f-w" || t.id === "f-h") {
       // a new size is for frames from now on: the ones there keep their boxes (a frame
       // given as just its corner, [x, y], takes the entry's size, so it's pinned at the
@@ -798,7 +842,7 @@
     const spec = toSpec();
     const r = await fetch("api/sprites/save", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: M.kind, name: M.name, spec, new: M.isNew }),
+      body: JSON.stringify({ kind: M.kind, name: M.name, spec, new: M.isNew, effect: M.effect, shared: M.shared, game: M.game }),
     });
     const res = await r.json();
     if (!res.ok) { status(res.error, "err"); return; }
@@ -812,17 +856,25 @@
     if (andTry) tryInLive(was);
   }
 
-  async function tryInLive({ name }) {
+  async function tryInLive({ kind, name }) {
     await window.studio.control({ action: "reload" });
     window.studio.go("live");
+    if (kind === "effect") return;                             // (it shows where it happens: under water, in a waterfall)
     await window.studio.control({ action: "send", name });     // (a character walks, an enemy comes in)
   }
 
   // --- the preview ------------------------------------------------------------------
 
   // An enemy steps every `anim` game frames (8 if not given) of 60 a second; a
-  // character's walk every walk_frame_time s (0.1 if not given).
-  function previewFps() {
+  // character's walk every walk_frame_time s (0.1 if not given). Groups the board plays
+  // back and forth, and how many game frames each of their steps takes.
+  const SWINGS = { parachute: 4 };
+  function previewFps(group) {
+    if (M.kind === "effect") {                     // the board's rate for it (games.py: SPLASH_FRAME, SPRAY_FRAME)
+      const r = (S.effect_rates[M.game] || S.effect_rates.SMB1 || {})[M.effect];
+      return r ? 1 / r : 1;
+    }
+    if (M.kind !== "character" && SWINGS[group]) return 60 / SWINGS[group];
     if (M.kind === "character") return 1 / (M.other.walk_frame_time || 0.1);
     const anim = M.settings.find((s) => s.key === "anim");
     return 60 / (("anim" in M.values ? M.values.anim : anim?.default) || 8);
@@ -835,10 +887,16 @@
     if (!active || !M || !c || !sheet) return;
     const g = groups()[gi];
     if (!g) return;
-    const key = JSON.stringify([g.frames, M.transparent, M.size, M.sheet]);
-    if (key !== cutCache.key) cutCache = { key, frames: g.frames.map((o) => cut(o)) };
+    // (a splash in steps: the steps in order, each step's first choice)
+    const seq = M.kind === "effect" && groups().every((x) => /^step\d+$/.test(x.name))
+      ? groups().slice().sort((a, b) => a.name.slice(4) - b.name.slice(4)).map((x) => x.frames[0]) : g.frames;
+    const key = JSON.stringify([seq, M.transparent, M.size, M.sheet]);
+    if (key !== cutCache.key) cutCache = { key, frames: seq.map((o) => cut(o)) };
     const frames = cutCache.frames;
-    const f = frames[Math.floor(performance.now() / 1000 * previewFps()) % frames.length];
+    const n = Math.floor(performance.now() / 1000 * previewFps(g.name));
+    let k = n % frames.length;
+    if (M.kind !== "character" && SWINGS[g.name] && Math.floor(n / frames.length) % 2) k = frames.length - 1 - k;   // 0..7, 7..0
+    const f = frames[k];
     const s = 4, w = Math.max(...frames.map((x) => x.width)), h = Math.max(...frames.map((x) => x.height));
     if (c.width !== (w + 8) * s || c.height !== (h + 8) * s) { c.width = (w + 8) * s; c.height = (h + 8) * s; }
     const cx = c.getContext("2d");

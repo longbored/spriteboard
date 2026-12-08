@@ -13,17 +13,27 @@ landed, for him to stomp ("stomp"). Spike and the Buster Beetle throw, then come
 him to be stomped. A Ptooie can't be stomped (its ball's over its head): it walks on,
 juggles a while, and walks back off, and he keeps clear of it.
 
+With the star he runs into any of them: a Bro, Spike or the Buster Beetle is knocked
+over and away, as by the star in the game, and the Ptooie vanishes in a puff of smoke
+(SMB3: a Piranha Plant's "poof" death). Whatever they've thrown that he runs into
+puffs away too, as the game's star does to a hammer or a spike ball, and what's still
+in the air once its thrower is knocked out puffs away then (the game's flies on).
+The puff is the game's own ("games" → "SMB3" → "puff"), which the scene hands its
+enemies as their "poof".
+
 Their own times go by the game's frames, each GAME_FRAME s here (as what they throw
 does), so a hammer's flight and the time between hammers keep the game's proportions.
 """
 import math
 import random
 
+from PIL import ImageOps
+
 from ...scene import GROUND_Y, W
-from ..common import SAFE_GAP, STAND_MAX, STAND_MIN, edge_gap, fit_height, frames, game_rise, slowed
+from ..common import art_height, SAFE_GAP, STAND_MAX, STAND_MIN, edge_gap, fit_height, frames, game_rise, slowed
 from ..dodge import ACROSS, GAME_FRAME, Body, Missile, dodgeable, simulate, to_panel
 from ..settings import PANEL, Setting
-from .base import Enemy
+from .base import PUFF_FRAME, Enemy
 
 
 def gf(n):
@@ -37,6 +47,7 @@ class Thrower(Enemy):
     BEHAVIOURS = ()
     LONG = True
     star_hits = True
+    ON_FOOT = True        # (with the star, the scene sends them too, for him to run into)
     SETTINGS = (
         Setting("keep_away", SAFE_GAP, "px", "the hero keeps at least this far from it", game=PANEL),
     )
@@ -45,6 +56,7 @@ class Thrower(Enemy):
 
     def start(self):
         self.missiles = []
+        self.puffs = []                      # what it threw that's puffed away: [x, lift (its middle), age]
         self.plan = random.choice(("stomp", "leave"))
         self.state, self.timer, self.clock = "enter", 0.0, 0.0
         self.home = self.x
@@ -97,7 +109,51 @@ class Thrower(Enemy):
         for m in self.missiles:
             m.age += dt
         self.missiles = [m for m in self.missiles if not m.done and self._keep(m)]
+        h = self.hero
+        if h is not None and h.star > 0:
+            # with the star, what he runs into puffs away
+            tall = art_height(h.look.stand)
+            self._puff_missiles(lambda x, lift, w, hh: x < h.x + 14 and x + w > h.x + 2
+                                and lift < h.lift + tall and lift + hh > h.lift)
+        for p in self.puffs:
+            p[2] += dt
+        self.puffs = [p for p in self.puffs if p[2] < self._puff_time()]
         super().update(dt)
+
+    # --- the star ---------------------------------------------------------------------
+    def star_prey(self, current=True):
+        # with the star he runs into it whatever it's doing, once it's in view
+        if not current:
+            return super().star_prey(current)
+        return self.star_hits and self.on_screen and self.state not in ("fall", "squished", "puff", "thrown")
+
+    def star_hit(self, direction):
+        self._puff_missiles()
+        super().star_hit(direction)
+
+    def _puff_time(self):
+        return PUFF_FRAME * len(self.frames.get("poof", ()))
+
+    def _puff_missiles(self, touching=None):
+        """What it's thrown (all of it, or what `touching` says of its box) puffs away."""
+        keep = []
+        for m in self.missiles:
+            p = m.at()
+            if p is not None and m.hurts and (touching is None or touching(*m.box())):
+                if "poof" in self.frames:
+                    self.puffs.append([p[0] + m.w / 2, p[1] + m.h / 2, 0.0])
+            else:
+                keep.append(m)
+        self.missiles = keep
+
+    def _draw_puffs(self, img):
+        poof = self.frames.get("poof")
+        for x, lift, age in self.puffs if poof else ():
+            f = poof[min(int(age / PUFF_FRAME), len(poof) - 1)]
+            im = f.get()
+            if int(age / frames(8)) % 2:             # (SMB3: flipping upside down every 8 frames)
+                im = ImageOps.flip(im)
+            img.paste(im, (round(x - f.w / 2), round(GROUND_Y - lift - f.h / 2)), im)
 
     def _keep(self, m):
         p = m.at()
@@ -105,9 +161,11 @@ class Thrower(Enemy):
 
     @property
     def gone(self):
-        if self.missiles:
+        if self.missiles or self.puffs:
             return False
-        if self.state in ("fall", "squished", "puff", "thrown"):
+        if self.state == "puff":
+            return self.timer >= self._puff_time()
+        if self.state in ("fall", "squished", "thrown"):
             return super().gone
         if self.state == "leave":
             return self.x < -self.frame.w - 1 or self.x > W + 1
@@ -121,6 +179,7 @@ class Thrower(Enemy):
         hero.away = hero.x
 
     def _draw_behind(self, img):
+        self._draw_puffs(img)
         for m in self.missiles:
             p = m.at()
             if p is None:
@@ -645,7 +704,15 @@ class Ptooie(Thrower):
         return e
 
     def response(self, hero):
-        return "dodge"
+        return None if self.state == "puff" else "dodge"
+
+    def star_hit(self, direction):
+        # (SMB3: a Piranha Plant dies in a puff of smoke, its ball and all)
+        if "poof" in self.frames:
+            self._puff_missiles()
+            self.state, self.timer = "puff", 0.0
+        else:
+            super().star_hit(direction)
 
     @property
     def v(self):
@@ -656,6 +723,8 @@ class Ptooie(Thrower):
         return 0.0
 
     def act(self, dt):
+        if self.state == "puff":
+            return                                    # (its timer goes on in update)
         self.timer += dt
         if self.state == "enter" and (self.x - self.stop) * self.dir >= 0:
             self.state, self.timer = "juggle", 0.0
@@ -683,6 +752,8 @@ class Ptooie(Thrower):
         return bool(((v << 1) ^ v) & ((v & 0xC0) >> 2))
 
     def threats(self):
+        if self.state == "puff":
+            return []
         f = self.frames["ball"][0]
         return [Body(self.x, 0.0, self.frame.w, self.height, self.v, 2),
                 Body(self.x + (self.frame.w - f.w) / 2, self.height + self._ball_up(), f.w, f.h)]
@@ -693,11 +764,21 @@ class Ptooie(Thrower):
 
     @property
     def frame(self):
+        if self.state == "puff":
+            poof = self.frames["poof"]
+            return poof[min(int(self.timer / PUFF_FRAME), len(poof) - 1)]
         return self.frames["walk"][0]
 
     @property
     def top_y(self):
+        if self.state == "puff":                      # (the puff where the plant was, its middle)
+            return GROUND_Y - self.lift - (self.height + self.frame.h) / 2
         return GROUND_Y - self.lift - self.frame.h + getattr(self, "below", 0)
+
+    def _shown(self, im):
+        if self.state == "puff" and int(self.timer / frames(2)) % 2:
+            return ImageOps.flip(im)                  # (SMB3's poof death: upside down every 2 frames)
+        return im
 
     def _flipped(self):
         if self.state in ("enter", "leave"):
@@ -705,6 +786,8 @@ class Ptooie(Thrower):
         return False
 
     def _draw_front(self, img):
+        if self.state == "puff":
+            return
         head = self.frames["head"][1 if self.mouth_open else 0]
         top = GROUND_Y - self.lift - self.height
         him = head.get(self._flipped())
@@ -717,6 +800,8 @@ class Ptooie(Thrower):
 
     @property
     def gone(self):
+        if self.state == "puff":
+            return self.timer >= self._puff_time()
         return self.state == "leave" and (self.x < -self.frame.w - 1 or self.x > W + 1)
 
     def stomp(self):

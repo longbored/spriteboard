@@ -15,7 +15,7 @@ from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
 from .shells import BobOmb, Galoomba, Koopa, ParaBobOmb, ParaGaloomba, Rex, Shelled
 from .walkers import BonyBeetle, DryBones, MontyMole, Walker
 from .items import OneUp, Star
-from .passers import (Arc, Blooper, Boo, Bubble, Climber, Dozer, Fishbone, FishinBoo, Flame, Flier, Hopper, Leaper,
+from .passers import (Arc, BigBubble, Blooper, Boo, Bubble, Climber, Dozer, Fishbone, FishinBoo, Flame, Flier, Hopper, Leaper,
                       Overhead, Passer, Swimmer, Thwimp, Wave, Zigzag)
 from .risers import Koopaling, RockyWrench
 from .throwers import Chuck, Magikoopa
@@ -23,7 +23,8 @@ from .throwers import Chuck, Magikoopa
 CLASSES = (Walker, Arc, Swimmer, Dozer, Flame, Blooper, Flier, Overhead, Thwimp, Hopper, Boo, Zigzag, Bubble,
            Leaper, Bullet, Grinder, SuperKoopa, Swooper, Paratroopa, DryBones, MontyMole, Magikoopa, Chuck,
            RockyWrench, Koopaling, BowserFlames, OneUp, Star, BonyBeetle, Fishbone, FishinBoo, Climber,
-           ParaGaloomba, Wave, Bro, Spike, BusterBeetle, Ptooie, ParaGoomba, Bomber)
+           ParaGaloomba, Wave, Bro, Spike, BusterBeetle, Ptooie, ParaGoomba, Bomber,
+           BigBubble)
 BY_BEHAVIOUR = {b: cls for cls in CLASSES for b in cls.BEHAVIOURS}
 
 

@@ -297,6 +297,51 @@ def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0, accel=0.0, tail=0, t
     return (path, end + after, d) if end else None
 
 
+def _gas_bubble_wave():
+    """SMW's big green bubble's rise and fall (sprite 90, CODE_02E311): its speed
+    down changes by 1/16 px a frame every 4 frames, from 0 up to +1 px a frame, then
+    swinging between +1 and -1 (256 frames a wave), while it goes 1 px a frame across.
+    Returns its height (px up from its lowest) for each game frame (px across) of a wave."""
+    y = vy = 0
+    turn, ys = 0, []
+    for n in range(256 * 2):
+        if n % 4 == 0:
+            vy += 1 if turn % 2 == 0 else -1
+            if vy == (16 if turn % 2 == 0 else -16):
+                turn += 1
+        y += vy
+        ys.append(y / 16)
+    ys = ys[256:]                                        # (a whole wave, once it's swinging)
+    low = max(ys)                                        # (down's + on the SNES)
+    return [low - v for v in ys]
+
+
+GAS_BUBBLE_WAVE = _gas_bubble_wave()
+
+
+def plan_big_bubble(hx, h, w, low, speed):
+    """A big green bubble (SMW's Vanilla and Valley Ghost Houses): it drifts across
+    toward the hero at the game's 1 px a frame (slowed, like everything across), rising
+    and falling on the game's wave (64 px from top to bottom, 256 px of the way across
+    from one low to the next), timed so its low comes right over him with its bottom
+    just over his head ducked (low: his height ducked). Coming down in from above the
+    panel, and up and away out of it on the other side. Returns (path, seconds,
+    direction) or None."""
+    d = random.choice((1, -1))
+    x0 = -float(w) if d > 0 else float(W)
+    xc = hx + 8 - w / 2                                  # its middle over his
+    rest = low + 2                                       # its bottom just over his ducked head
+    n_low = GAS_BUBBLE_WAVE.index(0.0)
+    wave = GAS_BUBBLE_WAVE
+
+    def path(t):
+        x = x0 + d * speed * t
+        n = int(n_low + (x - xc) * d) % 256               # game frames (px across) from its low
+        return x, rest + wave[n]
+    end = _check(path, h, hx, t_max=(W + w + 8) / speed, clear=1, w=w, hh=low)
+    return (path, end, d) if end else None
+
+
 def plan_wave(hx, h, w, low, speed, wavelength, clear=1):
     """A wavy Eerie (SMW): across on a wave, timed so its crest comes right over the
     hero (low: his height ducked) and its troughs are down on the floor either side

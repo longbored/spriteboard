@@ -24,7 +24,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, air_time, art_height, fit_height, frames, launch
+from ..common import KICK_GAP, KICK_REACH, air_time, art_height, fit_height, frames, launch
 from ..games import tuning
 from ..settings import PANEL, Setting, Tune, value
 
@@ -445,6 +445,10 @@ class Enemy:
     def poof(self):
         """Spin-jumped on: gone in a puff of smoke."""
         self.state, self.timer = "puff", 0.0
+
+    def kick_reach(self, hero):
+        """Whether he's near enough to kick it (a shell: within his kick's reach)."""
+        return abs(self.x - hero.x) <= KICK_REACH
 
     def kicked_by(self, hero):
         """Kicked by the hero: away from him."""

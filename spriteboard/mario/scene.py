@@ -225,9 +225,10 @@ class MarioScene(Scene):
                 self.game_bubbles[game] = _cut(sheet(spec["sheet"]), spec["frame"], None, spec.get("transparent"))
         # a game's splash at the water's surface and spray from a waterfall ("games": {"SMB3":
         # {"splash": ...}}): each a list of steps, each step one frame or a choice of frames
-        self.splash_fx, self.spray_fx = {}, {}
+        # and its puff of smoke ("puff": SMB3's poof), handed to its enemies as their "poof"
+        self.splash_fx, self.spray_fx, self.puff_fx = {}, {}, {}
         for game, gspec in theme.get("games", {}).items():
-            for key, store in (("splash", self.splash_fx), ("spray", self.spray_fx)):
+            for key, store in (("splash", self.splash_fx), ("spray", self.spray_fx), ("puff", self.puff_fx)):
                 if key in gspec:
                     spec = gspec[key]
                     src, clear = sheet(spec["sheet"]), spec.get("transparent")
@@ -584,6 +585,9 @@ class MarioScene(Scene):
             frames = variants["teal"]
         elif self.indoor:
             frames = variants.get(self.level["indoor"], variants.get("underground", frames))
+        puff = self.puff_fx.get(self.level.get("game", "SMB1"))
+        if puff and "poof" not in frames:
+            frames = dict(frames, poof=[step[0] for step in puff])
         return frames, faces_left, behaviour
 
     def _class_of(self, kind):

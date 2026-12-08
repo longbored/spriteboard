@@ -17,6 +17,18 @@ only the picker reads it, to list them together.
 Saving an enemy rewrites only that entry's lines in mario.json, so the rest
 of the file keeps its hand layout; characters.json is written whole (it has no
 hand layout to lose).
+
+The effects are listed too: the air bubble that rises from the hero under water
+(mario.json's "bubble", every game's unless the game has its own: "games" →
+"SMW" → "bubble"), a game's splash at the water's surface and waterfall
+spray on his head ("games" → "SMB3" → "splash", "spray"), and its puff of
+smoke ("games" → "SMB3" → "puff"). They're saved in their
+own shapes (a bubble's one "frame"; a splash's or spray's "frames", a list of
+steps, each one frame or a choice of frames picked at random), and shown to the
+page as an entry like the rest: a bubble as its one frame, "bubble"; a list of
+steps, each one frame, as one animation named for the effect; steps with a
+choice as a group each, "step1", "step2"... (each group the step's choices).
+mario.json is written whole for these (dump lays it out as it is).
 """
 import json
 import re
@@ -59,17 +71,129 @@ def _behaviours():
     return sorted(BY_BEHAVIOUR)
 
 
+EFFECTS = {
+    "bubble": "the air bubble that rises from him under water",
+    "splash": "the splash where he goes into or out of the water's surface",
+    "spray": "a waterfall's spray on his head",
+    "puff": "the puff of smoke something vanishes in (SMB3: a Piranha Plant's death, what he runs into with the star)",
+}
+STEPS = re.compile(r"^step([1-9][0-9]*)$")
+
+
+def _effect_entry(effect, game, spec, shared=False):
+    """An effect as the page edits an entry: {"kind": "effect", "name", "game",
+    "effect", "shared", "spec": {sheet, size, transparent, frames, _comment}}."""
+    page = {k: spec[k] for k in ("_comment", "sheet", "transparent") if k in spec}
+    if effect == "bubble":
+        x, y, w, h = spec["frame"]
+        page["size"], page["frames"] = [w, h], {"bubble": [x, y, w, h]}
+    else:
+        steps = [st if isinstance(st[0], list) else [st] for st in spec["frames"]]
+        first = steps[0][0]
+        page["size"] = [first[2], first[3]]
+        if all(len(st) == 1 for st in steps):
+            page["frames"] = {effect: [st[0] for st in steps]}
+        else:
+            page["frames"] = {f"step{i + 1}": (st if len(st) > 1 else st[0]) for i, st in enumerate(steps)}
+    name = "bubble" if shared else prefix(game) + effect
+    return {"kind": "effect", "name": name, "game": game, "effect": effect, "shared": shared, "spec": page,
+            "settings": {"class": None, "settings": [], "notes": []}}
+
+
+def _effects(theme):
+    out = []
+    if "bubble" in theme:
+        out.append(_effect_entry("bubble", game_of(theme["bubble"]["sheet"]), theme["bubble"], shared=True))
+    for game, gspec in theme.get("games", {}).items():
+        for effect in EFFECTS:
+            if effect in gspec:
+                out.append(_effect_entry(effect, game, gspec[effect]))
+    return out
+
+
+def _effect_spec(effect, page):
+    """The page's entry back in the effect's own shape (raises ValueError if it won't do)."""
+    size = page["size"]
+    full = lambda o: list(o) if len(o) == 4 else [o[0], o[1], size[0], size[1]]
+    frames = page["frames"]
+    out = {k: page[k] for k in ("_comment", "sheet", "transparent") if k in page}
+    if effect == "bubble":
+        if list(frames) != ["bubble"] or not frames["bubble"] or isinstance(frames["bubble"][0], list):
+            raise ValueError("a bubble is one frame, in a group called bubble")
+        out["frame"] = full(frames["bubble"])
+        return out
+    if list(frames) == [effect]:
+        seq = frames[effect]
+        steps = [full(o) for o in (seq if isinstance(seq[0], list) else [seq])]
+    else:
+        nums = []
+        for name in frames:
+            m = STEPS.match(name)
+            if not m:
+                raise ValueError(f"its frames are one group called {effect} (a frame a step), "
+                                 "or step1, step2... (each step one frame or a choice of them)")
+            nums.append(int(m.group(1)))
+        if sorted(nums) != list(range(1, len(nums) + 1)):
+            raise ValueError("the steps go step1, step2... with none missing")
+        steps = []
+        for n in range(1, len(nums) + 1):
+            v = frames[f"step{n}"]
+            steps.append([full(o) for o in v] if isinstance(v[0], list) else full(v))
+    out["frames"] = steps
+    return out
+
+
+def _save_effect(req):
+    effect, game, shared, new = req.get("effect"), req.get("game"), bool(req.get("shared")), bool(req.get("new"))
+    if effect not in EFFECTS:
+        raise ValueError(f"an effect is one of {', '.join(EFFECTS)}")
+    spec = req["spec"]
+    _check("effect", (prefix(game_of(spec.get("sheet", ""))) or "x") + effect, spec)
+    out = _effect_spec(effect, spec)
+    theme = json.loads(THEME.read_text())
+
+    def kept(old):
+        """out in the order the entry had its keys, keeping any the page doesn't edit."""
+        old = old or {}
+        merged = {k: out[k] if k in out else v for k, v in old.items()
+                  if k in out or k not in ("_comment", "sheet", "transparent", "frame", "frames")}
+        merged.update({k: v for k, v in out.items() if k not in merged})
+        return merged
+    if shared:
+        if effect != "bubble":
+            raise ValueError("only the bubble is every game's")
+        theme["bubble"] = kept(theme.get("bubble"))
+    else:
+        game = game_of(spec["sheet"]) if new else game
+        if game not in theme.get("games", {}):
+            raise ValueError(f"no game {game!r} in mario.json")
+        gspec = theme["games"][game]
+        if new and effect in gspec:
+            raise ValueError(f"{game} already has its own {effect}")
+        if not new and effect not in gspec:
+            raise ValueError(f"{game} has no {effect} of its own")
+        gspec[effect] = kept(gspec.get(effect))
+    _write(THEME, dump(theme))
+    return {"ok": True}
+
+
 def state():
     theme = json.loads(THEME.read_text())
     entries = [{"kind": e.kind, "name": e.name, "game": e.game, "spec": e.spec,
                 "settings": settings({"kind": e.kind, "spec": e.spec, "game": e.game})}
                for e in Catalog(SPRITES).entries()]
+    effects = _effects(theme)
     names = Counter(f for e in entries for spec in [e["spec"]] + [e["spec"][v] for v in VARIANTS if v in e["spec"]]
                     for f in (spec["frames"] if "frames" in spec else spec))
     others = Counter(k for e in entries for k in e["spec"] if k not in FORM_KEYS)
     skies = {g: spec.get("sky") for g, spec in theme.get("games", {}).items()}
     families = sorted({e["spec"]["family"] for e in entries if "family" in e["spec"]})
-    return {"entries": entries, "sheets": _sheets(), "behaviours": _behaviours(), "families": families,
+    from spriteboard.mario.games import tuning
+    from spriteboard.mario.enemies.base import PUFF_FRAME
+    rates = {g: {"splash": tuning(g).SPLASH_FRAME, "spray": tuning(g).SPRAY_FRAME, "puff": PUFF_FRAME}
+             for g in ("SMB1", "SMB3", "SMW")}
+    return {"entries": entries + effects, "sheets": _sheets(),
+            "effects": EFFECTS, "effect_rates": rates, "behaviours": _behaviours(), "families": families,
             "used_in": _used_in(theme),
             "frame_names": [n for n, _ in names.most_common()],
             "settings": [n for n, _ in others.most_common()],
@@ -190,6 +314,8 @@ def _write(path, text):
 
 
 def save(req):
+    if req.get("kind") == "effect":
+        return _save_effect(req)
     kind, name, spec, new = req["kind"], req["name"], req["spec"], bool(req.get("new"))
     _check(kind, name, spec)
     other = Catalog(SPRITES).get(name)

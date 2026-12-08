@@ -186,7 +186,9 @@ class BonyBeetle(DryBones):
 
 class MontyMole(Enemy):
     """A Monty Mole (SMW) shakes the dirt, bursts out (bits of dirt flying) in a hop,
-    then runs at the hero."""
+    then runs at the hero. It comes out of the ground (the game's ground kind: a
+    mound of dirt shaking) or out of a wall (its ledge kind: a clod of dirt shaking
+    a way up, which it leaps out of and down)."""
     BEHAVIOURS = ("mole",)
     DIFFERS = ("Only the game's chasing kind; the one that hops along without chasing isn't used.",)
     WATCHED = ("emerge", "popout")
@@ -197,11 +199,18 @@ class MontyMole(Enemy):
         Setting("pop", game_rise(0x50, 3), "px", "its hop out (as high as keeps it on the panel)"),
         Setting("speed", slowed(90), "px/s", "running at him (the game's chasing kind, at its top speed)"),
         Setting("anim", 4, "frames", "a step of its run"),
+        Setting("wall", 0.6, "", "of the time it comes out of a wall (the levels it's in: 21 ledge ones to 14 in the ground)"),
+        Setting("wall_lift", (4, 6), "px", "the clod in the wall, up off the ground", game=PANEL),
+        Setting("wall_pop", 4, "px", "its leap out of the wall, up before it drops (as high as keeps it on the panel)", game=PANEL),
     )
 
     def start(self):
         self.state, self.timer = "emerge", self.setting("dirt_time")
         self.chunks = []                                      # bits of dirt: [x, lift, vx, vy]
+        self.wall = "wall" in self.frames and random.random() < self.setting("wall")
+        if self.wall:
+            lo, hi = self.setting("wall_lift")
+            self.lift = float(random.randint(int(lo), int(hi)))
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behaviour):
@@ -221,10 +230,19 @@ class MontyMole(Enemy):
                 self.state, self.t = "popout", 0.0
                 cx = self.x + 4
                 upper, lower = (launch(up, self.gravity) for up in MOLE_DIRT_UP)
-                self.chunks = [[cx + ox, 4.0 + oy, vx, vy] for ox, oy, vx, vy in
+                if self.wall:
+                    # out of the clod: its bits burst from where it was, and it leaps down
+                    self.vy = launch(fit_height(self.setting("wall_pop"), self.height, self.lift), self.gravity)
+                    upper, lower = upper, upper * 0.6
+                self.chunks = [[cx + ox, self.lift + (8.0 if self.wall else 4.0) + oy, vx, vy] for ox, oy, vx, vy in
                                ((-2, 4, -12, upper), (6, 4, 12, upper), (-2, 0, -10, lower), (6, 0, 10, lower))]
                 if self.hero_x is not None:
                     self.dir = 1 if self.hero_x > self.x else -1
+        elif self.state == "popout" and self.wall:
+            self.vy = self.fall(self.vy, dt)
+            self.lift += self.vy * dt
+            if self.lift <= 0 and self.vy < 0:
+                self.state, self.lift, self.vy, self.speed, self.walked = "walk", 0.0, 0.0, self.setting("speed"), 999.0
         elif self.state == "popout":
             self.t += dt
             high = fit_height(self.setting("pop"), self.height)
@@ -236,7 +254,7 @@ class MontyMole(Enemy):
     @property
     def frame(self):
         if self.state == "emerge":
-            dirt = self.frames["dirt"]
+            dirt = self.frames["wall" if self.wall else "dirt"]
             return dirt[int(self.anim / frames(self.setting("dirt_anim"))) % len(dirt)]
         if self.state == "popout":
             return self.frames["out"]
@@ -248,7 +266,7 @@ class MontyMole(Enemy):
     def _draw_behind(self, img):
         for cx, clift, cvx, _ in self.chunks:
             # its dirt flying
-            ch = self.frames["chunk"]
+            ch = self.frames["wall_chunk" if self.wall and "wall_chunk" in self.frames else "chunk"]
             cim = ch.get(cvx < 0)
             img.paste(cim, (round(cx), round(GROUND_Y - clift - ch.h)), cim)
 

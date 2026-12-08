@@ -1590,7 +1590,8 @@
             ],
             "enemies": {
                 "smw_boo": 4,
-                "smw_eerie_wavy": 2
+                "smw_eerie_wavy": 2,
+                "smw_green_bubble": 1
             },
             "background": "A7",
             "exits": [
@@ -3761,7 +3762,7 @@
             }
         },
         "smw_monty_mole": {
-            "_comment": "SMW Monty Mole: the dirt shakes a way off, it bursts out in a hop (bits of dirt flying) and runs at the hero (SMW: up to 90 px/s); stomped, it drops away",
+            "_comment": "SMW Monty Mole: the dirt shakes a way off (a mound in the ground, or a clod in a wall a way up), it bursts out in a hop (bits of dirt flying) and runs at the hero (SMW: up to 90 px/s); stomped, it drops away",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Various Enemies.png",
             "size": [16, 16],
             "faces": "left",
@@ -3782,7 +3783,12 @@
                     [128, 360, 16, 8],
                     [152, 360, 16, 8]
                 ],
-                "chunk": [176, 360, 8, 8]
+                "chunk": [176, 360, 8, 8],
+                "wall": [
+                    [80, 360, 16, 16],
+                    [104, 360, 16, 16]
+                ],
+                "wall_chunk": [192, 360, 8, 8]
             }
         },
         "smw_beetle": {
@@ -3903,7 +3909,7 @@
             }
         },
         "smw_rip_van_fish": {
-            "_comment": "SMW Rip Van Fish: swims in, settles on the seabed a way off from the hero, dozes (its Z's rising) and swims back off (walk: two asleep, two swimming)",
+            "_comment": "SMW Rip Van Fish: swims in, settles on the seabed a way off from the hero, dozes (its Z's rising) and swims back off (walk: swimming; sleep: dozing)",
             "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Aquatic Enemies.png",
             "size": [16, 16],
             "faces": "left",
@@ -3914,10 +3920,12 @@
             "behaviour": "doze",
             "frames": {
                 "walk": [
-                    [8, 64],
-                    [32, 64],
                     [120, 64],
                     [144, 64]
+                ],
+                "sleep": [
+                    [8, 64],
+                    [32, 64]
                 ],
                 "zs": [
                     [56, 64, 8, 8],
@@ -4764,8 +4772,7 @@
             "transparent": [
                 [0, 192, 192],
                 [0, 158, 0]
-            ],
-            "faces": "left"
+            ]
         },
         "smw_eerie": {
             "family": "eerie",
@@ -4783,8 +4790,7 @@
             "transparent": [
                 [0, 192, 192],
                 [0, 158, 0]
-            ],
-            "faces": "left"
+            ]
         },
         "smb3_spiny": {
             "sheet": "SMB3/Enemies & Bosses/NES - Super Mario Bros. 3 - Enemies & Bosses - Enemies.png",
@@ -5100,6 +5106,40 @@
             },
             "followers": 3,
             "lag": 0.35
+        },
+        "smw_pidget_bill": {
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "size": [16, 16],
+            "frames": {
+                "walk": [
+                    [376, 304]
+                ]
+            },
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "faces": "left",
+            "behaviour": "bullet"
+        },
+        "smw_green_bubble": {
+            "_comment": "SMW Big Bubble (Vanilla and Valley Ghost Houses): drifts across toward the hero on its slow wave, down in from above, low over his head (he ducks under it) and back up out (walk: the sheet's loop 1-2-3-2, 8 frames a step, as the game's)",
+            "sheet": "SMW/Enemies & Bosses/SNES - Super Mario World - Enemies & Bosses - Object Enemies & Hazards.png",
+            "size": [16, 16],
+            "behaviour": "big_bubble",
+            "frames": {
+                "walk": [
+                    [8, 24, 64, 64],
+                    [80, 24, 64, 64],
+                    [152, 24, 64, 64],
+                    [80, 24, 64, 64]
+                ]
+            },
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "faces": "left"
         }
     },
     "_order": "shuffle: pieces from every level mixed together; levels: each level in turn",
@@ -5161,7 +5201,10 @@
             "splash": {
                 "_comment": "where he goes into or out of the water's surface, wading: six steps, each of the last three one of a pair at random (the sheet's 1-2-1 pairs)",
                 "sheet": "SMB3/Miscellaneous/NES - Super Mario Bros. 3 - Miscellaneous - Particles and Effects.png",
-                "transparent": [68, 145, 190],
+                "transparent": [
+                    [68, 145, 190],
+                    [92, 204, 242]
+                ],
                 "frames": [
                     [1, 162, 16, 16],
                     [18, 162, 16, 16],
@@ -5183,12 +5226,32 @@
             "spray": {
                 "_comment": "a waterfall's spray on his head (the sheet's first of its four)",
                 "sheet": "SMB3/Miscellaneous/NES - Super Mario Bros. 3 - Miscellaneous - Particles and Effects.png",
-                "transparent": [68, 145, 190],
+                "transparent": [
+                    [68, 145, 190],
+                    [92, 204, 242]
+                ],
                 "frames": [
                     [1, 366, 16, 16],
                     [18, 366, 16, 16],
                     [35, 366, 16, 16],
                     [52, 366, 16, 16]
+                ]
+            },
+            "bubble": {
+                "_comment": "SMB3's own air bubble under water (the Particles sheet's Bubble, Normal)",
+                "sheet": "SMB3/Miscellaneous/NES - Super Mario Bros. 3 - Miscellaneous - Particles and Effects.png",
+                "transparent": [68, 145, 190],
+                "frame": [1, 334, 8, 8]
+            },
+            "puff": {
+                "_comment": "SMB3's puff of smoke (the Particles sheet's Puff, Normal): 8 frames each, big to little, flipping upside down as it goes (the game's poof); a Piranha Plant dies in it, and what he runs into with the star (a hammer, a boomerang, a spike ball) vanishes in it",
+                "sheet": "SMB3/Miscellaneous/NES - Super Mario Bros. 3 - Miscellaneous - Particles and Effects.png",
+                "transparent": [68, 145, 190],
+                "frames": [
+                    [1, 21, 16, 16],
+                    [18, 21, 16, 16],
+                    [35, 21, 16, 16],
+                    [52, 21, 16, 16]
                 ]
             }
         },
@@ -5227,11 +5290,27 @@
             "bubble": {
                 "_comment": "SMW's own air bubble (bottom left of the Mario sheet)",
                 "sheet": "SMW/Playable Characters/SNES - Super Mario World - Playable Characters - Mario.png",
-                "frame": [448, 1724, 8, 8],
+                "frame": [450, 1726, 8, 8],
                 "transparent": [
                     [0, 164, 164],
                     [0, 132, 132],
                     [0, 100, 100]
+                ]
+            },
+            "splash": {
+                "_comment": "SMW's own water splash, where he goes into or out of the water's surface (the Mario sheet's Water Splash, its five frames in turn)",
+                "sheet": "SMW/Playable Characters/SNES - Super Mario World - Playable Characters - Mario.png",
+                "transparent": [
+                    [0, 164, 164],
+                    [0, 132, 132],
+                    [0, 100, 100]
+                ],
+                "frames": [
+                    [308, 1722, 16, 16],
+                    [326, 1722, 16, 16],
+                    [344, 1722, 16, 16],
+                    [362, 1722, 16, 16],
+                    [380, 1722, 16, 16]
                 ]
             }
         }

@@ -1007,11 +1007,12 @@ class Hero:
         gap = shell.x - self.x
         self.state = "kick"
         self.face(1 if gap > 0 else -1)
-        if abs(gap) <= KICK_REACH:
+        if shell.kick_reach(self):
             self.state, self.timer = "idle", random.uniform(1.5, 3)
             self.kick_t = self.tune.KICK_POSE
             return "kick"
-        self.walk(dt, self.tune.WALK_SPEED)
+        if abs(gap) > KICK_REACH or shell.lift <= 0:
+            self.walk(dt, self.tune.WALK_SPEED)     # (close, under something hopping: he waits for it)
 
     def _get_on(self, dt, leaving):
         """Nothing to do about an enemy: wait (for the minute), wander, or head off."""
