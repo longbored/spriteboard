@@ -15,9 +15,9 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
   `.venv/bin/python tools/build_scenes.py`. It splits each scene into the
   level's 16 px tiles and finds each one on its game's tileset by its pattern
   (SMB1's tileset is in tidy cells; SMB3's is searched as a whole, and the
-  few tiles it only shows with coloured frames over their edges are redrawn
+  few tiles it only shows with colored frames over their edges are redrawn
   from the map in its palette, into `SMB3/scene-tiles.png`); the maps
-  and tileset use different emulator palettes, so colours come out in the
+  and tileset use different emulator palettes, so colors come out in the
   tileset's palette (the same one the sprites use). There are 36
   scenes. From Super Mario Bros., 20 from 13 levels: World 1 (hills,
   underground, treetops, the castle and Bowser's bridge), plus 2-1 (cloud floor,
@@ -33,15 +33,15 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
   scenes are shuffled together. Scenes only use flat ground with
   nothing solid, no coins and no blocks to bump into, since the hero can't
   interact with those.
-- **Sky:** every scene is drawn over its level's own sky colour (`sky`), as
+- **Sky:** every scene is drawn over its level's own sky color (`sky`), as
   the game draws it, at any hour: there's no weather and no day or night on
   the board. Maps with a black night sky drawn in (`"night": true`: 3-1, 3-3,
   6-2, 6-3) are in the shuffle like any other. A piece with no sky
   (underground, castle, underwater) has its enemies
-  use the level's indoor colours (`"indoor": "castle"` for 1-4, underground
+  use the level's indoor colors (`"indoor": "castle"` for 1-4, underground
   otherwise). A mostly-black scene counts as indoors even with a few
-  sky-coloured pixels in it; `"underwater": true` marks a level whose water is
-  its sky colour (SMB3 3-1), or a single scene of a level that's partly
+  sky-colored pixels in it; `"underwater": true` marks a level whose water is
+  its sky color (SMB3 3-1), or a single scene of a level that's partly
   underwater (see `pieces` below).
 - **The loop:** the hero walks in from one side and wanders. Every so often an
   enemy walks on from either side: Goombas mostly, green Koopas now and then,
@@ -70,7 +70,7 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
   over his head while Bloopers pulse in, bob in front of him and pulse off up
   and away. Green Cheep-Cheeps swim slowly past, bobbing, in the water rooms
   of 2-2, 3-5, 3-9 and 6-6 (teal-outlined there, a dark area), and light blue
-  in 3-Fortress 1 and 2's (the fortresses' sprite colours give the green one
+  in 3-Fortress 1 and 2's (the fortresses' sprite colors give the green one
   $2C cyan); in 7-4's water Spike Cheeps, the spiky black fish, drift across
   from either edge, twice as fast leftwards as rightwards, as on the game's
   screen. Passers-by wait for the hero to stop walking before they come.
@@ -171,7 +171,7 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
 - **The jump goes off the top:** the panel has 7 rows of ground, so to land on a
   16 px Goomba (or a 24 px Koopa) the hero leaves the top edge for a moment.
 - **`mario.json` keys:**
-  - each level: `sheet`, `sky` (its sky colour: see-through on the map, and
+  - each level: `sheet`, `sky` (its sky color: see-through on the map, and
     drawn behind its scenes), `top` (the map
     row the slice starts at), `pieces` (`[x, walk_from, walk_to]`, with an
     optional 4th number overriding `top`, and after it optionally the scene's
@@ -181,15 +181,15 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
     mix: the fish in a land level's water room), `enemies` (kind → how often it's
     picked), and optionally `game` (`SMB1` if not given), `night`, `indoor`,
     `underwater`, `slippery` (ice on every scene's floor), `outlines`
-    (`"teal"`: SMB3's dark-area enemy colours, every scene),
+    (`"teal"`: SMB3's dark-area enemy colors, every scene),
     and `erase` (map boxes `[x0, y0, x1, y1]` whose black pixels become sky, for
     things the window cuts off, like palm trunks whose fronds sit above it).
   - `games`: each game's `cast` (characters from `characters.json`), and its
     own items (1-up, star, bubble, SMB3's splash and spray).
   - `enemies` at the top level: where each enemy's frames are (`walk`, then
     `squished` or `shell`; Dry Bones' `collapse`, `pile` and `shake`), `faces: left` if the sheet draws it facing left,
-    `underground` / `castle` for the same frames in those colours, and
-    `behaviour` for the ones that don't walk on: `leap` (up into the
+    `underground` / `castle` for the same frames in those colors, and
+    `behavior` for the ones that don't walk on: `leap` (up into the
     hero's feet), `arc` (flies past), `hop` (hops over him), `bullet` (flies
     across; stomped or jumped over), `swim` (swims over his head), `flame`
     (Bowser's fire, over his head), `bones` (walks on; stomped, falls apart and
@@ -228,14 +228,14 @@ and the picker share:
   Each has an id (`S00`... still, `A0`... animated) and a name. The panels'
   labels are only palette swatches, so the names are ours.
 - **Their sky:** every panel's sky is a placeholder teal (0, 132, 132) that
-  the sheet's notes say to replace with one of 8 sky colours. It's filled
-  with the level's `sky` colour, so every SMW scene looks as the game draws
+  the sheet's notes say to replace with one of 8 sky colors. It's filled
+  with the level's `sky` color, so every SMW scene looks as the game draws
   it.
 - **Which background:** a level names its own in `background`. The sheets
   don't say which goes where, but a Lunar Magic export of every level does
   (whole levels as the game draws them, named by level number: `105.png` is
   Yoshi's Island 1). `tools/lunar_magic.py` matches each stage sheet to its
-  export, then finds the background panel and sky colour that show through its
+  export, then finds the background panel and sky color that show through its
   holes, and writes `tools/smw_levels.json`:
 
   ```bash
@@ -259,10 +259,10 @@ and the picker share:
   .venv/bin/python tools/lunar_magic.py --levels "/path/to/SMW Lunar Magic Data/Levels"
   ```
 
-  Each `.mwl` also holds the level's full 256-colour palette, which we don't
-  need: the ripped sheets already have their colours. Lunar Magic's
-  `Graphics/GFX*.bin` are the game's raw 8×8 tiles, with no colours (those
-  are in the ROM's palettes). The ripped sheets already have their colours,
+  Each `.mwl` also holds the level's full 256-color palette, which we don't
+  need: the ripped sheets already have their colors. Lunar Magic's
+  `Graphics/GFX*.bin` are the game's raw 8×8 tiles, with no colors (those
+  are in the ROM's palettes). The ripped sheets already have their colors,
   so we don't use the `.bin` files.
 - **Where on it:** as the game draws it (and Lunar Magic's exports show it).
   The background lies on the stage pixel for pixel, repeating every panel
@@ -283,27 +283,27 @@ and the picker share:
   Lake and Star World 2 scenes get one fish row at head height, a fish
   every 73 s or so. The Forest of Illusion 4 scene sits just below it and
   gets none.
-- **Building:** the stage maps are in the same colours as SMW's sheets, so
+- **Building:** the stage maps are in the same colors as SMW's sheets, so
   the build splits each scene's stage window into the stage's 16 px tiles and
   looks each one up exactly (the sheets' magenta, or the pipes sheet's dark
   red, for the stage's see-through pixels) on every sheet in `SMW/Tilesets/` (Athletic, Castle, Cloud, Forest,
   Ghost House, Ground, Switch Palace, Underground, Yoshi's House) and on the
   loose foreground tiles, pipes and objects in `SMW/Miscellaneous/`. A tile on
   several sheets comes from the one most of its level's tiles come from. A
-  tile on none of them that's one flat colour is drawn as that colour (the
+  tile on none of them that's one flat color is drawn as that color (the
   Bonus Game's tan sky, painted on the stage). Otherwise it's looked for again
-  in slightly other colours: a sheet's colour may be a shade off the stage's
+  in slightly other colors: a sheet's color may be a shade off the stage's
   (Donut Secret 2's ice, a used block's highlight), up to two pixels may be
   odd ones out (that block's highlight is a pixel longer on the stage), and
   what's nothing on a sheet (its see-through, its plain background, Switch
-  Palace's light pink) may be the tile's see-through or one backdrop colour
+  Palace's light pink) may be the tile's see-through or one backdrop color
   (the Bonus Game's blocks sit 3 px down the grid, over the stage's tan); the
-  board swaps those colours back and sets those pixels. Failing that, it's
+  board swaps those colors back and sets those pixels. Failing that, it's
   looked for in 8x8 quarters (Wendy's Castle's midway goal post, half a tile
   wide, from the animated sheet's 8x8 pieces). A tile on none even so would be
   cut from the stage into `SMW/scene-tiles.png`; today all 521 stage tiles in
-  view come from the sheets (22 with colours swapped or pixels set, 2 in
-  quarters) or are a plain colour (8), and every scene is drawn from them. The
+  view come from the sheets (22 with colors swapped or pixels set, 2 in
+  quarters) or are a plain color (8), and every scene is drawn from them. The
   background window (every frame) is cut into `SMW/scenes.png`.
 - **Animated tiles:** the stage sheets are stills, each ?-block, coin and so
   on caught in one frame. The game's animated tiles sheet
@@ -318,8 +318,8 @@ and the picker share:
   board draws them cycling, 8 steps at the game's 7.5 fps; the picker's preview cycles them too.
 - SMW scenes star SMW's small Mario and Luigi (`smw_mario`, `smw_luigi` in
   `characters.json`). In SMW, Luigi is
-  Mario in other colours, so his entry is Mario's sheet and frames with a
-  `recolor`: each `[Mario's colour, Luigi's]`, from the game's 10-colour Mario
+  Mario in other colors, so his entry is Mario's sheet and frames with a
+  `recolor`: each `[Mario's color, Luigi's]`, from the game's 10-color Mario
   and Luigi palettes (its shared palette, entries 276–295). Any entry can have
   one, and yours can change it (see Sprite sheets).
   On their sheets each frame sits in a 48×48 box with a 16 px wide frame
@@ -327,9 +327,9 @@ and the picker share:
   bounding boxes). Frames are cut from the 16 px frame with the feet on the
   bottom row, and every teal shade is see-through.
 - SMW's enemies (the `smw_` kinds in `mario.json`): Koopas in all
-  four colours, green Paratroopas (hop over) and red ones (fly past), the
+  four colors, green Paratroopas (hop over) and red ones (fly past), the
   round Goomba, Rex, Buzzy Beetle, Boo, Dry Bones, Cheep-Cheeps (leaping and
-  swimming) and Bullet Bill. Each uses one of the behaviours the other games'
+  swimming) and Bullet Bill. Each uses one of the behaviors the other games'
   enemies already have, except the round Goomba (a Galoomba, `"stomped":
   "flip"`): stomped, it flips upside down and kicks its feet in place (its walk
   frames upside down) until the hero kicks it, and it flies off in an arc
@@ -419,7 +419,7 @@ and the picker share:
   Galoomba, which lights its fuse (the game's 255 frames, 4.25 s); kicked, it
   lands at the far end of the panel and lies there kicking its feet while he
   watches, and goes off when the fuse runs out (`boom`, the sheet's star
-  patterns, colour-cycling, 64 frames). In the game a Bob-omb left walking
+  patterns, color-cycling, 64 frames). In the game a Bob-omb left walking
   lights its own fuse; here he always deals with it first.
 - **Tuned to the game:** speeds and timings follow the SMW disassembly
   (SMWDisX, a sister repo). All horizontal speeds are slowed by one shared
@@ -540,7 +540,7 @@ and the picker share:
   - **Magikoopa:** he fades out in half the time he takes to fade in.
     His magic is the sheet's drawn spell: a circle, a diamond and a triangle
     circling each other (16 steps a turn, a step every 2 frames), all one
-    colour, red, green, yellow, blue (a colour every 4 frames), as in the
+    color, red, green, yellow, blue (a color every 4 frames), as in the
     game. Cast close to Mario, it passes over his head and he ducks; the top
     of its turn is off the top of the panel. Cast from the far end of the
     panel, it's aimed at the floor just short of him and bursts in a puff of
@@ -548,7 +548,7 @@ and the picker share:
     solid). Either way it never touches him.
   - **Bowser's fireballs:** they zigzag as they fall, one about every third
     of a second.
-- **Rip Van Fish** (`smw_rip_van_fish`, behaviour `doze`, open water): swims
+- **Rip Van Fish** (`smw_rip_van_fish`, behavior `doze`, open water): swims
   in (`walk`), slowing, and settles on the seabed SAFE_GAP from the hero, dozes
   a few seconds (`sleep`) with its Z's (`zs`) rising over its head, then turns
   round and swims back off.
@@ -557,13 +557,13 @@ and the picker share:
   (`spiky`, like the Spiny): the hero spin-jumps off its back, lands behind it,
   and it crawls on. In the game it crawls round blocks, walls and ceilings
   too; the panel only has the floor.
-- **Swooper** (`smw_swooper`, behaviour `swoop`; Vanilla Dome 1 and 2): hangs
+- **Swooper** (`smw_swooper`, behavior `swoop`; Vanilla Dome 1 and 2): hangs
   from the top (`hang`) 24–40 px from the hero for a second or so, then dives
   at him, its fall slowing to nothing while it picks up speed across (the
   game: 128 frames, up to 60 px/s, here its `swoop_time` 0.9 s and 14 px/s). It
   levels out just off the ground and flies on at him like a Bullet Bill: he
   stomps it (`"stomped": "fall"`: it drops away) or jumps clean over it.
-- **Monty Mole** (`smw_monty_mole`, behaviour `mole`; Cookie Mountain, Yoshi's
+- **Monty Mole** (`smw_monty_mole`, behavior `mole`; Cookie Mountain, Yoshi's
   Island 2): the dirt mound (`dirt`) shakes 26–36 px from the hero for the
   game's 32 frames, then it bursts out in a hop (`out`), four bits of dirt
   (`chunk`) flying, and runs at him (the game's chasing kind tops out at
@@ -578,7 +578,7 @@ and the picker share:
   knocked away he goes straight up and down.
 - **The star** (`star` under `games` → `SMW` in `mario.json`, `chance` of an
   ordinary enemy's turn): it bounces in from the side the hero isn't at, and
-  he goes to meet it. With it he flashes through the colours (`STAR_FLASH`,
+  he goes to meet it. With it he flashes through the colors (`STAR_FLASH`,
   more slowly near the end) and for `STAR_TIME` s runs straight into anything
   about on foot (shells and enemies walking off included), which flips over
   and falls away. Enemies come thick and fast meanwhile. It only comes when
@@ -656,7 +656,7 @@ and the picker share:
 - **The star** carries on into the next scene with whatever time is left.
 - **Red Paratroopas** can be the enemy timed to the minute: one flies in to
   hover short of him in time for the first stomp to land on it.
-- **Red Paratroopas** (`"behaviour": "hover"`; `wingless`: what it is without its wings) fly in low
+- **Red Paratroopas** (`"behavior": "hover"`; `wingless`: what it is without its wings) fly in low
   and hover SAFE_GAP short of the hero, all in view. Three stomps see one
   off: the first takes its wings and it drops as a red Koopa that walks at him
   (he bounces back clear), the second knocks it out of its shell, and he
@@ -713,7 +713,7 @@ and the picker share:
   a spin jump leaves is the Mario sheet's own (Smoke, under Other Sprites and
   Effects). On the enemy sheets each frame sits in a teal
   (0, 192, 192) box on green (0, 158, 0); both are see-through. Darker teals
-  are real colours (the Buzzy Beetle's shell). A new SMW level's `enemies`
+  are real colors (the Buzzy Beetle's shell). A new SMW level's `enemies`
   come from where the game puts its own (`smw.default_enemies()`, from the
   Lunar Magic table): Yoshi's Island 1 gets Rexes and Bullet Bills. Stages
   whose enemies aren't cut yet (Chucks, Podoboos, Piranha Plants...) get
@@ -734,11 +734,11 @@ and the picker share:
   to place it freely). Left/right arrows move a tile, up/down nudge 1 px
   (Shift: 8), Delete removes, Tab steps through.
 - Walk from / to set where Mario may wander in the window (0–48).
-- For a new map, check the map sky (the colour made see-through and drawn
+- For a new map, check the map sky (the color made see-through and drawn
   behind the scenes: pick the open sky, not water).
 - SMW maps have no map sky to pick. Instead there's a background menu (with
   the whole background shown and the selected scene's window boxed on it),
-  a nudge across and down, and SMW's 8 sky colours, which fill the
+  a nudge across and down, and SMW's 8 sky colors, which fill the
   background's sky. The preview animates animated backgrounds.
 - Water (none, under water, wading with the row its surface is at, or in a
   waterfall) and ice (none, all the floor, or stretches like `32-64, 0-16`)
@@ -777,7 +777,7 @@ docs/DEVELOPING.md for how the code is laid out and how to add things.
 - `demo.py scenes` shows every scene in turn with its number in the top-right
   corner, and prints it (`scene 37: 2-3, x=1156`), so a scene can be referred
   to by number. Numbers follow the order in `mario.json`.
-- `demo.py characters` runs each enemy, in each of its colourings, through
+- `demo.py characters` runs each enemy, in each of its colorings, through
   being dealt with.
 - While it runs, type (each followed by Enter): nothing for next, `b` for
   back, a number to jump, `p` to pause, and `q` to quit. `--seconds N` sets the time per scene, `--start N` where
@@ -807,7 +807,7 @@ sudo systemctl start spriteboard
 | `sheets.example.json` | Which file each sheet ID is, as named here; your own `sheets.json` goes over it |
 | `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets (not in the repo), laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (Mac only). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png`, `SMB3/scene-tiles.png` (and `SMW/scene-tiles.png`, if a stage tile is on no sheet) |
 | `spriteboard/scene.py` | The base scene: the panel's size and the clock |
-| `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behaviour), the planners, each game's tuning (see docs/DEVELOPING.md) |
+| `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behavior), the planners, each game's tuning (see docs/DEVELOPING.md) |
 | `spriteboard/font.py` | Clock digits: our own 3×5 (small) and 5×7 (large); the games' own, once cut from their font sheets |
 | `tools/build_scenes.py` | Rebuilds `scenes.json` (scenes as tileset tiles) from the level maps |
 | `tools/scene_picker.py` | Local web tool for choosing scenes by dragging boxes over a map |
@@ -842,13 +842,13 @@ or built anything.
 
 The Sprites tab places each character's frames (`characters.json`) and each
 enemy's (`mario.json`'s `enemies`) on its sheet. Pick one from the list: its
-frames are boxed on the sheet, a colour per group (walk, squished, shell...).
+frames are boxed on the sheet, a color per group (walk, squished, shell...).
 Click a box to select it and drag it, or nudge it with the arrows (shift: 8
 px; alt+arrows resize it, which gives it a size of its own); drag on the sheet
 to draw a new frame into the selected group, or double-click to drop one the
 entry's size. The form has the sheet, the frame size, faces left, the
-see-through colours (+ pick, then click the sheet), the indoor colours
-(underground, castle), the groups, the behaviour and other settings, and a
+see-through colors (+ pick, then click the sheet), the indoor colors
+(underground, castle), the groups, the behavior and other settings, and a
 preview of the selected group at about the game's rate (in its `recolor`, if
 it has one: give it in Other). Save checks every frame is on the sheet and
 writes only that entry. "Save to" says where: **my sprites.json** (the
@@ -873,8 +873,8 @@ A name is its game, then what it is: `smb1_mario`, `smw_luigi`, `smb1_goomba`,
 `smb3_cheep_swim`, `smw_koopa_red`, `smw_net_koopa_green` (Save refuses one whose
 name doesn't start with its sheet's game). The list has them by game, without
 the prefix: its characters, then its enemies by family. An enemy's `"family"` names the character it's a
-form of, so SMW's Koopas (each colour walking, the Paratroopas, the net Koopas)
-are under Koopa, whatever their colour or way of moving. Only the picker reads
+form of, so SMW's Koopas (each color walking, the Paratroopas, the net Koopas)
+are under Koopa, whatever their color or way of moving. Only the picker reads
 it; the board still treats each entry as its own enemy. Set it in the form's
 Family box.
 
@@ -900,7 +900,7 @@ writes a single frame, scaled up 10×.
 Give the sheet an ID (`<game>/<kind>/<name>`, e.g. `smb1/characters/mario`), say
 which file it is in `sheets.json` (or the studio's Sheets tab), and add an entry
 to `characters.json` with that ID as its `sheet`: the frame size, the sheet's
-background colour (made transparent), and the top-left corner of each frame.
+background color (made transparent), and the top-left corner of each frame.
 `stand` is required; `walk` (a list, played in a loop), `skid` and `jump` are
 optional. Frames should face right. Sprites up to 16 px tall fit best: the clock
 takes the top 8 rows.
@@ -942,8 +942,8 @@ A sheet of yours that isn't laid out like the one here (Luigi on his own, a
 Goomba without the Bob-omb, another site's rip) needs its sprites described
 your way: `sprites.json` (not committed) is read over the repo's entries, by
 name. Each entry's keys replace the repo's: `sheet`, `frames`, `size`,
-`transparent`, `recolor` (`[[from, to], ...]` colours swapped, as SMW's Luigi
-is Mario in Luigi's colours); a `null` takes one out. A character or enemy goes
+`transparent`, `recolor` (`[[from, to], ...]` colors swapped, as SMW's Luigi
+is Mario in Luigi's colors); a `null` takes one out. A character or enemy goes
 by its name, an extra by what it is (`smoke`, `bubble`, `SMW splash`,
 `SMW digits`):
 

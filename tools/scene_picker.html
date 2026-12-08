@@ -44,6 +44,7 @@
   tr { cursor:pointer; }
   .swatch { display:inline-block; width:16px; height:16px; border:1px solid #000; vertical-align:middle; border-radius:2px; }
   .row { display:flex; gap:8px; align-items:center; margin:6px 0; flex-wrap:wrap; }
+  [hidden] { display:none !important; }
   #status { color:var(--dim); white-space:pre-wrap; font:11px/1.35 ui-monospace, Menlo, monospace; max-height:220px; overflow:auto; margin-top:8px; }
   .dirty { color:#ff9a6b; }
   .help { color:var(--dim); font-size:12px; }
@@ -120,8 +121,9 @@
       <label>across</label><input type="number" id="bgDx" value="0" step="8">
       <label>down</label><input type="number" id="bgDy" value="0" step="4">
     </div>
-    <div class="row skies"><label>Sky</label><span id="skyPick"></span></div>
-    <p class="help">The background lies on the stage as the game draws it, so a scene shows just what's around it on the map. Its sky is the colour picked here. The nudge shifts it, for every scene of this level.</p>
+    <div class="row skies" id="skyRow"><label>Sky</label><span id="skyPick"></span><span class="help" id="skyShare"></span></div>
+    <p class="help" id="noSky" hidden>This background has no sky showing, so it has no sky color.</p>
+    <p class="help">The background lies on the stage as the game draws it, so a scene shows just what's around it on the map. Where the background shows sky, it's the color picked here. The nudge shifts it, for every scene of this level.</p>
   </div>
   <h4>Scenes</h4>
   <table>
@@ -211,7 +213,7 @@ async function load() {
   const tc = t.getContext("2d");
   if (c.faces === "left") { tc.translate(w, 0); tc.scale(-1, 1); }
   tc.drawImage(sheet, fx, fy, w, h, 0, 0, w, h);
-  // the frame may be [x, y] (size from c.size) or [x, y, w, h]; one see-through colour or a list
+  // the frame may be [x, y] (size from c.size) or [x, y, w, h]; one see-through color or a list
   const d = tc.getImageData(0, 0, w, h);
   const keys = Array.isArray(c.transparent[0]) ? c.transparent : [c.transparent];
   for (let i = 0; i < d.data.length; i += 4)
@@ -263,11 +265,13 @@ async function bgFrame(id, f) {
         d.data[i] = ud[i]; d.data[i + 1] = ud[i + 1]; d.data[i + 2] = ud[i + 2];
       }
   }
+  let n = 0;
   for (let i = 0; i < d.data.length; i += 4)
     if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) {
-      d.data[i] = sky[0]; d.data[i + 1] = sky[1]; d.data[i + 2] = sky[2];
+      d.data[i] = sky[0]; d.data[i + 1] = sky[1]; d.data[i + 2] = sky[2]; n++;
     }
   cc.putImageData(d, 0, 0);
+  c.skyShare = n / (w * h);              // how much of it is sky (none: the sky color never shows)
   return bgCache[k] = c;
 }
 // as tools/smw.py's window(): where a scene's window sits on the background. It lies on the
@@ -308,6 +312,10 @@ function smwPanel() {
 async function bgThumb() {
   const id = bgId, f = await bgFrame(id, 0), t = $("bgThumb");
   if (id !== bgId) return;
+  // the sky setting only where the background shows some sky
+  const share = f.skyShare;
+  $("skyRow").hidden = share === 0; $("noSky").hidden = share !== 0;
+  $("skyShare").textContent = share ? `${share < 0.01 ? "under 1" : Math.round(share * 100)}% of this background` : "";
   t.width = f.width; t.height = f.height;
   const tc = t.getContext("2d");
   tc.fillStyle = `rgb(${sky})`; tc.fillRect(0, 0, t.width, t.height); tc.drawImage(f, 0, 0);

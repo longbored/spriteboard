@@ -12,7 +12,7 @@ The theme is the `spriteboard/mario/` package:
 |---|---|
 | `scene.py` | `MarioScene`: loads the theme and the built scenes, picks the next enemy from the level's mix, the minute sync, leaving and the next scene, drawing a frame. |
 | `hero.py` | `Hero`: his moves (walking, running, jumps and bounces, swimming, ice, ducking, looking up, pipes and doors), and his ways of dealing with an enemy (`_go_for`, `_kick_shell`, `_time_jump`, `_watch_pass`, `_dodge`, `_shake_off`...), and stepping off donut lifts in time. |
-| `enemies/` | One class per kind of behaviour. `base.py` has what every enemy shares; `walkers.py` (plain walkers, Dry Bones, Monty Moles), `shells.py` (walkers a stomp changes: shells, Koopas out of their shells, Galoombas on their backs, Rexes squashed; picked from the theme entry by `enemy_class`), `passers.py` (a class per kind of thing passing by on a planned path: swimmers, Thwimps, Boos...), `fliers.py` (Bullet Bills, the Grinder, Super Koopas, Swoopers, the red Paratroopa), `throwers.py` (Magikoopa, Chucks), `bros.py` (SMB3's throwers the hero dodges: the Hammer, Boomerang and Fire Bros, Spike, the Buster Beetle, the walking Ptooie), `goombas.py` (the Paragoomba, the Bomber Paragoomba and its Micro-Goombas), `risers.py` (Rocky Wrench, Wendy and Lemmy), `bowser.py`, `items.py` (the 1-up and the star). |
+| `enemies/` | One class per kind of behavior. `base.py` has what every enemy shares; `walkers.py` (plain walkers, Dry Bones, Monty Moles), `shells.py` (walkers a stomp changes: shells, Koopas out of their shells, Galoombas on their backs, Rexes squashed; picked from the theme entry by `enemy_class`), `passers.py` (a class per kind of thing passing by on a planned path: swimmers, Thwimps, Boos...), `fliers.py` (Bullet Bills, the Grinder, Super Koopas, Swoopers, the red Paratroopa), `throwers.py` (Magikoopa, Chucks), `bros.py` (SMB3's throwers the hero dodges: the Hammer, Boomerang and Fire Bros, Spike, the Buster Beetle, the walking Ptooie), `goombas.py` (the Paragoomba, the Bomber Paragoomba and its Micro-Goombas), `risers.py` (Rocky Wrench, Wendy and Lemmy), `bowser.py`, `items.py` (the 1-up and the star). |
 | `planners.py` | Paths for things that pass by, planned up front never to touch him. |
 | `dodge.py` | Things thrown at him, on paths worked out frame by frame from the game (`Missile`, `simulate`, `to_panel`), and his ways out of their way (stand, duck, step either way, hop), each tried against all of them (`choose`; a thrower asks `dodgeable` before it throws). An enemy that wants him to dodge answers `response` with `"dodge"` and gives `threats()` and `keep_away`. |
 | `games.py` | Each game's tuning (`Tuning` is SMW's; `SMB1` and `SMB3` override it): speeds, gravities, jumps and bounces, swimming, ice, the star, animation rates, the values kinds share across games, and which moves Mario has (`MOVES`). |
@@ -20,7 +20,7 @@ The theme is the `spriteboard/mario/` package:
 
 The theme's data is `spriteboard/sprites/mario.json`: the levels (scenes, enemy
 mixes, exits, pipes...), the enemies (sheet frames and settings, and each one's
-`"behaviour"`), and per-game items.
+`"behavior"`), and per-game items.
 
 ## How a frame goes
 
@@ -47,7 +47,7 @@ the background and the scene, then `_update_cast`:
 ## Adding an enemy
 
 **One that behaves like an existing one:** add its entry to `"enemies"` in
-`mario.json`: its sheet, `size`, `frames`, `"behaviour"` and settings. Then add
+`mario.json`: its sheet, `size`, `frames`, `"behavior"` and settings. Then add
 it to a level's `"enemies"` mix. Plain walkers need nothing else, and the
 factory (`enemy_class` in `enemies/__init__.py`) picks a walker's class from
 its entry:
@@ -75,8 +75,8 @@ how much, and stay plain keys (the form's "Other").
 **One that does something new:**
 
 1. Subclass `Enemy` (or the class nearest it) in the `enemies/` module that fits.
-2. Give it `BEHAVIOURS = ("its_name",)`, add it to `CLASSES` in
-   `enemies/__init__.py`, and give its theme entry that `"behaviour"` (the red
+2. Give it `BEHAVIORS = ("its_name",)`, add it to `CLASSES` in
+   `enemies/__init__.py`, and give its theme entry that `"behavior"` (the red
    Paratroopa is `"hover"`, for example).
 3. Override only what's different:
    - `start()`: its first state.
@@ -134,7 +134,7 @@ while an SMW Galoomba walks at SMW's.
 
 A game's dynamics go in its tuning, not in new classes: its numbers, its
 gravities and its `MOVES` (the hero checks `can(move)`: the game has it and his
-sheet has the frames). Classes stay one per behaviour, shared by the games. A
+sheet has the frames). Classes stay one per behavior, shared by the games. A
 game gets a class of its own only when a kind behaves differently there, not
 just at other numbers; none needs one yet.
 

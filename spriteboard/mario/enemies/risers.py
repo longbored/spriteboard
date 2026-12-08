@@ -4,7 +4,7 @@ import random
 
 from ...scene import GROUND_Y, W
 from ..common import SAFE_GAP, frames, slowed
-from ..settings import PANEL, Setting
+from ..settings import PANEL, Frames, Setting
 from .base import SKIP, Enemy
 
 WRENCH_LIFT = 2       # the wrench cell's bottom edge above the ground (its art sits 4 px up)
@@ -44,7 +44,13 @@ class RockyWrench(RisesUp):
     """A Rocky Wrench (SMB3): up out of the hatch in the airship's deck, aims, throws a
     spinning wrench along at chest height (the hero hops it), then just sits there till
     he stomps it back down its hatch."""
-    BEHAVIOURS = ("wrench",)
+    BEHAVIORS = ("wrench",)
+    FRAMES = (
+        Frames("duck", "ducking into its hatch", need=True, many=False),
+        Frames("aim", "aiming", need=True, many=False),
+        Frames("throw", "throwing: one pose, or its steps", need=True),
+        Frames("wrench", "the wrench, spinning", need=True, many=True),
+    )
     WATCHED = ("rise", "aim", "throw", "wait")
     SETTINGS = (
         Setting("pop", frames(22), "s", "it takes to come up out of the deck (SMB3: 1 px every 2 frames)"),
@@ -58,7 +64,7 @@ class RockyWrench(RisesUp):
         return self.setting("wrench_speed")
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         """Up out of a hatch in the deck, a little way from the hero, facing him."""
         hero = scene.hero
         if hero.state != "idle":
@@ -132,7 +138,14 @@ class Koopaling(RisesUp):
     """Wendy or Lemmy (SMW), or a puppet of one: up out of a pipe the hero isn't on,
     taunts him a while (or, if he's coming for her, waits to be stomped: `plan`) and
     goes back down; stomped, she shows she's hit and drops back in."""
-    BEHAVIOURS = ("pipe",)
+    BEHAVIORS = ("pipe",)
+    FRAMES = (
+        Frames("hit", "hit, before dropping back down", many=True),
+        Frames("taunt_*", "a taunt (taunt_a, taunt_b...): one picked at random each time she comes up", many=True),
+    )
+    FLAGS = (
+        Setting("side_on", (), "groups", "taunts the sheet draws side-on, facing left: they turn to face him", options=("taunt_",)),
+    )
     DIFFERS = ("She goes down with one stomp.",)
     SETTINGS = (
         Setting("up", 2.5, "s", "she's up out of the pipe before going back down (twice that if he's "
@@ -152,7 +165,7 @@ class Koopaling(RisesUp):
         self.plan = random.choice(("stomp", "wait"))      # what the hero does about her
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         """Up out of a pipe he isn't on at all."""
         if scene.hero.state != "idle":
             scene.hold(kind)
@@ -172,11 +185,11 @@ class Koopaling(RisesUp):
                    tune=scene.tune)
 
     @classmethod
-    def sync_rank(cls, behaviour):
+    def sync_rank(cls, behavior):
         return 2
 
     @classmethod
-    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
         """Up out of a pipe a jump away from him, in time to be stomped on the minute."""
         hero = scene.hero
         pipes = scene._free_pipes(near=(4, SAFE_GAP + 6))

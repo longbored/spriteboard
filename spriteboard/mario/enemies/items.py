@@ -6,7 +6,7 @@ from .base import Enemy
 
 class OneUp(Enemy):
     """A 1-up mushroom sliding along the ground."""
-    BEHAVIOURS = ("item",)
+    BEHAVIORS = ("item",)
 
     def response(self, hero):
         return "fetch" if self.state == "item" else super().response(hero)
@@ -17,7 +17,7 @@ class OneUp(Enemy):
 
 class Star(Enemy):
     """The star (SMW), bouncing in."""
-    BEHAVIOURS = ("star",)
+    BEHAVIORS = ("star",)
 
     def response(self, hero):
         return "meet_star" if self.state == "star" else super().response(hero)
@@ -37,7 +37,7 @@ class Star(Enemy):
     def frame(self):
         if self.state == "star":
             walk = self.frames["walk"]
-            return walk[int(self.anim / frames(2)) % len(walk)]   # (SMW: its colours change every 2 frames)
+            return walk[int(self.anim / frames(2)) % len(walk)]   # (SMW: its colors change every 2 frames)
         return super().frame
 
     @property

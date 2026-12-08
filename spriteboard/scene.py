@@ -8,7 +8,7 @@ from . import font
 
 W, H = 64, 32
 GROUND_Y = 25            # first ground row; sprites stand on row 24
-CLOCK_COLOUR = (255, 236, 190)
+CLOCK_COLOR = (255, 236, 190)
 
 
 def clamp(v, lo=0.0, hi=1.0):
@@ -40,7 +40,7 @@ class Scene:
     def _draw_clock(self, img, now, pos=None):
         """The clock in its corner, or with its top-left at pos."""
         text = self._clock_text(now)
-        colour = font.HUD_WHITE.get(self.clock_size, CLOCK_COLOUR)     # (a game's own digits: its white)
+        color = font.HUD_WHITE.get(self.clock_size, CLOCK_COLOR)     # (a game's own digits: its white)
         tw, th = self._clock_size(text)
         if pos:
             x, y = pos
@@ -56,7 +56,7 @@ class Scene:
                 x, y = x - 1, y - 1
         else:
             draw = {"large": font.draw_text}.get(self.clock_size, font.draw_tiny)
-        draw(img, text, x, y, colour, outline=(0, 0, 0))
+        draw(img, text, x, y, color, outline=(0, 0, 0))
 
 
 class ClockScene(Scene):

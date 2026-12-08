@@ -1,7 +1,7 @@
 // The Sprites tab: where each character's and enemy's frames are on its sheet.
 //
 // The entry being edited is held as a model (M): its sheet, size, see-through
-// colours and, for each set of frames (outdoors, and any indoor colours), its
+// colors and, for each set of frames (outdoors, and any indoor colors), its
 // groups of frames in order: {name, list, frames: [[x, y] | [x, y, w, h]]}.
 // "list" says whether the group is saved as a list (an animation) or a single
 // frame. Saving turns the model back into the entry, keeping the order of the
@@ -12,7 +12,7 @@
   const VARIANT_LABEL = { frames: "Outdoors", underground: "Underground", castle: "Castle" };
   const HUES = [8, 200, 45, 130, 280, 330, 170, 25, 240, 90];
 
-  let S = null;              // the server's state: entries, sheets, behaviours...
+  let S = null;              // the server's state: entries, sheets, behaviors...
   let M = null;              // the entry being edited
   let original = null;       // its entry as loaded (for key order and Discard)
   let variant = "frames", gi = 0, fi = 0;   // selected set, group and frame
@@ -68,10 +68,11 @@
       singleKey: !!t && isFrame(t),
       facesLeft: spec.faces === "left",
       family: spec.family || "",
-      behaviour: spec.behaviour || "",
+      behavior: spec.behavior || "",
       comment: spec._comment || "",
       other,
       settings: set.settings, notes: set.notes, cls: set.class,   // what its class reads (settings.py)
+      frames: set.frames || [],                                   // ...and the frame groups it draws
       values,                                                     // ...and the entry's overrides
       why: { ...(spec._why || {}) },                              // ...and why, a line each
       sets: Object.fromEntries(VARIANTS.filter((v) => spec[v]).map((v) => [v, groupsOf(spec[v])])),
@@ -88,7 +89,7 @@
     if (M.facesLeft) out.faces = "left";
     if (M.transparent.length) out.transparent = M.transparent.length === 1 && M.singleKey ? M.transparent[0] : M.transparent;
     for (const v of VARIANTS) if (M.sets[v]) out[v] = framesOf(M.sets[v]);
-    if (M.behaviour) out.behaviour = M.behaviour;
+    if (M.behavior) out.behavior = M.behavior;
     Object.assign(out, M.other, M.values);
     const why = Object.fromEntries(Object.entries(M.why).filter(([k, v]) => v && k in M.values));
     if (Object.keys(why).length) out._why = why;
@@ -234,7 +235,7 @@
     return new Set(M.transparent.map((c) => (c[0] << 16) | (c[1] << 8) | c[2]));
   }
 
-  // One frame cut off the sheet, see-through colours cleared, as a canvas.
+  // One frame cut off the sheet, see-through colors cleared, as a canvas.
   function recolored() {                       // its "recolor": [[from, to], ...] as a lookup
     const pairs = M.other.recolor || [];
     return new Map(pairs.map(([a, b]) => [(a[0] << 16) | (a[1] << 8) | a[2], b]));
@@ -514,6 +515,25 @@
       <button id="f-revert" title="Take it out of sprites.json">${original.in_repo ? "Back to the repo's" : "Remove it"}</button></p>`;
   }
 
+  // keys the code reads that have no control of their own yet (the rest of Other is
+  // read by nothing, and flagged)
+  const OTHER_KEYS = {
+    recolor: [null, "colors swapped as its frames are cut: [[[r, g, b], [r, g, b]], ...], each from, then to"],
+    shot: ["enemy", 'what it throws: "frames" (its group), "at" (where from), "speed", "chance"'],
+    walk_frame_time: ["character", "seconds each walking frame shows (0.1)"],
+    speed: ["character", "how fast he walks (7)"],
+  };
+  function otherNote() {
+    const keys = Object.keys(M.other).filter((k) => !k.startsWith("_"));
+    if (!keys.length) return "";
+    return `<ul class="sp-other-keys small">${keys.map((k) => {
+      const known = OTHER_KEYS[k];
+      return known && (!known[0] || known[0] === M.kind)
+        ? `<li><strong>${esc(k)}</strong>: ${esc(known[1])}</li>`
+        : `<li class="warn"><strong>${esc(k)}</strong>: nothing reads this${M.cls ? ` (not a ${esc(M.cls)} setting)` : ""}</li>`;
+    }).join("")}</ul>`;
+  }
+
   function renderForm() {
     const f = $("sp-form");
     if (!M) { f.innerHTML = ""; return; }
@@ -550,7 +570,7 @@
           <label>See-through</label>
           <div class="row" id="f-keys">${M.transparent.map((c, i) =>
             `<span class="swatch" title="rgb(${c.join(", ")})"><i style="background: rgb(${c.join(",")})"></i><button data-key="${i}" title="Remove">×</button></span>`).join("")}
-            <button id="f-pick" title="Then click the colour on the sheet">+ pick</button></div>
+            <button id="f-pick" title="Then click the color on the sheet">+ pick</button></div>
         </div>
       </section>
 
@@ -558,13 +578,13 @@
         <h4>Frames</h4>
         <div class="row">${VARIANTS.filter((v) => M.sets[v]).map((v) =>
           `<button data-variant="${v}" class="${v === variant ? "on-btn" : ""}">${VARIANT_LABEL[v]}</button>`).join("")}
-          ${enemy && VARIANTS.some((v) => !M.sets[v]) ? `<select id="f-add-variant"><option value="">+ indoor colours…</option>${
+          ${enemy && VARIANTS.some((v) => !M.sets[v]) ? `<select id="f-add-variant"><option value="">+ indoor colors…</option>${
             VARIANTS.filter((v) => !M.sets[v]).map((v) => `<option value="${v}">${VARIANT_LABEL[v]}</option>`).join("")}</select>` : ""}
         </div>
         <div id="f-groups" class="sp-groups"></div>
         <div class="row">
           <input id="f-group-name" class="grow" list="f-names" placeholder="${effect ? (M.effect === "bubble" ? "a bubble is one group, bubble" : `new group: step1, step2...`) : "new group, e.g. walk"}">
-          <datalist id="f-names">${S.frame_names.map((n) => `<option>${n}</option>`).join("")}</datalist>
+          <datalist id="f-names"></datalist>
           <button id="f-add-group">+ group</button>
         </div>
         <div class="sp-frame">
@@ -581,16 +601,16 @@
       </section>
 
       <section class="sp-sec">
-        <h4>${enemy ? "Behaviour" : effect ? "Notes" : "Settings"}</h4>
+        <h4>${enemy ? "Behavior" : effect ? "Notes" : "Settings"}</h4>
         <div class="sp-grid">
-          ${enemy ? `<label for="f-behaviour">Moves</label>
-          <select id="f-behaviour"><option value="">walk (the default)</option>${S.behaviours.filter((b) => b !== "walk").map((b) =>
-            `<option ${b === M.behaviour ? "selected" : ""}>${b}</option>`).join("")}</select>` : ""}
+          ${enemy ? `<label for="f-behavior">Moves</label>
+          <select id="f-behavior"><option value="">walk (the default)</option>${S.behaviors.filter((b) => b !== "walk").map((b) =>
+            `<option ${b === M.behavior ? "selected" : ""}>${b}</option>`).join("")}</select>` : ""}
         </div>
         ${enemy ? settingsTable() : ""}
         <div class="sp-grid">
           ${effect ? "" : `<label for="f-other" title="Any other keys of the entry, as JSON (what isn't one of its settings above)">Other</label>
-          <textarea id="f-other" rows="3" placeholder='e.g. {"speed": 20, "anim": 6}'>${esc(other)}</textarea>`}
+          <div><textarea id="f-other" rows="3" placeholder="nothing else">${esc(other)}</textarea>${otherNote()}</div>`}
           <label for="f-comment">Notes</label>
           <textarea id="f-comment" rows="4">${esc(M.comment)}</textarea>
         </div>
@@ -643,6 +663,38 @@
     return nums[0];
   }
 
+  // settings that aren't a number, each with its own control: a flag (yes or no), a
+  // choice (one of its options), an enemy (another of its game's), groups (of its own)
+  const WORDS = ["flag", "choice", "enemy", "groups"];
+  function settingInput(s, has) {
+    const v = M.values[s.key];
+    const opt = (val, label, on) => `<option value="${esc(val)}" ${on ? "selected" : ""}>${esc(label)}</option>`;
+    if (s.unit === "flag")
+      return `<select data-set="${s.key}">${opt("", `${s.default ? "yes" : "no"} (default)`, !has)}${
+        opt("true", "yes", has && v === true)}${opt("false", "no", has && v === false)}</select>`;
+    if (s.unit === "choice") {
+      const opts = (s.options || []).slice();
+      if (has && !opts.includes(v)) opts.push(v);           // (one its class doesn't know: kept, and flagged)
+      return `<select data-set="${s.key}">${opt("", `${s.default == null ? "neither" : s.default} (default)`, !has)}${
+        opts.map((o) => opt(o, (s.options || []).includes(o) ? o : `${o} (nothing reads this)`, has && v === o)).join("")}</select>`;
+    }
+    if (s.unit === "enemy") {
+      const names = S.entries.filter((e) => e.kind === "enemy" && e.game === M.game && e.name !== M.name).map((e) => e.name);
+      if (has && v && !names.includes(v)) names.push(v);
+      return `<select data-set="${s.key}">${opt("", `${s.default || "none"} (default)`, !has)}${
+        names.map((n) => opt(n, n, has && v === n)).join("")}</select>`;
+    }
+    if (s.unit === "groups") {
+      const pre = s.options || [];
+      const names = (M.sets.frames || []).map((g) => g.name).filter((n) => !pre.length || pre.some((p) => n.startsWith(p)));
+      const on = new Set(has ? v : s.default || []);
+      if (!names.length) return `<span class="dim small">no ${pre.map((p) => p + "…").join(", ") || ""} groups yet</span>`;
+      return `<div class="sp-checks">${names.map((n) =>
+        `<label class="check"><input type="checkbox" data-set="${s.key}" data-group="${esc(n)}" ${on.has(n) ? "checked" : ""}> ${esc(n)}</label>`).join("")}</div>`;
+    }
+    return `<input data-set="${s.key}" value="${has ? esc(fmt(v)) : ""}" placeholder="${esc(fmt(s.default))}">`;
+  }
+
   function settingsTable() {
     if (!M.settings.length) return "";
     let off = 0;
@@ -651,11 +703,7 @@
       const panel = s.game === "panel", why = has && M.why[s.key];
       const differs = has ? !!why : !panel && !same(v, s.game);
       if (differs) off++;
-      const input = s.unit === "flag"
-        ? `<select data-set="${s.key}"><option value="">${s.default ? "yes" : "no"} (default)</option>
-             <option value="true" ${has && M.values[s.key] === true ? "selected" : ""}>yes</option>
-             <option value="false" ${has && M.values[s.key] === false ? "selected" : ""}>no</option></select>`
-        : `<input data-set="${s.key}" value="${has ? esc(fmt(M.values[s.key])) : ""}" placeholder="${esc(fmt(s.default))}">`;
+      const input = settingInput(s, has);
       const game = has && !why ? `<span title="Its own value is taken to be the game's for this one">this one's</span>`
         : panel ? `<span class="dim" title="The game has nothing like it: the panel's own">panel's</span>`
         : `${esc(fmt(s.game))}${s.in_game ? ` <span class="dim">(${esc(s.in_game)})</span>` : ""}`;
@@ -664,7 +712,7 @@
         : differs ? `<div class="sp-why-text dim">not the game's (no reason given yet)</div>` : "";
       return `<div class="sp-set ${has ? "has" : ""} ${differs ? "differs" : ""}">
           <label title="${esc(s.meaning)}">${esc(s.key)}</label>
-          <div class="sp-set-val">${input}<span class="unit">${esc(s.unit === "flag" ? "" : s.unit)}</span></div>
+          <div class="sp-set-val">${input}<span class="unit">${esc(WORDS.includes(s.unit) ? "" : s.unit)}</span></div>
           <div class="sp-set-game" title="What the game has">${game}</div>
           <div class="sp-set-note">${esc(s.meaning)}${reason}</div>
         </div>`;
@@ -679,7 +727,7 @@
       </div>`;
   }
 
-  // what class it is (its behaviour, stomped, frames) decides its settings: ask again
+  // what class it is (its behavior, stomped, frames) decides its settings: ask again
   // (true if it got them; never throws, so the entry still opens without them)
   async function refreshSettings() {
     if (!M || M.kind !== "enemy") return true;
@@ -695,7 +743,67 @@
     const keys = new Set(res.settings.map((s) => s.key));
     for (const k of Object.keys(M.values)) if (!keys.has(k)) { M.other[k] = M.values[k]; delete M.values[k]; }
     for (const k of Object.keys(M.other)) if (keys.has(k)) { M.values[k] = M.other[k]; delete M.other[k]; }
-    M.settings = res.settings; M.notes = res.notes; M.cls = res.class;
+    M.settings = res.settings; M.notes = res.notes; M.cls = res.class; M.frames = res.frames || [];
+    return true;
+  }
+
+  // --- its frame groups: what its class draws (settings.py's Frames) --------------------
+  // A group named like one its class declares says what it's for; one nothing declares
+  // is flagged (nothing draws it); the declared ones it hasn't got are offered as slots.
+
+  function declared(name) {
+    for (const f of M.frames)
+      if (f.name === name || (f.name.endsWith("*") && name.startsWith(f.name.slice(0, -1)))) return f;
+    if (M.other.shot && M.other.shot.frames === name)
+      return { name, meaning: 'what it throws (its "shot" names this group)', need: false, many: true };
+    return null;
+  }
+
+  function missingGroups() {
+    if (variant !== "frames") return [];            // (an indoor set falls back on the outdoor frames)
+    const have = new Set(groups().map((g) => g.name));
+    return M.frames.filter((f) => !f.name.endsWith("*") && !have.has(f.name));
+  }
+
+  function groupNames() {                           // what the new-group box offers
+    if (!M.frames.length) return S.frame_names;
+    return [...missingGroups().map((f) => f.name), ...M.frames.filter((f) => f.name.endsWith("*")).map((f) => f.name.slice(0, -1))];
+  }
+
+  function groupMeaning(g) {
+    if (!M.frames.length) return "";
+    const f = declared(g.name);
+    if (!f) return `<div class="group-meaning warn" title="Its class (${esc(M.cls || "")}) has no group by this name: rename it, or remove it">Nothing draws a group called ${esc(g.name)}</div>`;
+    return `<div class="group-meaning">${esc(f.meaning)}${f.need ? ' <span class="dim">(needed)</span>' : ""}</div>`;
+  }
+
+  function slotsHtml() {
+    const missing = missingGroups();
+    if (!missing.length) return "";
+    const needed = missing.some((f) => f.need);
+    return `<details class="sp-slots" ${needed ? "open" : ""}>
+        <summary class="small">${needed ? '<span class="warn">Missing a group it needs</span> · ' : ""}${missing.length} more it can draw</summary>
+        ${missing.map((f) => `<div class="slot ${f.need ? "need" : ""}">
+          <button data-slot="${esc(f.name)}" title="Add a ${esc(f.name)} group">+ ${esc(f.name)}</button>
+          <span class="small">${esc(f.meaning)}${f.many ? "" : ' <span class="dim">(one frame)</span>'}</span></div>`).join("")}
+      </details>`;
+  }
+
+  function addGroup(name) {
+    if (!/^[a-z][a-z0-9_]*$/.test(name)) { status("A group's name is lower case letters, digits and _", "err"); return false; }
+    if (groups().some((g) => g.name === name)) { status(`There's already a ${name}`, "err"); return false; }
+    const near = groups()[gi]?.frames[fi];
+    const b = near ? box(near) : [0, 0, ...M.size];
+    const many = !!(declared(name) || {}).many;
+    groups().push({ name, list: many, frames: [[b[0], b[1] + b[3] + 2]] });
+    gi = groups().length - 1; fi = 0;
+    return true;
+  }
+
+  // the groups it has can change what class it is (a shell, naked_walk): ask again
+  async function groupsChanged() {
+    await refreshSettings();
+    renderForm(); changed(); scrollToFrame();
   }
 
   function renderGroups() {
@@ -708,8 +816,11 @@
           <span class="muted small">${g.list ? `${g.frames.length} frame${g.frames.length > 1 ? "s" : ""}` : "one frame"}</span>
           <button data-dup="${i}" title="Add a frame after the last, the same size, beside it">+ frame</button>
           <button data-del="${i}" title="Remove this group">×</button></div>
+        ${groupMeaning(g)}
         <div class="chips" data-chips="${i}"></div>
-      </div>`).join("");
+      </div>`).join("") + slotsHtml();
+    const names = $("f-names");
+    if (names) names.innerHTML = groupNames().map((n) => `<option>${esc(n)}</option>`).join("");
     renderChips();
   }
 
@@ -749,7 +860,7 @@
     if (!t || !M) return;
     if (t.dataset.key !== undefined) { M.transparent.splice(+t.dataset.key, 1); renderForm(); changed(); }
     else if (t.id === "f-remove-frame") removeFrame();
-    else if (t.id === "f-pick") { $("sp-pick").checked = true; status("Click the colour on the sheet", ""); }
+    else if (t.id === "f-pick") { $("sp-pick").checked = true; status("Click the color on the sheet", ""); }
     else if (t.dataset.variant) { variant = t.dataset.variant; gi = fi = 0; renderForm(); draw(); scrollToFrame(); }
     else if (t.dataset.select !== undefined) { gi = +t.dataset.select; fi = 0; renderGroups(); draw(); showFrame(); scrollToFrame(); }
     else if (t.dataset.frame) { [gi, fi] = t.dataset.frame.split(",").map(Number); renderGroups(); draw(); showFrame(); scrollToFrame(); }
@@ -765,16 +876,11 @@
       groups().splice(+t.dataset.del, 1);
       if (variant !== "frames" && !groups().length) { delete M.sets[variant]; variant = "frames"; }
       gi = Math.max(0, Math.min(gi, groups().length - 1)); fi = 0;
-      renderForm(); changed();
+      groupsChanged();
     } else if (t.id === "f-add-group") {
-      const name = $("f-group-name").value.trim();
-      if (!/^[a-z][a-z0-9_]*$/.test(name)) { status("A group's name is lower case letters, digits and _", "err"); return; }
-      if (groups().some((g) => g.name === name)) { status(`There's already a ${name}`, "err"); return; }
-      const near = groups()[gi]?.frames[fi];
-      const b = near ? box(near) : [0, 0, ...M.size];
-      groups().push({ name, list: false, frames: [[b[0], b[1] + b[3] + 2]] });
-      gi = groups().length - 1; fi = 0;
-      renderForm(); changed(); scrollToFrame();
+      if (addGroup($("f-group-name").value.trim())) groupsChanged();
+    } else if (t.dataset.slot !== undefined) {
+      if (addGroup(t.dataset.slot)) groupsChanged();
     } else if (t.id === "f-save") save(false);
     else if (t.id === "f-revert") revert();
     else if (t.id === "f-try") save(true);
@@ -820,8 +926,8 @@
     }
     else if (t.id === "f-faces") M.facesLeft = t.checked;
     else if (t.id === "f-family") M.family = t.value.trim().toLowerCase();
-    else if (t.id === "f-behaviour") {
-      M.behaviour = t.value;
+    else if (t.id === "f-behavior") {
+      M.behavior = t.value;
       const asked = await refreshSettings();
       renderForm();
       if (!asked) status("Couldn't get its settings: restart the studio (its server is older than this page)", "err");
@@ -829,10 +935,18 @@
     else if (t.dataset.set !== undefined) {
       const s = M.settings.find((x) => x.key === t.dataset.set);
       try {
-        const v = s.unit === "flag" ? (t.value === "" ? undefined : t.value === "true") : parseSetting(t.value, s);
+        let v;
+        if (s.unit === "flag") v = t.value === "" ? undefined : t.value === "true";
+        else if (s.unit === "choice" || s.unit === "enemy") v = t.value === "" ? undefined : t.value;
+        else if (s.unit === "groups") {
+          const on = new Set(s.key in M.values ? M.values[s.key] : s.default || []);
+          if (t.checked) on.add(t.dataset.group); else on.delete(t.dataset.group);
+          v = on.size ? (M.sets.frames || []).map((g) => g.name).filter((n) => on.has(n)) : undefined;
+        } else v = parseSetting(t.value, s);
         if (v === undefined) delete M.values[s.key]; else M.values[s.key] = v;
         status("", "");
       } catch (e) { status(e.message, "err"); return; }
+      if (WORDS.includes(s.unit)) await refreshSettings();      // (stomped, explodes: another class)
       renderForm();
     } else if (t.dataset.why !== undefined) { M.why[t.dataset.why] = t.value.trim(); renderForm(); }
     else if (t.id === "f-comment") M.comment = t.value.trim();
@@ -945,8 +1059,7 @@
     const s = 4, w = Math.max(...frames.map((x) => x.width)), h = Math.max(...frames.map((x) => x.height));
     if (c.width !== (w + 8) * s || c.height !== (h + 8) * s) { c.width = (w + 8) * s; c.height = (h + 8) * s; }
     const cx = c.getContext("2d");
-    const sky = S.skies[M.game] || S.skies.SMB1 || [92, 148, 252];
-    cx.fillStyle = `rgb(${sky.join(",")})`;
+    cx.fillStyle = "rgb(92, 148, 252)";                          // (a sky blue to see it against)
     cx.fillRect(0, 0, c.width, c.height);
     cx.imageSmoothingEnabled = false;
     const flip = M.facesLeft !== $("f-mirror").checked;      // shown facing right, as the game turns it

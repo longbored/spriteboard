@@ -5,8 +5,8 @@ game's backgrounds, then the stage. Shared by build_scenes.py and scene_picker.p
 The background sheets (SMW/Backgrounds/) are grids of 512-wide panels, each a
 whole background (it repeats every 512 px across). The animated sheet has one
 background per row, its 4 frames side by side. Every panel's sky is a
-placeholder colour that the sheet's notes say to replace with one of SKIES:
-it's filled with the level's "sky" colour, so every SMW scene looks as the
+placeholder color that the sheet's notes say to replace with one of SKIES:
+it's filled with the level's "sky" color, so every SMW scene looks as the
 game draws it.
 """
 import json
@@ -33,11 +33,11 @@ _ANIM_ROWS = [28, 468, 908, 1348, 1788, 2228, 2668, 3108, 3548, 3988, 4428,
 
 _STILL_NAMES = [
     ["Hills (green)", "Hills (blue)", "Hills (olive)", "Hills and snowy peak"],
-    ["Bushes (green)", "Bushes (grey)", "Bushes (dark)", "Bushes (olive)"],
-    ["Rock spires (green)", "Rock spires (tan)", "Rock spires (grey)", "Rocks and clouds (ice)"],
-    ["Rocks and clouds (tan)", "Rocks and clouds (grey)", "Rocks and clouds (dark)", "Rocks and clouds (green)"],
+    ["Bushes (green)", "Bushes (gray)", "Bushes (dark)", "Bushes (olive)"],
+    ["Rock spires (green)", "Rock spires (tan)", "Rock spires (gray)", "Rocks and clouds (ice)"],
+    ["Rocks and clouds (tan)", "Rocks and clouds (gray)", "Rocks and clouds (dark)", "Rocks and clouds (green)"],
     ["Mountains (green)", "Mountains (tan)", "Hills (rounded)", "Cloud banks"],
-    ["Castle wall (blue)", "Castle wall (grey)", "Castle wall (olive)", "Castle windows (dark)"],
+    ["Castle wall (blue)", "Castle wall (gray)", "Castle wall (olive)", "Castle windows (dark)"],
     ["Mesh (light)", "Mesh (blue)", "Floating bricks", None],
     ["Silhouettes (dark)", "Silhouettes (red)", "Rubble", "Cloud strips (dark)"],
     ["Cloud strips (purple)", "Water", "Stars (layer 3 fish)", None],
@@ -45,7 +45,7 @@ _STILL_NAMES = [
 _ANIM_NAMES = ["Crystals (purple)", "Cave (brown)", "Cave (blue)", "Night sky", "Night sky (black ground)",
                "Ghost lights (green)", "Ghost lights (blue)", "Ghost lights (tan)", "Ghost lights (navy)",
                "Ghost lights (dark)", "Ghost lights (black)",
-               "Castle pillars (white)", "Castle pillars (grey)", "Castle pillars (blue)",
+               "Castle pillars (white)", "Castle pillars (gray)", "Castle pillars (blue)",
                "Castle pillars (olive)", "Castle pillars (green)", "Sparks", "Arches"]
 
 
@@ -103,7 +103,7 @@ _CASTLE = {"Yoshi's Island": "A11", "Donut Plains": "A12", "Vanilla Dome": "A13"
 
 
 def default_sky(sheet):
-    """The level's own sky colour, if the Lunar Magic table knows it."""
+    """The level's own sky color, if the Lunar Magic table knows it."""
     return LEVELS.get(sheet, {}).get("sky")
 
 
@@ -322,8 +322,8 @@ def find_tiles(stage, tiles):
     pack = lambda a: (a[..., 0].astype(np.int32) << 16) | (a[..., 1].astype(np.int32) << 8) | a[..., 2]
     P = np.where(stage[..., 3] > 0, pack(stage), -1)
     H, W = P.shape
-    colours, counts = np.unique(P, return_counts=True)
-    count = dict(zip(colours.tolist(), counts.tolist()))
+    colors, counts = np.unique(P, return_counts=True)
+    count = dict(zip(colors.tolist(), counts.tolist()))
     found = []
     for name, frames in TILE_ANIMS.items():
         hits = set()
@@ -331,7 +331,7 @@ def find_tiles(stage, tiles):
             t = tiles[fy:fy + h, fx:fx + w]
             T = np.where((t == TILE_KEY).all(2), -1, pack(t))
             ys, xs = np.nonzero(T != -1)
-            # start from the tile's rarest colour on this stage, then narrow pixel by pixel
+            # start from the tile's rarest color on this stage, then narrow pixel by pixel
             first = min(range(len(ys)), key=lambda i: count.get(int(T[ys[i], xs[i]]), 0))
             cy, cx = np.nonzero(P[ys[first]:H - h + 1 + ys[first], xs[first]:W - w + 1 + xs[first]]
                                 == T[ys[first], xs[first]])

@@ -2,7 +2,7 @@
 """Demo / test runs for the Mario theme, separate from the everyday loop.
 
   python demo.py scenes              # every scene in turn, numbered in the top-right corner
-  python demo.py characters          # every enemy (in each colouring) getting dealt with
+  python demo.py characters          # every enemy (in each coloring) getting dealt with
 
 Scene numbers follow the order of the levels and pieces in mario.json, and are
 printed as they come up (number, level, x on the map), so "scene 37" can be
@@ -44,9 +44,9 @@ from spriteboard.sheets import load_cast
 FPS = 20
 
 
-def label(img, text, colour=(255, 255, 255)):
+def label(img, text, color=(255, 255, 255)):
     """Text in the top-right corner, outlined so it reads on any background."""
-    font.draw_tiny(img, text, W - 1 - font.tiny_width(text), 1, colour, outline=(0, 0, 0))
+    font.draw_tiny(img, text, W - 1 - font.tiny_width(text), 1, color, outline=(0, 0, 0))
 
 
 def scenes_list(scene):
@@ -79,7 +79,7 @@ def describe(scene, n, li, pi, theme_levels):
 
 
 def character_tests(scene):
-    """(level, piece, enemy kind, colours) for each enemy in each colouring."""
+    """(level, piece, enemy kind, colors) for each enemy in each coloring."""
     tests, seen = [], set()
     for li, lv in enumerate(scene.levels):
         for pi, piece in enumerate(lv["pieces"]):
@@ -87,11 +87,11 @@ def character_tests(scene):
             look = lv["indoor"] if indoor else "outdoors"
             for kind in piece[9]["enemies"]:
                 variants = scene.enemy_kinds[kind][1]
-                colours = ("teal" if piece[9]["outlines"] == "teal" and "teal" in variants
+                colors = ("teal" if piece[9]["outlines"] == "teal" and "teal" in variants
                            else look if indoor and (look in variants or "underground" in variants) else "outdoors")
-                if (kind, colours) not in seen:
-                    seen.add((kind, colours))
-                    tests.append((li, pi, kind, colours))
+                if (kind, colors) not in seen:
+                    seen.add((kind, colors))
+                    tests.append((li, pi, kind, colors))
     if scene.oneup:
         tests.append((0, 0, "oneup", "outdoors"))
     return tests
@@ -168,8 +168,8 @@ def main():
         if args.mode == "scenes":
             print(describe(scene, i + 1, li, pi, theme_levels), flush=True)
         else:
-            kind, colours = items[i][2], items[i][3]
-            print(f"test {i + 1:2d}: {kind} ({colours}) on {theme_levels[li]['name']}", flush=True)
+            kind, colors = items[i][2], items[i][3]
+            print(f"test {i + 1:2d}: {kind} ({colors}) on {theme_levels[li]['name']}", flush=True)
             scene._spawn_oneup() if kind == "oneup" else scene._spawn(kind)
         return time.monotonic()
 

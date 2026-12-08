@@ -8,7 +8,7 @@ import random
 from ...scene import GROUND_Y, W
 from ..common import SAFE_GAP, edge_gap, fit_height, frames, game_rise, slowed
 from ..dodge import GAME_FRAME, Body
-from ..settings import PANEL, Setting
+from ..settings import PANEL, Frames, Setting
 from .base import Enemy
 
 
@@ -22,6 +22,9 @@ COMMITTED = 1.5       # s a Paragoomba rests on at least, while the hero's on hi
 class WingedMixin:
     """Draws its wings (separate sprites in the game), flapping fast in the air and slowly
     on the ground."""
+    FRAMES = (
+        Frames("wing", "its wings, flapping (drawn over it)", many=True),
+    )
 
     def _draw_wings(self, img, flap):
         if not self.wings or "wing" not in self.frames:
@@ -40,7 +43,7 @@ class ParaGoomba(WingedMixin, Enemy):
     then walking a while on the ground. On the ground and resting, he goes for it: the
     first stomp takes its wings (and turns the clock), and it walks on at him, a Goomba,
     to be stomped flat."""
-    BEHAVIOURS = ("paragoomba",)
+    BEHAVIORS = ("paragoomba",)
     LONG = True
     SETTINGS = (
         Setting("anim", 8, "frames", "a step of its walk"),
@@ -166,7 +169,10 @@ class Bomber(WingedMixin, Enemy):
     drift down; one that lands on him sticks (circling him) till he's done enough little
     hops to shake it off; ones that miss walk off. He can't jump properly with any on
     him, so he stays put till they're gone."""
-    BEHAVIOURS = ("bomber",)
+    BEHAVIORS = ("bomber",)
+    FRAMES = (
+        Frames("micro", "the Micro-Goombas it drops", many=True),
+    )
     LONG = True
     SETTINGS = (
         Setting("anim", 8, "frames", "a step of its walk (flapping)"),
@@ -186,13 +192,13 @@ class Bomber(WingedMixin, Enemy):
         self.wings = True
         self.state, self.lift = "fly", self.setting("lift")
         self.speed = self.setting("speed")
-        self.micros = []        # [state, x, lift, vx, vy, age, hold]: "fall", "stuck", "walk", "off"
+        self.micros = []        # [state, x, lift, vx, vy, age, hold, phase]: "fall", "stuck", "walk", "off"
         self.dropped, self.next_drop = 0, 0.0
         self.landed_lift = 0.0
         self.hero = None
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
         if hero.state != "idle":
             scene.hold(kind)
@@ -200,7 +206,7 @@ class Bomber(WingedMixin, Enemy):
         scene.pending = None
         d = 1 if hero.x + 8 > W / 2 else -1
         x = -16.0 if d > 0 else float(W)
-        e = cls(kind, frames, faces_left, x, d, behaviour, tune=scene.tune)
+        e = cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
         e.hero = hero
         return e
 
@@ -220,7 +226,8 @@ class Bomber(WingedMixin, Enemy):
         if self.dropped < self.setting("drops") and hx is not None and abs(self.x - hx) < 20:
             self.next_drop -= dt
             if self.next_drop <= 0:
-                self.micros.append(["fall", self.x + 4, self.lift, 0.0, 0.0, 0.0, random.randint(*self.setting("hold"))])
+                phase = self.dropped * 3 % 7                  # each its own angle around him, same every run
+                self.micros.append(["fall", self.x + 4, self.lift, 0.0, 0.0, 0.0, random.randint(*self.setting("hold")), phase])
                 self.dropped += 1
                 self.next_drop = gf(self.setting("drop_every"))
         landed = self._hero_landed()
@@ -259,7 +266,7 @@ class Bomber(WingedMixin, Enemy):
 
     def _orbit(self, m):
         """Where a stuck one is, circling him."""
-        a = m[5] * 5 + id(m) % 7
+        a = m[5] * 5 + m[7]
         return self.hero_x + 4 + math.cos(a) * 7, self.hero_lift + 4 + math.sin(a) * 5
 
     @property

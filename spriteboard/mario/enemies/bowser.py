@@ -4,7 +4,7 @@ import random
 
 from ...scene import GROUND_Y, W
 from ..common import frames
-from ..settings import Setting
+from ..settings import Frames, Setting
 from .base import Enemy
 
 FLAME_STEP = 32       # px on from one to the next, wrapping round the room (SMW: X + $20)
@@ -12,7 +12,10 @@ FLAME_ROOM = 256      # px wide, the room they sweep across (one screen)
 
 
 class BowserFlames(Enemy):
-    BEHAVIOURS = ("flames",)
+    BEHAVIORS = ("flames",)
+    FRAMES = (
+        Frames("vanish", "a flame burning out", need=True, many=True),
+    )
     SETTINGS = (
         Setting("fall", 50.0, "px/s", "down, falling (not checked against the game)"),
         Setting("every", 32, "frames", "between one starting to fall and the next"),
@@ -32,7 +35,7 @@ class BowserFlames(Enemy):
         self.flames = []                                # [x, start delay]
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         """They come down 32 px apart on the floor tiles: he stands in a 16 px gap between two."""
         hero = scene.hero
         if hero.state != "idle":

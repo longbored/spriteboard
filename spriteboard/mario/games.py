@@ -120,7 +120,7 @@ class Tuning:
     STAR_HOP = game_rise(0x38, 3)     # 33 px high, each bounce (SMW: 56/16 px a frame up off each
                                       # landing; fit_height keeps it on the panel)
     STAR_RUN = slowed(135)     # he runs at enemies with it
-    STAR_FLASH = frames(1)  # per colour as he flashes (SMW: every frame; 4 frames in its last STAR_TAIL s)
+    STAR_FLASH = frames(1)  # per color as he flashes (SMW: every frame; 4 frames in its last STAR_TAIL s)
     STAR_FLASH_TAIL = frames(4)
     STAR_TAIL = 2.0
     ITEM_SPEED = slowed(60)    # 14: a 1-up mushroom sliding along (SMW: 1/2 px a frame, doubled)

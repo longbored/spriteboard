@@ -12,7 +12,7 @@ BALL_SPEED = slowed(90)    # 21: a Puntin' Chuck's football
 # A Thwimp's hop (SMW: 6 px a frame up and 1 across, gravity 3/16 going up and 8/16
 # coming down, so it rises slowly and drops fast; its hop: passers.Thwimp's settings)
 THWIMP_UP, THWIMP_DOWN = pull(3), pull(8)
-# Fliers and hoppers that pass by without being stomped (behaviour "arc" or
+# Fliers and hoppers that pass by without being stomped (behavior "arc" or
 # "hop"); their whole path is planned up front so it never touches the hero.
 
 
@@ -98,7 +98,7 @@ def plan_doze(hx, h, w, hh, speed, doze_time):
 
 
 def plan_football(x0, d, hx, hh):
-    """A football kicked from x0 (its left edge) going d-wards: one big bounce centred
+    """A football kicked from x0 (its left edge) going d-wards: one big bounce centered
     over the hero (at hx, hh tall), its bottom clear of his head all the while it's
     over him, then low bounces on off the panel. Returns (path, seconds); path(t) = (x, lift)."""
     hx = W / 2 - 8 if hx is None else hx
@@ -222,12 +222,12 @@ def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16):
     length, height = bounce
     dur = air_time(height, gravity)
     # long enough that where it's over any of him, it's clear of his head
-    span = (w + 16) / 2 + CLEAR                      # centre to centre, while over him
+    span = (w + 16) / 2 + CLEAR                      # center to center, while over him
     need = (hh + CLEAR) / height                     # 4f(1-f) at least this there
     if need < 1:
         f_edge = (1 - math.sqrt(1 - need)) / 2
         length = max(length, span / (0.5 - f_edge))
-    over = hx + 8 - w / 2 - d * length / 2           # the bounce centred on him starts here
+    over = hx + 8 - w / 2 - d * length / 2           # the bounce centered on him starts here
     k = 0
     while -16 < over - d * length * k < W:           # first bounce starts off-screen
         k += 1

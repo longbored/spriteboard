@@ -24,7 +24,7 @@ from .sheets import SPRITES_DIR, Look, _cut, find_sheet, load_characters, load_t
 from .sprites import Sprite
 
 GAMES = ("SMB1", "SMB3", "SMW")
-VARIANTS = ("underground", "castle")    # an enemy's frames again in those levels' colours
+VARIANTS = ("underground", "castle")    # an enemy's frames again in those levels' colors
 
 
 def game_of(sheet):
@@ -103,7 +103,7 @@ class Catalog:
 
     def sheet(self, path, recolored=None):
         """A sheet (by its ID), opened once; MissingSheet if it isn't here. recolored:
-        [[from, to], ...] colours swapped (an entry's "recolor")."""
+        [[from, to], ...] colors swapped (an entry's "recolor")."""
         key = (path, json.dumps(recolored)) if recolored else path
         if key not in self._sheets:
             self._sheets[key] = (recolor(self.sheet(path), recolored) if recolored
@@ -116,7 +116,7 @@ class Catalog:
 
     def frames(self, name, variant="frames"):
         """Its frames as Sprites, by frame name: a list for an animation, else one.
-        variant: "frames", or an enemy's "underground" / "castle" colours."""
+        variant: "frames", or an enemy's "underground" / "castle" colors."""
         spec = self[name].spec
         src, size, key = self.source(spec), spec["size"], spec.get("transparent")
         return {fname: ([_cut(src, o, size, key) for o in origins]

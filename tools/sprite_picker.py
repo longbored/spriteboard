@@ -9,7 +9,7 @@ mario.json's "enemies". An entry is
 
 a frame being its top-left corner ([x, y], the entry's size) or a box
 ([x, y, w, h]), and a name holding one frame or a list of them (an animation).
-Everything else in the entry (faces, behaviour, indoor colours, settings) is
+Everything else in the entry (faces, behavior, indoor colors, settings) is
 kept as it is unless the page changes it. "family" names the character an entry
 is one form of (the walking, flying and net-climbing Koopas are all "koopa"):
 only the picker reads it, to list them together.
@@ -56,7 +56,7 @@ CHARACTERS = SPRITES / "characters.json"
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 # what the form edits itself; the rest of an entry is its settings (each enemy class
 # declares its own: spriteboard/mario/settings.py) and any other keys
-FORM_KEYS = ("family", "sheet", "size", "transparent", "frames", "faces", "behaviour", "underground", "castle",
+FORM_KEYS = ("family", "sheet", "size", "transparent", "frames", "faces", "behavior", "underground", "castle",
              "_comment", "_why")
 
 
@@ -66,9 +66,9 @@ def _sheets():
     return [s for s in sheet_ids() if s.split("/")[1] not in ("stages", "backgrounds") and find_sheet(s)]
 
 
-def _behaviours():
-    from spriteboard.mario.enemies import BY_BEHAVIOUR
-    return sorted(BY_BEHAVIOUR)
+def _behaviors():
+    from spriteboard.mario.enemies import BY_BEHAVIOR
+    return sorted(BY_BEHAVIOR)
 
 
 EFFECTS = {
@@ -98,7 +98,7 @@ def _effect_entry(effect, game, spec, shared=False):
     name = "bubble" if shared else prefix(game) + effect
     return {"kind": "effect", "name": name, "game": game, "effect": effect, "shared": shared, "spec": page,
             "key": "bubble" if shared else f"{game} {effect}",
-            "settings": {"class": None, "settings": [], "notes": []}}
+            "settings": {"class": None, "settings": [], "notes": [], "frames": []}}
 
 
 def _effects(theme):
@@ -199,36 +199,38 @@ def state():
     names = Counter(f for e in entries for spec in [e["spec"]] + [e["spec"][v] for v in VARIANTS if v in e["spec"]]
                     for f in (spec["frames"] if "frames" in spec else spec))
     others = Counter(k for e in entries for k in e["spec"] if k not in FORM_KEYS)
-    skies = {g: spec.get("sky") for g, spec in theme.get("games", {}).items()}
     families = sorted({e["spec"]["family"] for e in entries if "family" in e["spec"]})
     from spriteboard.mario.games import tuning
     from spriteboard.mario.enemies.base import PUFF_FRAME
     rates = {g: {"splash": tuning(g).SPLASH_FRAME, "spray": tuning(g).SPRAY_FRAME, "puff": PUFF_FRAME}
              for g in ("SMB1", "SMB3", "SMW")}
     return {"entries": entries + effects, "sheets": _sheets(),
-            "effects": EFFECTS, "effect_rates": rates, "behaviours": _behaviours(), "families": families,
+            "effects": EFFECTS, "effect_rates": rates, "behaviors": _behaviors(), "families": families,
             "used_in": _used_in(theme),
             "frame_names": [n for n, _ in names.most_common()],
             "settings": [n for n, _ in others.most_common()],
-            "skies": skies, "form_keys": FORM_KEYS}
+            "form_keys": FORM_KEYS}
 
 
 def settings(req):
     """An entry's settings ({"kind", "spec", "game"}): what its class reads, each with
     its default in its game, the game's own, and why they differ (settings.describe),
     and what the class does differently that isn't a number. Asked again when the form
-    changes what class it is (its behaviour). Characters have none yet."""
-    if req.get("kind") != "enemy":
-        return {"class": None, "settings": [], "notes": []}
+    changes what class it is (its behavior). Characters have none yet."""
     from spriteboard.mario import settings as st
+    if req.get("kind") == "character":
+        return {"class": None, "settings": [], "notes": [], "frames": st.describe_frames(st.CHARACTER_FRAMES)}
+    if req.get("kind") != "enemy":
+        return {"class": None, "settings": [], "notes": [], "frames": []}
     from spriteboard.mario.enemies import enemy_class
     from spriteboard.mario.games import tuning
     spec = req.get("spec") or {}
     frames = dict.fromkeys(spec.get("frames", {}))
     frames["_spec"] = spec
-    cls = enemy_class(spec.get("behaviour", "walk"), frames)
+    cls = enemy_class(spec.get("behavior", "walk"), frames)
     game = req.get("game") or game_of(spec.get("sheet", ""))
-    return {"class": cls.__name__, "settings": st.describe(cls, spec, tuning(game)), "notes": st.notes_of(cls)}
+    return {"class": cls.__name__, "settings": st.describe(cls, spec, tuning(game)), "notes": st.notes_of(cls),
+            "frames": st.describe_frames(st.frames_of(cls).values())}
 
 
 def _used_in(theme):

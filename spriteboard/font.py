@@ -21,8 +21,8 @@ def text_width(text):
     return sum(len(GLYPHS[c][0]) for c in text) + len(text) - 1
 
 
-def draw_text(img, text, x, y, colour, outline=None):
-    """Draw text with its top-left at (x, y); an outline colour adds a 1px border."""
+def draw_text(img, text, x, y, color, outline=None):
+    """Draw text with its top-left at (x, y); an outline color adds a 1px border."""
     px = img.load()
     w, h = img.size
     on = []
@@ -44,7 +44,7 @@ def draw_text(img, text, x, y, colour, outline=None):
                         px[p] = outline
     for p in on:
         if 0 <= p[0] < w and 0 <= p[1] < h:
-            px[p] = colour
+            px[p] = color
 
 
 TINY = {  # 3x5 digits: the small clock and score pop-ups
@@ -87,8 +87,8 @@ HUD_EXTRAS = {
 
 def add_hud(game, cells, fill, outline=None):
     """A game's digits for the clock (game: "smw", "smb1"...), from cells
-    {digit: RGBA image}: each digit's fill colour lit, in a one px ring of its
-    outline colour if the font has one (outline), else just the lit pixels."""
+    {digit: RGBA image}: each digit's fill color lit, in a one px ring of its
+    outline color if the font has one (outline), else just the lit pixels."""
     glyphs, drawn = {}, {}
     fill, outline = tuple(fill), tuple(outline) if outline else None
     for d, img in cells.items():
@@ -127,13 +127,13 @@ def hud_width(game, text):
     return sum(len(glyphs[c][0]) for c in text) + len(text) - 1
 
 
-def draw_hud(game, img, text, x, y, colour, outline=None):
+def draw_hud(game, img, text, x, y, color, outline=None):
     """A game's own digits (HUD's key: smw, smb1, smb3), top-left at (x, y), in their
     own outline where the sheet gives one (OUTLINED), and none where the game has none
     (SMB1's), whatever outline is asked for."""
     glyphs, drawn = HUD[game][0], OUTLINED.get(game, {})
     if not outline or not HUD[game][2]:
-        _plot(img, _pixels(glyphs, text, x, y), colour, None)
+        _plot(img, _pixels(glyphs, text, x, y), color, None)
         return
     fill, own, cx = [], [], x
     for ch in text:
@@ -151,15 +151,15 @@ def draw_hud(game, img, text, x, y, colour, outline=None):
         cx += len(glyphs[ch][0]) + 1
     lit = set(fill)
     _plot(img, [p for p in own if p not in lit], outline, None)
-    _plot(img, fill, colour, None)
+    _plot(img, fill, color, None)
 
 
-def draw_tiny(img, text, x, y, colour, outline=None):
-    """3x5 text with its top-left at (x, y); an outline colour adds a 1px border."""
-    _plot(img, _pixels(TINY, text, x, y), colour, outline)
+def draw_tiny(img, text, x, y, color, outline=None):
+    """3x5 text with its top-left at (x, y); an outline color adds a 1px border."""
+    _plot(img, _pixels(TINY, text, x, y), color, outline)
 
 
-def _plot(img, on, colour, outline):
+def _plot(img, on, color, outline):
     px = img.load()
     w, h = img.size
     if outline:
@@ -172,4 +172,4 @@ def _plot(img, on, colour, outline):
                         px[p] = outline
     for p in on:
         if 0 <= p[0] < w and 0 <= p[1] < h:
-            px[p] = colour
+            px[p] = color

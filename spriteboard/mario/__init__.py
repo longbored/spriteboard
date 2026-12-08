@@ -14,7 +14,7 @@ level are shuffled together (or, with "order": "levels", played level by level).
 member of the cast picked at random ("cast_weights": Mario more often than Luigi).
 
 A piece with no sky in it (underground, castle) is "indoors": enemies use the
-level's indoor colours ("indoor": "underground" by default, or "castle") if the
+level's indoor colors ("indoor": "underground" by default, or "castle") if the
 theme gives them.
 
 The panel is only 32 rows, with 7 of ground: to land on a 16px Goomba (or a
@@ -26,7 +26,7 @@ Where things are:
     scene.py      MarioScene: the levels and their scenes, sending enemies in (each
                   kind's class brings itself in), the minute sync, scene changes
     hero.py       Hero: how he moves, and his ways of dealing with an enemy
-    enemies/      one class per kind of behaviour (see enemies/__init__.py); each
+    enemies/      one class per kind of behavior (see enemies/__init__.py); each
                   says how it comes in, what it does, how it's drawn, what a stomp
                   does to it, and what the hero should do about it (`response`)
     planners.py   paths for things passing by, planned never to touch him

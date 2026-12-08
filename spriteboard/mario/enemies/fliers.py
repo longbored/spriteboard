@@ -6,7 +6,7 @@ import random
 from ...scene import GROUND_Y, W
 from ..common import frames, slowed
 from ..planners import plan_overhead
-from ..settings import PANEL, Setting, Tune
+from ..settings import PANEL, Frames, Setting, Tune
 from .shells import Koopa
 from .base import Enemy, arrive_a_way_off
 
@@ -16,7 +16,7 @@ BULLET_SYNC_LATE = 0.3  # s later than the minute a Bullet Bill aims to land (he
 class Bullet(Enemy):
     """A Bullet Bill (or cannonball): straight across at ground height; the hero
     stomps it or jumps clean over it (`plan`)."""
-    BEHAVIOURS = ("bullet",)
+    BEHAVIORS = ("bullet",)
     SETTINGS = (
         Setting("speed", Tune("BULLET_SPEED"), "px/s", "across"),
     )
@@ -27,11 +27,11 @@ class Bullet(Enemy):
         self.plan = random.choice(("stomp", "over"))      # what the hero will do about it
 
     @classmethod
-    def sync_rank(cls, behaviour):
+    def sync_rank(cls, behavior):
         return 4                                  # (an airship: nothing on foot)
 
     @classmethod
-    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
         # The hero stomps it as it reaches him: it comes from the far side so
         # he has time to turn, and lands a little after the change.
         hx = scene.hero.x
@@ -48,7 +48,7 @@ class Bullet(Enemy):
 class Grinder(Enemy):
     """A Grinder (SMW) rolling along its line guide: the hero spin-bounces off it or
     jumps clean over; a stomp doesn't stop it."""
-    BEHAVIOURS = ("grinder",)
+    BEHAVIORS = ("grinder",)
     rolls_on = True
     SETTINGS = (
         Setting("speed", 95.0, "px/s", "along its line", game=slowed(90),
@@ -64,7 +64,7 @@ class Grinder(Enemy):
         return scene._grinder_lift() is not None          # its line is in this scene
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         """Along its line, in from a side (starting well off the side, so he has time to
         see it coming and time his jump)."""
         if scene.hero.state != "idle":
@@ -89,14 +89,14 @@ class Grinder(Enemy):
 class SuperKoopa(Enemy):
     """A Super Koopa (SMW) flying in, over his head (he ducks) or level with him
     (stomped: it drops away)."""
-    BEHAVIOURS = ("superkoopa",)
+    BEHAVIORS = ("superkoopa",)
     SETTINGS = (
         Setting("speed", slowed(90), "px/s", "flying in, over his head or level with him"),
         Setting("bob", 0, "px", "up and down as it flies over his head"),
     )
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
         if hero.state != "idle":
             scene.hold(kind)
@@ -123,7 +123,10 @@ class SuperKoopa(Enemy):
 class Swooper(Enemy):
     """A Swooper (SMW) hangs at the top, dives at the hero levelling out low, then
     flies on at him like a Bullet Bill."""
-    BEHAVIOURS = ("swoop",)
+    BEHAVIORS = ("swoop",)
+    FRAMES = (
+        Frames("hang", "hanging at the top, before it dives", need=True, many=False),
+    )
     WATCHED = ("hang", "swoop")
     # It hangs at the top, dives at the hero levelling out low (its fall slowing to
     # nothing while it picks up speed across), then flies on at him like a Bullet Bill:
@@ -141,9 +144,9 @@ class Swooper(Enemy):
         self.state, self.timer = "hang", random.uniform(*self.setting("hang"))
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         """Hanging from the top a way off from him."""
-        e = arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, cls.setting_in(frames, scene.tune, "gap"))
+        e = arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, cls.setting_in(frames, scene.tune, "gap"))
         if e:
             e.lift = float(GROUND_Y - frames["hang"].h)
         return e
@@ -178,7 +181,10 @@ class Paratroopa(Koopa):
     """A red Paratroopa (SMW): flies in low and hovers short of the hero. Three stomps:
     its wings off (a red Koopa, walking at him), out of its shell, the shell kicked
     after it."""
-    BEHAVIOURS = ("hover",)
+    BEHAVIORS = ("hover",)
+    FLAGS = (
+        Setting("wingless", None, "enemy", "what it is once a stomp takes its wings (a red Koopa)"),
+    )
     LONG = True
     wingless = None       # (frames, faces_left) of it without its wings, while it has them
     spin_jump = None
@@ -214,7 +220,7 @@ class Paratroopa(Koopa):
         return e
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         """In low from the side with room, to hover SAFE_GAP short of him."""
         hero = scene.hero
         if hero.state != "idle":
@@ -228,11 +234,11 @@ class Paratroopa(Koopa):
         return cls.flying_in(scene, kind, frames, faces_left, *plan)
 
     @classmethod
-    def sync_rank(cls, behaviour):
+    def sync_rank(cls, behavior):
         return 1
 
     @classmethod
-    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
         # Flying in to hover short of him, there in time for him to come down on it on
         # the minute (that first stomp, taking its wings, turns the clock).
         hero = scene.hero

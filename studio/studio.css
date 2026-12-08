@@ -147,7 +147,7 @@ main.sprites {
 /* the header: one line whatever the readout says (the title is cut short, the readout has its own width) */
 .sp-bar { flex-wrap: nowrap; white-space: nowrap; min-height: 45px; }
 .sp-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* the pointer's spot and colour, floating over the sheet's corner (it never moves anything) */
+/* the pointer's spot and color, floating over the sheet's corner (it never moves anything) */
 .sp-stage { position: relative; flex: 1; min-height: 0; display: flex; }
 .sp-stage .sp-scroll { flex: 1; }
 #sp-coords { position: absolute; right: 18px; bottom: 18px; pointer-events: none; white-space: pre;
@@ -241,3 +241,15 @@ main#live.lacking { display: block; }
 .lacking-card a { color: #9fc3ff; }
 .sp-yours { color: #e0b44c; font-size: 10px; vertical-align: middle; }
 .sp-yours-note button { margin-left: 6px; }
+
+/* Sprites tab: what each frame group is for, the ones it hasn't got, flags and Other */
+.sp-form .warn { color: #f0a35e; }
+.group-meaning { font-size: 11px; color: var(--muted); margin: 1px 0 3px 14px; line-height: 1.35; }
+.group-meaning .dim, .sp-slots .dim { opacity: .7; }
+.sp-slots { margin: 4px 0 6px; }
+.sp-slots summary { cursor: pointer; color: var(--muted); }
+.sp-slots .slot { display: grid; grid-template-columns: max-content 1fr; gap: 6px; align-items: baseline; margin: 3px 0 0 4px; }
+.sp-slots .slot span { color: var(--muted); }
+.sp-slots .slot.need button { border-color: #f0a35e; }
+.sp-checks { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; }
+.sp-other-keys { margin: 3px 0 0; padding-left: 16px; color: var(--muted); }

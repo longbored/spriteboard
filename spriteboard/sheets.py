@@ -1,7 +1,7 @@
 """Characters cut from sprite sheets, described by sprites/characters.json.
 
 Each entry names a sheet (its ID: sheets.example.json says which file), the frame size, the
-sheet colour to make transparent, and where each frame's top-left corner is:
+sheet color to make transparent, and where each frame's top-left corner is:
 
     "smb1_mario": {
         "sheet": "smb1/characters/mario-luigi", "size": [16, 16], "transparent": [146, 144, 255],
@@ -36,7 +36,7 @@ BUILT = {"smw/built/scenes": "tools/build_scenes.py", "smw/built/scene-tiles": "
          "smb3/built/scene-tiles": "tools/build_scenes.py"}
 # Your own sprites: sprites.json (not committed) is read over the repo's entries, by
 # name, so any sprite can come from a file of yours laid out your way (its own sheet,
-# frames, see-through colours, recolouring). See sprite_overrides().
+# frames, see-through colors, recoloring). See sprite_overrides().
 SPRITES_LOCAL = ROOT / "sprites.json"
 _where = {"dir": SPRITES_DIR, "local": MAP_LOCAL, "map": None, "sprites": SPRITES_LOCAL}
 
@@ -203,8 +203,8 @@ def set_sprite(name, entry):
 
 
 def recolor(img, pairs):
-    """img (RGBA) with each [from, to] colour pair swapped: "recolor": [[[r, g, b], [r, g, b]], ...]
-    in an entry (SMW's Luigi: Mario's frames in Luigi's colours)."""
+    """img (RGBA) with each [from, to] color pair swapped: "recolor": [[[r, g, b], [r, g, b]], ...]
+    in an entry (SMW's Luigi: Mario's frames in Luigi's colors)."""
     import numpy as np
     a = np.asarray(img.convert("RGBA"))
     out = a.copy()
@@ -238,7 +238,7 @@ def _cut(sheet, origin, size, key):
     """A frame at origin [x, y] (frame size from `size`) or [x, y, w, h]."""
     x, y, w, h = origin if len(origin) == 4 else (*origin, *size)
     img = sheet.crop((x, y, x + w, y + h)).convert("RGBA")
-    if key:  # one colour, or a list of colours, to make transparent
+    if key:  # one color, or a list of colors, to make transparent
         keys = {tuple(k) for k in key} if isinstance(key[0], (list, tuple)) else {tuple(key)}
         img.putdata([(0, 0, 0, 0) if p[:3] in keys else p for p in img.getdata()])
     return Sprite.from_image(img)

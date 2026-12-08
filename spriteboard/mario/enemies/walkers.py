@@ -5,7 +5,7 @@ import random
 
 from ...scene import GROUND_Y, W
 from ..common import arc, edge_gap, fit_height, frames, game_rise, launch, SAFE_GAP, slowed
-from ..settings import PANEL, Setting, Tune
+from ..settings import PANEL, Frames, Setting, Tune
 from .base import THROWING, Enemy, arrive_a_way_off
 
 MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: the upper pair, the lower pair (the panel's)
@@ -15,7 +15,11 @@ class Walker(Enemy):
     """A walker (Goomba, Koopa, Rex, Spiny...): on from a side, across, and off. What a
     stomp does to it comes from its frames and theme entry (a shell, flipped, squashed
     small, or spiky: not at all)."""
-    BEHAVIOURS = ("walk",)
+    BEHAVIORS = ("walk",)
+    FLAGS = (
+        Setting("stomped", None, "choice", "what a stomp does, if not what its frames say (squished flat, or into its shell if it has a shell group): flipped on its back (a Galoomba), or squashed small (a Rex)", options=("flip", "shrink")),
+        Setting("spiky", False, "flag", "it can't be stomped (a Spiny): he spin-jumps off it, or waits for it to pass"),
+    )
     ON_FOOT = True
     DIFFERS = ("Its feet step at the game's rate while it goes about 4.3 times slower, so it takes smaller steps.",)
     SETTINGS = (
@@ -27,11 +31,11 @@ class Walker(Enemy):
         self.speed = self.setting("speed")
 
     @classmethod
-    def sync_rank(cls, behaviour):
+    def sync_rank(cls, behavior):
         return 0                                  # the first choice for the minute
 
     @classmethod
-    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
         # From whichever side makes for a short, sure approach. He takes off
         # takeoff_gap px short of it (left edge to left edge: that plus its width,
         # or his), from where his run speed in the air lands him on it.
@@ -66,13 +70,20 @@ class Walker(Enemy):
         if left > lead:
             return None
         x, d = (-float(ew), 1) if side < 0 else (float(W), -1)     # (all of it off the side)
-        return cls(kind, frames, faces_left, x, d, behaviour, tune=scene.tune)
+        return cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
 
 
 class DryBones(Walker):
     """A Dry Bones: stomped, it falls into a heap of bones, shakes, and gets up again
     (then walks off, harmless). Now and then one stops to throw a bone."""
-    BEHAVIOURS = ("bones",)
+    BEHAVIORS = ("bones",)
+    FRAMES = (
+        Frames("aim", "about to throw a bone", many=False),
+        Frames("throw", "throwing it", many=False),
+        Frames("collapse", "falling into a heap of bones, stomped", many=False),
+        Frames("shake", "the heap shaking, about to get up", many=True),
+        Frames("pile", "a heap of bones", many=False),
+    )
     WATCHED = ("aim", "throw")
     SETTINGS = THROWING + (
         Setting("heap_time", Tune("BONES_TIME"), "s", "it lies in a heap, shakes and gets up again"),
@@ -150,7 +161,10 @@ class BonyBeetle(DryBones):
     """A Bony Beetle (SMW): walks like a Dry Bones, but doesn't throw; every so often it
     stops, stands, puts its spikes up (it can't be stomped then: he waits), and takes
     them down. Stomped otherwise, it falls apart."""
-    BEHAVIOURS = ("bonybeetle",)
+    BEHAVIORS = ("bonybeetle",)
+    FRAMES = (
+        Frames("spikes", "standing still with its spikes: going up, then up (it can't be stomped then)", need=True, many=True),
+    )
     WATCHED = ("spiky",)
     SETTINGS = (
         Setting("spike_every", 512, "frames", "walking, between one time it stops for its spikes and the next"),
@@ -189,7 +203,14 @@ class MontyMole(Enemy):
     then runs at the hero. It comes out of the ground (the game's ground kind: a
     mound of dirt shaking) or out of a wall (its ledge kind: a clod of dirt shaking
     a way up, which it leaps out of and down)."""
-    BEHAVIOURS = ("mole",)
+    BEHAVIORS = ("mole",)
+    FRAMES = (
+        Frames("dirt", "the mound of dirt shaking before it bursts out of the ground", many=True),
+        Frames("out", "bursting out, in its hop", many=False),
+        Frames("chunk", "bits of dirt flying as it bursts out", many=True),
+        Frames("wall", "the clod of dirt shaking before it bursts out of a wall (with this group it comes out of walls too)", many=True),
+        Frames("wall_chunk", "bits flying from the wall (else its chunk)", many=True),
+    )
     DIFFERS = ("Only the game's chasing kind; the one that hops along without chasing isn't used.",)
     WATCHED = ("emerge", "popout")
     SETTINGS = (
@@ -213,9 +234,9 @@ class MontyMole(Enemy):
             self.lift = float(random.randint(int(lo), int(hi)))
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         """Up out of the ground a way off from him, facing him."""
-        return arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, cls.setting_in(frames, scene.tune, "gap"))
+        return arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, cls.setting_in(frames, scene.tune, "gap"))
 
     def act(self, dt):
         for c in self.chunks:

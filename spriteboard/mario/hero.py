@@ -1152,7 +1152,7 @@ class Hero:
             dim = d.get()
             img.paste(dim, (round(dx - d.w / 2), GROUND_Y - 2 - d.h // 2), dim)
         if self.star > 0:
-            # flashing through the colours with the star (more slowly as it runs out)
+            # flashing through the colors with the star (more slowly as it runs out)
             k = int(self.anim / (self.tune.STAR_FLASH if self.star > self.tune.STAR_TAIL else self.tune.STAR_FLASH_TAIL)) % 4
             if k:
                 im = _hue_shift(im, k * 64)

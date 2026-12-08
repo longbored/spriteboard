@@ -226,7 +226,7 @@
             "sheet": "smb3/stages/1-1",
             "sky": [181, 235, 242],
             "top": 360,
-            "_pieces": "Grass Land 1-1: the raised wooden ground, bushes, and on top of the white/pink blocks, the floating pink block, the brick stack and the cloud row (pipes, ? blocks and wood blocks are solid; the big coloured blocks are background)",
+            "_pieces": "Grass Land 1-1: the raised wooden ground, bushes, and on top of the white/pink blocks, the floating pink block, the brick stack and the cloud row (pipes, ? blocks and wood blocks are solid; the big colored blocks are background)",
             "pieces": [
                 [960, 0, 48, 375],
                 [1720, 0, 48, 391],
@@ -2879,7 +2879,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "bonybeetle",
+            "behavior": "bonybeetle",
             "frames": {
                 "walk": [
                     [13, 68, 16, 16],
@@ -2906,7 +2906,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "fishbone",
+            "behavior": "fishbone",
             "frames": {
                 "walk": [
                     [14, 19, 24, 16],
@@ -2926,7 +2926,7 @@
                 [0, 158, 0],
                 [255, 0, 255]
             ],
-            "behaviour": "fishin",
+            "behavior": "fishin",
             "frames": {
                 "walk": [
                     [109, 239, 16, 16],
@@ -2946,7 +2946,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "climb",
+            "behavior": "climb",
             "speed": 14,
             "frames": {
                 "walk": [
@@ -2969,7 +2969,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "climb",
+            "behavior": "climb",
             "frames": {
                 "walk": [
                     [32, 48, 16, 32],
@@ -2993,7 +2993,7 @@
                 [0, 158, 0]
             ],
             "stomped": "flip",
-            "behaviour": "parachute",
+            "behavior": "parachute",
             "frames": {
                 "walk": [
                     [11, 18],
@@ -3025,7 +3025,7 @@
             "explodes": true,
             "speed": 10.5,
             "spin": true,
-            "behaviour": "parachute",
+            "behavior": "parachute",
             "frames": {
                 "walk": [
                     [11, 82],
@@ -3160,7 +3160,7 @@
                 [146, 144, 255],
                 [0, 41, 140]
             ],
-            "behaviour": "leap",
+            "behavior": "leap",
             "frames": {
                 "walk": [
                     [0, 370],
@@ -3178,7 +3178,7 @@
                 [146, 144, 255],
                 [0, 41, 140]
             ],
-            "behaviour": "arc",
+            "behavior": "arc",
             "frames": {
                 "walk": [
                     [0, 370],
@@ -3196,7 +3196,7 @@
                 [146, 144, 255],
                 [0, 41, 140]
             ],
-            "behaviour": "hop",
+            "behavior": "hop",
             "frames": {
                 "walk": [
                     [36, 112],
@@ -3226,7 +3226,7 @@
                 [146, 144, 255],
                 [0, 41, 140]
             ],
-            "behaviour": "bullet",
+            "behavior": "bullet",
             "frames": {
                 "walk": [
                     [54, 52]
@@ -3243,7 +3243,7 @@
                 [146, 144, 255],
                 [0, 41, 140]
             ],
-            "behaviour": "swim",
+            "behavior": "swim",
             "frames": {
                 "walk": [
                     [0, 370],
@@ -3259,7 +3259,7 @@
                 [146, 144, 255],
                 [0, 41, 140]
             ],
-            "behaviour": "flame",
+            "behavior": "flame",
             "frames": {
                 "walk": [
                     [102, 242],
@@ -3319,7 +3319,7 @@
                 [41, 88, 124],
                 [68, 145, 190]
             ],
-            "behaviour": "bones",
+            "behavior": "bones",
             "frames": {
                 "walk": [
                     [376, 646],
@@ -3343,7 +3343,7 @@
                 [41, 88, 124],
                 [68, 145, 190]
             ],
-            "behaviour": "float",
+            "behavior": "float",
             "frames": {
                 "walk": [
                     [543, 692]
@@ -3359,7 +3359,7 @@
                 [41, 88, 124],
                 [68, 145, 190]
             ],
-            "behaviour": "bullet",
+            "behavior": "bullet",
             "frames": {
                 "walk": [
                     [680, 50]
@@ -3376,7 +3376,7 @@
                 [41, 88, 124],
                 [68, 145, 190]
             ],
-            "behaviour": "bullet",
+            "behavior": "bullet",
             "frames": {
                 "walk": [
                     [206, 45]
@@ -3393,7 +3393,7 @@
                 [41, 88, 124],
                 [68, 145, 190]
             ],
-            "behaviour": "swim",
+            "behavior": "swim",
             "frames": {
                 "walk": [
                     [342, 135],
@@ -3402,7 +3402,7 @@
             }
         },
         "smb3_cheep_green": {
-            "_comment": "SMB3 green Cheep-Cheep (OBJ_GREENCHEEP, $77): swims slowly past over the hero's head, bobbing (the game: 1/2 px a frame, its up-and-down speed turning every 64 frames, and back 48 px either side of where it started); its colours are the level's sprite palette 2, so the fortresses' water rooms (3-Fortress 1 and 2) draw it light blue (\"castle\": $2C) and 6-6's underground water teal-outlined; it can't be stomped",
+            "_comment": "SMB3 green Cheep-Cheep (OBJ_GREENCHEEP, $77): swims slowly past over the hero's head, bobbing (the game: 1/2 px a frame, its up-and-down speed turning every 64 frames, and back 48 px either side of where it started); its colors are the level's sprite palette 2, so the fortresses' water rooms (3-Fortress 1 and 2) draw it light blue (\"castle\": $2C) and 6-6's underground water teal-outlined; it can't be stomped",
             "family": "cheep",
             "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
@@ -3411,7 +3411,7 @@
                 [41, 88, 124],
                 [68, 145, 190]
             ],
-            "behaviour": "swim",
+            "behavior": "swim",
             "speed": 7,
             "bob": 1,
             "frames": {
@@ -3440,7 +3440,7 @@
                 [41, 88, 124],
                 [68, 145, 190]
             ],
-            "behaviour": "swim",
+            "behavior": "swim",
             "speed": 7,
             "speed_left": 14,
             "bob": 1,
@@ -3462,7 +3462,7 @@
                 [41, 88, 124],
                 [68, 145, 190]
             ],
-            "behaviour": "blooper",
+            "behavior": "blooper",
             "frames": {
                 "walk": [
                     [376, 203],
@@ -3479,7 +3479,7 @@
                 [41, 88, 124],
                 [68, 145, 190]
             ],
-            "behaviour": "wrench",
+            "behavior": "wrench",
             "frames": {
                 "walk": [
                     [595, 50]
@@ -3656,7 +3656,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "hop",
+            "behavior": "hop",
             "frames": {
                 "walk": [
                     [128, 488, 22, 28],
@@ -3675,7 +3675,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "hover",
+            "behavior": "hover",
             "frames": {
                 "walk": [
                     [32, 488, 22, 28],
@@ -3750,7 +3750,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "swoop",
+            "behavior": "swoop",
             "stomped": "fall",
             "spin": true,
             "frames": {
@@ -3770,7 +3770,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "mole",
+            "behavior": "mole",
             "stomped": "fall",
             "spin": true,
             "frames": {
@@ -3825,7 +3825,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "float",
+            "behavior": "float",
             "frames": {
                 "walk": [
                     [266, 122]
@@ -3843,7 +3843,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "bones",
+            "behavior": "bones",
             "frames": {
                 "walk": [
                     [13, 112, 24, 32],
@@ -3881,7 +3881,7 @@
                 [248, 0, 248],
                 [0, 158, 0]
             ],
-            "behaviour": "swim",
+            "behavior": "swim",
             "frames": {
                 "walk": [
                     [8, 104],
@@ -3899,7 +3899,7 @@
                 [0, 158, 0]
             ],
             "anim": 16,
-            "behaviour": "swim",
+            "behavior": "swim",
             "bob": 1.5,
             "frames": {
                 "walk": [
@@ -3917,7 +3917,7 @@
                 [248, 0, 248],
                 [0, 158, 0]
             ],
-            "behaviour": "doze",
+            "behavior": "doze",
             "frames": {
                 "walk": [
                     [120, 64],
@@ -3945,7 +3945,7 @@
                 [248, 0, 248],
                 [0, 158, 0]
             ],
-            "behaviour": "leap",
+            "behavior": "leap",
             "frames": {
                 "walk": [
                     [8, 104],
@@ -3963,7 +3963,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "bullet",
+            "behavior": "bullet",
             "frames": {
                 "walk": [
                     [240, 304]
@@ -3979,7 +3979,7 @@
                 [115, 247, 239],
                 [255, 128, 255]
             ],
-            "behaviour": "pipe",
+            "behavior": "pipe",
             "side_on": [
                 "taunt_a",
                 "taunt_b"
@@ -4033,7 +4033,7 @@
                 [115, 247, 239],
                 [255, 128, 255]
             ],
-            "behaviour": "pipe",
+            "behavior": "pipe",
             "frames": {
                 "walk": [
                     [296, 173, 32, 26]
@@ -4054,7 +4054,7 @@
                 [115, 247, 239],
                 [255, 128, 255]
             ],
-            "behaviour": "pipe",
+            "behavior": "pipe",
             "side_on": [
                 "taunt_a",
                 "taunt_b"
@@ -4108,7 +4108,7 @@
                 [115, 247, 239],
                 [255, 128, 255]
             ],
-            "behaviour": "pipe",
+            "behavior": "pipe",
             "frames": {
                 "walk": [
                     [13, 176, 32, 24]
@@ -4129,7 +4129,7 @@
                 [37, 104, 10]
             ],
             "faces": "left",
-            "behaviour": "zigzag",
+            "behavior": "zigzag",
             "frames": {
                 "walk": [
                     [112, 224],
@@ -4300,7 +4300,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "thwimp",
+            "behavior": "thwimp",
             "frames": {
                 "walk": [
                     [168, 168, 16, 16]
@@ -4315,7 +4315,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "grinder",
+            "behavior": "grinder",
             "frames": {
                 "walk": [
                     [8, 112, 32, 32],
@@ -4332,7 +4332,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "overhead",
+            "behavior": "overhead",
             "speed": 14,
             "frames": {
                 "walk": [
@@ -4360,7 +4360,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "overhead",
+            "behavior": "overhead",
             "speed": 14,
             "bob": 2,
             "followers": 2,
@@ -4380,7 +4380,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "overhead",
+            "behavior": "overhead",
             "bob": 2,
             "frames": {
                 "walk": [
@@ -4403,7 +4403,7 @@
                 [0, 192, 192],
                 [0, 158, 0]
             ],
-            "behaviour": "overhead",
+            "behavior": "overhead",
             "bob": 2,
             "frames": {
                 "walk": [
@@ -4426,7 +4426,7 @@
                 [248, 0, 248],
                 [0, 158, 0]
             ],
-            "behaviour": "bubble",
+            "behavior": "bubble",
             "frames": {
                 "walk": [
                     [8, 128, 32, 32],
@@ -4447,7 +4447,7 @@
             "transparent": [
                 [10, 104, 10]
             ],
-            "behaviour": "magikoopa",
+            "behavior": "magikoopa",
             "shot": {
                 "frames": "magic",
                 "speed": 28,
@@ -4567,7 +4567,7 @@
             "transparent": [
                 [1, 162, 215]
             ],
-            "behaviour": "chuck",
+            "behavior": "chuck",
             "shot": {
                 "frames": "ball",
                 "speed": 21,
@@ -4641,7 +4641,7 @@
                 [0, 158, 0],
                 [37, 104, 10]
             ],
-            "behaviour": "flames",
+            "behavior": "flames",
             "frames": {
                 "walk": [
                     [112, 288],
@@ -4691,7 +4691,7 @@
                 [0, 158, 0]
             ],
             "anim": 4,
-            "behaviour": "superkoopa",
+            "behavior": "superkoopa",
             "bob": 1,
             "frames": {
                 "walk": [
@@ -4701,7 +4701,7 @@
             }
         },
         "smb1_cheep_swim_green": {
-            "_comment": "a green Cheep-Cheep swimming past (2-2), at half the red one's speed (smbdis SwimCCXMoveData: $40 a frame against the red's $80, 1/4 px); 2-2's frenzy sends two green to every red (world 2: the LFSR under $AA); in a water level SMB1's green palette draws it grey and white",
+            "_comment": "a green Cheep-Cheep swimming past (2-2), at half the red one's speed (smbdis SwimCCXMoveData: $40 a frame against the red's $80, 1/4 px); 2-2's frenzy sends two green to every red (world 2: the LFSR under $AA); in a water level SMB1's green palette draws it gray and white",
             "family": "cheep",
             "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 16],
@@ -4710,7 +4710,7 @@
                 [146, 144, 255],
                 [0, 41, 140]
             ],
-            "behaviour": "swim",
+            "behavior": "swim",
             "speed": 3.5,
             "frames": {
                 "walk": [
@@ -4747,7 +4747,7 @@
                 [146, 144, 255],
                 [0, 41, 140]
             ],
-            "behaviour": "hover",
+            "behavior": "hover",
             "frames": {
                 "walk": [
                     [36, 318],
@@ -4767,7 +4767,7 @@
                     [446, 105]
                 ]
             },
-            "behaviour": "wave",
+            "behavior": "wave",
             "speed": 14,
             "transparent": [
                 [0, 192, 192],
@@ -4785,7 +4785,7 @@
                     [446, 105]
                 ]
             },
-            "behaviour": "overhead",
+            "behavior": "overhead",
             "speed": 14,
             "transparent": [
                 [0, 192, 192],
@@ -4850,7 +4850,7 @@
             ],
             "faces": "left",
             "_comment": "Paragoomba (red): walks at the hero, hopping three little hops and a big one, then resting; the first stomp takes its wings (and turns the clock), the second flattens it",
-            "behaviour": "paragoomba"
+            "behavior": "paragoomba"
         },
         "smb3_hammer_bro": {
             "_comment": "Hammer Bro: walks on, paces back and forth throwing hammers in arcs (the hero keeps out of their reach, or steps or hops out of their way), hops now and then; then walks back off, or stops throwing for him to stomp",
@@ -4861,7 +4861,7 @@
             ],
             "size": [16, 24],
             "faces": "left",
-            "behaviour": "hammer_bro",
+            "behavior": "hammer_bro",
             "frames": {
                 "walk": [
                     [1, 499],
@@ -4888,7 +4888,7 @@
             ],
             "size": [16, 24],
             "faces": "left",
-            "behaviour": "boomerang_bro",
+            "behavior": "boomerang_bro",
             "frames": {
                 "walk": [
                     [69, 499],
@@ -4923,7 +4923,7 @@
             ],
             "size": [16, 24],
             "faces": "left",
-            "behaviour": "fire_bro",
+            "behavior": "fire_bro",
             "frames": {
                 "walk": [
                     [137, 499],
@@ -4953,7 +4953,7 @@
                 [68, 145, 190]
             ],
             "size": [16, 16],
-            "behaviour": "spike",
+            "behavior": "spike",
             "frames": {
                 "walk": [
                     [206, 300],
@@ -4983,7 +4983,7 @@
             ],
             "size": [16, 16],
             "faces": "left",
-            "behaviour": "buster",
+            "behavior": "buster",
             "frames": {
                 "walk": [
                     [206, 402],
@@ -5004,7 +5004,7 @@
                 [68, 145, 190]
             ],
             "size": [16, 16],
-            "behaviour": "ptooie",
+            "behavior": "ptooie",
             "frames": {
                 "walk": [
                     [137, 249, 16, 10],
@@ -5028,7 +5028,7 @@
                 [68, 145, 190]
             ],
             "size": [16, 16],
-            "behaviour": "bomber",
+            "behavior": "bomber",
             "frames": {
                 "walk": [
                     [1, 1],
@@ -5050,7 +5050,7 @@
                 [68, 145, 190]
             ],
             "size": [16, 13],
-            "behaviour": "swim",
+            "behavior": "swim",
             "faces": "left",
             "frames": {
                 "walk": [
@@ -5072,7 +5072,7 @@
                 [234, 22, 140]
             ],
             "size": [16, 13],
-            "behaviour": "swim",
+            "behavior": "swim",
             "faces": "left",
             "frames": {
                 "walk": [
@@ -5093,7 +5093,7 @@
                 [41, 88, 124],
                 [68, 145, 190]
             ],
-            "behaviour": "blooper",
+            "behavior": "blooper",
             "frames": {
                 "walk": [
                     [376, 203],
@@ -5120,13 +5120,13 @@
                 [0, 158, 0]
             ],
             "faces": "left",
-            "behaviour": "bullet"
+            "behavior": "bullet"
         },
         "smw_green_bubble": {
             "_comment": "SMW Big Bubble (Vanilla and Valley Ghost Houses): drifts across toward the hero on its slow wave, down in from above, low over his head (he ducks under it) and back up out (walk: the sheet's loop 1-2-3-2, 8 frames a step, as the game's)",
             "sheet": "smw/enemies/object-enemies-hazards",
             "size": [16, 16],
-            "behaviour": "big_bubble",
+            "behavior": "big_bubble",
             "frames": {
                 "walk": [
                     [8, 24, 64, 64],
@@ -5183,7 +5183,7 @@
             [284, 1722]
         ]
     },
-    "_games": "each level's game: its day sky colour, and (for any but SMB1) which characters walk its scenes",
+    "_games": "each level's game: (for any but SMB1) which characters walk its scenes, and its own extras and clock digits",
     "games": {
         "SMB1": {
             "cast": [
@@ -5213,7 +5213,7 @@
                 "smb3_mario",
                 "smb3_luigi"
             ],
-            "_donut_tiles": "the donut lifts' cells on the Stage Tiles sheet (each tileset's colours): a scene's floor made of them is donuts, which Mario never stands on long enough to drop (games.py: DONUT_TIME)",
+            "_donut_tiles": "the donut lifts' cells on the Stage Tiles sheet (each tileset's colors): a scene's floor made of them is donuts, which Mario never stands on long enough to drop (games.py: DONUT_TIME)",
             "donut_tiles": [
                 [1706, 91],
                 [104, 1237],

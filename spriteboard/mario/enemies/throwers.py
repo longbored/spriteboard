@@ -5,14 +5,14 @@ import random
 from ...scene import GROUND_Y, W
 from ..common import arc, edge_gap, fit_height, frames, game_rise, SAFE_GAP, slowed
 from ..planners import plan_football
-from ..settings import PANEL, Setting
+from ..settings import PANEL, Frames, Setting
 from .base import PUFF_FRAME, THROWING, Enemy
 
 
 # Magikoopa's magic (SMW): a circle, a diamond and a triangle circling a common middle
-# (16 steps to a turn, a step every 2 frames), all one colour, red, green, yellow,
-# blue, a colour every 4 frames. The sheet has every step in every colour ("magic":
-# colour by colour, 16 steps each, cut tight; the shot's "at": where each step's cut
+# (16 steps to a turn, a step every 2 frames), all one color, red, green, yellow,
+# blue, a color every 4 frames. The sheet has every step in every color ("magic":
+# color by color, 16 steps each, cut tight; the shot's "at": where each step's cut
 # sits in the 24 px square around the middle). Cast close to him, it passes with its
 # lowest point just over his ducked head (the top of its turn is off the top of the
 # panel), and he ducks. Cast from the far end of the panel, it's aimed at the floor
@@ -29,7 +29,13 @@ MAGIC_CLEAR = 2        # px short of him it bursts
 class Magikoopa(Enemy):
     """Magikoopa: fades in a little way off, aims, throws his magic, then waits to be
     stomped or fades out (`plan`)."""
-    BEHAVIOURS = ("magikoopa",)
+    BEHAVIORS = ("magikoopa",)
+    FRAMES = (
+        Frames("appear", "fading in", need=True, many=True),
+        Frames("aim", "aiming his wand", need=True, many=True),
+        Frames("throw", "throwing", need=True),
+        Frames("smoke", "puffs where his magic hits (else the board's smoke)", many=True),
+    )
     WATCHED = ("appear", "aim", "throw", "vanish")
     shot_span = 12
     SETTINGS = THROWING + (
@@ -39,8 +45,8 @@ class Magikoopa(Enemy):
 
     def _draw_shot(self, img, sx, slift, sd, age):
         steps, at = self.frames[self.spec["shot"]["frames"]], self.spec["shot"]["at"]
-        step, colour = int(age / frames(2)) % 16, int(age / frames(4)) % 4
-        f, (dx, dy) = steps[colour * 16 + step], at[step]
+        step, color = int(age / frames(2)) % 16, int(age / frames(4)) % 4
+        f, (dx, dy) = steps[color * 16 + step], at[step]
         im = f.get()
         img.paste(im, (round(sx - MAGIC_BOX / 2 + dx), round(GROUND_Y - slift - MAGIC_BOX + dy)), im)
 
@@ -75,7 +81,7 @@ class Magikoopa(Enemy):
                 and slift < hlift + hh and slift + MAGIC_BOX > hlift)
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         """Fades in a little way off, facing him."""
         hero = scene.hero
         if hero.state != "idle":
@@ -153,7 +159,21 @@ class Chuck(Enemy):
     """A Chuck (SMW): charges in from off the side to its edge, does his thing (`plan`:
     pitching baseballs, hopping and clapping, punting footballs over the hero, or
     looking round), then charges back off the way he came."""
-    BEHAVIOURS = ("chuck",)
+    BEHAVIORS = ("chuck",)
+    FRAMES = (
+        Frames("run", "charging on and off", many=True),
+        Frames("hold", "pitching: holding the ball", many=False),
+        Frames("windup", "pitching: winding up", many=False),
+        Frames("throw", "pitching: throwing", many=False),
+        Frames("hold_r", "holding the ball, facing the other way", many=False),
+        Frames("windup_r", "winding up, facing the other way", many=False),
+        Frames("throw_r", "throwing, facing the other way", many=False),
+        Frames("clap", "hopping and clapping: crouched, in the air, clapping", many=True),
+        Frames("punt", "punting: set, then kicking", many=True),
+        Frames("look", "looking round, his head sweeping one way and back", many=True),
+        Frames("football", "the football", many=True),
+        Frames("kick_star", "the star where his foot meets the football", many=True),
+    )
     WATCHED = ("appear", "aim", "windup", "throw", "leave", "clap", "punt", "kick", "look")
     # Clappin' Chuck: little hops, and now and then a high one, clapping at the top (the
     # game: when Mario's well above him). Puntin' Chuck: kicks a football that bounces
@@ -179,7 +199,7 @@ class Chuck(Enemy):
         self.clapping = False
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         """Charging in from off the side further from him, to stop at its edge."""
         hero = scene.hero
         if hero.state != "idle":

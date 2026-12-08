@@ -1,9 +1,9 @@
-"""The enemies, one class per kind of behaviour.
+"""The enemies, one class per kind of behavior.
 
 An enemy's entry in the theme (`sprites/mario.json`, "enemies") names its
-`"behaviour"`; `make_enemy` builds the class registered for it. To add a kind of
+`"behavior"`; `make_enemy` builds the class registered for it. To add a kind of
 enemy that does something new: subclass `Enemy` (enemies/base.py) in the module
-that fits (or a new one), list its behaviour name(s) in `BEHAVIOURS`, add the class
+that fits (or a new one), list its behavior name(s) in `BEHAVIORS`, add the class
 to `CLASSES` below, and give it an entry in the theme. A new enemy that behaves like
 an existing one needs only the theme entry.
 """
@@ -25,14 +25,14 @@ CLASSES = (Walker, Arc, Swimmer, Dozer, Flame, Blooper, Flier, Overhead, Thwimp,
            RockyWrench, Koopaling, BowserFlames, OneUp, Star, BonyBeetle, Fishbone, FishinBoo, Climber,
            ParaGaloomba, Wave, Bro, Spike, BusterBeetle, Ptooie, ParaGoomba, Bomber,
            BigBubble)
-BY_BEHAVIOUR = {b: cls for cls in CLASSES for b in cls.BEHAVIOURS}
+BY_BEHAVIOR = {b: cls for cls in CLASSES for b in cls.BEHAVIORS}
 
 
-def enemy_class(behaviour, frames):
-    """The class for a behaviour named in the theme ("walk", or none: a walker, which
+def enemy_class(behavior, frames):
+    """The class for a behavior named in the theme ("walk", or none: a walker, which
     its theme entry says more about: frames, the enemy's cut frames with "_spec")."""
     spec = frames.get("_spec", {})
-    cls = BY_BEHAVIOUR.get(behaviour, Walker)
+    cls = BY_BEHAVIOR.get(behavior, Walker)
     if cls is ParaGaloomba and spec.get("explodes"):
         return ParaBobOmb      # (a Para-Bomb)
     if cls is Walker:
@@ -47,8 +47,8 @@ def enemy_class(behaviour, frames):
     return cls
 
 
-def make_enemy(kind, frames, faces_left, x, direction, behaviour="walk", tune=None):
+def make_enemy(kind, frames, faces_left, x, direction, behavior="walk", tune=None):
     """An enemy of this kind (frames: its cut frames, with "_spec", its theme entry;
     tune: its game's tuning)."""
-    cls = enemy_class(behaviour, frames)
-    return cls(kind, frames, faces_left, x, direction, behaviour, tune=tune)
+    cls = enemy_class(behavior, frames)
+    return cls(kind, frames, faces_left, x, direction, behavior, tune=tune)

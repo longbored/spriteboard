@@ -26,7 +26,7 @@ from PIL import ImageOps
 from ...scene import GROUND_Y, H, W
 from ..common import KICK_GAP, KICK_REACH, air_time, art_height, fit_height, frames, launch
 from ..games import tuning
-from ..settings import PANEL, Setting, Tune, value
+from ..settings import PANEL, Frames, Setting, Tune, value
 
 # Things thrown over the hero's head (a Dry Bones' bone, Magikoopa's magic, a
 # Chuck's baseballs) fly level, SHOT_LIFT px up: clear of him ducked, not standing,
@@ -58,7 +58,7 @@ def spots_a_way_off(hx, w, lo, hi):
     return spots
 
 
-def arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, gap):
+def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
     """One appearing gap (lo, hi) px from the hero, facing him (a Monty Mole coming up
     out of the ground, a Swooper hanging at the top); with no room for it either side,
     he steps over to one first."""
@@ -73,11 +73,18 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, gap):
         return None
     scene.pending = None
     x = random.choice(spots)
-    return cls(kind, frames, faces_left, x, 1 if hx > x else -1, behaviour, tune=scene.tune)
+    return cls(kind, frames, faces_left, x, 1 if hx > x else -1, behavior, tune=scene.tune)
 
 
 class Enemy:
     """What every enemy shares (and the 1-up and the star). Its subclasses are the kinds."""
+    FRAMES = (
+        Frames("walk", "moving (walking, flying, swimming...), in a loop; its first frame is how it looks coming in, and sets its size", need=True, many=True),
+        Frames("squished", "flattened by a stomp (a Goomba); without it, a stomp does what its other groups and settings say", many=False),
+    )
+    FLAGS = (
+        Setting("spin", False, "flag", "now and then he spin-jumps onto it, and it goes up in a puff of smoke (one that's flipped or shrinks on a stomp does anyway)"),
+    )
     # Its settings (settings.py): each class adds its own; its theme entry can override any.
     SETTINGS = (
         Setting("anim", Tune("WALK_FRAME"), "frames", "a step of its walk (or its flying, swimming...)"),
@@ -95,7 +102,7 @@ class Enemy:
     upside = False        # a Galoomba on its back (shells.Galoomba)
     hover = None          # a red Paratroopa hovering: [where it stops, height, time there] (fliers.Paratroopa)
 
-    def __init__(self, kind, frames, faces_left, x, direction, behaviour="walk", tune=None):
+    def __init__(self, kind, frames, faces_left, x, direction, behavior="walk", tune=None):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left
         self.tune = tune or tuning("SMW")      # its game's tuning (games.py)
         self.x, self.dir = float(x), direction
@@ -143,7 +150,7 @@ class Enemy:
         return True
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
         """One coming in now: on from either side, but not right on top of the hero.
         Returns it, or None if it isn't coming yet (the class has told the scene why:
         `scene.hold`, `scene.step_aside`, `scene.try_later`)."""
@@ -154,16 +161,16 @@ class Enemy:
         elif not left and hero.x > W - 36:
             left = True
         x, d = (-16, 1) if left else (W, -1)
-        return cls(kind, frames, faces_left, x, d, behaviour, tune=scene.tune)
+        return cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
 
     @classmethod
-    def sync_rank(cls, behaviour):
+    def sync_rank(cls, behavior):
         """Whether it can be timed to land on the minute, and how much the scene would
         rather send it (0 first); None if it can't."""
         return None
 
     @classmethod
-    def arrive_on_time(cls, scene, kind, frames, faces_left, behaviour, left):
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
         """One coming in timed for the hero to land on it `left` s from now: it, None
         if it's too soon to send it (ask again next frame), or SKIP if it can't be
         timed here (the clock catches up late instead)."""
@@ -530,7 +537,7 @@ class Enemy:
 
 
     def _draw_shot(self, img, sx, slift, sd, age):
-        """One thing it threw, centred across on sx, its bottom slift px up: spinning."""
+        """One thing it threw, centered across on sx, its bottom slift px up: spinning."""
         spin = self.frames[self.spec["shot"]["frames"]]
         f = spin[int(age / SHOT_FRAME) % len(spin)]
         im = f.get(sd > 0)
@@ -545,7 +552,7 @@ class Enemy:
         im = frame.get(self._flipped())
         if self.state == "fall" and self.flips:
             im = ImageOps.flip(im)
-        # wider frames (a heap of bones) stay centred under where the body was
+        # wider frames (a heap of bones) stay centered under where the body was
         dx = (self.frames["walk"][0].w - frame.w) // 2
         im = self._shown(im)
         if im is not None:

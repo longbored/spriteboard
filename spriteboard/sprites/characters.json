@@ -134,7 +134,7 @@
     },
     "smw_luigi": {
         "sheet": "smw/characters/mario",
-        "_recolor": "SMW's Luigi is Mario in Luigi's palette (the game's shared palette, colours 276-285 -> 286-295): each [Mario's, Luigi's]",
+        "_recolor": "SMW's Luigi is Mario in Luigi's palette (the game's shared palette, colors 276-285 -> 286-295): each [Mario's, Luigi's]",
         "size": [16, 22],
         "transparent": [
             [0, 164, 164],
@@ -217,5 +217,5 @@
         },
         "faces": "left"
     },
-    "_smw": "SMW's small Mario, and Luigi drawn from the same sheet in SMW's Luigi colours (his \"recolor\"): each frame is cut from the 16 px wide box drawn around it on the sheet, with the feet on the bottom row; the box shades are all see-through. The sheet draws him facing left. \"spin\": the spin jump's four turns; \"kick\": kicking a shell; \"duck\": cap pulled down, crouching, for something passing over his head; \"look_up\": watching something well over his head."
+    "_smw": "SMW's small Mario, and Luigi drawn from the same sheet in SMW's Luigi colors (his \"recolor\"): each frame is cut from the 16 px wide box drawn around it on the sheet, with the feet on the bottom row; the box shades are all see-through. The sheet draws him facing left. \"spin\": the spin jump's four turns; \"kick\": kicking a shell; \"duck\": cap pulled down, crouching, for something passing over his head; \"look_up\": watching something well over his head."
 }

@@ -1,7 +1,7 @@
 """Read a Lunar Magic "export all levels" folder (one PNG per level, named by the
 game's level number: 105.png is Yoshi's Island 1) and work out, for each of our
 SMW stage sheets, which level it is, which background the game really draws
-behind it and the level's sky colour. Writes tools/smw_levels.json, which
+behind it and the level's sky color. Writes tools/smw_levels.json, which
 smw.py uses for each stage's first-guess background and sky.
 
     .venv/bin/python tools/lunar_magic.py "/path/to/SMW Lunar Magic Data/Exported"
@@ -13,7 +13,7 @@ in pixels on the stage sheet (smw.ENEMIES names them). It needs the table from
 the first, for the level numbers.
 
 The exports are whole levels as the game draws them, stage over background,
-without sprites. Their colours are the SNES's 5-bit ones stretched to 0-255
+without sprites. Their colors are the SNES's 5-bit ones stretched to 0-255
 (206 where the ripped sheets have 200), so both are compared on their top 5 bits.
 A stage whose background isn't one of the sheet's panels (some castles and
 sub-areas draw theirs on the stage's own layer) gets no "background" here and

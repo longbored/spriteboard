@@ -22,12 +22,12 @@ each feature; this is the overview.
 |---|---|
 | `main.py` | Reads `config.json`, runs the frame loop on the panel (or the emulator on the Mac). |
 | `spriteboard/scene.py` | The base scene: the panel's size and the clock. |
-| `spriteboard/mario/` | The Mario theme package (see docs/DEVELOPING.md): `scene.py` (`MarioScene`: scenes, spawning, the minute sync, scene changes), `hero.py` (Mario and Luigi), `enemies/` (a class per behaviour: how each comes in, moves, is drawn and stomped, and what the hero does about it), `planners.py` (paths for things that pass by), `games.py` (each game's tuning), `common.py`. |
+| `spriteboard/mario/` | The Mario theme package (see docs/DEVELOPING.md): `scene.py` (`MarioScene`: scenes, spawning, the minute sync, scene changes), `hero.py` (Mario and Luigi), `enemies/` (a class per behavior: how each comes in, moves, is drawn and stomped, and what the hero does about it), `planners.py` (paths for things that pass by), `games.py` (each game's tuning), `common.py`. |
 | `spriteboard/catalog.py` | Every sprite by name, character or enemy (`Catalog()["smw_luigi"]`, `.look(name)`, `.frames(name, variant)`), and the sheets, opened once; the board, the studio's "send" and the Sprites tab all look sprites up through it. |
 | `spriteboard/sheets.py` | Loads the characters (`characters.json`) into `Look`s: stand, walk, run, swim, skid, jump, spin, kick, duck, look up, pipe, dust, kick burst. |
 | `spriteboard/font.py` | The clock fonts: 3×5, the larger font, and each game's own digits (SMW's HUD, SMB1's and SMB3's fonts). |
 | `spriteboard/sprites/mario.json` | The theme: levels (scenes, enemy mixes, exits, pipes...), enemies (sheet frames and settings) and per-game items (1-up, star, bubble). |
-| `spriteboard/sprites/scenes.json` + `SMW/scenes.png` | The built scenes (from `tools/build_scenes.py`): each scene's foreground as a grid of tileset tiles (SMW: plus plain-colour tiles, tiles of 8x8 pieces, its animated tiles, and its background frames in `SMW/scenes.png`; any stage tile on no sheet would go in `SMW/scene-tiles.png`, none today). |
+| `spriteboard/sprites/scenes.json` + `SMW/scenes.png` | The built scenes (from `tools/build_scenes.py`): each scene's foreground as a grid of tileset tiles (SMW: plus plain-color tiles, tiles of 8x8 pieces, its animated tiles, and its background frames in `SMW/scenes.png`; any stage tile on no sheet would go in `SMW/scene-tiles.png`, none today). |
 | `tools/build_scenes.py` | Cuts the scenes from the stage maps. Run it after any change to `pieces` (the user adds levels in the picker). |
 | `tools/scene_picker.py` | The scene picker: a local web page for choosing scenes on a stage map, its background and sky, each scene's water and ice, and saving them into `mario.json`. |
 | `tools/smw.py` | SMW data: the background sheets, the animated tiles, which sprite is which enemy, default enemy mixes, ice levels, Lunar Magic level data. |
@@ -73,7 +73,7 @@ each feature; this is the overview.
 
 ## Tuned to the game
 
-Behaviour follows each game's disassembly (sister repos: `SMWDisX` for SMW,
+Behavior follows each game's disassembly (sister repos: `SMWDisX` for SMW,
 `smbdis` for SMB1, `captainsouthbird-smb3` and `segaloco-smb3` for SMB3), read
 by research subagents and cross-checked. SMB1 and SMB3 override what differs
 from SMW in `games.py`; the numbers below are SMW's.
@@ -192,14 +192,14 @@ the user's check.
   and the 8 Hand Traps 1 and 2. Every enemy in those levels (Goombas, Koopas,
   Boos, Dry Bones) uses sprite palettes 1–3, the ones that turn teal; sprite
   palette 0 only does in Plains levels (7-5, 8-1), where Mario's own black
-  would turn teal too: he isn't recoloured. Not done: the fortresses' own
+  would turn teal too: he isn't recolored. Not done: the fortresses' own
   sprite palette (dark red $06 and brown $07 outlines in two of its three
   enemy palettes) and the airship boss rooms (not among our scenes); its
   palette 2 is drawn though, as the green Cheep-Cheep's light blue in 3-Fortress
   1 and 2's water rooms (`"indoor": "castle"` there picks the sheet's own light
   blue frames).
 - **SMB3 Cheep-Cheeps** (`OBJ_GREENCHEEP`, $77, prg004): every ordinary Cheep-Cheep
-  uses sprite palette 1 (red), the green one palette 2, so its colour is the
+  uses sprite palette 1 (red), the green one palette 2, so its color is the
   level's: green, teal-outlined (6-6's underground water, `LEVEL2_OBJPAL_09` in
   the Hills set) or light blue (the fortress set's $2C). With its `Var1` set the
   same object is the Spike Cheep (the spiky black fish: palette 2's black and

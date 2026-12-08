@@ -9,13 +9,17 @@ from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
 from ..common import KICK_GAP, KICK_REACH, PANEL_FRAME, SAFE_GAP, SLOWDOWN, arc, edge_gap, fit_height, frames, game_rise, launch, rising, slowed
-from ..settings import PANEL, Setting, Tune
+from ..settings import PANEL, Frames, Setting, Tune
 from .base import arrive_a_way_off
 from .walkers import Walker
 
 
 class Shelled(Walker):
     """Stomped, it's a shell (a Buzzy Beetle, a masked Koopa) that he kicks away."""
+    FRAMES = (
+        Frames("shell", "its shell once stomped, lying still till he kicks it (with this group, a walker goes into its shell)", many=False),
+        Frames("spin", "its shell spinning as it slides, kicked", many=True),
+    )
 
     def _stomped(self):
         self.state = "shell"
@@ -39,6 +43,12 @@ class Koopa(Shelled):
     """A Koopa (SMW): stomped, it slides out of its shell, sits dazed, then walks back
     and hops in (a whole Koopa again) or walks off; a kicked shell knocks it out. A
     blue one catches a shell coming at it and kicks it back."""
+    FRAMES = (
+        Frames("naked_walk", "out of its shell, walking back to it or off (with this group, a walker is a Koopa that slides out of its shell)", many=True),
+        Frames("naked_slide", "out of its shell, sitting dazed", many=True),
+        Frames("naked_skid", "lying flat as it slides out of its shell", many=False),
+        Frames("naked_kick", "kicking a shell back (SMW's blue Koopa)", many=False),
+    )
 
     always_kick = False   # the hero always kicks its shell at it (a red Paratroopa's, once it's a Koopa)
     # Out of its shell (SMW) it slides out, slowing to a stop (the game: out at 4 px a
@@ -222,6 +232,12 @@ class Koopa(Shelled):
 class Galoomba(Walker):
     """A Galoomba (SMW), a Bob-omb, a Mechakoopa: stomped, it's flipped on its back,
     feet kicking, and he kicks it away in an arc."""
+    FRAMES = (
+        Frames("knocked", "on its back once stomped, if the sheet draws it so (a Mechakoopa, its key turning); else its walk frames upside down", many=True),
+    )
+    FLAGS = (
+        Setting("explodes", False, "flag", "a Bob-omb: stomped, its fuse is lit, and kicked away, it goes off"),
+    )
     DIFFERS = ("Kicked, it arcs away rather than sliding along the ground like a shell.",)
     SETTINGS = (
         Setting("throw_speed", Tune("THROW_SPEED"), "px/s", "kicked, across as it arcs away"),
@@ -258,6 +274,10 @@ class Galoomba(Walker):
 class BobOmb(Galoomba):
     """A Bob-omb: as a Galoomba, but stomped, its fuse is lit. He kicks it away to the
     far end of the panel, where it lies kicking its feet till it goes off."""
+    FRAMES = (
+        Frames("flash", "its fuse about to go, flashing", many=True),
+        Frames("boom", "going off", many=True),
+    )
     WATCHED = ("lying", "boom")
     DIFFERS = ("Kicked, it comes down at the far end of the panel and lies there till it goes off.",
                "One left walking would light its own fuse in the game; here he always deals with it first.")
@@ -294,7 +314,7 @@ class BobOmb(Galoomba):
         f = super().frame
         if (self.fuse is not None and 0 < self.fuse < frames(self.setting("flash")) and self.state != "boom"
                 and "flash" in self.frames and int(self.fuse / PANEL_FRAME) % 2):
-            # the same pose in the flash colours
+            # the same pose in the flash colors
             for plain, flash in (("flipped", "flash_flipped"), ("walk", "flash")):
                 seq = self.frames.get(plain) or []
                 if f in seq and flash in self.frames:
@@ -311,18 +331,21 @@ PARA_SWING = (0, 2, 4, 6, 8, 10, 12, 14, 14, 12, 10, 8, 6, 4, 2, 0)   # 1/16 px 
 class Parachuting:
     """Floats down on its parachute, swinging, then walks at him (mixed into the class
     of what it is once it lands)."""
+    FRAMES = (
+        Frames("parachute", "floating down under its parachute, swinging", need=True, many=True),
+    )
     SETTINGS = (
         Setting("fall", rising(8), "px/s up", "down, on its parachute"),
         Setting("gap", (24, 40), "px", "from him it comes down", game=PANEL),
     )
 
     @classmethod
-    def sync_rank(cls, behaviour):
+    def sync_rank(cls, behavior):
         return None
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behaviour):
-        e = arrive_a_way_off(cls, scene, kind, frames, faces_left, behaviour, cls.setting_in(frames, scene.tune, "gap"))
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
+        e = arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, cls.setting_in(frames, scene.tune, "gap"))
         if e is not None:
             e.state, e.lift, e.swing_t = "float", float(GROUND_Y), 0.0
         return e
@@ -357,18 +380,22 @@ class Parachuting:
 
 
 class ParaGaloomba(Parachuting, Galoomba):
-    BEHAVIOURS = ("parachute",)
+    BEHAVIORS = ("parachute",)
     WATCHED = ("float",)
 
 
 class ParaBobOmb(Parachuting, BobOmb):
-    BEHAVIOURS = ("parachute",)
+    BEHAVIORS = ("parachute",)
     WATCHED = ("float", "lying", "boom")
 
 
 class Rex(Walker):
     """A Rex (SMW): the first stomp squashes it small, and it walks on quicker; the
     second flattens it."""
+    FRAMES = (
+        Frames("shrink", "squashed by the first stomp", need=True, many=False),
+        Frames("small", "small, walking on quicker after the first stomp", need=True, many=True),
+    )
     SETTINGS = (
         Setting("shrink_time", 0.25, "s", "squashing small, between its first stomp and walking on", game=PANEL),
         Setting("small_speed", 2.0, "x", "a walker's speed, squashed (the game: 60 px/s against 30)"),

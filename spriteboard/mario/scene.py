@@ -40,7 +40,7 @@ BUBBLE_RISE = 14.0    # px/s for an air bubble rising underwater
 THEME_FILE = SPRITES_DIR / "mario.json"
 SCENES_FILE = SPRITES_DIR / "scenes.json"
 # what of an enemy's theme entry isn't for the enemy itself (the rest is: its settings, settings.py)
-NOT_SPEC = ("frames", "sheet", "size", "transparent", "faces", "family", "behaviour", "underground", "castle",
+NOT_SPEC = ("frames", "sheet", "size", "transparent", "faces", "family", "behavior", "underground", "castle",
             "_comment", "_why")     # the scenes as tiles (tools/build_scenes.py)
 TILE_CLEAR = (148, 148, 255)                  # see-through pixels on the tileset
 # SMB3's dark areas (8-1, 7-5, the undergrounds, the pyramid's inside, the hand traps...)
@@ -54,8 +54,8 @@ class NotEnough(Exception):
     """The sheets here don't make up a scene: it takes a level, a hero and an enemy."""
 
 
-def recoloured(frames, old, new):
-    """These frames ({name: Sprite or [Sprite, ...]}) with colour old swapped for new."""
+def recolored(frames, old, new):
+    """These frames ({name: Sprite or [Sprite, ...]}) with color old swapped for new."""
     def one(s):
         img = s.image.copy()
         img.putdata([new + p[3:] if p[:3] == old and p[3] else p for p in img.getdata()])
@@ -76,7 +76,7 @@ class MarioScene(Scene):
             theme["levels"] = [lv for lv in theme["levels"] if lv.get("game", "SMB1") in games] or theme["levels"]
         catalog = Catalog(theme_file.parent)       # every sprite by name, and the sheets, opened once
         sheet = catalog.sheet
-        source = catalog.source                    # an entry's sheet, recoloured if it says
+        source = catalog.source                    # an entry's sheet, recolored if it says
 
         # Every sheet is optional: whatever's missing (an enemy, a scene's tiles, the
         # 1-up...) is left out, and what's here still makes a scene, as long as there's
@@ -118,12 +118,12 @@ class MarioScene(Scene):
                 frames["_spec"] = {k: v for k, v in spec.items() if k not in NOT_SPEC}
                 return frames
             frames = finish(catalog.frames(kind))
-            # its colours indoors (SMB1's underground Goombas...): the same enemy otherwise
+            # its colors indoors (SMB1's underground Goombas...): the same enemy otherwise
             variants = {v: finish(catalog.frames(kind, v)) for v in VARIANTS if v in spec}
-            if catalog[kind].game == "SMB3":            # its dark-area colours (OUTLINE_TEAL)
-                variants["teal"] = finish(recoloured(catalog.frames(kind), OUTLINE_BLACK, OUTLINE_TEAL))
+            if catalog[kind].game == "SMB3":            # its dark-area colors (OUTLINE_TEAL)
+                variants["teal"] = finish(recolored(catalog.frames(kind), OUTLINE_BLACK, OUTLINE_TEAL))
             self.enemy_kinds[kind] = (frames, variants, spec.get("faces") == "left",
-                                      spec.get("behaviour", "walk"))
+                                      spec.get("behavior", "walk"))
 
         built, self.drifts = {}, {}
         donuts = {}                                  # (level, x, top): [(x0, x1, y), ...] (SMB3's donut lifts)
@@ -341,10 +341,10 @@ class MarioScene(Scene):
     def _from_tiles(tiles, sc, sheet, black=None, see_through=(TILE_CLEAR,)):
         """A 64x32 scene put together from tileset cells (see tools/build_scenes.py).
         A cell is [x, y] or [x, y, {...}] on the tileset (or the "sheet" it names),
-        16x16; or (SMW) {"fill": [r, g, b]}, one colour, or {"parts": [[dx, dy, x, y,
+        16x16; or (SMW) {"fill": [r, g, b]}, one color, or {"parts": [[dx, dy, x, y,
         {...}], ...]}, 8x8 pieces. black: see-through pixels drawn black, not clear
         (default: the scene's background is black); see_through: the see-through
-        colours of a cell that doesn't say."""
+        colors of a cell that doesn't say."""
         rows, cols = len(sc["grid"]), len(sc["grid"][0])
         black = sc["background"] == "black" if black is None else black
         default_clear = set(see_through)
@@ -352,15 +352,15 @@ class MarioScene(Scene):
         def cut(x, y, size, extra):
             swap = {tuple(map(int, k.split(","))): tuple(v)
                     for k, v in extra.get("swap", {}).items()}
-            # "clear": the see-through colours, space-separated ("224,163,216 255,204,197")
+            # "clear": the see-through colors, space-separated ("224,163,216 255,204,197")
             clear = ({tuple(map(int, c.split(","))) for c in extra["clear"].split()}
                      if "clear" in extra else default_clear)
             source = sheet(extra["sheet"]) if "sheet" in extra else tiles     # (a redrawn tile)
             tile = source.crop((x, y, x + size, y + size)).convert("RGBA")
             tile.putdata([(0, 0, 0, 255 if black else 0) if p[:3] in clear
                           else (*swap.get(p[:3], p[:3]), p[3]) for p in tile.getdata()])
-            for px, py, colour in extra.get("fix", []):      # pixels as on the stage
-                tile.putpixel((px, py), tuple(colour))
+            for px, py, color in extra.get("fix", []):      # pixels as on the stage
+                tile.putpixel((px, py), tuple(color))
             return tile
 
         big = Image.new("RGBA", (cols * 16, rows * 16), (0, 0, 0, 255 if black else 0))
@@ -636,8 +636,8 @@ class MarioScene(Scene):
         if not weights:
             return
         kind = kind or random.choices(list(weights), list(weights.values()))[0]
-        frames, faces_left, behaviour = self.frames_of(kind)
-        cls = enemy_class(behaviour, frames)
+        frames, faces_left, behavior = self.frames_of(kind)
+        cls = enemy_class(behavior, frames)
         if not cls.available(self):
             # it can't come in this scene (no line for a Grinder): something else
             others = {k: w for k, w in weights.items() if self._class_of(k).available(self)}
@@ -645,16 +645,16 @@ class MarioScene(Scene):
                 self.enemy_timer = 1.0
                 return
             kind = random.choices(list(others), list(others.values()))[0]
-            frames, faces_left, behaviour = self.frames_of(kind)
-            cls = enemy_class(behaviour, frames)
-        e = cls.arrive(self, kind, frames, faces_left, behaviour)
+            frames, faces_left, behavior = self.frames_of(kind)
+            cls = enemy_class(behavior, frames)
+        e = cls.arrive(self, kind, frames, faces_left, behavior)
         if e is not None:
             self.enemy = e
 
     def frames_of(self, kind):
-        """(frames, faces_left, behaviour) of this kind as it's drawn here: in the
-        level's indoor colours indoors, with teal outlines where the scene says so."""
-        frames, variants, faces_left, behaviour = self.enemy_kinds[kind]
+        """(frames, faces_left, behavior) of this kind as it's drawn here: in the
+        level's indoor colors indoors, with teal outlines where the scene says so."""
+        frames, variants, faces_left, behavior = self.enemy_kinds[kind]
         if self.floor["outlines"] == "teal" and "teal" in variants:
             frames = variants["teal"]
         elif self.indoor:
@@ -662,11 +662,11 @@ class MarioScene(Scene):
         puff = self.puff_fx.get(self.level.get("game", "SMB1"))
         if puff and "poof" not in frames:
             frames = dict(frames, poof=[step[0] for step in puff])
-        return frames, faces_left, behaviour
+        return frames, faces_left, behavior
 
     def _class_of(self, kind):
-        frames, _, _, behaviour = self.enemy_kinds[kind]
-        return enemy_class(behaviour, frames)
+        frames, _, _, behavior = self.enemy_kinds[kind]
+        return enemy_class(behavior, frames)
 
     def _takes(self, kind):
         return self._class_of(kind).takes(self.enemy_kinds[kind][0]["_spec"], self.tune)
@@ -794,9 +794,9 @@ class MarioScene(Scene):
         kind = self._sync_kind()
         if kind is None:
             return True
-        frames, faces_left, behaviour = self.frames_of(kind)
+        frames, faces_left, behavior = self.frames_of(kind)
         left = (change - now).total_seconds() + SYNC_MARGIN    # until it should land
-        e = enemy_class(behaviour, frames).arrive_on_time(self, kind, frames, faces_left, behaviour, left)
+        e = enemy_class(behavior, frames).arrive_on_time(self, kind, frames, faces_left, behavior, left)
         if e is SKIP:
             return True
         if e is None:

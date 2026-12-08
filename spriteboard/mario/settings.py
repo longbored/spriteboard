@@ -18,7 +18,16 @@ override, so what's been changed from the game is in one place.
 Units: "px/s" across (slowed from the game: common.slowed), "px/s up" (slowed less:
 common.rising), "frames" (the game's, 60 a second: the code turns them into
 seconds), "s" (seconds, the panel's own), "px", "x" (times something), "chance"
-(0..1), "flag" (true or false). A pair is (low, high), picked between.
+(0..1), "flag" (true or false), "choice" (one of its `options`), "enemy" (another
+enemy's name), "groups" (some of the entry's own frame groups: those starting with
+its `options`' one prefix). A pair is (low, high), picked between.
+
+Frame groups: each class also lists the groups of frames it draws in `FRAMES` (a
+subclass adds to its parents', or redescribes one by naming it again): the group's
+name (or a prefix ending in "_*", for a numbered set like a Koopaling's taunts),
+what it's for, whether the enemy needs it, and whether it's one frame or an
+animation. The Sprites tab shows them as the entry's slots, and flags a group
+nothing draws. CHARACTER_FRAMES are the characters' (what the hero draws).
 """
 from dataclasses import dataclass
 
@@ -40,6 +49,36 @@ class Setting:
     meaning: str
     game: object = None        # what following the game gives, where the default isn't that
     why: str = ""              # ...and why not
+    options: tuple = ()        # a "choice"'s choices; a "groups"' prefix
+
+
+@dataclass(frozen=True)
+class Frames:
+    """A group of frames a class draws: its name ("taunt_*": any starting "taunt_"),
+    what it's for, whether the enemy needs it, and whether it's one frame (False), an
+    animation (True), or either (None)."""
+    name: str
+    meaning: str
+    need: bool = False
+    many: object = None
+
+
+# What the hero draws of a character (spriteboard/sheets.py's Look).
+CHARACTER_FRAMES = (
+    Frames("stand", "standing still; its size is the character's", need=True, many=False),
+    Frames("walk", "walking, in a loop", many=True),
+    Frames("skid", "skidding as he turns round", many=False),
+    Frames("jump", "in the air, hopping or stomping", many=False),
+    Frames("spin", "a spin jump's turns (SMW)", many=True),
+    Frames("kick", "kicking a shell (SMW)", many=False),
+    Frames("duck", "crouching, for something passing just over his head (SMW)", many=False),
+    Frames("look_up", "watching something go by well over his head (SMW)", many=False),
+    Frames("dust", "the puff of dust at his feet as he skids (SMW)", many=True),
+    Frames("kick_fx", "the burst where his foot meets what he kicks (SMW)", many=True),
+    Frames("run", "running, arms out (SMW)", many=True),
+    Frames("swim", "swimming strokes, under water (SMW)", many=True),
+    Frames("pipe", "facing out of the screen, going down a pipe (SMW)", many=False),
+)
 
 
 _BY_CLASS = {}
@@ -54,14 +93,28 @@ def notes_of(cls):
     return out
 
 
+def frames_of(cls):
+    """Every frame group a class draws, by name (its own over its parents')."""
+    found = {}
+    for c in reversed(cls.__mro__):
+        for f in c.__dict__.get("FRAMES", ()):
+            found[f.name] = f
+    return found
+
+
+def describe_frames(groups):
+    """Frame groups (Frames) for the studio: name, meaning, need, many."""
+    return [{"name": f.name, "meaning": f.meaning, "need": f.need, "many": f.many} for f in groups]
+
+
 def settings_of(cls):
     """Every setting of a class, by key (its own over its parents')."""
     found = _BY_CLASS.get(cls)
     if found is None:
         found = {}
         for c in reversed(cls.__mro__):
-            for s in c.__dict__.get("SETTINGS", ()):
-                found[s.key] = s
+            for s in c.__dict__.get("SETTINGS", ()) + c.__dict__.get("FLAGS", ()):   # (FLAGS: what it is or does
+                found[s.key] = s                                                        # that isn't a number)
         _BY_CLASS[cls] = found
     return found
 
@@ -105,7 +158,7 @@ def describe(cls, spec, tune):
     for key, s in settings_of(cls).items():
         default = resolve(s.default, tune)
         game, why = game_value(s, tune)
-        out.append({"key": key, "unit": s.unit, "meaning": s.meaning,
+        out.append({"key": key, "unit": s.unit, "meaning": s.meaning, "options": list(s.options),
                     "default": _plain(default), "game": _plain(game), "why": why,
                     "in_game": None if game == PANEL else in_game_terms(game, s.unit),
                     "differs": game != PANEL and _plain(game) != _plain(default)})

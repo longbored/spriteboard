@@ -9,9 +9,9 @@ each game's Stages/ folder for this; the Pi doesn't need them):
 
 Each scene is cut from its level map, split along the level's 16 px tile grid,
 and each tile is found on its game's tileset by its pattern (which pixels share
-a colour). The maps and the tilesets come from different emulator palettes, so
-colours aren't compared exactly; when a pattern appears in several palettes
-(overworld, underground, castle...), the closest colours win.
+a color). The maps and the tilesets come from different emulator palettes, so
+colors aren't compared exactly; when a pattern appears in several palettes
+(overworld, underground, castle...), the closest colors win.
 
 The two tilesets are laid out differently:
 - SMB1's has tidy 16x16 cells on a plain background, so the tool lists the cells.
@@ -19,18 +19,18 @@ The two tilesets are laid out differently:
   the whole sheet: it compares, for every pixel, whether it matches the pixel to
   its right and the one below (that doesn't change with the palette), using an
   FFT to try every position at once, then checks each hit properly. The sheet's
-  pink is see-through, as on the NES: it shows the backdrop, one flat colour,
-  which may be one of the tile's own colours too (black outlines on a black
+  pink is see-through, as on the NES: it shows the backdrop, one flat color,
+  which may be one of the tile's own colors too (black outlines on a black
   backdrop); where it's the scene's background, the pink is cleared (and so is
-  any colour of the tile that's the background on the map).
+  any color of the tile that's the background on the map).
 
 SMW is different (see tools/smw.py): its stages are foreground only, over a
-separate background, and they're in the same colours as its tileset sheets. So
+separate background, and they're in the same colors as its tileset sheets. So
 each 16 px stage tile is looked up exactly (a sheet's see-through magenta, or
 the pipes sheet's dark red, for the stage's see-through pixels) on every SMW tileset sheet and the sheets of
 loose foreground tiles, pipes and objects (SMW_SHEETS); a tile on none of them
-is a plain colour if it's one colour, else is looked for again with a few
-colours swapped and a pixel or two set (SMWTiles.near), else in 8x8 quarters
+is a plain color if it's one color, else is looked for again with a few
+colors swapped and a pixel or two set (SMWTiles.near), else in 8x8 quarters
 (SMWTiles.quarters); one on none even so is cut from the stage into
 SMW/scene-tiles.png (today there are none). The animated tiles in view are
 listed for the board to cycle (smw.TILE_ANIMS), and the background window
@@ -64,9 +64,9 @@ GAMES = {
     "SMB3": {
         "tileset": "smb3/tilesets/stage-tiles",
         "method": "search",
-        "sheet": [(153, 153, 153), (196, 196, 196)],   # the sheet's greys, around the tile columns
+        "sheet": [(153, 153, 153), (196, 196, 196)],   # the sheet's grays, around the tile columns
         "see_through": (224, 163, 216),                # its pink: the backdrop shows there
-        # Tiles the sheet can't give exactly (it draws coloured frames over some of
+        # Tiles the sheet can't give exactly (it draws colored frames over some of
         # its tiles' edges) are redrawn from the map in the sheet's palette, here:
         "extra": "smb3/built/scene-tiles",
     },
@@ -92,7 +92,7 @@ def rgb(img):
 
 
 def codes(a):
-    """Colours as integers (24-bit packed)."""
+    """Colors as integers (24-bit packed)."""
     return (a[..., 0] << 16) | (a[..., 1] << 8) | a[..., 2]
 
 
@@ -113,8 +113,8 @@ class Cells:
 
     def __init__(self, ts, game):
         bg = np.zeros(ts.shape[:2], dtype=bool)
-        for colour in game["sheet"]:
-            bg |= np.all(ts == colour, axis=2)
+        for color in game["sheet"]:
+            bg |= np.all(ts == color, axis=2)
         bg = np.pad(bg, 1, constant_values=True)              # the edge counts as background
         h, w = bg.shape
         self.cands = []
@@ -125,7 +125,7 @@ class Cells:
         self.clear = pack(game["clear"])
 
     def find(self, m, bg):
-        """[((x, y), {tileset colour: map colour})] for cells that draw this tile."""
+        """[((x, y), {tileset color: map color})] for cells that draw this tile."""
         hits = []
         for xy, cc in self.cands:
             mapping, ok = {}, True
@@ -179,10 +179,10 @@ class Search:
         self.FH = np.fft.rfft2(th, s=self.T.shape)
         self.FV = np.fft.rfft2(tv, s=self.T.shape)
         sheet = np.zeros(self.T.shape, dtype=bool)
-        for colour in game["sheet"]:
-            sheet |= self.T == pack(colour)
+        for color in game["sheet"]:
+            sheet |= self.T == pack(color)
         # per window (top-left y, x): the edges that must match, and whether it's usable
-        # (on the sheet, off its greys, not all pink)
+        # (on the sheet, off its grays, not all pink)
         win = lambda a, h, w: self._windows(self._sums(a), h, w)
         self.need = win(th != 0, 16, 15) + win(tv != 0, 15, 16)
         self.usable = (win(sheet, 16, 16) == 0) & (win(~pink & ~sheet, 16, 16) > 0)
@@ -218,14 +218,14 @@ class Search:
             see = w == self.pink
             under = set(m[see].tolist())
             if len(under) > 1:
-                continue                                       # the backdrop is one flat colour
+                continue                                       # the backdrop is one flat color
             pairs = set(zip(w[~see].tolist(), m[~see].tolist()))
             if not (len({a for a, _ in pairs}) == len(pairs) == len({b for _, b in pairs})):
                 continue
             if under:
                 backdrop = under.pop()
-                # the scene's background may also be a colour of the tile; any other
-                # backdrop is drawn as a colour of its own (the pink swapped for it)
+                # the scene's background may also be a color of the tile; any other
+                # backdrop is drawn as a color of its own (the pink swapped for it)
                 if backdrop != bg and backdrop in {b for _, b in pairs}:
                     continue
                 pairs.add((self.pink, backdrop))
@@ -249,14 +249,14 @@ _WEIGHTS = np.random.default_rng(1).integers(1, 2 ** 63, size=(16, 16), dtype=np
 
 
 def smw_codes(img, see_through=()):
-    """An SMW sheet or stage as packed colours, -1 where it's see-through: its
+    """An SMW sheet or stage as packed colors, -1 where it's see-through: its
     clear pixels, the sheets' magenta (they use a few shades of it), or any of
     `see_through` (the sheet's own, SMW_SEE_THROUGH)."""
     a = np.asarray(img.convert("RGBA")).astype(np.int64)
     c = codes(a)
     clear = (a[..., 3] == 0) | ((a[..., 0] >= 248) & (a[..., 1] == 0) & (a[..., 2] >= 248))
-    for colour in see_through:
-        clear |= c == pack(colour)
+    for color in see_through:
+        clear |= c == pack(color)
     c[clear] = -1
     return c
 
@@ -265,17 +265,17 @@ def tile_hash(t):
     return int((t.astype(np.uint64) * _WEIGHTS).sum(dtype=np.uint64))
 
 
-# Colours a sheet uses both as see-through (round its tiles) and in them, so only
+# Colors a sheet uses both as see-through (round its tiles) and in them, so only
 # near() takes them for see-through: Switch Palace's light pink
 SMW_LOOSE = {"smw/tilesets/switch-palace-bonus-game-tileset": [(255, 128, 255)]}
-SMW_NEAR = 96       # how far (|dr|+|dg|+|db|) a sheet colour may be from the stage's, for a tile with no exact match
+SMW_NEAR = 96       # how far (|dr|+|dg|+|db|) a sheet color may be from the stage's, for a tile with no exact match
 SMW_ODD = 2         # ...and how many of its pixels may be odd ones out (the board sets them)
 
 
 class SMWTiles:
     """Every 16x16 spot on SMW_SHEETS, by a hash of its pixels, for exact lookups;
     and, for a tile on none of them, the spots that are it in slightly other
-    colours (near)."""
+    colors (near)."""
 
     def __init__(self):
         self.sheets, self.rgb, self.loose, self.real = [], {}, {}, {}
@@ -291,15 +291,15 @@ class SMWTiles:
             order = np.argsort(h, kind="stable")            # (the first spot, row by row, wins a tie)
             self.sheets.append((name, c, codes(raw), W_ - 15, h[order], order))
             self.rgb[name] = raw
-            # what's nothing on it, for near(): see-through, and its plain background (its commonest colour)
-            colours, counts = np.unique(codes(raw), return_counts=True)
-            loose = [int(colours[counts.argmax()])] + [pack(v) for v in SMW_LOOSE.get(name, ())]
+            # what's nothing on it, for near(): see-through, and its plain background (its commonest color)
+            colors, counts = np.unique(codes(raw), return_counts=True)
+            loose = [int(colors[counts.argmax()])] + [pack(v) for v in SMW_LOOSE.get(name, ())]
             self.loose[name] = (c == -1) | np.isin(codes(raw), loose)
             sums = np.cumsum(np.cumsum(np.pad(~self.loose[name], ((1, 0), (1, 0))), 0), 1)
             self.real[name] = sums[16:, 16:] - sums[:-16, 16:] - sums[16:, :-16] + sums[:-16, :-16]
 
     def find(self, t):
-        """{sheet: [x, y, see-through colours there, {}, []]} for the spots that are this tile (-1: see-through)."""
+        """{sheet: [x, y, see-through colors there, {}, []]} for the spots that are this tile (-1: see-through)."""
         key, hits = np.uint64(tile_hash(t)), {}
         for name, c, raw, w, hs, order in self.sheets:
             i = int(np.searchsorted(hs, key))
@@ -313,17 +313,17 @@ class SMWTiles:
         return hits
 
     def near(self, t):
-        """{sheet: [x, y, see-through colours, {sheet colour: stage colour}, odd pixels]}
-        for the spots that are this tile once some colours are swapped: each of
-        the spot's colours stands for one of the tile's, at most SMW_NEAR off
+        """{sheet: [x, y, see-through colors, {sheet color: stage color}, odd pixels]}
+        for the spots that are this tile once some colors are swapped: each of
+        the spot's colors stands for one of the tile's, at most SMW_NEAR off
         (an emulator's shade), but for up to SMW_ODD odd pixels ([x, y, [r, g, b, a]],
         set as on the stage: a used block's highlight one pixel longer). What's
         nothing on the sheet (its see-through, its plain background round the
-        tiles, SMW_LOOSE) may stand for the tile's see-through or for one colour,
+        tiles, SMW_LOOSE) may stand for the tile's see-through or for one color,
         its backdrop: a Bonus Game ?-block sits 3 px down the stage's grid, over
         the stage's tan; Bowser's room has half a tile of floor on its own. The
-        backdrop may be at most half the tile's colour. The best spot on each
-        sheet: fewest odd pixels, then fewest colours swapped, then nearest."""
+        backdrop may be at most half the tile's color. The best spot on each
+        sheet: fewest odd pixels, then fewest colors swapped, then nearest."""
         want = np.stack([(t >> 16) & 255, (t >> 8) & 255, t & 255], -1)
         opaque = int((t != -1).sum())
         flat = t.ravel()
@@ -332,7 +332,7 @@ class SMWTiles:
         hits = {}
         for name, c, raw, w, *_ in self.sheets:
             rgb, loose = self.rgb[name], self.loose[name]
-            # only spots with real tile pixels for at least half the tile's colour (the backdrop is the rest)
+            # only spots with real tile pixels for at least half the tile's color (the backdrop is the rest)
             cy, cx = np.nonzero(self.real[name] * 2 >= opaque)
             odd = np.zeros(len(cy), int)
             for i, j in pixels:
@@ -349,7 +349,7 @@ class SMWTiles:
                 src, free = raw[y:y + 16, x:x + 16].ravel(), loose[y:y + 16, x:x + 16].ravel()
                 if free.all():
                     continue                               # nothing of the tile's own
-                # what each of the spot's colours stands for: what most of its pixels are on the stage
+                # what each of the spot's colors stands for: what most of its pixels are on the stage
                 mapping = {}
                 for a in set(src.tolist()):
                     vals, counts = np.unique(flat[src == a], return_counts=True)
@@ -361,7 +361,7 @@ class SMWTiles:
                     continue
                 backdrop = {b for a, b in mapping.items() if b != -1 and a in nothing and distance(a, b) > SMW_NEAR}
                 if len(backdrop) > 1 or (backdrop and 2 * int((t == next(iter(backdrop))).sum()) > opaque):
-                    continue                               # the backdrop is one colour, at most half the tile
+                    continue                               # the backdrop is one color, at most half the tile
                 drawn = np.array([mapping[a] for a in src.tolist()])
                 fix = [[int(n % 16), int(n // 16), [0, 0, 0, 0] if flat[n] == -1 else [*unpack(int(flat[n])), 255]]
                        for n in np.nonzero(drawn != flat)[0]]
@@ -376,7 +376,7 @@ class SMWTiles:
         return hits
 
     def quarters(self, t):
-        """For a tile on no sheet whole: [[dx, dy, {sheet: [x, y, see-through colours]}], ...],
+        """For a tile on no sheet whole: [[dx, dy, {sheet: [x, y, see-through colors]}], ...],
         a spot for each of its 8x8 quarters that isn't clear (the midway goal's
         post, half a tile wide, from the animated sheet's 8x8 pieces); None if
         any quarter is on no sheet."""
@@ -418,7 +418,7 @@ def build_smw(theme):
 
     def bg_window(frame, bx, by, fill):
         """64x32 of a background panel from (bx, by), wrapping around across and
-        down; its placeholder sky filled with `fill` (the level's sky colour)."""
+        down; its placeholder sky filled with `fill` (the level's sky color)."""
         x, y, w, h = frame
         panel = smw.panel(sheet(bgs_sheet), bg, frame)      # (with what's under it: the Arches' flames)
         out = Image.new("RGBA", (W, H))
@@ -466,8 +466,8 @@ def build_smw(theme):
                         continue
                     k = t.tobytes()
                     if k not in looked:
-                        # whole on a sheet; else one flat colour (the Bonus Game's tan sky, painted
-                        # on the stage); else whole in slightly other colours; else in quarters
+                        # whole on a sheet; else one flat color (the Bonus Game's tan sky, painted
+                        # on the stage); else whole in slightly other colors; else in quarters
                         hits = lookup.find(t)
                         if hits:
                             looked[k] = ("sheet", hits)
@@ -489,7 +489,7 @@ def build_smw(theme):
             name = min(hits, key=rank.get)
             x, y, clear, *more = hits[name]
             out = {"sheet": name, "clear": " ".join("%d,%d,%d" % tuple(unpack(c)) for c in clear)}
-            if more and more[0]:        # (colours a shade off on the sheet, or its see-through for the backdrop)
+            if more and more[0]:        # (colors a shade off on the sheet, or its see-through for the backdrop)
                 out["swap"] = {"%d,%d,%d" % tuple(unpack(a)): unpack(b) for a, b in sorted(more[0].items())}
             if more and more[1]:        # (pixels set as on the stage)
                 out["fix"] = more[1]
@@ -569,8 +569,8 @@ def build_smw(theme):
         whole = sum(all(not isinstance(c, list) or (c[2] if len(c) > 2 else {}).get("sheet", sc["tileset"]) != SMW_EXTRA
                         for line in sc["grid"] for c in line) for sc in scenes)
         print(f"SMW: {len(scenes)} scenes; {n_sheet} of {n_tiles} stage tiles from the tileset sheets "
-              f"({n_swapped} with colours swapped or pixels set, {n_quarters} in 8x8 quarters), "
-              f"{n_fill} plain colour, "
+              f"({n_swapped} with colors swapped or pixels set, {n_quarters} in 8x8 quarters), "
+              f"{n_fill} plain color, "
               f"{len(extra)} distinct tiles cut from the stages into {SMW_EXTRA}; "
               f"{whole} scenes all from sheets; backgrounds in {SMW_ATLAS}")
     return scenes
@@ -606,8 +606,8 @@ def main():
             window = codes(m_img[top:top + H, x:x + W])
             # The background: sky if any shows; black if that's what fills the scene
             # (underground, castle, night); otherwise it's just covered up (a big hill).
-            # Black wins over a sprinkling of sky-coloured pixels (SMB3 1-5's cave has
-            # sky-coloured dots and floor), and an "underwater" scene is drawn whole
+            # Black wins over a sprinkling of sky-colored pixels (SMB3 1-5's cave has
+            # sky-colored dots and floor), and an "underwater" scene is drawn whole
             # (its water is opaque, not sky).
             values, counts = np.unique(window, return_counts=True)
             n_sky, n_black = int((window == sky).sum()), int((window == 0).sum())
@@ -638,8 +638,8 @@ def main():
             underwater = wet if wet is not None else (sky != pack(WATER) and bool((window == pack(WATER)).sum() > W * H // 4))
             tiles.append((game_name, level["name"], x, top, x - gx0, top - gy0, bg, underwater, grid))
 
-    # Each game's palette: which tileset colour each map colour is, voted on by
-    # the closest matches (only trusted where the two colours are alike).
+    # Each game's palette: which tileset color each map color is, voted on by
+    # the closest matches (only trusted where the two colors are alike).
     learned = {}
     for (game_name, _, bg), hits in cache.items():
         if not hits:
@@ -651,7 +651,7 @@ def main():
                 learned[game_name][v][c] += 1
     learned = {g: {v: max(cs, key=cs.get) for v, cs in vs.items()} for g, vs in learned.items()}
 
-    # Tiles the sheet couldn't give: redrawn from the map in the sheet's colours.
+    # Tiles the sheet couldn't give: redrawn from the map in the sheet's colors.
     extras = {}
     for key, hits in cache.items():
         game_name, raw, bg = key
@@ -673,7 +673,7 @@ def main():
         print(f"{game_name}: {len(items)} tiles redrawn from the map into {GAMES[game_name]['extra']}")
 
     def cell(key):
-        """The spot needing the fewest colours changed (the right palette, if the
+        """The spot needing the fewest colors changed (the right palette, if the
         sheet has it): [x, y], plus {"swap": {...}, "clear": "r,g,b r,g,b..."} if needed."""
         game_name, _, bg = key
         if key in extra_at:
@@ -691,8 +691,8 @@ def main():
         if swap:
             extra["swap"] = {"%d,%d,%d" % tuple(unpack(c)): unpack(v) for c, v in swap.items()}
         if GAMES[game_name]["method"] == "search":
-            # the see-through pink first, else a colour of the tile that's the background
-            # every colour that's the background there (pink first), space-separated
+            # the see-through pink first, else a color of the tile that's the background
+            # every color that's the background there (pink first), space-separated
             clear = sorted((c for c, v in mapping.items() if v == bg),
                            key=lambda c: c != pack(GAMES[game_name]["see_through"]))
             if clear:
