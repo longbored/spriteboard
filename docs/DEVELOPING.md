@@ -86,6 +86,16 @@ the states it shapes: those its `Setting` lists in `states`, else those its
 key names (`swoop_time`: "swoop"). Any frame where it touches him
 (`touch.py`) is marked red, on the panel and on the timeline.
 
+Under the replay is its log: what Mario decides and why, with the numbers that
+decide it, and each change of the enemy's state. Mario says it himself:
+`Hero._note(text, *refs)` at a decision (a take-off, a kick, a stomp's outcome in
+`MarioScene._note_stomp`), with refs to what's behind it (`("tune", NAME)` for
+his game's values, `("setting", key)` for the enemy's own). Notes are kept
+only while `Hero.notes` is a list, as the replay sets it, so the board never
+pays for them; they must never change what he does (the golden runs check).
+A new way of dealing with things (`Hero._<way>`) reads in the log as its entry
+in `WAYS`, else as its docstring's first sentence.
+
 **One that does something new:**
 
 1. Subclass `Enemy` (or the class nearest it) in the `enemies/` module that fits.

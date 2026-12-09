@@ -415,7 +415,10 @@ def replay(sc, req):
     for n in range(int(REPLAY_MAX / REPLAY_DT)):
         if sc.enemy is None and sc.pending == kind and sc.hero.state == "idle":
             sc._spawn(kind)                          # (one that waits for him to stand still)
+        sc.hero.notes = []                           # (what he decides this frame, and why)
         frames.append(step())
+        said = sc.hero.notes
+        sc.hero.notes = None
         mine = sc.enemy if sc.enemy is not None and sc.enemy.kind == kind else \
             next((o for o in sc.walking_off if o.kind == kind), None)
         h = sc.hero
@@ -428,7 +431,7 @@ def replay(sc, req):
             touch = next((list(box) for o, _, box in touching(sc) if o is mine), None)
         elif seen:
             after += 1
-        track.append({"e": e, "h": [round(h.x, 2), h.state], "t": touch})
+        track.append({"e": e, "h": [round(h.x, 2), h.state], "t": touch, "n": said})
         if after * REPLAY_DT >= REPLAY_AFTER or (not seen and n * REPLAY_DT > 8):
             break                                    # gone, or it never came
     strip = Image.new("RGB", (W, H * len(frames)))

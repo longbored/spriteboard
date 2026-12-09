@@ -749,7 +749,7 @@
   // setting's row, hovered, picks out the states it shapes.
 
   let replay = null, replayKey = "", replayAt = null, replayTimer = 0, replayBusy = false;
-  let rIdx = 0, rPlay = true, rLight = null;
+  let rIdx = 0, rPlay = true, rLight = null, logNow = -1;
   const replayImg = new Image();
   const RS = 4;                                     // (the panel at 4×)
 
@@ -763,6 +763,7 @@
             title="${esc(g.state || "not on the panel")}: ${(g.n * r.dt).toFixed(1)} s">${g.n * r.dt > 0.6 ? esc(g.state || "") : ""}</div>`).join("")
           + (r.touchRuns || []).map((g) => `<i class="touch" style="left: ${g.from / r.frames * 100}%; width: ${Math.max(0.6, (g.to - g.from + 1) / r.frames * 100)}%"
             title="Touches Mario: ${((g.to - g.from + 1) * r.dt).toFixed(2)} s"></i>`).join("")
+          + (r.log || []).filter((n) => !n.auto).map((n) => `<i class="mark" style="left: ${n.i / r.frames * 100}%" title="${esc(n.text)}"></i>`).join("")
           + '<i class="head" id="f-tl-head"></i>' : ""}</div>
         <div class="row small sp-replay-bar">
           <button id="f-rplay" title="Play or pause (or click the panel)">${rPlay ? "❚❚" : "▶"}</button>
@@ -771,7 +772,39 @@
             `<option value="${li},${pi}" ${r.at[0] === li && r.at[1] === pi ? "selected" : ""}>${mine ? "★ " : ""}${esc(name)}</option>`).join("")}</select>` : ""}
         </div>
         <div class="small muted" id="f-rerr"></div>
+        ${r && r.log && r.log.length ? `<ol class="sp-log" id="f-log" title="What happens, and why: click one to go to it">${r.log.map(logItem).join("")}</ol>` : ""}
       </div>`;
+  }
+
+  // One line of the replay's log: what Mario decides (with the numbers that decide it) or
+  // what it does next, when, and what's behind it: his game's values (to the Games tab)
+  // and its own settings (to their row here)
+  function logItem(n, k) {
+    const refs = n.refs.map(([kind, name]) => {
+      if (kind === "tune") return `<a href="#games" class="ref" data-tune="${esc(name)}" title="${esc(M.game)}'s ${esc(name)}, in the Games tab: every ${esc(M.game)} enemy goes by it">${esc(name)} ↗</a>`;
+      const st = M.settings.find((x) => x.key === name);
+      const v = st ? (name in M.values ? M.values[name] : st.default) : null;
+      return `<button type="button" class="ref own" data-goto="${esc(name)}" title="Its own setting: go to it">${esc(name)}${
+        st && v !== null && v !== undefined ? ` ${esc(fmt(v))}${WORDS.includes(st.unit) ? "" : " " + esc(st.unit)}` : ""}</button>`;
+    }).join("");
+    return `<li data-at="${n.i}" data-k="${k}" class="${n.auto ? "auto" : ""}"><span class="at">${(n.i * replay.dt).toFixed(1)} s</span>
+      <span class="txt">${esc(n.text)}</span>${refs ? `<span class="refs">${refs}</span>` : ""}</li>`;
+  }
+
+  // the log: what he decided, frame by frame (Hero.notes), and each change of its state
+  function buildLog(r) {
+    const log = [];
+    let at = 0;
+    r.segments.forEach((g, k) => {
+      const prev = r.segments[k - 1];
+      if (k && prev.state && g.state) {
+        const refs = M.settings.filter((s) => (statesOf(s.key) || []).includes(prev.state)).map((s) => ["setting", s.key]);
+        log.push({ i: at, auto: true, refs, text: `${prev.state} for ${(prev.n * r.dt).toFixed(1)} s, then ${g.state}` });
+      }
+      at += g.n;
+    });
+    r.track.forEach((f, i) => (f.n || []).forEach((n) => log.push({ i, text: n.text, refs: n.refs })));
+    return log.sort((a, b) => a.i - b.i || (a.auto ? -1 : 0) - (b.auto ? -1 : 0));
   }
 
   // Where it touches Mario when it shouldn't (drawn over him: not a stomp, not harmless)
@@ -837,6 +870,8 @@
     if (!replay || rIdx >= res.frames) rIdx = 0;
     res.name = M.name;
     replay = res;
+    res.log = buildLog(res);
+    logNow = -1;
     const holder = document.querySelector(".sp-replay");
     if (holder && M && pane === "behavior") holder.outerHTML = replayHtml();
   }
@@ -889,6 +924,22 @@
     document.querySelectorAll("#f-tl .seg").forEach((el) => {
       el.style.opacity = rLight && !rLight.includes(el.dataset.state) ? 0.25 : 1;
     });
+    // the log: the latest line at or before now stands out; what's still to come is dim
+    const log = $("f-log");
+    if (log && replay.log) {
+      let k = -1;
+      replay.log.forEach((n, j) => { if (n.i <= rIdx) k = j; });
+      if (k !== logNow) {
+        logNow = k;
+        log.querySelectorAll("li").forEach((li) => {
+          const j = +li.dataset.k;
+          li.classList.toggle("now", j === k);
+          li.classList.toggle("later", replay.log[j].i > rIdx);
+        });
+        const li = log.querySelector("li.now");
+        if (li) log.scrollTop = Math.max(0, li.offsetTop - log.offsetTop - log.clientHeight / 2 + li.offsetHeight / 2);
+      }
+    }
   }
 
   function scrub(ev) {
@@ -901,6 +952,9 @@
   $("sp-form").addEventListener("mousedown", (ev) => {
     if (ev.target.closest("#f-tl")) { scrubbing = true; rPlay = false; scrub(ev); syncPlay(); ev.preventDefault(); }
     else if (ev.target.id === "f-replay") { rPlay = !rPlay; syncPlay(); }
+    else if (ev.target.closest("#f-log li") && !ev.target.closest(".ref") && replay) {
+      rIdx = +ev.target.closest("#f-log li").dataset.at; rPlay = false; syncPlay();
+    }
     else if (ev.target.closest("#f-rtouch") && replay && replay.touchRuns.length) {
       rIdx = replay.touchRuns[0].from; rPlay = false; syncPlay(); ev.preventDefault();
     }
@@ -1181,6 +1235,13 @@
       status(pick ? "Click the color on the sheet" + (pick === "swap" ? " to swap" : " to leave out") : "", "");
     }
     else if (t.dataset.tune) { ev.preventDefault(); sessionStorage.setItem("gamesFocus", t.dataset.tune); location.hash = "#games"; }
+    else if (t.dataset.goto) {                      // a setting the replay's log names: to its row
+      const row = document.querySelector(`#sp-form [data-row="${CSS.escape(t.dataset.goto)}"]`);
+      if (row) {
+        row.scrollIntoView({ block: "center", behavior: "smooth" });
+        row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
+      }
+    }
     else if (t.id === "f-rplay") { rPlay = !rPlay; syncPlay(); }
     else if (t.dataset.reset !== undefined) { delete M.values[t.dataset.reset]; renderForm(); changed(); }
     else if (t.dataset.pane) { pane = t.dataset.pane; localStorage.setItem("spritesPane", pane); renderForm(); }

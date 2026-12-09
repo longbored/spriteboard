@@ -880,6 +880,9 @@ class MarioScene(Scene):
                 self.hero.state, self.hero.air_t = "jump", 0.0       # timed to land on the minute
                 self.hero.jump_h, self.hero.hurdle = e.lift + e.height, False
                 self.hero.pick_spin(e)
+                self.hero._note_takeoff(edge_gap(self.hero.x, e.x, e.frame.w), e,
+                                        timed=f"Timed to the minute: takes off {until:.2f} s before it changes, "
+                                              f"the time his jump takes to come down on it")
             elif e.state == "path" and until <= 0:
                 e.popped = True                                     # the seabed: it drops the time
                 self._clock_pop(now)
@@ -900,6 +903,8 @@ class MarioScene(Scene):
             first = not e.hit                       # a Rex's second stomp doesn't pop the clock again
             e.popped = e.hit = True
             clock = e.stomped_by(self.hero)          # what it does, and where he bounces
+            if self.hero.notes is not None:
+                self._note_stomp(e)
             if clock == "after":
                 e.clock_after = first                # the clock comes out as its smoke clears
             elif first:
@@ -926,6 +931,26 @@ class MarioScene(Scene):
             p[3] -= dt
         self.popups = [p for p in self.popups if p[3] > 0]
         self._update_bubbles(dt)
+
+    def _note_stomp(self, e):
+        """For the studio's replay: what a stomp did to it, and to him (Hero.notes)."""
+        h, t = self.hero, self.tune
+        if e.state == "fall":
+            how = ("knocked out, it drops away (its \"stomped\" setting)" if e.spec.get("stomped") == "fall"
+                   else "it drops away")
+            h._note(f"Stomped: {how}, falling at the game's {t.GRAVITY:.0f} px/s/s",
+                    ("setting", "stomped") if e.spec.get("stomped") else None, ("tune", "GRAVITY"))
+        elif e.state == "squished":
+            h._note(f"Stomped flat: it's gone after {t.SQUISH_TIME} s", ("tune", "SQUISH_TIME"))
+        elif e.state == "puff":
+            h._note("Spin-jumped on: gone in a puff of smoke")
+        else:
+            h._note(f"Stomped: now it's {e.state}")
+        if h.spin_drop:
+            return
+        rise = t.BOUNCE_RISE if h.away is not None else min(t.BOUNCE_RISE, h.clearance + 1)
+        h._note(f"He bounces {rise:.0f} px up off it{' and down beside it' if h.away is not None else ''}, "
+                f"jump let go ({t.LET_GO:.0f} px/s/s)", ("tune", "BOUNCE_RISE"), ("tune", "LET_GO"))
 
     def _update_bubbles(self, dt):
         """Underwater, now and then a bubble rises from the hero's mouth."""

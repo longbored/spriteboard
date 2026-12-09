@@ -7,6 +7,7 @@ from .common import HERO_MID, HERO_W, KICK_GAP, KICK_REACH, SAFE_GAP, STAND_MAX,
 from .common import _hue_shift
 from .dodge import choose, first_hit
 from .games import tuning
+from .settings import settings_of
 
 # How he goes about things on the panel (his moves themselves are his game's tuning: games.py)
 HURDLE_H = 30         # how high (plus CLEARANCE) the hero jumps to clear one
@@ -20,9 +21,55 @@ DONUT_STEP = 20       # px at most he has to step, to be off the ones he's on (f
 DONUT_FRESH = 0.25    # ...onto ones he's been on less than this of DONUT_TIME (or off them)
 FEET = (4, 12)        # what of his 16 px frame stands on the floor (4 px of it is blank either side)
 
+# How each way of dealing with an enemy (Hero._<way>, from its `response`) reads in the
+# studio's replay; one missing reads as its docstring's first sentence
+WAYS = {
+    "go_for": "It's on foot: he lets it come in a way, then heads for it and jumps on it",
+    "time_jump": "It's flying at him: he stands and times a jump onto it, or clean over it",
+    "stop_shell": "Its shell's coming back at him: he times a stomp onto it, to stop it",
+    "kick_shell": "A shell: he goes and kicks it",
+    "watch_it": "He stands and watches it",
+    "watch_pass": "It's passing by: he stands still and watches it go",
+    "watch_catch": "He waits while it catches the shell",
+    "let_back_in": "The Koopa out of its shell: he lets it get back in (or, if it's near, keeps clear of it)",
+    "dodge": "It throws things at him: he keeps his distance, and gets out of their way",
+    "minute": "It's timed to the minute: he waits for it, and the scene says when to jump, "
+              "so he lands on it as the minute changes",
+    "run_into": "He has the star: he runs into it",
+}
+
 
 class Hero:
     """Mario (or whoever's in the cast) on the current piece."""
+
+    # What he decides and why, with the numbers, as it happens: the studio's replay sets
+    # this to a list and shows it (None: not kept). Each is {"text", "refs"}, refs being
+    # what's behind it: ["tune", NAME] (his game's, games.py) or ["setting", key] (the
+    # enemy's own).
+    notes = None
+    way = None              # (the way he's dealing with it, last said)
+
+    def _note(self, text, *refs):
+        if self.notes is not None:
+            self.notes.append({"text": text, "refs": [list(r) for r in refs if r]})
+
+    @staticmethod
+    def _speed_ref(e):
+        """The enemy's own setting for its speed, if it has one."""
+        keys = settings_of(type(e))
+        return next((("setting", k) for k in ("speed", "fly_speed", "walk_speed") if k in keys), None)
+
+    def _say_way(self, way):
+        """A note when the way he's dealing with it changes."""
+        if way == self.way:
+            return
+        self.way = way
+        text = WAYS.get(way)
+        if text is None and way:
+            doc = (getattr(type(self), "_" + way).__doc__ or way).strip()
+            text = " ".join(doc.split("\n\n")[0].split()).split(". ")[0].rstrip(".")
+        if text:
+            self._note(text)
 
     def __init__(self, look, lo, hi, heading=1, tune=None):
         """heading: which way he's walking as he comes on (1: in from the left).
@@ -308,6 +355,11 @@ class Hero:
         w wide that's coming at him at `approach` px/s: so that, at his top speed, he
         lands over its middle, but never so close that he'd be into its side before
         he's up over its head."""
+        return self._takeoff(h, w, approach)[0]
+
+    def _takeoff(self, h, w, approach):
+        """takeoff_gap, and what goes into it: (gap, over_middle, clear_of_side,
+        closing speed, s till he's past its top going up, s till he's down on it)."""
         peak = h + self.clearance
         closing = self.top_speed + approach
         if self.wading or self.waterfall:
@@ -318,7 +370,7 @@ class Hero:
             t_up, t_down = (1 - root) / 2 * total, (1 + root) / 2 * total   # past its head going up, and coming down
         over_middle = closing * t_down - (w + HERO_W) / 2
         clear_of_side = closing * t_up
-        return max(over_middle, clear_of_side, 1.0)
+        return max(over_middle, clear_of_side, 1.0), over_middle, clear_of_side, closing, t_up, t_down
 
     def in_reach(self, e, slack=1.0):
         """Near enough to take off for it now."""
@@ -763,6 +815,15 @@ class Hero:
         todo = enemy.response(self) if enemy else None
         if todo != "dodge":
             self.dodge_to = None
+        if self.notes is not None:
+            if todo in ("fetch", "meet_star"):
+                self._say_way(todo)
+            elif self.star > 0 and self._prey(enemy):
+                self._say_way("run_into")
+            elif enemy and enemy.sync_at and not enemy.popped and enemy.state == "walk":
+                self._say_way("minute")
+            else:
+                self._say_way(todo)
         if todo in ("fetch", "meet_star"):
             return getattr(self, "_" + todo)(dt, enemy)
         if self.star > 0 and self._prey(enemy):
@@ -824,6 +885,22 @@ class Hero:
         to him; a fast one (a Bullet Bill) gets under him in the time anyway."""
         return (w + HERO_W) / 2 + speed * self._rise_time(top, top + self.clearance + extra) + 1
 
+    def _note_onto(self, gap, speed, contact, side, top, w, extra, e, slack=0):
+        """Why he's taken off now to come down on something coming at him."""
+        if self.notes is None:
+            return
+        refs = (self._speed_ref(e), ("tune", "JUMP_GRAVITY"), ("tune", "CLEARANCE"))
+        t_up = self._rise_time(top, top + self.clearance + extra)
+        if speed * contact + slack >= side:
+            self._note(f"Takes off: it's {gap:.0f} px off (middle to middle), and coming at {speed:.0f} px/s it "
+                       f"covers that in the {contact:.2f} s his jump takes to come down on its top, "
+                       f"{top:.0f} px up", *refs)
+        else:
+            self._note(f"Takes off: it's {gap:.0f} px off (middle to middle). At {speed:.0f} px/s it's slow, so he "
+                       f"goes while it's still clear of his side: {(w + HERO_W) / 2:.0f} px for half of it and half "
+                       f"of him, and {speed * t_up:.0f} px more for the {t_up:.2f} s till he's up over its head. He "
+                       f"steers in onto it in the air", *refs)
+
     def _passes_under(self, top, over, w, speed):
         """Whether something w wide, its top `top` px up, coming at `speed`, gets all the
         way under him while a jump `over` px up has him up over it."""
@@ -839,9 +916,12 @@ class Hero:
         self.face(1 if enemy.x > self.x else -1, skid=False)
         self.state = "watch"
         speed = abs(enemy.v)
-        if gap <= max(speed * self.contact_time(enemy.height) + 10, self._side_clear(enemy.height, enemy.frame.w, speed)):
+        contact = self.contact_time(enemy.height)
+        side = self._side_clear(enemy.height, enemy.frame.w, speed)
+        if gap <= max(speed * contact + 10, side):
             self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, enemy.height, False
             self.spin = False
+            self._note_onto(gap, speed, contact, side, enemy.height, enemy.frame.w, 0, enemy, slack=10)
 
     def _time_jump(self, dt, bullet):
         """A Bullet Bill: stand and time a jump onto it, or clean over it. (Or a Grinder
@@ -860,13 +940,23 @@ class Hero:
         if coming and plan == "stomp":
             extra = 11 if grinder else 0       # well up, so it rolls in under him, not into him
             contact = self.contact_time(top, self.clearance + extra)
-            if gap <= max(speed * contact, self._side_clear(top, w, speed, extra)):
+            side = self._side_clear(top, w, speed, extra)
+            if gap <= max(speed * contact, side):
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, top, False
                 self.spin, self.extra_clear = grinder and self.can("spin"), extra
+                if plan != bullet.plan:
+                    self._note(f"It was to be jumped clean over, but at {speed:.0f} px/s it would take "
+                               f"{(w + HERO_W) / speed:.1f} s to pass under him, longer than any jump keeps him "
+                               f"up: he stomps it instead", self._speed_ref(bullet), ("tune", "JUMP_GRAVITY"))
+                self._note_onto(gap, speed, contact, side, top, w, extra, bullet)
         else:
             if coming and gap <= speed * self.peak_time(over + self.clearance):
                 # Take off so it passes under us at the top of the jump.
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, over, True
+                self._note(f"Jumps clean over it: it's {gap:.0f} px off (middle to middle), and at {speed:.0f} px/s "
+                           f"it gets under him in the {self.peak_time(over + self.clearance):.2f} s his jump, "
+                           f"{over + self.clearance:.0f} px up, takes to peak",
+                           self._speed_ref(bullet), ("tune", "JUMP_GRAVITY"), ("tune", "CLEARANCE"))
 
     def _watch(self, dt, enemy):
         """Stand still till it's done (Bowser's fireballs raining down either side of him)."""
@@ -888,6 +978,8 @@ class Hero:
             coming = gap * enemy.wrench[1] > 0
             if coming and abs(gap) <= enemy.wrench_speed * self.peak_time(HURDLE_H + self.clearance) + 2:
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, HURDLE_H, True
+                self._note(f"Hops what it threw: {abs(gap):.0f} px off, it gets under him as his hop peaks",
+                           ("tune", "JUMP_GRAVITY"))
 
     def _watch_pass(self, dt, enemy):
         """Something passing by: stand still and watch it go (turning to it once he's
@@ -941,15 +1033,36 @@ class Hero:
         else:
             gap = walking.x - self.x
             self.face(1 if gap > 0 else -1)
-            if edge_gap(self.x, walking.x, walking.frame.w) <= self.takeoff_gap(
-                    walking.lift + walking.height, walking.frame.w, self._approach(walking)):
+            edge = edge_gap(self.x, walking.x, walking.frame.w)
+            if edge <= self.takeoff_gap(walking.lift + walking.height, walking.frame.w, self._approach(walking)):
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, walking.lift + walking.height, False
                 self.pick_spin(walking)
+                self._note_takeoff(edge, walking)
             elif walking.walked < walking.depth:
                 self.state = "watch"      # let it come in a way first
             else:
                 self.state = "hunt"
                 self.walk(dt, self.tune.HUNT_SPEED)
+
+    def _note_takeoff(self, edge, e, timed=None):
+        """Why he's taken off for something on foot from here."""
+        if self.notes is None:
+            return
+        h = e.lift + e.height
+        gap, middle, side, closing, t_up, t_down = self._takeoff(h, e.frame.w, self._approach(e))
+        approach = self._approach(e)
+        comes = (f"his run ({self.top_speed:.0f} px/s) and its walk at him ({approach:.0f} px/s)" if approach > 0.5 else
+                 f"his run ({self.top_speed:.0f} px/s) less its walk away ({-approach:.0f} px/s)" if approach < -0.5 else
+                 f"his run ({self.top_speed:.0f} px/s)")
+        if middle >= side:
+            why = (f"{comes} close {closing:.0f} px/s between them, which in the {t_down:.2f} s till he's down on "
+                   f"its top, {h:.0f} px up, brings him in over its middle")
+        else:
+            why = (f"no nearer, as {comes} close {closing:.0f} px/s between them, which would have him into its "
+                   f"side in the {t_up:.2f} s before he's up over its head")
+        first = timed or f"Takes off {edge:.0f} px from it (edge to edge)"
+        self._note(f"{first}: {why}", ("tune", "RUN_SPEED"), self._speed_ref(e), ("tune", "JUMP_GRAVITY"),
+                   ("tune", "CLEARANCE"))
 
     def _dodge(self, dt, enemy):
         """Something throwing things at him (a Hammer Bro, Spike...): keep his distance from
@@ -992,6 +1105,8 @@ class Hero:
         else:                                       # a hop, straight up; it goes under him
             self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, pick[1], True
             self.spin, self.extra_clear = False, 0
+            self._note(f"Hops {pick[1]:.0f} px: of standing, ducking, stepping either way or hopping, only a hop "
+                       f"keeps everything it threw off him", ("tune", "JUMP_GRAVITY"))
         return None
 
     def _shake_off(self, dt, enemy):
@@ -1031,6 +1146,7 @@ class Hero:
         if shell.kick_reach(self):
             self.state, self.timer = "idle", random.uniform(1.5, 3)
             self.kick_t = self.tune.KICK_POSE
+            self._note("Kicks it: it's up against him", ("tune", "KICK_POSE"))
             return "kick"
         if abs(gap) > KICK_REACH or shell.lift <= 0:
             self.walk(dt, self.tune.WALK_SPEED)     # (close, under something hopping: he waits for it)

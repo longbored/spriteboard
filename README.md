@@ -857,8 +857,9 @@ frame size, facing), **Frames** (the groups, each saying what it's for, the
 ones its class can draw as slots to add, the indoor colors), **Colors** (the
 see-through colors, and swapped colors, `recolor`, picked off the sheet or from
 its palette) and **Behavior** (an enemy's moves and settings, with a replay of
-it against Mario that runs again as you drag a setting's slider, and marks in
-red anywhere it touches him). Save checks every frame is on the sheet and
+it against Mario that runs again as you drag a setting's slider, marks in
+red anywhere it touches him, and logs what Mario decides and why, with the
+numbers and links to the values behind each). Save checks every frame is on the sheet and
 writes only that entry. "Save to" says where: **my sprites.json** (the
 default) keeps only what differs from the repo's entry in your `sprites.json`,
 so the repo's later changes to the rest still reach you; **the repo's entry**
