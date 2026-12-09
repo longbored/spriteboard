@@ -586,6 +586,10 @@ class Hero:
         elif self.state == "jump":
             h = self.jump_h
             peak = h + self.clearance + self.extra_clear
+            target = walking or (enemy if enemy and enemy.steer_onto and not self.hurdle else None)
+            if target and not self.hurdle:
+                # (taken off at it mid-hop: down onto its head where it is now, not where it was)
+                h = min(h, target.lift + target.height)
             self.air_t += dt
             if self.wading or self.waterfall:
                 total = self.jump_time(peak)
@@ -598,7 +602,6 @@ class Hero:
                 land_f = contact_f(h, peak)
             # Steer so we come down on its head.
             t_left = max(land_f * total - self.air_t, 0.05)
-            target = walking or (enemy if enemy and enemy.steer_onto and not self.hurdle else None)
             top = self.top_speed
             if self.hurdle:
                 vx = 0.0                            # straight up and down; it goes under us
@@ -618,7 +621,7 @@ class Hero:
             near = (target and not self.hurdle and edge_gap(self.x, target.x, target.frame.w) <= -LAND_ON
                     and abs(target.lift + target.height - h) < 5)
             if near and f >= land_f:
-                self.state, self.air_t, self.lift = "bounce", 0.0, h
+                self.state, self.air_t, self.lift, self.jump_h = "bounce", 0.0, h, h
                 event = "stomp"
             elif self._wades(peak) and self.air_t >= total - self._wade_parts(peak)[2]:
                 self._into_water()                  # back down to the surface: it stops him there

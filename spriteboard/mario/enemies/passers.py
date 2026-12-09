@@ -458,7 +458,9 @@ class Climber(Passer):
         x0 = -float(w) if d > 0 else float(W)
         turn_x = float(right + 1) if d > 0 else float(left - w)      # just off its end
         reach = abs(turn_x - x0)
-        under = edge_gap(hero.x, left, right - left + 1) < 4     # he's below the fence
+        # he's below where it goes: the fence, and its whole width past the end, round which it swings
+        lo, hi = (left, right + 1 + w) if d > 0 else (left - w, right + 1)
+        under = edge_gap(hero.x, lo, hi - lo) < 4
         # any height on the mesh, from its bottom row up to where only its legs and shell show
         y = float(random.randint(lift, max(lift, GROUND_Y - cls.set(frames, scene, "shows"))))
         y = max(float(hero.low + 2), y) if under else y
@@ -687,6 +689,10 @@ class Bubble(Passer):
             self.upside_down = not self.upside_down
         if random.random() < 0.5:
             self.dir = 1 if vx > 0 else -1
+
+    def _body_dx(self, frame):
+        # Out of its bubble, x is the fish's own (_pop moved it to the bubble's middle)
+        return 0 if self.flop else super()._body_dx(frame)
 
     def kick_reach(self, hero):
         # The flopping fish: only once it's really against him (their art touching), as

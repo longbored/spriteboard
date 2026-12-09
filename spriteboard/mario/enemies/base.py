@@ -561,10 +561,13 @@ class Enemy:
         im = frame.get(self._flipped())
         if self.state == "fall" and self.flips:
             im = ImageOps.flip(im)
-        # wider frames (a heap of bones) stay centered under where the body was
-        dx = (self.frames["walk"][0].w - frame.w) // 2
         im = self._shown(im)
-        return None if im is None else (im, int(self.x) + dx, round(self.top_y))
+        return None if im is None else (im, int(self.x) + self._body_dx(frame), round(self.top_y))
+
+    def _body_dx(self, frame):
+        """px right of x a frame's drawn: other widths (a heap of bones) stay centered
+        under where its walk was."""
+        return (self.frames["walk"][0].w - frame.w) // 2
 
     # States it can touch him in harmlessly: knocked out and falling away, squashed,
     # gone in a puff of smoke, blown up, thrown off (touch.py doesn't count them)

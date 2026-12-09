@@ -117,9 +117,11 @@ class Koopa(Shelled):
         super()._bounce_off(hero)
 
     def kicked_by(self, hero):
-        """At the Koopa that came out of it if that's about, else away from him."""
-        if self.naked and self.naked["state"] != "dead":
-            self.kick(1 if self.naked["x"] > self.x else -1)
+        """At the Koopa that came out of it if that's about on the far side of it from
+        him, else away from him (at one behind him, it'd go through him)."""
+        n = self.naked
+        if n and n["state"] != "dead" and (n["x"] - self.x) * (self.x - hero.x) > 0:
+            self.kick(1 if n["x"] > self.x else -1)
         else:
             super().kicked_by(hero)
 
@@ -192,7 +194,9 @@ class Koopa(Shelled):
             # A blue one stops the shell coming at it under its foot, then kicks it back
             n["state"], n["t"], n["caught"], n["lift"], n["hop"] = "catch", 0.0, True, 0.0, False
             n["dir"] = -self.dir
-            self.state, self.x = "shell", n["x"] - self.dir * 14
+            # (under its foot: 14 px short of it, never back the way the shell came, at him)
+            stop = n["x"] - self.dir * 14
+            self.state, self.x = "shell", max(self.x, stop) if self.dir > 0 else min(self.x, stop)
             return
         if n["state"] == "catch" and n["t"] >= self.setting("catch_hold"):
             n["state"], n["t"] = "kick", 0.0

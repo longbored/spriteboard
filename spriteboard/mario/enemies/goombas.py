@@ -211,7 +211,8 @@ class Bomber(WingedMixin, Enemy):
         return e
 
     def response(self, hero):
-        if any(m[0] == "stuck" for m in self.micros):
+        # (his hops would take his head up into it while it's over him: they wait till it's by)
+        if any(m[0] == "stuck" for m in self.micros) and edge_gap(hero.x, self.x, self.frame.w) >= 2:
             return "shake_off"
         return "watch_facing"
 

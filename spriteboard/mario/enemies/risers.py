@@ -3,7 +3,7 @@ hatch in an airship's deck, and Wendy or Lemmy (or a puppet) out of a pipe."""
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import SAFE_GAP, frames, slowed
+from ..common import HERO_W, KICK_GAP, SAFE_GAP, STAND_MAX, STAND_MIN, frames, slowed
 from ..settings import PANEL, Frames, Setting
 from .base import SKIP, Enemy
 
@@ -230,6 +230,18 @@ class Koopaling(RisesUp):
 
     def stomp(self):
         self.state, self.timer, self.still = "hit", 0.0, False     # hit, then back down the pipe
+
+    def _bounce_off(self, hero):
+        """Off her and down clear of her hit pose, which is wider than she stands (else
+        he'd come down inside it): the side he came from, if there's room."""
+        if hero.away is not None:
+            return
+        hit = self.frames.get("hit") or [self.frame]
+        mid, half = self.x + self.frames["walk"][0].w / 2, max(f.w for f in hit) / 2 + KICK_GAP
+        sides = [mid + half, mid - half - HERO_W]
+        if hero.ground_x + HERO_W / 2 < mid:
+            sides.reverse()
+        hero.away = next((x for x in sides if STAND_MIN <= x <= STAND_MAX), sides[0])
 
     @staticmethod
     def _toward(scene, x):
