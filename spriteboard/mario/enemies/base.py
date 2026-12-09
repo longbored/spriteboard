@@ -549,6 +549,14 @@ class Enemy:
         self._draw_behind(img)
         for sx, slift, sd, age in self.shots:
             self._draw_shot(img, sx, slift, sd, age)
+        body = self.body()
+        if body is not None:
+            im, x, y = body
+            img.paste(im, (x, y), im)
+        self._draw_front(img)
+
+    def body(self):
+        """Its body as drawn: (image, x, y), or None if none of it shows."""
         frame = self._body_frame()
         im = frame.get(self._flipped())
         if self.state == "fall" and self.flips:
@@ -556,6 +564,12 @@ class Enemy:
         # wider frames (a heap of bones) stay centered under where the body was
         dx = (self.frames["walk"][0].w - frame.w) // 2
         im = self._shown(im)
-        if im is not None:
-            img.paste(im, (int(self.x) + dx, round(self.top_y)), im)
-        self._draw_front(img)
+        return None if im is None else (im, int(self.x) + dx, round(self.top_y))
+
+    # States it can touch him in harmlessly: knocked out and falling away, squashed,
+    # gone in a puff of smoke, blown up, thrown off (touch.py doesn't count them)
+    HARMLESS = ("fall", "squished", "puff", "boom", "thrown")
+
+    def touch_ok(self, hero):
+        """Whether it touching him now is as it should be (it's harmless, or behind)."""
+        return self.state in self.HARMLESS or self.done or self.passes_behind or self.behind_scenery

@@ -14,6 +14,7 @@ The theme is the `spriteboard/mario/` package:
 | `hero.py` | `Hero`: his moves (walking, running, jumps and bounces, swimming, ice, ducking, looking up, pipes and doors), and his ways of dealing with an enemy (`_go_for`, `_kick_shell`, `_time_jump`, `_watch_pass`, `_dodge`, `_shake_off`...), and stepping off donut lifts in time. |
 | `enemies/` | One class per kind of behavior. `base.py` has what every enemy shares; `walkers.py` (plain walkers, Dry Bones, Monty Moles), `shells.py` (walkers a stomp changes: shells, Koopas out of their shells, Galoombas on their backs, Rexes squashed; picked from the theme entry by `enemy_class`), `passers.py` (a class per kind of thing passing by on a planned path: swimmers, Thwimps, Boos...), `fliers.py` (Bullet Bills, the Grinder, Super Koopas, Swoopers, the red Paratroopa), `throwers.py` (Magikoopa, Chucks), `bros.py` (SMB3's throwers the hero dodges: the Hammer, Boomerang and Fire Bros, Spike, the Buster Beetle, the walking Ptooie), `goombas.py` (the Paragoomba, the Bomber Paragoomba and its Micro-Goombas), `risers.py` (Rocky Wrench, Wendy and Lemmy), `bowser.py`, `items.py` (the 1-up and the star). |
 | `planners.py` | Paths for things that pass by, planned up front never to touch him. |
+| `touch.py` | Whether an enemy touches him by what's drawn: any pixel of its body over any of him, short of a stomp, the star or a state its class calls harmless (`Enemy.HARMLESS`, `touch_ok`). `check_scenes` and the studio's replay both use it. |
 | `dodge.py` | Things thrown at him, on paths worked out frame by frame from the game (`Missile`, `simulate`, `to_panel`), and his ways out of their way (stand, duck, step either way, hop), each tried against all of them (`choose`; a thrower asks `dodgeable` before it throws). An enemy that wants him to dodge answers `response` with `"dodge"` and gives `threats()` and `keep_away`. |
 | `games.py` | Each game's tuning (`Tuning` is SMW's; `SMB1` and `SMB3` override it): speeds, gravities, jumps and bounces, swimming, ice, the star, animation rates, the values kinds share across games, and which moves Mario has (`MOVES`). |
 | `common.py` | How the game's numbers become the panel's (`slowed`, `rising`, `pull`, `frames`, `game_rise`, `fit_height`, `launch`, `air_time`), the hero's geometry (`HERO_W`, `STAND_MIN`/`STAND_MAX`, `KICK_REACH`), `SAFE_GAP`, `CLEAR`, and the geometry helpers (jump arcs, gaps, what touches what). |
@@ -82,7 +83,8 @@ The Sprites tab's Behavior replays the enemy being edited against Mario
 time a setting changes, unsaved, and draws its path in a color per state (the
 class's own `state` names: "hang", "swoop"...). Hovering a setting picks out
 the states it shapes: those its `Setting` lists in `states`, else those its
-key names (`swoop_time`: "swoop").
+key names (`swoop_time`: "swoop"). Any frame where it touches him
+(`touch.py`) is marked red, on the panel and on the timeline.
 
 **One that does something new:**
 
@@ -195,8 +197,8 @@ with the game's value, and add it to the README's list of differences.
     the first one first.
   - The fingerprint file is `.golden.json`, not kept in git.
 - **`tools/check_scenes.py [--game SMB1]`:** sends every enemy in every scene a
-  few times and flags anything odd: it touches him, he gets stuck, it never
-  shows.
+  few times and flags anything odd: it touches him (any of it drawn over any
+  of him, in any state: `touch.py`), he gets stuck, it never shows.
 - **`tools/check_sync.py [--game SMB1]`:** an hour and a half, twice over
   (two seeds). It counts the minutes landed by a stomp, and how long after the minute,
   and names the latest.

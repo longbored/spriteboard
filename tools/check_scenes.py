@@ -1,5 +1,6 @@
 """Check every scene of a game (SMW unless --game SMB1 / SMB3) with every enemy in its mix: send each in, watch it through,
-and flag anything odd (never comes in, never shows, touches the hero, a thrown shot
+and flag anything odd (never comes in, never shows, touches the hero (any of it drawn
+over any of him: spriteboard/mario/touch.py), a thrown shot
 hits him, he gets stuck, it's still going after 30 s, he stays on a donut lift long
 enough for it to drop, or an error).
 
@@ -18,6 +19,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import spriteboard.mario as m
+from spriteboard.mario.touch import touching
 from spriteboard.sheets import load_cast
 args = sys.argv[1:]
 GAME = args[args.index("--game") + 1] if "--game" in args else "SMW"
@@ -65,11 +67,6 @@ for li, lv in enumerate(sc.levels):
                         if e is not None:
                             if e.state not in ("path",) and e.in_view: seen_on = True
                             if e.state == "path" and m._visible(e.x, e.lift, e.frame.h, e.frame.w): seen_on = True
-                            # touching him on foot (walkers, shells sliding at him)
-                            if e.state in ("walk",) and not e.still and e.on_screen and h.lift < 3 and m.edge_gap(h.x, e.x, e.frame.w) < -1:
-                                touch += 1
-                            if e.state == "path" and not e.passes_behind and m._touches(e.x, e.lift, e.frame.h, h.x, 0, e.frame.w, m.art_height(h.look.duck if h.ducking else h.look.stand)) and h.lift < 3:
-                                touch += 1
                             hh = m.art_height(h.look.duck) if h.ducking else m.art_height(h.look.stand)
                             # what a thrower threw (and the thrower itself, while it's not to be stomped)
                             if hasattr(e, "hazards") and e.state != "fall":
@@ -80,9 +77,9 @@ for li, lv in enumerate(sc.levels):
                                 for sx, sl, sd, age in e.shots:
                                     if e.shot_hits(sx, sl, h.x, h.lift, hh):
                                         shot_hits += 1
-                        for o in sc.walking_off:
-                            if -o.frame.w < o.x < m.W and h.lift < 3 and m.edge_gap(h.x, o.x, o.frame.w) < -1:
-                                touch += 1
+                        # any of it drawn over any of him, short of a stomp or what's harmless (touch.py)
+                        if touching(sc):
+                            touch += 1
                         st = (h.state, round(h.x))
                         stuck_hero = stuck_hero + 1 if st == last and h.state in ("hunt", "kick", "shift") else 0
                         last = st

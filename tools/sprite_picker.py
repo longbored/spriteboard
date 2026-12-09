@@ -379,14 +379,15 @@ def replay(sc, req):
     """Run an enemy as this entry has it ({"name", "spec"}; "at": [level, piece] to
     choose the scene) in one of its game's scenes, against Mario, for as long as it's
     about: every frame drawn (a strip of panels, as a PNG) and where it was and what
-    it was doing ("state"), so the studio can show its path and the time each part
-    takes. sc: a MarioScene of the replay's own (not Live's)."""
+    it was doing ("state"), and where it touched him, if it did (touch.py), so the
+    studio can show its path, the time each part takes, and any touch. sc: a MarioScene of the replay's own (not Live's)."""
     import base64
     import io
     import random
     from datetime import datetime, timedelta
     from zoneinfo import ZoneInfo
     from spriteboard.scene import W, H
+    from spriteboard.mario.touch import touching
     kind, spec = req["name"], req["spec"]
     _check("enemy", kind, spec)
     game = game_of(spec["sheet"])
@@ -418,14 +419,16 @@ def replay(sc, req):
         mine = sc.enemy if sc.enemy is not None and sc.enemy.kind == kind else \
             next((o for o in sc.walking_off if o.kind == kind), None)
         h = sc.hero
-        e = None
+        e = touch = None
         if mine is not None:
             seen = type(mine).__name__
             f = mine.frame
             e = [round(mine.x + mine.frames["walk"][0].w / 2, 2), round(mine.top_y, 2), f.w, f.h, mine.state, mine.dir]
+            # any of it drawn over any of him when it shouldn't be (touch.py): where
+            touch = next((list(box) for o, _, box in touching(sc) if o is mine), None)
         elif seen:
             after += 1
-        track.append({"e": e, "h": [round(h.x, 2), h.state]})
+        track.append({"e": e, "h": [round(h.x, 2), h.state], "t": touch})
         if after * REPLAY_DT >= REPLAY_AFTER or (not seen and n * REPLAY_DT > 8):
             break                                    # gone, or it never came
     strip = Image.new("RGB", (W, H * len(frames)))

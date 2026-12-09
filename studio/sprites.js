@@ -761,15 +761,26 @@
         <div class="sp-tl" id="f-tl">${r && r.segments ? r.segments.map((g) =>
           `<div class="seg" data-state="${esc(g.state)}" style="flex: ${g.n}; ${g.state ? `background: ${stateColor(g.state)}` : ""}"
             title="${esc(g.state || "not on the panel")}: ${(g.n * r.dt).toFixed(1)} s">${g.n * r.dt > 0.6 ? esc(g.state || "") : ""}</div>`).join("")
+          + (r.touchRuns || []).map((g) => `<i class="touch" style="left: ${g.from / r.frames * 100}%; width: ${Math.max(0.6, (g.to - g.from + 1) / r.frames * 100)}%"
+            title="Touches Mario: ${((g.to - g.from + 1) * r.dt).toFixed(2)} s"></i>`).join("")
           + '<i class="head" id="f-tl-head"></i>' : ""}</div>
         <div class="row small sp-replay-bar">
           <button id="f-rplay" title="Play or pause (or click the panel)">${rPlay ? "❚❚" : "▶"}</button>
-          <span id="f-rinfo" class="grow">${r ? (r.came ? `${esc(r.class || "")} · ${(r.frames * r.dt).toFixed(1)} s` : '<span class="warn">it never came in here</span>') : "running it…"}</span>
+          <span id="f-rinfo" class="grow">${r ? (r.came ? `${esc(r.class || "")} · ${(r.frames * r.dt).toFixed(1)} s ${touchNote(r)}` : '<span class="warn">it never came in here</span>') : "running it…"}</span>
           ${scenes.length ? `<select id="f-rscene" title="The scene it's tried in (★: one whose mix has it)">${scenes.map(([li, pi, name, mine]) =>
             `<option value="${li},${pi}" ${r.at[0] === li && r.at[1] === pi ? "selected" : ""}>${mine ? "★ " : ""}${esc(name)}</option>`).join("")}</select>` : ""}
         </div>
         <div class="small muted" id="f-rerr"></div>
       </div>`;
+  }
+
+  // Where it touches Mario when it shouldn't (drawn over him: not a stomp, not harmless)
+  function touchNote(r) {
+    if (!r.touchRuns || !r.touchRuns.length) return '<span class="sp-ok" title="None of it is ever drawn over Mario, short of a stomp">· never touches Mario</span>';
+    const n = r.touchRuns.reduce((a, g) => a + g.to - g.from + 1, 0);
+    const states = [...new Set(r.touchRuns.flatMap((g) => g.states))];
+    return `<button type="button" class="sp-touch" id="f-rtouch" title="Go to where it first touches him">⚠ touches Mario ${(n * r.dt).toFixed(1)} s
+      (${states.map(esc).join(", ")}), from ${(r.touchRuns[0].from * r.dt).toFixed(1)} s</button>`;
   }
 
   function stateColor(state) {
@@ -813,6 +824,14 @@
       const last = res.segments[res.segments.length - 1];
       if (last && last.state === st) last.n++; else res.segments.push({ state: st, n: 1 });
     }
+    res.touchRuns = [];
+    res.track.forEach((f, i) => {
+      if (!f.t) return;
+      const last = res.touchRuns[res.touchRuns.length - 1];
+      if (last && last.to === i - 1) last.to = i; else res.touchRuns.push({ from: i, to: i, states: [] });
+      const g = res.touchRuns[res.touchRuns.length - 1];
+      if (f.e && !g.states.includes(f.e[4])) g.states.push(f.e[4]);
+    });
     replayImg.src = res.strip;
     await replayImg.decode().catch(() => {});
     if (!replay || rIdx >= res.frames) rIdx = 0;
@@ -857,6 +876,14 @@
       cx.strokeStyle = "#fff";
       cx.strokeRect((x - w / 2) * RS + 0.5, top * RS + 0.5, w * RS - 1, h * RS - 1);
     }
+    if (f && f.t) {                                  // touching him: where, and the panel edged red
+      const [x0, y0, x1, y1] = f.t;
+      cx.strokeStyle = "#ff3b30";
+      cx.lineWidth = 2;
+      cx.strokeRect(x0 * RS - 2, y0 * RS - 2, (x1 - x0) * RS + 4, (y1 - y0) * RS + 4);
+      cx.strokeRect(1, 1, c.width - 2, c.height - 2);
+      cx.lineWidth = 1;
+    }
     const head = $("f-tl-head");
     if (head) head.style.left = (rIdx / Math.max(1, replay.frames - 1) * 100) + "%";
     document.querySelectorAll("#f-tl .seg").forEach((el) => {
@@ -874,6 +901,9 @@
   $("sp-form").addEventListener("mousedown", (ev) => {
     if (ev.target.closest("#f-tl")) { scrubbing = true; rPlay = false; scrub(ev); syncPlay(); ev.preventDefault(); }
     else if (ev.target.id === "f-replay") { rPlay = !rPlay; syncPlay(); }
+    else if (ev.target.closest("#f-rtouch") && replay && replay.touchRuns.length) {
+      rIdx = replay.touchRuns[0].from; rPlay = false; syncPlay(); ev.preventDefault();
+    }
   });
   window.addEventListener("mousemove", (ev) => { if (scrubbing) scrub(ev); });
   window.addEventListener("mouseup", () => { scrubbing = false; });

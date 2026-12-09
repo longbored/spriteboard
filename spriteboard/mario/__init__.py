@@ -30,6 +30,7 @@ Where things are:
                   says how it comes in, what it does, how it's drawn, what a stomp
                   does to it, and what the hero should do about it (`response`)
     planners.py   paths for things passing by, planned never to touch him
+    touch.py      whether an enemy touches him, by what's drawn
     games.py      each game's tuning (SMW's from its disassembly; SMB1 and SMB3
                   share it for now)
     common.py     what all of it shares: SAFE_GAP and the geometry helpers

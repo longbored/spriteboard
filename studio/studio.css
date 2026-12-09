@@ -289,6 +289,10 @@ main#live.lacking { display: block; }
 #f-replay { width: 100%; max-width: 256px; align-self: center; image-rendering: pixelated; border-radius: 6px; cursor: pointer; }
 .sp-tl { position: relative; display: flex; height: 20px; border-radius: 5px; overflow: hidden; background: #2a2e33; cursor: ew-resize; user-select: none; }
 .sp-tl .seg { display: flex; align-items: center; padding-left: 4px; font-size: 10px; color: #111; overflow: hidden; white-space: nowrap; min-width: 1px; }
+.sp-tl .touch { position: absolute; bottom: 0; height: 6px; background: #ff3b30; pointer-events: none; }
+.sp-touch { all: unset; cursor: pointer; color: #ff6b61; font-weight: 600; }
+.sp-touch:hover { text-decoration: underline; }
+.sp-ok { color: var(--muted); }
 .sp-tl .head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
 .sp-replay-bar { align-items: center; gap: 6px; }
 .sp-replay-bar select { max-width: 150px; font-size: 12px; }

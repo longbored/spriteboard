@@ -816,12 +816,30 @@ class Hero:
         self.state = "hunt"
         self.walk(dt, self.tune.STAR_RUN)
 
+    def _side_clear(self, top, w, speed, extra=0):
+        """How far off (middle to middle) something w wide, its top `top` px up, coming
+        at him at `speed` must still be when he takes off to come down on it, so it's
+        not into his side before he's up over its head. (He steers onto it from there:
+        Enemy.steer_onto.) A slow one (a Swooper) needs him off well before it gets
+        to him; a fast one (a Bullet Bill) gets under him in the time anyway."""
+        return (w + HERO_W) / 2 + speed * self._rise_time(top, top + self.clearance + extra) + 1
+
+    def _passes_under(self, top, over, w, speed):
+        """Whether something w wide, its top `top` px up, coming at `speed`, gets all the
+        way under him while a jump `over` px up has him up over it."""
+        peak = over + self.clearance
+        if top >= peak:
+            return False
+        above = self._land_time(top, peak) - self._rise_time(top, peak)
+        return speed * above >= w + HERO_W
+
     def _stop_shell(self, dt, enemy):
         """A shell kicked back at him (by a blue Koopa): time a stomp onto it, which stops it."""
         gap = abs(enemy.x - self.x)
         self.face(1 if enemy.x > self.x else -1, skid=False)
         self.state = "watch"
-        if gap <= abs(enemy.v) * self.contact_time(enemy.height) + 10:
+        speed = abs(enemy.v)
+        if gap <= max(speed * self.contact_time(enemy.height) + 10, self._side_clear(enemy.height, enemy.frame.w, speed)):
             self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, enemy.height, False
             self.spin = False
 
@@ -835,14 +853,17 @@ class Hero:
         self.state = "watch"
         top = bullet.lift + bullet.height
         grinder = bullet.rolls_on
-        if coming and bullet.plan == "stomp":
+        over = max(HURDLE_H, top + 12) if grinder else HURDLE_H
+        plan = bullet.plan
+        if plan != "stomp" and not self._passes_under(top, over, w, speed):
+            plan = "stomp"                     # too slow to get under him in a jump (a Swooper)
+        if coming and plan == "stomp":
             extra = 11 if grinder else 0       # well up, so it rolls in under him, not into him
             contact = self.contact_time(top, self.clearance + extra)
-            if gap <= speed * contact:
+            if gap <= max(speed * contact, self._side_clear(top, w, speed, extra)):
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, top, False
                 self.spin, self.extra_clear = grinder and self.can("spin"), extra
         else:
-            over = max(HURDLE_H, top + 12) if grinder else HURDLE_H
             if coming and gap <= speed * self.peak_time(over + self.clearance):
                 # Take off so it passes under us at the top of the jump.
                 self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, over, True
@@ -1098,18 +1119,47 @@ class Hero:
         return self.state == "door" and self.exit_t >= self.tune.DOOR_HOLD
 
     def draw(self, img):
-        look = self.look
         if not self.airborne:
             self.spin = False
         if self.state == "pipe":
-            # facing out of the screen, sinking into the pipe (only what's above its mouth shows)
-            frame = look.pipe or look.stand
-            im = frame.get()
-            keep = frame.h - round(self.sink)
-            if keep > 0:
-                im = im.crop((0, 0, frame.w, keep))
-                img.paste(im, (int(self.x), GROUND_Y - frame.h + round(self.sink)), im)
+            body = self.body()
+            if body:
+                img.paste(body[0], body[1:], body[0])
             return
+        frame = self._pose()
+        im = frame.get(self.dir < 0)
+        look = self.look
+        for dx, age in self.dust:
+            d = look.dust[min(int(age / self.tune.DUST_FRAME), len(look.dust) - 1)]
+            dim = d.get()
+            img.paste(dim, (round(dx - d.w / 2), GROUND_Y - 2 - d.h // 2), dim)
+        if self.star > 0:
+            # flashing through the colors with the star (more slowly as it runs out)
+            k = int(self.anim / (self.tune.STAR_FLASH if self.star > self.tune.STAR_TAIL else self.tune.STAR_FLASH_TAIL)) % 4
+            if k:
+                im = _hue_shift(im, k * 64)
+        img.paste(im, (int(self.x), GROUND_Y - frame.h - round(self.lift)), im)
+        if look.kick_fx and self.kick_t > self.tune.KICK_POSE - self.tune.KICK_FX and not self.airborne:
+            # the burst where his foot meets it, on the side he's kicking
+            fx = look.kick_fx[0 if self.dir > 0 else -1]
+            fim = fx.get()
+            img.paste(fim, (round(self.mid + self.dir * 11 - fx.w / 2), GROUND_Y - 6 - fx.h // 2), fim)
+
+    def body(self):
+        """Him as drawn: (image, x, y), or None if none of him shows."""
+        if self.state == "pipe":
+            # facing out of the screen, sinking into the pipe (only what's above its mouth shows)
+            frame = self.look.pipe or self.look.stand
+            keep = frame.h - round(self.sink)
+            if keep <= 0:
+                return None
+            return frame.get().crop((0, 0, frame.w, keep)), int(self.x), GROUND_Y - frame.h + round(self.sink)
+        frame = self._pose()
+        return frame.get(self.dir < 0), int(self.x), GROUND_Y - frame.h - round(self.lift)
+
+    def _pose(self):
+        """The frame of him to draw now."""
+        look = self.look
         if self.ducking:
             frame = look.duck
         elif self.looking or (self.state == "door" and self.can("look_up")):
@@ -1146,19 +1196,4 @@ class Hero:
             frame = look.walk[int(self.anim / ft) % len(look.walk)]
         else:
             frame = look.stand
-        im = frame.get(self.dir < 0)
-        for dx, age in self.dust:
-            d = look.dust[min(int(age / self.tune.DUST_FRAME), len(look.dust) - 1)]
-            dim = d.get()
-            img.paste(dim, (round(dx - d.w / 2), GROUND_Y - 2 - d.h // 2), dim)
-        if self.star > 0:
-            # flashing through the colors with the star (more slowly as it runs out)
-            k = int(self.anim / (self.tune.STAR_FLASH if self.star > self.tune.STAR_TAIL else self.tune.STAR_FLASH_TAIL)) % 4
-            if k:
-                im = _hue_shift(im, k * 64)
-        img.paste(im, (int(self.x), GROUND_Y - frame.h - round(self.lift)), im)
-        if look.kick_fx and self.kick_t > self.tune.KICK_POSE - self.tune.KICK_FX and not self.airborne:
-            # the burst where his foot meets it, on the side he's kicking
-            fx = look.kick_fx[0 if self.dir > 0 else -1]
-            fim = fx.get()
-            img.paste(fim, (round(self.mid + self.dir * 11 - fx.w / 2), GROUND_Y - 6 - fx.h // 2), fim)
+        return frame

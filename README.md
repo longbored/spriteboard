@@ -561,8 +561,11 @@ and the picker share:
   from the top (`hang`) 24–40 px from the hero for a second or so, then dives
   at him, its fall slowing to nothing while it picks up speed across (the
   game: 128 frames, up to 60 px/s, here its `swoop_time` 0.9 s and 14 px/s). It
-  levels out just off the ground and flies on at him like a Bullet Bill: he
-  stomps it (`"stomped": "fall"`: it drops away) or jumps clean over it.
+  levels out just off the ground and flies on at him like a Bullet Bill, and
+  he stomps it (`"stomped": "fall"`: it drops away). It's too slow to jump
+  clean over (it would take longer to pass under him than any jump keeps him
+  up), and too slow to wait for: he takes off while it's still clear of his
+  side and steers in onto it.
 - **Monty Mole** (`smw_monty_mole`, behavior `mole`; Cookie Mountain, Yoshi's
   Island 2): the dirt mound (`dirt`) shakes 26–36 px from the hero for the
   game's 32 frames, then it bursts out in a hop (`out`), four bits of dirt
@@ -758,7 +761,8 @@ every time:
 
 - `.venv/bin/python tools/check_scenes.py [--game G] [trials]` sends every
   enemy in every scene's mix in, a few times each, and flags anything odd:
-  never comes in, touches the hero, a thrown shot hits him, he gets stuck, or
+  never comes in, touches the hero (any of it drawn over any of him, short of
+  a stomp), a thrown shot hits him, he gets stuck, or
   it's still going after 30 s.
 - `.venv/bin/python tools/check_sync.py [--game G]` runs the scenes for an
   hour and a half, evening and morning, and counts each minute change as
@@ -853,7 +857,8 @@ frame size, facing), **Frames** (the groups, each saying what it's for, the
 ones its class can draw as slots to add, the indoor colors), **Colors** (the
 see-through colors, and swapped colors, `recolor`, picked off the sheet or from
 its palette) and **Behavior** (an enemy's moves and settings, with a replay of
-it against Mario that runs again as you drag a setting's slider). Save checks every frame is on the sheet and
+it against Mario that runs again as you drag a setting's slider, and marks in
+red anywhere it touches him). Save checks every frame is on the sheet and
 writes only that entry. "Save to" says where: **my sprites.json** (the
 default) keeps only what differs from the repo's entry in your `sprites.json`,
 so the repo's later changes to the rest still reach you; **the repo's entry**
