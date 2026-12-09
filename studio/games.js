@@ -1,11 +1,13 @@
 // The Games tab: each game's tuning (spriteboard/mario/games.py) side by side, what
 // each value is for, where each game's number comes from, and what reads it. A change
-// is saved at once, to yours (tuning.json) or the repo's (mario.json), and Live is
-// rebuilt with it.
+// waits while it's run through everything it reaches, as things are and with it
+// (impact.js: what gets worse, what gets better, what only moves); Save puts it in
+// yours (tuning.json) or the repo's (mario.json), and Live is rebuilt with it.
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let G = null, active = false, group = localStorage.getItem("gamesGroup") || "Mario", open = new Set();
+  let pending = null;                     // a change not saved yet: {game, name, value, save, was}
   const saveTo = () => localStorage.getItem("gamesSaveTo") || "mine";
   const fmt = (v) => v === null || v === undefined ? "—" : Array.isArray(v) ? v.join(", ") : String(v);
 
@@ -33,7 +35,29 @@
         <colgroup><col class="gm-c-name">${G.games.map(() => "<col>").join("")}</colgroup>
         <thead><tr><th></th>${G.games.map((g) => `<th>${g}</th>`).join("")}</tr></thead>
         <tbody>${shown.map(row).join("") || `<tr><td colspan="4" class="muted">Nothing matches.</td></tr>`}</tbody>
-      </table>`;
+      </table>
+      ${pending ? pendingHtml() : ""}`;
+  }
+
+  function pendingHtml() {
+    const { game, name, value, save: v, was } = pending;
+    const to = v === null ? `back to ${esc(fmt(value))}` : esc(fmt(value));
+    return `<div class="gm-pending" id="gm-pending">
+        <div class="gm-pend-head"><span class="grow"><b>${game}'s ${name}</b>: ${esc(fmt(was))} → ${to}
+          <span class="muted">· not saved yet</span></span>
+          <button data-act="save" class="primary" title="Save it to ${esc(saveTo() === "mine" ? G.files.mine : G.files.repo)}">Save</button>
+          <button data-act="cancel">Cancel</button></div>
+        <div id="gm-impact" class="gm-impact">${window.studioImpact.html()}</div>
+      </div>`;
+  }
+
+  // a change to try: it's run through everything it reaches (impact.js) till it's saved or dropped
+  function propose(game, name, value, save) {
+    const v = G.values.find((x) => x.name === name), p = v.per[game];
+    pending = { game, name, value, save, was: p.value };
+    render();
+    if (fmt(value) === fmt(p.value)) { window.studioImpact.clear(); $("gm-impact").innerHTML = '<div class="muted small">That\'s what it is now.</div>'; return; }
+    window.studioImpact.start({ tune: { game, name, value } }, () => $("gm-impact"));
   }
 
   function row(v) {
@@ -48,8 +72,10 @@
   }
 
   function cell(v, game) {
-    const p = v.per[game];
-    if (!p) return `<td class="gm-cell muted" title="${game} has nothing like it">—</td>`;
+    const real = v.per[game];
+    if (!real) return `<td class="gm-cell muted" title="${game} has nothing like it">—</td>`;
+    const pend = pending && pending.game === game && pending.name === v.name;
+    const p = pend ? { ...real, value: pending.value } : real;
     const whose = p.mine != null ? "mine" : p.repo != null ? "repo" : p.own ? "code" : "smw";
     const badge = whose === "mine" ? `<span class="gm-badge mine" title="Yours (${esc(G.files.mine)}); the code has ${esc(fmt(p.code))}">yours</span>`
       : whose === "repo" ? `<span class="gm-badge repo" title="The repo's (${esc(G.files.repo)}); the code has ${esc(fmt(p.code))}">repo's</span>`
@@ -69,7 +95,7 @@
     const game_ = p.game == null ? "" : p.game === "panel"
       ? `<div class="gm-game" title="${esc(p.why)}">the game has nothing like it</div>`
       : `<div class="gm-game" title="${esc(p.why)}">the game's: ${esc(fmt(p.game))}</div>`;
-    return `<td class="gm-cell ${whose}"><div class="gm-val">${input}${reset}</div><div class="gm-tags">${badge}</div>${game_}</td>`;
+    return `<td class="gm-cell ${whose} ${pend ? "pending" : ""}"><div class="gm-val">${input}${reset}</div><div class="gm-tags">${badge}</div>${game_}</td>`;
   }
 
   function detail(v) {
@@ -121,7 +147,19 @@
     const sprite = t.closest("[data-sprite]");
     if (sprite) { ev.preventDefault(); window.studioSprites && window.studioSprites.open(sprite.dataset.sprite); return; }
     const reset = t.closest("[data-reset]");
-    if (reset) { save(reset.dataset.reset, reset.dataset.n, null); return; }
+    if (reset) {                                    // back to the repo's or the code's, once it's checked
+      const v = G.values.find((x) => x.name === reset.dataset.n), p = v.per[reset.dataset.reset];
+      propose(reset.dataset.reset, reset.dataset.n, p.mine != null && p.repo != null ? p.repo : p.code, null);
+      return;
+    }
+    const act = t.closest("[data-act]");
+    if (act && pending) {
+      const { game, name, save: v, value } = pending;
+      pending = null;
+      window.studioImpact.clear();
+      if (act.dataset.act === "save") save(game, name, v === null ? null : value); else render();
+      return;
+    }
     const tog = t.closest("[data-toggle]");
     if (tog) {
       const n = tog.dataset.toggle;
@@ -132,7 +170,8 @@
   $("gm-main").addEventListener("change", (ev) => {
     const t = ev.target;
     if (!t.dataset.g) return;
-    const v = G.values.find((x) => x.name === t.dataset.n), p = v.per[t.dataset.g];
+    const v = G.values.find((x) => x.name === t.dataset.n);
+    const p = pending && pending.game === t.dataset.g && pending.name === t.dataset.n ? { value: pending.value } : v.per[t.dataset.g];
     let value;
     if (t.dataset.move) {
       const on = new Set(p.value);
@@ -142,7 +181,7 @@
       value = p.value.slice(); value[+t.dataset.i] = +t.value;
     } else value = +t.value;
     if (t.type === "number" && (t.value === "" || Number.isNaN(+t.value))) { render(); return; }
-    save(t.dataset.g, t.dataset.n, value);
+    propose(t.dataset.g, t.dataset.n, value, value);
   });
 
   // another tab sends you to one value (a setting that's a game's: "SMW's ENEMY_SPEED")

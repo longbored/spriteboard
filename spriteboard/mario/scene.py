@@ -569,6 +569,15 @@ class MarioScene(Scene):
         self.catalog.put(kind, "enemy", spec)
         self.enemy_kinds[kind] = self._load_enemy(kind)
 
+    def fresh_run(self):
+        """Nothing left of what went before (an enemy, the clock floating up, bubbles):
+        as the scene is when it's made, after goto, for a run that's to go the same way
+        every time it starts there (the studio's replay, tools/impact.py)."""
+        self.enemy, self.pending, self.walking_off = None, None, []
+        self.t, self.popups, self.bubbles, self.bubble_timer = 0.0, [], [], 1.0
+        self.clock_pos = self.shown = None
+        self.on_piece = 0.0
+
     def goto(self, level_i, piece_i):
         """Show this piece now, with the hero already on it (for the demo)."""
         self.level_i, self.piece_i = level_i, piece_i

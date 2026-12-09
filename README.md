@@ -819,6 +819,7 @@ sudo systemctl start spriteboard
 | `tools/sheet_mapper.py` | The studio's Sheets tab: which file is which sheet |
 | `tools/sprite_picker.py` | The studio's Sprites tab: reads and writes where frames are on the sheets, and replays an enemy |
 | `tools/tuning_editor.py` | The studio's Games tab: each game's tuning, yours and the repo's over the code's |
+| `tools/impact.py` | What a change would do (a game's value, an enemy's entry): every run it reaches, before and after, on all cores |
 | `tools/smw.py` | SMW's backgrounds, stage list and default pairings, shared by the build and the picker |
 | `tools/lunar_magic.py` | Reads a Lunar Magic level export into `tools/smw_levels.json` (each stage's level number, background, sky and enemies) |
 | `deploy/spriteboard.service` | systemd unit for the Pi |
@@ -874,9 +875,16 @@ The **Games** tab is each game's tuning (`spriteboard/mario/games.py`) side by
 side: Mario's speeds and moves, gravity, water, ice, enemies, the star. Each
 value says what it's for, where each game's number comes from, and which
 enemies go by it; SMB1 and SMB3 use SMW's where they don't set their own. A
-change saves at once, to your `tuning.json` (not committed) or the repo's
-`mario.json` (its game's `"tuning"`), and Live is rebuilt with it. An enemy
-setting whose default is its game's links there.
+change waits, pinned at the bottom, while it's checked: every enemy in every
+scene it reaches is run as things are and with it (and each level over a
+minute change), and the report says what gets worse (it touches Mario now,
+it's no longer stomped, the clock misses the minute), what gets better, and
+what only moves (stomped 0.2 s sooner on average...); an enemy in it opens in
+the Sprites tab, replaying that very run. Save puts it in your `tuning.json`
+(not committed) or the repo's `mario.json` (its game's `"tuning"`), and Live
+is rebuilt with it. An enemy setting whose default is its game's links there.
+Behavior in the Sprites tab has the same check for an enemy's settings as
+edited ("What would this change?": its own scenes).
 
 Its Effects are each game's air bubble under water (`mario.json`'s `bubble`,
 every game's unless the game has its own under `games`, as SMW and SMB3 do),

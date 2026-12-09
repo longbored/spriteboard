@@ -163,6 +163,16 @@ a game → `"tuning"`) are read over the code's when a scene is made
 (`use_overrides`); a value a game's class doesn't set itself follows SMW's.
 The comment on a value's line is where its number comes from: the tab shows it.
 
+Before a change is saved, the tab runs it through `tools/impact.py`: every
+enemy in every scene it reaches (an SMW value also reaches SMB1 and SMB3 if
+they don't set their own) and each such level over a minute change, both ways
+from the same seed, on all cores, in a process of its own (it changes the
+tuning). Its report sorts what differs into worse, better and only moved.
+Both ways start alike only if the scene forgets the run before
+(`MarioScene.fresh_run`); a change to the value it already has must find
+nothing, so check that if you touch it. The replay starts its runs the same
+way, so a report's run replays as it was (its `seed`).
+
 A game's dynamics go in its tuning, not in new classes: its numbers, its
 gravities and its `MOVES` (the hero checks `can(move)`: the game has it and his
 sheet has the frames). Classes stay one per behavior, shared by the games. A
@@ -209,6 +219,9 @@ with the game's value, and add it to the README's list of differences.
 - **`tools/check_scenes.py [--game SMB1]`:** sends every enemy in every scene a
   few times and flags anything odd: it touches him (any of it drawn over any
   of him, in any state: `touch.py`), he gets stuck, it never shows.
+- **`tools/impact.py < change.json`:** what one change would do, before and
+  after (the studio's Games tab and Behavior use it; the change is
+  `{"tune": {"game", "name", "value"}}` or `{"enemy": {"name", "spec"}}`).
 - **`tools/check_sync.py [--game SMB1]`:** an hour and a half, twice over
   (two seeds). It counts the minutes landed by a stomp, and how long after the minute,
   and names the latest.

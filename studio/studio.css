@@ -324,12 +324,12 @@ main#live.lacking { display: block; }
 .sp-form-body > .sp-sec:has(> .sp-replay) { position: sticky; top: -12px; z-index: 2; background: var(--bg); margin: -12px -12px 0; padding: 12px 12px 8px; border-bottom: 1px solid var(--line); }
 
 /* --- Games tab ---------------------------------------------------------------------- */
-main.games { display: grid; grid-template-columns: 220px minmax(0, 1fr); padding: 0; height: calc(100vh - 51px); }
+main.games { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding: 0; height: calc(100vh - 51px); }
 .gm-side { padding-top: 12px; }
 .gm-save { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 .gm-legend { line-height: 1.45; margin-top: 4px; }
 .gm-dot { color: #6fa8dc; font-size: 9px; vertical-align: 1px; }
-.gm-main { overflow: auto; padding: 12px 18px 40px; }
+.gm-main { overflow: auto; padding: 12px 18px 40px; align-self: stretch; min-height: 0; }
 .gm-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
 .gm-head h3 { margin: 0; font-size: 16px; }
 .gm-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -366,3 +366,26 @@ main.games { display: grid; grid-template-columns: 220px minmax(0, 1fr); padding
 .gm-used a { color: #9cc3ea; }
 .sp-tune { margin-top: 2px; }
 .sp-tune a { color: #9cc3ea; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+
+/* "What would it change?" (impact.js): the Games tab's change waiting to be saved, the Sprites tab's Behavior */
+.gm-pending { position: sticky; bottom: 0; margin-top: 12px; background: var(--bg); border: 1px solid #f5c542; border-radius: 8px; padding: 10px 12px; box-shadow: 0 -6px 18px rgba(0, 0, 0, .35); }
+.gm-pend-head { display: flex; align-items: center; gap: 8px; }
+.gm-impact { max-height: 38vh; overflow-y: auto; margin-top: 8px; }
+.gm-cell.pending { outline: 2px solid #f5c542; outline-offset: -2px; }
+.sp-impact #f-impact-out { margin-top: 8px; max-height: 340px; overflow-y: auto; }
+.sp-impact #f-impact-out:empty { display: none; }
+.im-run { font-size: 12px; color: var(--muted); }
+.im-bar { height: 4px; border-radius: 2px; background: #2a2e33; margin-top: 6px; overflow: hidden; }
+.im-bar i { display: block; height: 100%; background: #f5c542; transition: width .3s; }
+.im-err { color: #ff6b61; font-size: 12px; }
+.im-sum { font-size: 12px; margin-bottom: 6px; }
+.im-sec { font-size: 12px; margin-top: 8px; }
+.im-sec h4 { margin: 0 0 4px; font-size: 12px; }
+.im-sec.worse h4 { color: #ff6b61; }
+.im-sec.better h4 { color: #6fd08c; }
+.im-sec ul { margin: 0; padding-left: 16px; }
+.im-sec li { margin: 2px 0; }
+.im-sec details { margin: 2px 0; }
+.im-sec summary { cursor: pointer; }
+.im-open { color: #9fd0ff; text-decoration: none; }
+.im-open:hover { text-decoration: underline; }

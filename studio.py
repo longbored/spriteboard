@@ -21,7 +21,9 @@ import argparse
 import base64
 import json
 import logging
+import os
 import re
+import subprocess
 import sys
 import threading
 from datetime import datetime, timedelta
@@ -308,8 +310,62 @@ class Board:
         return True
 
 
+class Impact:
+    """The one "what would it change?" running (tools/impact.py), in a process of its
+    own, as it changes the tuning while it runs; a new one stops the last."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.proc, self.id, self.state = None, 0, {}
+
+    def start(self, change):
+        if "tune" in change:
+            t = change["tune"]
+            if t.get("value") is not None:
+                t["value"] = tuning_editor._checked(t["game"], t["name"], t["value"])
+        elif "enemy" in change:
+            sprite_picker._check("enemy", change["enemy"]["name"], change["enemy"]["spec"])
+        else:
+            raise ValueError("a change is a game's value (tune) or an enemy's entry (enemy)")
+        with self.lock:
+            if self.proc and self.proc.poll() is None:
+                self.proc.kill()
+            self.id += 1
+            self.state = {"id": self.id, "done": 0, "of": 0, "report": None, "error": None}
+            self.proc = subprocess.Popen([sys.executable, str(HERE / "tools" / "impact.py")],
+                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                         text=True, env={**os.environ, "PYTHONHASHSEED": "0"})
+            threading.Thread(target=self._follow, args=(self.proc, self.id, json.dumps(change)), daemon=True).start()
+            return self.id
+
+    def _follow(self, proc, my, change):
+        try:
+            proc.stdin.write(change)
+            proc.stdin.close()
+        except OSError:
+            pass
+        for line in proc.stdout:
+            try:
+                msg = json.loads(line)
+            except ValueError:
+                continue
+            with self.lock:
+                if self.id == my:
+                    self.state.update(msg)
+        err = proc.stderr.read().strip().splitlines()
+        proc.wait()
+        with self.lock:
+            if self.id == my and self.state.get("report") is None:
+                self.state["error"] = err[-1] if err else "it stopped"
+
+    def get(self):
+        with self.lock:
+            return dict(self.state)
+
+
 class Handler(SimpleHTTPRequestHandler):
     board: Board = None
+    impact = Impact()
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(PAGE_DIR), **kw)
@@ -363,6 +419,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(sprite_picker.state())
         if url.path == "/api/sheets":
             return self._json(sheet_mapper.state())
+        if url.path == "/api/impact":
+            return self._json(self.impact.get())
         if url.path == "/api/games":
             with b.lock:                                 # (it reads the tuning over again)
                 return self._json(tuning_editor.state())
@@ -399,6 +457,12 @@ class Handler(SimpleHTTPRequestHandler):
             with self.board.lock:                       # the board, with the sheets as they are now
                 self.board.control({"action": "reload"})
             return self._json(out)
+        if urlparse(self.path).path == "/api/impact":
+            req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            try:
+                return self._json({"ok": True, "id": self.impact.start(req)})
+            except (KeyError, ValueError, TypeError) as err:
+                return self._json({"ok": False, "error": str(err)}, 400)
         if urlparse(self.path).path == "/api/games/save":
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             try:

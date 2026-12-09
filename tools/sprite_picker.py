@@ -400,7 +400,7 @@ def replay(sc, req):
     at = tuple(req["at"]) if req.get("at") and tuple(req["at"]) in others else (used or others)[0]
     random.seed(req.get("seed", 1))                  # (the same run each time, for the same settings)
     sc.goto(*at)
-    sc.enemy, sc.pending, sc.walking_off = None, None, []
+    sc.fresh_run()                                   # (as tools/impact.py's runs: the same seed, the same run)
     t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("America/Denver"))
     clock = [0.0]
 

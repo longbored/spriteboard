@@ -107,7 +107,7 @@
     original = entry;
     if (entry.game && GAMES.includes(entry.game) && entry.game !== GAME) GAME = entry.game;   // (its game's list)
     M = toModel(entry); pick = null; canvas.classList.remove("picking");
-    if (!replay || replay.name !== entry.name) { replay = null; replayKey = ""; replayAt = null; rIdx = 0; }
+    if (!replay || replay.name !== entry.name) { replay = null; replayKey = ""; replayAt = null; replaySeed = null; rIdx = 0; }
     variant = "frames"; gi = 0; fi = 0;
     setDirty(false);
     const asked = entry.settings ? true : await refreshSettings();
@@ -646,6 +646,11 @@
     colors: () => colorsHtml(),
 
     behavior: () => `<section class="sp-sec">${replayHtml()}</section>
+      <section class="sp-sec sp-impact">
+        <div class="row small"><button id="f-impact" ${M.isNew ? "disabled title=\"Save it first: it's in no scene yet\"" : ""}>What would this change?</button>
+          <span class="muted grow">Every scene it's in, run as saved and as it is here, and the minute it's timed to</span></div>
+        <div id="f-impact-out">${impactFor === M.name && window.studioImpact ? window.studioImpact.html() : ""}</div>
+      </section>
       <section class="sp-sec">
         <div class="sp-grid">
           <label for="f-behavior">Moves</label>
@@ -748,8 +753,8 @@
   // in a color per state (hang, swoop...), the time each state takes under it; a
   // setting's row, hovered, picks out the states it shapes.
 
-  let replay = null, replayKey = "", replayAt = null, replayTimer = 0, replayBusy = false;
-  let rIdx = 0, rPlay = true, rLight = null, logNow = -1;
+  let replay = null, replayKey = "", replayAt = null, replaySeed = null, replayTimer = 0, replayBusy = false;
+  let rIdx = 0, rPlay = true, rLight = null, logNow = -1, impactFor = null;
   const replayImg = new Image();
   const RS = 4;                                     // (the panel at 4×)
 
@@ -823,7 +828,7 @@
 
   function wantReplay(now) {
     if (!M || M.kind !== "enemy" || pane !== "behavior") return;
-    const key = JSON.stringify([toSpec(), replayAt]);
+    const key = JSON.stringify([toSpec(), replayAt, replaySeed]);
     if (key === replayKey && !now) return;
     clearTimeout(replayTimer);
     replayTimer = setTimeout(() => runReplay(key), now ? 0 : 250);
@@ -837,7 +842,7 @@
     try {
       const r = await fetch("api/sprites/replay", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, spec: toSpec(), at: replayAt }),
+        body: JSON.stringify({ name, spec: toSpec(), at: replayAt, ...(replaySeed != null ? { seed: replaySeed } : {}) }),
       });
       res = await r.json();
       if (!r.ok || !res.ok) throw new Error(res.error || r.statusText);
@@ -1243,6 +1248,10 @@
       }
     }
     else if (t.id === "f-rplay") { rPlay = !rPlay; syncPlay(); }
+    else if (t.id === "f-impact") {                 // what this entry, as edited, would change
+      impactFor = M.name;
+      window.studioImpact.start({ enemy: { name: M.name, spec: toSpec() } }, () => $("f-impact-out"));
+    }
     else if (t.dataset.reset !== undefined) { delete M.values[t.dataset.reset]; renderForm(); changed(); }
     else if (t.dataset.pane) { pane = t.dataset.pane; localStorage.setItem("spritesPane", pane); renderForm(); }
     else if (t.dataset.pal) addSwap(t.dataset.pal.split(",").map(Number));
@@ -1338,7 +1347,7 @@
     } else if (t.dataset.why !== undefined) { M.why[t.dataset.why] = t.value.trim(); renderForm(); }
     else if (t.id === "f-comment") M.comment = t.value.trim();
     else if (t.id === "f-mirror") return;
-    else if (t.id === "f-rscene") { replayAt = t.value.split(",").map(Number); wantReplay(true); return; }
+    else if (t.id === "f-rscene") { replayAt = t.value.split(",").map(Number); replaySeed = null; wantReplay(true); return; }
     else if (t.dataset.slide !== undefined) renderForm();       // (let go: the row says what it differs by)
     else if (t.dataset.swapTo !== undefined) { M.recolor[+t.dataset.swapTo][1] = fromHex(t.value); renderForm(); }
     else if (t.id === "f-copy-colors" && t.value) {
@@ -1502,13 +1511,19 @@
   window.addEventListener("beforeunload", (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ""; } });
   // another tab opens one here (the Games tab's "read by")
   window.studioSprites = {
-    async open(name) {
+    async open(name, at, seed) {                    // (at: [level, piece], the scene to replay it in; seed: the run)
       location.hash = "#sprites";
       if (!S) await load();
       const e = S.entries.find((x) => x.name === name);
       if (!e) return;
       if (GAMES.includes(e.game)) GAME = e.game;
-      renderGames(); await open(e); renderList();
+      if (!M || M.name !== name) { renderGames(); await open(e); renderList(); }   // (open already: keep its edits)
+      if (at && M && M.kind === "enemy") {
+        replayAt = at;
+        replaySeed = seed ?? null;
+        if (pane !== "behavior") { pane = "behavior"; localStorage.setItem("spritesPane", pane); renderForm(); }
+        wantReplay(true);
+      }
     },
   };
 
