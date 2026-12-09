@@ -14,6 +14,7 @@
     <a class="tab" href="#scenes">Scenes</a>
     <a class="tab" href="#sprites">Sprites</a>
     <a class="tab" href="#sheets">Sheets</a>
+    <a class="tab" href="#games">Games</a>
   </nav>
 </header>
 
@@ -164,8 +165,24 @@
   <aside class="sp-form" id="sh-form"></aside>
 </main>
 
+<main id="games" class="view games" hidden>
+  <aside class="sp-list gm-side">
+    <input id="gm-filter" type="search" placeholder="Filter, e.g. speed">
+    <div id="gm-groups"></div>
+    <div class="gm-save small">
+      <label for="gm-to">Save to</label>
+      <select id="gm-to" title="tuning.json: yours, not committed, read over the repo's. mario.json: the repo's own, in its game's &quot;tuning&quot;.">
+        <option value="mine">my tuning.json</option><option value="repo">the repo's mario.json</option></select>
+    </div>
+    <div class="small muted gm-legend">How each game moves: the panel's numbers, from each game's own, slowed for the panel.
+      A value a game doesn't set is SMW's. Click a value's name for where each game's number comes from and which enemies read it.</div>
+  </aside>
+  <section class="gm-main" id="gm-main"></section>
+</main>
+
 <script src="live.js"></script>
 <script src="sprites.js"></script>
 <script src="sheets.js"></script>
+<script src="games.js"></script>
 </body>
 </html>

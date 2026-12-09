@@ -16,7 +16,7 @@ from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme
 from ..sprites import Sprite
 from .common import HERO_W, PANEL_FRAME, SLOWDOWN, STAND_MAX, STAND_MIN, art_height, edge_gap, frames, minute_of
 from .enemies import SKIP, enemy_class, make_enemy
-from .games import tuning
+from .games import local_overrides, repo_overrides, tuning, use_overrides
 from .hero import Hero
 
 log = logging.getLogger(__name__)
@@ -72,6 +72,7 @@ class MarioScene(Scene):
         super().__init__(**kw)
         self.base_clock_size = self.clock_size
         theme = load_theme(theme_file)               # (with your sprites.json over it)
+        use_overrides(repo_overrides(theme), local_overrides())   # each game's tuning: yours, the repo's, the code's
         if games:
             theme["levels"] = [lv for lv in theme["levels"] if lv.get("game", "SMB1") in games] or theme["levels"]
         catalog = Catalog(theme_file.parent)       # every sprite by name, and the sheets, opened once

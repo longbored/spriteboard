@@ -144,6 +144,13 @@ override what differs. Everything reaches its game's tuning as `.tune` (the
 hero, each enemy, the scene), so an SMB1 Goomba walks at SMB1's `ENEMY_SPEED`
 while an SMW Galoomba walks at SMW's.
 
+Each value is declared in `ABOUT` (its group, unit and what it's for), so the
+studio's Games tab can show and change it; a new value needs a line there.
+Yours (`tuning.json`, not committed) and the repo's (`mario.json`: `"games"` →
+a game → `"tuning"`) are read over the code's when a scene is made
+(`use_overrides`); a value a game's class doesn't set itself follows SMW's.
+The comment on a value's line is where its number comes from: the tab shows it.
+
 A game's dynamics go in its tuning, not in new classes: its numbers, its
 gravities and its `MOVES` (the hero checks `can(move)`: the game has it and his
 sheet has the frames). Classes stay one per behavior, shared by the games. A

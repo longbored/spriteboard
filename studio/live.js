@@ -268,7 +268,7 @@
   // --- tabs -------------------------------------------------------------------------
 
   function showTab() {
-    const tab = ["live", "scenes", "sprites", "sheets"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "live";
+    const tab = ["live", "scenes", "sprites", "sheets", "games"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "live";
     document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== tab; });
     document.querySelectorAll("nav .tab").forEach((a) => a.classList.toggle("on", a.hash === "#" + tab));
     const wasLive = onLive;

@@ -799,7 +799,7 @@ sudo systemctl start spriteboard
 |---|---|
 | `main.py` | Entry point: panel or emulator, clock, main loop |
 | `demo.py` | Test program: every scene numbered, every enemy's defeat |
-| `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live), pick scenes (Scenes), place frames (Sprites) and say which file is which sheet (Sheets) |
+| `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live), pick scenes (Scenes), place frames (Sprites), say which file is which sheet (Sheets) and tune each game (Games) |
 | `spriteboard/sprites.py` | `Sprite`: an image, drawn as it is or mirrored |
 | `spriteboard/catalog.py` | Every sprite by name (`smb1_mario`, `smw_koopa_red`): one lookup for the characters and the enemies, and their frames cut from the sheets |
 | `spriteboard/sheets.py` | Finds a sheet by its ID (through `sheets.example.json` and `sheets.json`) and cuts characters out of it |
@@ -813,7 +813,8 @@ sudo systemctl start spriteboard
 | `tools/scene_picker.py` | Local web tool for choosing scenes by dragging boxes over a map |
 | `tools/sheets.py` | What sheets are here and what each adds; opens the games' pages |
 | `tools/sheet_mapper.py` | The studio's Sheets tab: which file is which sheet |
-| `tools/sprite_picker.py` | The studio's Sprites tab: reads and writes where frames are on the sheets |
+| `tools/sprite_picker.py` | The studio's Sprites tab: reads and writes where frames are on the sheets, and replays an enemy |
+| `tools/tuning_editor.py` | The studio's Games tab: each game's tuning, yours and the repo's over the code's |
 | `tools/smw.py` | SMW's backgrounds, stage list and default pairings, shared by the build and the picker |
 | `tools/lunar_magic.py` | Reads a Lunar Magic level export into `tools/smw_levels.json` (each stage's level number, background, sky and enemies) |
 | `deploy/spriteboard.service` | systemd unit for the Pi |
@@ -846,11 +847,13 @@ frames are boxed on the sheet, a color per group (walk, squished, shell...).
 Click a box to select it and drag it, or nudge it with the arrows (shift: 8
 px; alt+arrows resize it, which gives it a size of its own); drag on the sheet
 to draw a new frame into the selected group, or double-click to drop one the
-entry's size. The form has the sheet, the frame size, faces left, the
-see-through colors (+ pick, then click the sheet), the indoor colors
-(underground, castle), the groups, the behavior and other settings, and a
-preview of the selected group at about the game's rate (in its `recolor`, if
-it has one: give it in Other). Save checks every frame is on the sheet and
+entry's size. The form keeps its name and a preview of the selected group (at
+about the game's rate) on top, and the rest in tabs: **Sheet** (the sheet,
+frame size, facing), **Frames** (the groups, each saying what it's for, the
+ones its class can draw as slots to add, the indoor colors), **Colors** (the
+see-through colors, and swapped colors, `recolor`, picked off the sheet or from
+its palette) and **Behavior** (an enemy's moves and settings, with a replay of
+it against Mario that runs again as you drag a setting's slider). Save checks every frame is on the sheet and
 writes only that entry. "Save to" says where: **my sprites.json** (the
 default) keeps only what differs from the repo's entry in your `sprites.json`,
 so the repo's later changes to the rest still reach you; **the repo's entry**
@@ -860,6 +863,14 @@ remembers which. A sprite of yours is marked ● in the list, and its form says
 what your `sprites.json` changes, with "Back to the repo's". "Save and try in
 Live" then sends it into the Live scene (an enemy walks on; a character takes
 over the scene). "New enemy" and "New character" start one from scratch.
+
+The **Games** tab is each game's tuning (`spriteboard/mario/games.py`) side by
+side: Mario's speeds and moves, gravity, water, ice, enemies, the star. Each
+value says what it's for, where each game's number comes from, and which
+enemies go by it; SMB1 and SMB3 use SMW's where they don't set their own. A
+change saves at once, to your `tuning.json` (not committed) or the repo's
+`mario.json` (its game's `"tuning"`), and Live is rebuilt with it. An enemy
+setting whose default is its game's links there.
 
 Its Effects are each game's air bubble under water (`mario.json`'s `bubble`,
 every game's unless the game has its own under `games`, as SMW and SMB3 do),

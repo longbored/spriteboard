@@ -11,6 +11,10 @@ and SMB3 use SMW's for now.
 
 The hero, each enemy and the scene reach theirs as `.tune` (the current level's game).
 """
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
 from .common import SLOWDOWN, air_time, contact_f, frames, game_rise, pull, rising, slowed, steps
 from .settings import PANEL
 
@@ -289,3 +293,160 @@ TUNINGS = {"SMW": Tuning(), "SMB1": SMB1(), "SMB3": SMB3()}
 def tuning(game):
     """The tuning for a game ("SMW", "SMB1", "SMB3"); SMW's for any other."""
     return TUNINGS.get(game, TUNINGS["SMW"])
+
+
+# --- what each value is, for the studio's Games tab ----------------------------------
+# Each value of the tuning: its group, unit, and what it's for (the comments above say
+# where each game's comes from). Yours (tuning.json, not committed) and the repo's
+# (mario.json: "games" → a game → "tuning") are read over the code's: see use_overrides.
+
+@dataclass(frozen=True)
+class Value:
+    name: str
+    group: str
+    unit: str
+    meaning: str
+
+
+GROUPS = ("Mario", "Gravity", "Water", "Ice", "Enemies", "The star and items")
+
+ABOUT = (
+    Value("MOVES", "Mario", "moves", "the moves he has in this game (he makes one only if his sheet has its frames too)"),
+    Value("WALK_SPEED", "Mario", "px/s", "his walk"),
+    Value("HUNT_SPEED", "Mario", "px/s", "heading for an enemy"),
+    Value("RUN_SPEED", "Mario", "px/s", "his run: off the panel at the end of a scene, after enemies with the star; his top speed in the air"),
+    Value("WALK_STEP", "Mario", "s", "each step of his walk"),
+    Value("RUN_STEP", "Mario", "s", "each step of his run"),
+    Value("SKID_TIME", "Mario", "s", "skidding as he turns around"),
+    Value("CLEARANCE", "Mario", "px", "how far over an enemy's head his jump peaks (for a 16 px hero; less for a taller one)"),
+    Value("HEAD_CLEAR", "Mario", "px", "the least he clears a head by"),
+    Value("BOUNCE_RISE", "Mario", "px", "how high he bounces off whatever he lands on"),
+    Value("HIGH_BOUNCE", "Mario", "s, px", "off a Grinder: how long he's up, and how high, while it rolls on under him"),
+    Value("KICK_POSE", "Mario", "s", "he holds his kick pose"),
+    Value("KICK_FX", "Mario", "s", "the burst where his foot meets what he kicks"),
+    Value("DUST_EVERY", "Mario", "s", "between puffs of dust as he skids"),
+    Value("DUST_FRAME", "Mario", "s", "each frame of a puff of dust, shrinking away"),
+    Value("SPIN_FRAME", "Mario", "s", "each quarter turn of a spin jump"),
+    Value("PIPE_SINK", "Mario", "px/s", "sinking down a pipe"),
+    Value("DOOR_HOLD", "Mario", "s", "he stands at a door before it goes dark"),
+    Value("GRAVITY", "Gravity", "px/s/s", "things falling"),
+    Value("JUMP_GRAVITY", "Gravity", "px/s/s", "his jumps (jump held)"),
+    Value("LET_GO", "Gravity", "px/s/s", "his bounces off things (jump let go)"),
+    Value("HOP_GRAVITY", "Gravity", "px/s/s", "a Paratroopa's hops, the star's bounces"),
+    Value("FISH_GRAVITY", "Gravity", "px/s/s", "a Cheep-Cheep flying past"),
+    Value("FALL_CAP", "Gravity", "px/s", "as fast as anything falls"),
+    Value("SEABED_SLOW", "Water", "x", "walking on the seabed, times his walk"),
+    Value("SWIM_SLOW", "Water", "x", "swimming across, times his walk (his top speed in water)"),
+    Value("SWIM_TRIP", "Water", "chance", "how often a stroll of his under water is a swim instead"),
+    Value("SWIM_FRAME", "Water", "s", "each frame of a stroke"),
+    Value("SWIM_KICK", "Water", "px/s", "up, off a stroke"),
+    Value("SWIM_DRAG", "Water", "px/s/s", "what a stroke's rise eases off by"),
+    Value("SWIM_SINK", "Water", "px/s", "the fastest he sinks back"),
+    Value("SWIM_TREAD", "Water", "x", "times slower his strokes are, treading water"),
+    Value("SEABED_FRAME", "Water", "s", "each step walking on the seabed"),
+    Value("WATER_GRAVITY", "Water", "px/s/s", "things falling in water"),
+    Value("WATER_PACE", "Water", "x", "things in water go across at this times their speed"),
+    Value("WATER_FALL_CAP", "Water", "px/s", "as fast as things fall in water"),
+    Value("WET_AT", "Water", "x", "wading: how far up him the water has to be to count him in it"),
+    Value("WADE_RISE", "Water", "px/s", "wading: a jump starts as a stroke up out of the water at this"),
+    Value("WADE_DRAG", "Water", "px/s/s", "wading: ...slowed by this"),
+    Value("WADE_SINK", "Water", "px/s/s", "wading: sinking back to the floor"),
+    Value("WADE_SINK_CAP", "Water", "px/s", "wading: the fastest he sinks"),
+    Value("WATERFALL_PULL", "Water", "px/s/s", "under a waterfall: how much harder his jumps and strokes are pulled down"),
+    Value("WATERFALL_SINK", "Water", "x", "under a waterfall: times faster he sinks at most"),
+    Value("SPLASH_FRAME", "Water", "s", "each frame of the splash as he goes in or out of the water"),
+    Value("SPRAY_FRAME", "Water", "s", "each frame of a waterfall's spray on his head"),
+    Value("ICE_SLOW", "Ice", "x", "his progress on ice, times his walk (his feet go twice as fast)"),
+    Value("ICE_ACCEL", "Ice", "px/s/s", "picking up speed on ice"),
+    Value("ICE_FRICTION", "Ice", "px/s/s", "sliding to a stop"),
+    Value("ICE_FRAME", "Ice", "s", "each step of his racing feet on ice"),
+    Value("ENEMY_SPEED", "Enemies", "px/s", "a walker (a Goomba, a Koopa)"),
+    Value("WALK_FRAME", "Enemies", "frames", "each step of a walker, in the game's frames"),
+    Value("SQUISH_TIME", "Enemies", "s", "a flattened Goomba stays"),
+    Value("SHELL_SPEED", "Enemies", "px/s", "a kicked shell"),
+    Value("SHELL_FRAME", "Enemies", "s", "each frame of a kicked shell spinning"),
+    Value("KNOCK_RISE", "Enemies", "px", "knocked out (by the star or a shell): how high it flips up before it falls away"),
+    Value("KNOCK_SPEED", "Enemies", "px/s", "knocked out: how fast it goes across"),
+    Value("THROW_SPEED", "Enemies", "px/s", "a kicked Galoomba or Bob-omb arcs away: across"),
+    Value("THROW_RISE", "Enemies", "px", "a kicked Galoomba or Bob-omb arcs away: up"),
+    Value("BONES_TIME", "Enemies", "s", "a stomped Dry Bones lies in a heap before it gets up"),
+    Value("HOP_BOUNCE", "Enemies", "px, px", "a Paratroopa's bounce: how long, how high"),
+    Value("BULLET_SPEED", "Enemies", "px/s", "a Bullet Bill"),
+    Value("LEAP_SPEED", "Enemies", "px/s", "a leaping Cheep-Cheep shoots up from below at this"),
+    Value("BUMP_HEIGHT", "Enemies", "px", "...and bumps him up this high"),
+    Value("ARC_SPEED", "Enemies", "px/s", "a Cheep-Cheep flying past, across (between these)"),
+    Value("FLAME_SPEED", "Enemies", "px/s", "Bowser's flame roaring past (between these)"),
+    Value("SWIM_SPEED", "Enemies", "px/s", "a Cheep-Cheep or Blurp swimming across"),
+    Value("BOO_SPEED", "Enemies", "px/s", "a Boo creeping up"),
+    Value("BUBBLE_SPEED", "Enemies", "px/s", "a bubble with something in it"),
+    Value("DONUT_TIME", "Enemies", "s", "a donut lift drops after he's been on it this long"),
+    Value("STAR_TIME", "The star and items", "s", "how long the star lasts"),
+    Value("STAR_VX", "The star and items", "px/s", "the star bouncing in, across"),
+    Value("STAR_HOP", "The star and items", "px", "the star's bounces, how high"),
+    Value("STAR_RUN", "The star and items", "px/s", "he runs at enemies with it"),
+    Value("STAR_FLASH", "The star and items", "s", "each color as he flashes"),
+    Value("STAR_FLASH_TAIL", "The star and items", "s", "each color as he flashes, near the end"),
+    Value("STAR_TAIL", "The star and items", "s", "how long near the end is"),
+    Value("ITEM_SPEED", "The star and items", "px/s", "a 1-up mushroom sliding along"),
+)
+ALL_MOVES = ("spin", "skid", "dust", "kick", "run", "look_up", "duck", "swim", "pipe")
+
+
+def code_value(game, name):
+    """A value as the code has it for a game (its class's, or SMW's it inherits)."""
+    return getattr(type(tuning(game)), name, None)
+
+
+def own(game, name):
+    """Whether this game's class sets this value itself (else it's SMW's)."""
+    return name in type(tuning(game)).__dict__
+
+
+def notes(game):
+    """{name: the code's comment on this game's own value} (where its number comes from)."""
+    import ast
+    import inspect
+    lines = inspect.getsourcelines(type(tuning(game)))[0]
+    out = {}
+    for node in ast.parse("".join(lines)).body[0].body:
+        if not (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)):
+            continue
+        i = node.end_lineno - 1
+        text = [lines[i].split("#", 1)[1].strip()] if "#" in lines[i] else []
+        j = i + 1                                # (a comment carried on under it, indented past the name)
+        while j < len(lines) and lines[j].lstrip().startswith("#") and len(lines[j]) - len(lines[j].lstrip()) > 8:
+            text.append(lines[j].strip()[1:].strip())
+            j += 1
+        if text:
+            out[node.targets[0].id] = " ".join(text)
+    return out
+
+
+def use_overrides(repo, mine):
+    """Read the tuning over the code's: each game's {name: value} from the repo's
+    (mario.json) and yours (tuning.json), yours first. A value a game's class doesn't
+    set itself (it's SMW's) follows SMW's override."""
+    for game, t in TUNINGS.items():
+        for v in ABOUT:
+            t.__dict__.pop(v.name, None)
+            chain = [game] + ([] if own(game, v.name) or game == "SMW" else ["SMW"])
+            for g in chain:
+                found = next((src[g][v.name] for src in (mine, repo) if v.name in src.get(g, {})), None)
+                if found is not None:
+                    setattr(t, v.name, frozenset(found) if v.unit == "moves"
+                            else tuple(found) if isinstance(found, list) else found)
+                    break
+
+
+TUNING_LOCAL = Path(__file__).resolve().parents[2] / "tuning.json"
+
+
+def local_overrides(path=None):
+    """Your tuning ({game: {name: value}}), tuning.json's (not committed)."""
+    f = Path(path or TUNING_LOCAL)
+    return {g: v for g, v in json.loads(f.read_text()).items() if not g.startswith("_")} if f.exists() else {}
+
+
+def repo_overrides(theme):
+    """The repo's tuning ({game: {name: value}}): mario.json's "games" → a game → "tuning"."""
+    return {g: spec.get("tuning", {}) for g, spec in theme.get("games", {}).items()}

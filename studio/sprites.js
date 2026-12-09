@@ -997,7 +997,8 @@
           <div class="sp-set-val">${input}<span class="unit">${esc(WORDS.includes(s.unit) ? "" : s.unit)}</span></div>
           <div class="sp-set-game" title="What the game has">${game}</div>
           ${sliderHtml(s, has) ? `<div class="sp-set-slide">${sliderHtml(s, has)}</div>` : ""}
-          <div class="sp-set-note">${esc(s.meaning)}${reason}</div>
+          <div class="sp-set-note">${esc(s.meaning)}${reason}${s.tune && !has ? `<div class="sp-tune">The default is ${esc(M.game)}'s
+            <a href="#games" data-tune="${esc(s.tune)}" title="Change it for every ${esc(M.game)} enemy that goes by it, in the Games tab">${esc(s.tune)} ↗</a></div>` : ""}</div>
         </div>`;
     }).join("");
     const notes = M.notes.length ? `<div class="sp-notes"><span class="small">Also differs from the game:</span><ul>${
@@ -1139,7 +1140,7 @@
 
   // the form's controls (delegated: the form is redrawn as the entry changes)
   $("sp-form").addEventListener("click", (ev) => {
-    const t = ev.target.closest("button, [data-select], .chip");
+    const t = ev.target.closest("button, [data-select], .chip, a[data-tune]");
     if (!t || !M) return;
     if (t.dataset.key !== undefined) { M.transparent.splice(+t.dataset.key, 1); renderForm(); changed(); }
     else if (t.id === "f-remove-frame") removeFrame();
@@ -1149,6 +1150,7 @@
       renderForm();
       status(pick ? "Click the color on the sheet" + (pick === "swap" ? " to swap" : " to leave out") : "", "");
     }
+    else if (t.dataset.tune) { ev.preventDefault(); sessionStorage.setItem("gamesFocus", t.dataset.tune); location.hash = "#games"; }
     else if (t.id === "f-rplay") { rPlay = !rPlay; syncPlay(); }
     else if (t.dataset.reset !== undefined) { delete M.values[t.dataset.reset]; renderForm(); changed(); }
     else if (t.dataset.pane) { pane = t.dataset.pane; localStorage.setItem("spritesPane", pane); renderForm(); }
@@ -1407,6 +1409,18 @@
   }
   window.addEventListener("hashchange", onTab);
   window.addEventListener("beforeunload", (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ""; } });
+  // another tab opens one here (the Games tab's "read by")
+  window.studioSprites = {
+    async open(name) {
+      location.hash = "#sprites";
+      if (!S) await load();
+      const e = S.entries.find((x) => x.name === name);
+      if (!e) return;
+      if (GAMES.includes(e.game)) GAME = e.game;
+      renderGames(); await open(e); renderList();
+    },
+  };
+
   onTab();
   previewTick();
   replayTick();

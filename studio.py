@@ -32,6 +32,7 @@ from zoneinfo import ZoneInfo
 
 from main import HERE, load_config
 from spriteboard.mario import THEME_FILE, MarioScene
+from spriteboard.mario.games import TUNING_LOCAL
 from spriteboard.mario.scene import NotEnough
 from spriteboard.scene import W, H
 from spriteboard.catalog import Catalog
@@ -42,6 +43,7 @@ sys.path.insert(0, str(HERE / "tools"))
 import scene_picker as picker  # noqa: E402
 import sheet_mapper  # noqa: E402
 import sprite_picker  # noqa: E402
+import tuning_editor  # noqa: E402
 
 PAGE_DIR = HERE / "studio"
 PORT = 8890
@@ -75,7 +77,7 @@ class Board:
         folder = THEME_FILE.parent
         built = [sheet_path(s) for s in ("smw/built/scenes", "smw/built/scene-tiles", "smb3/built/scene-tiles")]
         files = list(folder.glob("*.json")) + [f for f in built if f is not None and f.exists()]
-        files += [f for f in (MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL) if f.exists()]
+        files += [f for f in (MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL, TUNING_LOCAL) if f.exists()]
         return tuple(sorted((f.name, f.stat().st_mtime) for f in files))
 
     def _build(self):
@@ -361,6 +363,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(sprite_picker.state())
         if url.path == "/api/sheets":
             return self._json(sheet_mapper.state())
+        if url.path == "/api/games":
+            with b.lock:                                 # (it reads the tuning over again)
+                return self._json(tuning_editor.state())
         if url.path == "/api/sheets/detail":
             return self._json(sheet_mapper.detail(q.get("id", [""])[0]))
         if url.path == "/api/sheets/file":                # any PNG in sprites_dir, by its path there
@@ -392,6 +397,15 @@ class Handler(SimpleHTTPRequestHandler):
             except (KeyError, ValueError, TypeError) as err:
                 return self._json({"ok": False, "error": str(err)}, 400)
             with self.board.lock:                       # the board, with the sheets as they are now
+                self.board.control({"action": "reload"})
+            return self._json(out)
+        if urlparse(self.path).path == "/api/games/save":
+            req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            try:
+                out = tuning_editor.save(req)
+            except (KeyError, ValueError, TypeError) as err:
+                return self._json({"ok": False, "error": str(err)}, 400)
+            with self.board.lock:                       # the board, tuned as saved
                 self.board.control({"action": "reload"})
             return self._json(out)
         if urlparse(self.path).path == "/api/sprites/replay":

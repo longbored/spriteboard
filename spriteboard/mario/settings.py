@@ -161,6 +161,7 @@ def describe(cls, spec, tune):
         default = resolve(s.default, tune)
         game, why = game_value(s, tune)
         out.append({"key": key, "unit": s.unit, "meaning": s.meaning, "options": list(s.options), "states": list(s.states),
+                    "tune": str(s.default) if isinstance(s.default, Tune) else None,
                     "default": _plain(default), "game": _plain(game), "why": why,
                     "in_game": None if game == PANEL else in_game_terms(game, s.unit),
                     "differs": game != PANEL and _plain(game) != _plain(default)})
