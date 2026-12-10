@@ -19,6 +19,7 @@ hooks below:
     _shown(im)       what of its body shows (coming up out of the floor)
     _draw_front()    what it draws over its body
 """
+import math
 import random
 
 from PIL import ImageOps
@@ -67,7 +68,8 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
         scene.hold(kind)
         return None
     hx, w = hero.x, frames["walk"][0].w
-    spots = spots_a_way_off(hx, w, *gap)
+    x0, x1 = scene.ground
+    spots = [x for x in spots_a_way_off(hx, w, *gap) if x0 <= x + w / 2 <= x1]    # (over the floor)
     if not spots:
         scene.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
         return None
@@ -102,6 +104,8 @@ class Enemy:
     small = False         # a Rex squashed small (shells.Rex)
     upside = False        # a Galoomba on its back (shells.Galoomba)
     hover = None          # a red Paratroopa hovering: [where it stops, height, time there] (fliers.Paratroopa)
+    floor = (-math.inf, math.inf)   # the stretch of the panel with floor (the scene keeps it up to date)
+    dropping = False      # gone over the edge of the floor, falling (walkers.Walker.mind_the_edge)
 
     def __init__(self, kind, frames, faces_left, x, direction, behavior="walk", tune=None):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left
@@ -161,6 +165,13 @@ class Enemy:
             left = False
         elif not left and hero.x > W - 36:
             left = True
+        x0, x1 = scene.ground
+        if cls.ON_FOOT and (x0 > -math.inf) != (x1 < math.inf):
+            # on foot, only from the side with floor (the other's a drop), and not on top of him
+            left = x1 < math.inf
+            if (hero.x < 20) if left else (hero.x > W - 36):
+                scene.step_aside(kind, 20.0 if left else W - 36.0)
+                return None
         x, d = (-16, 1) if left else (W, -1)
         return cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
 
@@ -253,6 +264,8 @@ class Enemy:
     def response(self, hero):
         """What the hero does about it now: the name of one of his ways of dealing with
         things (Hero._<name>), or None for nothing (he wanders, waits or heads off)."""
+        if self.dropping:
+            return None                            # over the edge: nothing to do about it
         if self.state == "slide":                  # a shell kicked back at him (by a blue Koopa)
             return "stop_shell" if (self.x + 8 - (hero.x + 8)) * self.dir < 0 else None
         if self.state == "fly":
@@ -301,6 +314,8 @@ class Enemy:
     def star_prey(self, current=True):
         """With the star, whether he'd run into it now (the enemy he's dealing with, or,
         not current, one he's done with that's walking off)."""
+        if self.dropping:
+            return False
         if current:
             return self.state in ("walk", "shell") and self.on_screen and self.star_hits
         return self.state == "walk" and self.on_screen
@@ -341,6 +356,10 @@ class Enemy:
         if self.state in ("walk", "fly"):
             self.walked += abs(self.v) * dt
         self.act(dt)
+        self.mind_the_edge()
+        if self.dropping:
+            self.vy = self.fall(self.vy, dt)
+            self.lift += self.vy * dt
         for sh in self.shots:
             sh[0] += sh[2] * self.spec["shot"]["speed"] * dt
             sh[3] += dt
@@ -367,6 +386,9 @@ class Enemy:
             if len(p) > 3:
                 self.dir = p[3]                     # it turns round on the way
 
+    def mind_the_edge(self):
+        """At the edge of the floor (walkers.Walker: over it, or back). Most don't walk."""
+
     def _throw(self):
         """Let fly one shot from its hand, towards the hero."""
         w = self.frames["walk"][0].w
@@ -382,6 +404,8 @@ class Enemy:
     def gone(self):
         if self.shots:
             return False
+        if self.dropping:
+            return self.lift < self.lift0 - 1
         if self.state == "boom":
             return self.timer >= BOOM_TIME
         if self.state in ("drop", "appear", "aim", "windup", "throw"):

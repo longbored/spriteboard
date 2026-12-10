@@ -503,11 +503,29 @@ class Hopper(Passer):
     )
 
     @classmethod
-    def plan(cls, scene, frames, behavior):
+    def plan(cls, scene, frames, behavior, hx=None):
         hero = scene.hero
-        d = hop_side(hero.x)
-        return plan_hops(hero.x, frames["walk"][0].h, cls.set(frames, scene, "gravity"), cls.set(frames, scene, "bounce"),
-                         d, frames["walk"][0].w, art_height(hero.look.stand))
+        hx = hero.x if hx is None else hx
+        d = hop_side(hx)
+        ways = (d,) if scene.ground == (-math.inf, math.inf) else (d, -d)   # (the other way, if one lands over a drop)
+        for way in ways:
+            plan = plan_hops(hx, frames["walk"][0].h, cls.set(frames, scene, "gravity"), cls.set(frames, scene, "bounce"),
+                             way, frames["walk"][0].w, art_height(hero.look.stand), scene.ground)
+            if plan:
+                return plan
+        return None
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
+        """As any passer; but where its bounces would come down over a drop whichever way
+        it went, he steps over first to the nearest spot they don't."""
+        hero = scene.hero
+        if hero.state == "idle" and scene.ground != (-math.inf, math.inf) and cls.plan(scene, frames, behavior) is None:
+            spots = [x for x in range(int(hero.lo), int(hero.hi) + 1, 2) if cls.plan(scene, frames, behavior, float(x))]
+            if spots:
+                scene.step_aside(kind, float(min(spots, key=lambda x: abs(x - hero.x))))
+                return None
+        return super().arrive(scene, kind, frames, faces_left, behavior)
 
 
 class Boo(Passer):

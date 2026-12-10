@@ -3536,6 +3536,7 @@
         "smw_koopa_red": {
             "_comment": "SMW red Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
             "family": "koopa",
+            "edges": "turn",
             "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 27],
             "faces": "left",
@@ -4144,6 +4145,7 @@
         "smw_masked_koopa_red": {
             "_comment": "SMW red masked Koopa: stomped, it ducks into its round shell; kicked, it spins away",
             "family": "masked_koopa",
+            "edges": "turn",
             "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 24],
             "faces": "left",
@@ -4722,6 +4724,7 @@
         "smb1_koopa_red": {
             "_comment": "red Koopa Troopa: as the green one (in the game it turns round at a ledge rather than walking off; here the ground is flat); one palette everywhere",
             "family": "koopa",
+            "edges": "turn",
             "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 24],
             "faces": "left",

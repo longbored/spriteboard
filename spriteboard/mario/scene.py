@@ -17,7 +17,7 @@ from ..sprites import Sprite
 from .common import HERO_W, PANEL_FRAME, SLOWDOWN, STAND_MAX, STAND_MIN, art_height, edge_gap, frames, minute_of
 from .enemies import SKIP, enemy_class, make_enemy
 from .games import local_overrides, repo_overrides, tuning, use_overrides
-from .hero import Hero
+from .hero import FEET, Hero
 
 log = logging.getLogger(__name__)
 
@@ -527,9 +527,19 @@ class MarioScene(Scene):
         """Whether things on the floor here are in the water (SMB3: not in a waterfall)."""
         return bool(self.underwater) and not self.floor["waterfall"]
 
+    @property
+    def ground(self):
+        """The stretch of the panel with floor underfoot, (x0, x1): where his walk stops
+        short of an edge of the panel (0..48), the floor ends under his front foot there,
+        with a drop past it; else it goes on past that edge."""
+        _, lo, hi, *_ = self.level["pieces"][self.piece_i]
+        return (lo + FEET[0] if lo > 0 else -math.inf, hi + FEET[1] if hi < W - HERO_W else math.inf)
+
     def _keep_up(self, e):
-        """Tell an enemy whether it's in the water and on ice, where it is now."""
+        """Tell an enemy whether it's in the water and on ice, where it is now, and where
+        the floor ends."""
         floor = self.floor
+        e.floor = self.ground
         top = self.hero.water_top
         e.water = self.enemies_wet and (top is None or top == math.inf or e.lift + e.height / 2 < top)
         ice = floor["ice"]

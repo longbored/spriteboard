@@ -174,7 +174,12 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
 - **`mario.json` keys:**
   - each level: `sheet`, `sky` (its sky color: see-through on the map, and
     drawn behind its scenes), `top` (the map
-    row the slice starts at), `pieces` (`[x, walk_from, walk_to]`, with an
+    row the slice starts at), `pieces` (`[x, walk_from, walk_to]`: where his
+    walk stops short of the panel's 0..48, the floor ends under his front foot,
+    with a drop past it. Enemies on foot come in only from the floored side and
+    walk off the edge and fall, or turn back (`"edges": "turn"`: red Koopas, as
+    in every game); kicked shells slide off it; hopping Paratroopas land only on
+    the floor, and he steps over first if they couldn't. With an
     optional 4th number overriding `top`, and after it optionally the scene's
     own settings where they differ from the level's: `{"underwater": true}`,
     `{"surface": 8}`, `{"waterfall": true}`, `{"ice": true}`,

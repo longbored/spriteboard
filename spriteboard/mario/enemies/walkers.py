@@ -1,12 +1,13 @@
 """Things on foot coming at the hero to be stomped: plain walkers (Goombas, Koopas,
 Rexes, Spinies...), the Dry Bones that falls apart (and throws bones), and the
 Monty Mole that bursts out of the ground."""
+import math
 import random
 
 from ...scene import GROUND_Y, W
 from ..common import arc, edge_gap, fit_height, frames, game_rise, launch, SAFE_GAP, slowed
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import THROWING, Enemy, arrive_a_way_off
+from .base import SKIP, THROWING, Enemy, arrive_a_way_off
 
 MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: the upper pair, the lower pair (the panel's)
 
@@ -19,6 +20,8 @@ class Walker(Enemy):
     FLAGS = (
         Setting("stomped", None, "choice", "what a stomp does, if not what its frames say (squished flat, or into its shell if it has a shell group): knocked out and dropped (fall), flipped on its back (flip, a Galoomba), or squashed small (shrink, a Rex)", options=("fall", "flip", "shrink")),
         Setting("spiky", False, "flag", "it can't be stomped (a Spiny): he spin-jumps off it, or waits for it to pass"),
+        Setting("edges", "walk_off", "choice", "at the end of the floor (a drop past it): walks off and falls, or "
+                "turns back (a red Koopa, in every game)", options=("walk_off", "turn")),
     )
     ON_FOOT = True
     DIFFERS = ("Its feet step at the game's rate while it goes about 4.3 times slower, so it takes smaller steps.",)
@@ -29,6 +32,22 @@ class Walker(Enemy):
 
     def start(self):
         self.speed = self.setting("speed")
+
+    def mind_the_edge(self):
+        """Walking (or a shell sliding) past the end of the floor, its middle over the
+        drop: over it goes, falling (as in the game), or a red Koopa turns back."""
+        if self.dropping or self.still or self.lift != 0 or self.state not in ("walk", "slide", "rebuilt"):
+            return
+        x0, x1 = self.floor
+        w = self.frames["walk"][0].w
+        mid = self.x + w / 2
+        if x0 <= mid <= x1:
+            return
+        if self.state == "walk" and self.setting("edges") == "turn":
+            self.dir = 1 if mid < x0 else -1
+            self.x = (x0 if mid < x0 else x1) - w / 2
+        else:
+            self.dropping, self.vy = True, 0.0
 
     @classmethod
     def sync_rank(cls, behavior):
@@ -45,6 +64,17 @@ class Walker(Enemy):
         gap = hero.takeoff_gap(h, ew, speed)
         takeoff = lambda side: gap + (ew if side < 0 else 16)
         sides = [(-1, hx + ew), (1, W - hx)]               # (side, left edges apart at spawn)
+        x0, x1 = scene.ground                              # (only from a side with floor: the other's a drop)
+        floored = [sd for sd in sides if (x0 == -math.inf if sd[0] < 0 else x1 == math.inf)]
+        if floored and len(floored) < len(sides):
+            sd = floored[0]
+            if sd[1] < takeoff(sd[0]) + 10:
+                # too near that side for it to come in and be landed on: he goes over
+                # towards the drop first (as far as his walk goes)
+                if hero.state == "idle":
+                    hero.step_to(float(hero.hi if sd[0] < 0 else hero.lo))
+                return None
+        sides = floored or sides
         # (and where he can get over its middle to come down on it: a wide one, a Mechakoopa,
         # coming from near him would be stomped half off the panel)
         reach = lambda side: (hx + 16 + SAFE_GAP + (ew - 16) / 2 <= W - 12 if side > 0
@@ -58,6 +88,8 @@ class Walker(Enemy):
         if frames["_spec"].get("spiky"):
             # A Spiny (a level with nothing else): he comes down off its back behind it, so it
             # comes all the way across from the far side, with him over at the near edge first.
+            if x0 > -math.inf or x1 < math.inf:
+                return SKIP                        # (not with a drop at one side: the clock comes late)
             edge = -4.0 if hx + 8 < W / 2 else W - 12.0
             if abs(hx - edge) > 0.5:
                 if hero.state == "idle":

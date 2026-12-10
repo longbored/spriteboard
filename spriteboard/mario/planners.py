@@ -214,10 +214,11 @@ def hop_spot(d):
     return W / 2 - 8
 
 
-def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16):
+def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16, floor=(-math.inf, math.inf)):
     """A Paratroopa (w wide) bouncing in from a side, clean over the hero (hh
     tall, ducking if he can) in one of its (all alike) bounces, (length, height)
-    px, and off the other side. Returns (path, seconds, direction) or None."""
+    px, and off the other side, landing only on the floor (x0, x1: its middle
+    over it, wherever any of it's in view). Returns (path, seconds, direction) or None."""
     d = d or hop_side(hx)
     length, height = bounce
     dur = air_time(height, gravity)
@@ -235,6 +236,9 @@ def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16):
     n = k + 1
     while -16 < x0 + d * length * n < W:             # last one ends off-screen
         n += 1
+    lands = [x0 + d * length * i for i in range(n + 1)]
+    if any(-w < x < W and not floor[0] <= x + w / 2 <= floor[1] for x in lands):
+        return None                                  # one would come down over a drop
 
     def path(t):
         i = min(int(t / dur), n - 1)
