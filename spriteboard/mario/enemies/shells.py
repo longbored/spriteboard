@@ -58,13 +58,13 @@ class Koopa(Shelled):
     SETTINGS = (
         Setting("slide_time", 32, "frames", "out of its shell, sliding to a stop (twice as long on ice)"),
         Setting("slide_speed", slowed(240), "px/s", "out of its shell, at first (out from under him)"),
-        Setting("daze", 1.4, "s", "it sits dazed (SMW's blue one: 32 frames)", game=frames(127)),
+        Setting("daze", frames(127), "s", "it sits dazed (SMW's blue one: 32 frames)"),
         Setting("hop", game_rise(0x20, 3), "px", "its hop as it comes round, and into its shell"),
         Setting("go_back", 0.7, "chance", "it walks back to its shell (else off)", game=PANEL),
         Setting("naked_anim", 8, "frames", "a step of it out of its shell"),
         Setting("catches", False, "flag", "it catches a shell coming at it under its foot and kicks it back "
                 "(SMW's blue one)"),
-        Setting("catch_hold", 0.5, "s", "it holds a shell it's caught", game=frames(32)),
+        Setting("catch_hold", frames(32), "s", "it holds a shell it's caught"),
         Setting("kick_back", 0.35, "s", "it shows its kick as it sends a shell back", game=PANEL),
     )
 

@@ -3604,10 +3604,10 @@
             },
             "spin": true,
             "speed": 10.5,
-            "daze": 0.35,
+            "daze": 0.533,
             "catches": true,
             "_why": {
-                "daze": "shortened as the default is: the game's 32 frames are a quarter of its usual 127"
+                "daze": "the game's 32 frames, a quarter of the usual 127"
             }
         },
         "smw_koopa_yellow": {

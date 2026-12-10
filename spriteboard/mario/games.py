@@ -119,7 +119,7 @@ class Tuning:
     THROW_RISE = 15       # px up
     # The star (SMW): bounces in, and once the hero has it he flashes and runs into
     # whatever's about, which flips over and falls away (SMW: 17 s of it).
-    STAR_TIME = 15.0
+    STAR_TIME = 17.0
     STAR_VX = slowed(60)  # 14
     STAR_HOP = game_rise(0x38, 3)     # 33 px high, each bounce (SMW: 56/16 px a frame up off each
                                       # landing; fit_height keeps it on the panel)

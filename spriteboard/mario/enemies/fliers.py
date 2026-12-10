@@ -134,7 +134,7 @@ class Swooper(Enemy):
     SETTINGS = (
         Setting("gap", (24, 40), "px", "from him it hangs", game=PANEL),
         Setting("hang", (0.8, 1.8), "s", "it hangs at the top first", game=PANEL),
-        Setting("swoop_time", 0.9, "s", "its dive", game=frames(128)),
+        Setting("swoop_time", frames(128), "s", "its dive"),
         Setting("speed", slowed(60), "px/s", "across, once it's levelled out"),
         Setting("low", 1.0, "px", "over the ground it flies on at", game=PANEL),
         Setting("anim", 4, "frames", "a flap of its wings"),

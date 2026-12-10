@@ -185,11 +185,11 @@ class Chuck(Enemy):
         Setting("clap_hop", game_rise(0x10, 3), "px", "a little hop"),
         Setting("clap_jump", game_rise(0x40, 3), "px", "his high hop, clapping (as high as keeps him on the panel)"),
         Setting("clap_rounds", (2, 3), "", "times he hops twice then claps", game=PANEL),
-        Setting("punt_every", 1.6, "s", "between kicks", game=frames(128)),
+        Setting("punt_every", frames(128), "s", "between kicks"),
         Setting("punt_kick", 0.35, "s", "in his kick pose", game=PANEL),
         Setting("punts", (1, 2), "", "footballs he kicks", game=PANEL),
-        Setting("look_sweep", 0.9, "s", "for his head to go across", game=frames(44)),
-        Setting("look_time", (1.8, 3.0), "s", "he stands looking round", game=(frames(64), frames(127))),
+        Setting("look_sweep", frames(44), "s", "for his head to go across"),
+        Setting("look_time", (frames(64), frames(127)), "s", "he stands looking round"),
     )
 
     def start(self):

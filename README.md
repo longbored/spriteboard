@@ -560,7 +560,7 @@ and the picker share:
 - **Swooper** (`smw_swooper`, behavior `swoop`; Vanilla Dome 1 and 2): hangs
   from the top (`hang`) 24–40 px from the hero for a second or so, then dives
   at him, its fall slowing to nothing while it picks up speed across (the
-  game: 128 frames, up to 60 px/s, here its `swoop_time` 0.9 s and 14 px/s). It
+  game's 128 frames, `swoop_time`, and its 60 px/s, slowed to 14). It
   levels out just off the ground and flies on at him like a Bullet Bill, and
   he stomps it (`"stomped": "fall"`: it drops away). It's too slow to jump
   clean over (it would take longer to pass under him than any jump keeps him

@@ -215,7 +215,7 @@ class MontyMole(Enemy):
     WATCHED = ("emerge", "popout")
     SETTINGS = (
         Setting("gap", (26, 36), "px", "from him it comes up at", game=PANEL),
-        Setting("dirt_time", 0.55, "s", "the dirt shakes before it bursts out", game=frames(32)),
+        Setting("dirt_time", frames(32), "s", "the dirt shakes before it bursts out"),
         Setting("dirt_anim", 16, "frames", "a frame of the dirt shaking"),
         Setting("pop", game_rise(0x50, 3), "px", "its hop out (as high as keeps it on the panel)"),
         Setting("speed", slowed(90), "px/s", "running at him (the game's chasing kind, at its top speed)"),

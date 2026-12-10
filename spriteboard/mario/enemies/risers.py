@@ -150,7 +150,7 @@ class Koopaling(RisesUp):
     SETTINGS = (
         Setting("up", 2.5, "s", "she's up out of the pipe before going back down (twice that if he's "
                 "coming for her)", game=PANEL),
-        Setting("hit_time", 1.2, "s", "she shows she's hit before dropping back in", game=frames(80)),
+        Setting("hit_time", frames(80), "s", "she shows she's hit before dropping back in"),
         Setting("taunt_anim", 4, "frames", "a frame of a taunt"),
     )
 
