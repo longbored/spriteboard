@@ -151,7 +151,8 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
     stretches of the panel, x 0–64; a level's `"slippery": true` is the whole
     floor of every scene): he slides wherever his middle is over ice. The
     game has two grades (snow tops a little slippery, ice blocks very), which
-    are one here.
+    are one here: the snow's. He gets going as quickly as anywhere, to his
+    usual walk, but takes far longer to stop (`ICE_ACCEL`, `ICE_FRICTION`).
 - **Teal outlines in SMB3's dark areas** (`"outlines": "teal"`, a level's or a
   scene's own; the picker's "Enemy outlines"): each level's header picks one
   of its tileset's four sprite palettes, and the dark areas (8-1, 7-5, 7-1's
@@ -430,8 +431,8 @@ and the picker share:
   - SMB1 and SMB3 follow their own disassemblies (smbdis; captainsouthbird-smb3
     and segaloco-smb3) in `games.py`: Mario's speeds, jump gravities, stomp
     bounce and step rates, the star (12 s in SMB1, 7.5 in SMB3), enemy gravity,
-    shells, how long a flattened Goomba stays, swimmers, Boos and the Rocky
-    Wrench. SMB1's jump pulls more gently than SMW's and its enemies fall
+    shells, how long a flattened Goomba stays, his skid, ice (SMB3), swimmers,
+    Boos and the Rocky Wrench. SMB1's jump pulls more gently than SMW's and its enemies fall
     harder; SMB3 pulls gently only early in a jump, so its single pull here is
     the game's average over a full one.
   - In the air he goes across no faster than his run (in the water, his swim:

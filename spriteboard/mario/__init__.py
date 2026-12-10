@@ -31,13 +31,13 @@ Where things are:
                   does to it, and what the hero should do about it (`response`)
     planners.py   paths for things passing by, planned never to touch him
     touch.py      whether an enemy touches him, by what's drawn
-    games.py      each game's tuning (SMW's from its disassembly; SMB1 and SMB3
-                  share it for now)
+    games.py      each game's tuning, from its disassembly (SMB1 and SMB3 take
+                  SMW's where they don't set their own)
     common.py     what all of it shares: SAFE_GAP and the geometry helpers
 """
-from ..scene import GROUND_Y, H, W  # noqa: F401  (for the tools)
-from .common import CLEAR, SAFE_GAP, _check, _hue_shift, _touches, _visible, arc, art_height, contact_f, edge_gap, minute_of  # noqa: F401
-from .enemies import Enemy, enemy_class, make_enemy  # noqa: F401
-from .games import Tuning, tuning  # noqa: F401
-from .hero import Hero  # noqa: F401
-from .scene import SCENES_FILE, THEME_FILE, MarioScene  # noqa: F401
+from ..scene import W
+from .common import _visible, art_height, minute_of
+from .scene import THEME_FILE, MarioScene
+
+# What's used from outside as spriteboard.mario.<name> (the studio, main.py, demo.py, the tools)
+__all__ = ["MarioScene", "THEME_FILE", "W", "_visible", "art_height", "minute_of"]

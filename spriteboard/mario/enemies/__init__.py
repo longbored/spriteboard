@@ -16,7 +16,7 @@ from .shells import BobOmb, Galoomba, Koopa, ParaBobOmb, ParaGaloomba, Rex, Shel
 from .walkers import BonyBeetle, DryBones, MontyMole, Walker
 from .items import OneUp, Star
 from .passers import (Arc, BigBubble, Blooper, Boo, Bubble, Climber, Dozer, Fishbone, FishinBoo, Flame, Flier, Hopper, Leaper,
-                      Overhead, Passer, Swimmer, Thwimp, Wave, Zigzag)
+                      Overhead, Swimmer, Thwimp, Wave, Zigzag)
 from .risers import Koopaling, RockyWrench
 from .throwers import Chuck, Magikoopa
 
@@ -26,6 +26,9 @@ CLASSES = (Walker, Arc, Swimmer, Dozer, Flame, Blooper, Flier, Overhead, Thwimp,
            ParaGaloomba, Wave, Bro, Spike, BusterBeetle, Ptooie, ParaGoomba, Bomber,
            BigBubble)
 BY_BEHAVIOR = {b: cls for cls in CLASSES for b in cls.BEHAVIORS}
+
+# What the rest of the package takes from here (Enemy and SKIP are base.py's)
+__all__ = ["BY_BEHAVIOR", "CLASSES", "SKIP", "Enemy", "enemy_class", "make_enemy"]
 
 
 def enemy_class(behavior, frames):

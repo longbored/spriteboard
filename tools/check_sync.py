@@ -13,7 +13,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
-import spriteboard.mario as mm
 from spriteboard.mario import MarioScene, minute_of
 from spriteboard.sheets import load_cast
 GAME = sys.argv[sys.argv.index("--game") + 1] if "--game" in sys.argv else "SMW"

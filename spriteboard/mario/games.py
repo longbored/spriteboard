@@ -6,8 +6,8 @@ slowdown of about 4.3 for horizontal speeds (SMW's walker 30 px/s is 7 here), an
 the game's gravity slowed by its square root (common.py: AIR_SLOWDOWN), the short
 timings close to the game's own. Where the panel differs from the game on purpose
 (a height the 32 px panel can't fit, a speed some move needs), the comment says so. `Tuning` is Super Mario World's (from
-SMWDisX). A game tuned differently subclasses it and overrides what differs; SMB1
-and SMB3 use SMW's for now.
+SMWDisX). A game tuned differently subclasses it and overrides what differs (SMB1,
+SMB3); what it doesn't set is SMW's.
 
 The hero, each enemy and the scene reach theirs as `.tune` (the current level's game).
 """
@@ -15,7 +15,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from .common import SLOWDOWN, air_time, contact_f, frames, game_rise, pull, rising, slowed, steps
+from .common import FPS, SLOWDOWN, air_time, contact_f, frames, game_rise, pull, rising, slowed, steps
 from .settings import PANEL
 
 
@@ -217,6 +217,8 @@ class SMB1(Tuning):
     RUN_SPEED = slowed(150)    # 35 (SMB1: 2.5 px a frame, with B)
     SHELL_SPEED = slowed(180)  # 42 (SMB1: 3 px a frame)
     SQUISH_TIME = 0.5          # a flattened Goomba (SMB1: 2 of its 21-frame timer ticks)
+    SKID_TIME = frames(11)     # (SMB1: turning from a walk, friction $98 doubled takes his speed
+                               # from $18 to under $0B, where he turns, in 11 frames)
     WALK_STEP = steps(5)       # his walk, per step (SMB1: every 5 frames at a walk; 6 here,
                                # 2 of the panel's, so his stride keeps an even beat)
     RUN_STEP = steps(3)        # ...at a run (SMB1: every 3)
@@ -245,6 +247,9 @@ class SMB1(Tuning):
     STAR_FLASH = frames(2)           # (SMB1: a palette every 2 frames, every 8 near the end)
     STAR_FLASH_TAIL = frames(8)
     STAR_TAIL = 2.8
+    GAME = {
+        "BULLET_SPEED": slowed(90),    # (SMB1: $18, 1.5 px a frame)
+    }
 
 
 class SMB3(Tuning):
@@ -258,6 +263,8 @@ class SMB3(Tuning):
     RUN_SPEED = slowed(150)    # 35 (SMB3: 2.5 px a frame; 3.5 with the P-meter full)
     SHELL_SPEED = slowed(180)  # 42 (SMB3: 3 px a frame)
     SQUISH_TIME = frames(16)   # a flattened Goomba (SMB3: 16 frames)
+    SKID_TIME = frames(12)     # (SMB3: turning from a walk, skidding takes 2/16 px a frame off his
+                               # speed each frame, from $18 to a stop in 12 frames)
     KICK_POSE = frames(12)     # (SMB3: 12 frames)
     SHELL_FRAME = frames(2)    # (SMB3: its spin, 2 frames a step)
     WALK_STEP = steps(4)       # his walk, per step (SMB3: every 4 frames at his top walk; 6
@@ -285,6 +292,16 @@ class SMB3(Tuning):
     # walk; here as long as 48 px of his walk takes (2.29 s), so it keeps the game's
     # proportions with his moves. He never lets one go that long.
     DONUT_TIME = 32 / 60 / SLOWDOWN
+    # Ice (SMB3: the snowy ground of an ice level, "a little slippery"): he gets going as
+    # quickly as anywhere ($E0/256 of 1/16 px a frame, each frame) and to his usual walk,
+    # but slows to a stop at $60/256 rather than $E0/256. (The ice blocks are slipperier
+    # still, $30/256: the panel has the one kind.) Slowed as speeds across are.
+    ICE_SLOW = 1.0
+    ICE_ACCEL = slowed(0xE0 / 256 / 16 * FPS * FPS)    # 46 px/s/s
+    ICE_FRICTION = slowed(0x60 / 256 / 16 * FPS * FPS)  # 20 px/s/s
+    GAME = {
+        "BULLET_SPEED": slowed(90),    # (SMB3: $18, 1.5 px a frame)
+    }
 
 
 TUNINGS = {"SMW": Tuning(), "SMB1": SMB1(), "SMB3": SMB3()}
