@@ -146,12 +146,28 @@ class Koopaling(RisesUp):
     FLAGS = (
         Setting("side_on", (), "groups", "taunts the sheet draws side-on, facing left: they turn to face him", options=("taunt_",)),
     )
-    DIFFERS = ("She goes down with one stomp.",)
+    DIFFERS = ("She goes down with one stomp.",
+               "She plays her taunt over for as long as she's up; in the game she plays it once (64 "
+               "frames) and goes back down.")
+    # Each taunt as the game plays it (SMWDisX DATA_03CD37, one row a taunt): 16 steps of
+    # `taunt_anim` frames (64 frames), each the frame of the taunt's group to show, in the
+    # order they're shown (the game counts its timer down through the row). Most hold their
+    # first pose a while, do their business, and hold again; looped, the holds join up.
+    # The sheet's Taunt A-G as the game's rows 0-5 and 7 (its row 6 isn't on the sheet).
+    TAUNT_STEPS = {
+        "taunt_a": (0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0),
+        "taunt_b": (0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0),
+        "taunt_c": (0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0),
+        "taunt_d": (0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0),
+        "taunt_e": (0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0),
+        "taunt_f": (1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0),
+        "taunt_g": (1, 1, 1, 1, 0, 1, 2, 1, 0, 1, 2, 1, 0, 0, 0, 0),
+    }
     SETTINGS = (
         Setting("up", 2.5, "s", "she's up out of the pipe before going back down (twice that if he's "
                 "coming for her)", game=PANEL),
         Setting("hit_time", frames(80), "s", "she shows she's hit before dropping back in"),
-        Setting("taunt_anim", 4, "frames", "a frame of a taunt"),
+        Setting("taunt_anim", 4, "frames", "a step of a taunt (TAUNT_STEPS: most poses are held several steps)"),
     )
 
     def response(self, hero):
@@ -261,5 +277,7 @@ class Koopaling(RisesUp):
                 if self.state == "hit" else hit[-1]
         if self.taunt and self.state in ("taunt", "walk"):
             seq = self.frames[self.taunt]
-            return seq[int(self.anim / frames(self.setting("taunt_anim"))) % len(seq)]
+            k = int(self.timer / frames(self.setting("taunt_anim")))     # (from the start of her taunt)
+            steps = self.TAUNT_STEPS.get(self.taunt)
+            return seq[(steps[k % len(steps)] if steps else k) % len(seq)]
         return self.frames["walk"][0]
