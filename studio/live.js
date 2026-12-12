@@ -22,7 +22,12 @@
   let mask = null, lastTick = null, owed = 0;
   let shown = 0, shownSince = performance.now();
   let state = null;
-  let onLive = true;             // frames are only fetched while the Live tab is showing
+  let onLive = true;             // frames are only fetched while Live (or the home page's panel) is showing
+  let tab = "home";
+  let listGame = null;           // the game whose scenes the sidebar lists
+  let curScene = null, curGame = null;
+  const recent = [];             // the frames last shown, for a GIF of the last few seconds
+  const RECENT_MAX = 10 * FPS;
 
   // --- drawing ----------------------------------------------------------------------
 
@@ -68,8 +73,33 @@
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(small, 0, 0, canvas.width, canvas.height);
     if (mask) ctx.drawImage(mask, 0, 0);
+    if (tab === "home") drawHome(frame);
     showInfo(frame.info);
     shown++;
+    if (recent[recent.length - 1] !== frame) {
+      recent.push(frame);
+      if (recent.length > RECENT_MAX) recent.shift();
+    }
+  }
+
+  // the home page's small panel: the same frames, as LEDs, a fixed size
+  const homeCanvas = $("home-panel"), hctx = homeCanvas.getContext("2d");
+  let homeMask = null;
+  function drawHome(frame) {
+    const k = homeCanvas.width / W;
+    if (!homeMask) {
+      homeMask = document.createElement("canvas");
+      homeMask.width = homeCanvas.width; homeMask.height = homeCanvas.height;
+      const c = homeMask.getContext("2d");
+      c.fillStyle = "#000"; c.fillRect(0, 0, homeMask.width, homeMask.height);
+      c.globalCompositeOperation = "destination-out";
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { c.beginPath(); c.arc((x + 0.5) * k, (y + 0.5) * k, k * 0.42, 0, Math.PI * 2); c.fill(); }
+    }
+    hctx.imageSmoothingEnabled = false;
+    hctx.drawImage(small, 0, 0, homeCanvas.width, homeCanvas.height);
+    hctx.drawImage(homeMask, 0, 0);
+    const i = frame.info;
+    $("home-now").textContent = i && i.scene !== null && state ? `Now: ${state.scenes[i.scene]}` : "";
   }
 
   function decode(b64) {
@@ -149,6 +179,7 @@
   function setPlaying(on) {
     playing = on;
     $("play").textContent = on ? "⏸" : "▶";
+    exportReady();
   }
 
   // --- the readout ------------------------------------------------------------------
@@ -166,11 +197,108 @@
     ];
     if (i.floor) rows.push(["Floor", i.floor]);
     $("readout").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${escape(v)}</dd>`).join("");
-    const sel = $("scene");
-    if (i.scene !== null && document.activeElement !== sel && sel.value !== String(i.scene)) sel.value = i.scene;
+    if (i.scene !== curScene) showScene(i.scene, i.game);
   }
 
-  const escape = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  // --- the sidebar: the games, then the picked one's scenes -----------------------------
+  //
+  // The same list as the Scenes tab's (scene-list.js): each world, every level in it with
+  // how many scenes it has, and under the playing scene's level its scenes by x. A level
+  // jumps to its first scene; a scene, to it. The game picked is the studio's one choice
+  // (shared.js), kept from page to page; the list doesn't jump to another game by itself:
+  // the bar's title takes it to the scene playing.
+
+  function showScene(i, game) {
+    if (curScene !== undefined && curScene !== null) recent.length = 0;   // (a GIF of the last seconds stays in one scene)
+    curScene = i; curGame = game;
+    $("lv-title").textContent = i === null ? "Live" : `${state.scenes[i]}  ·  ${i + 1} of ${state.scenes.length}`;
+    $("lv-title").title = i === null ? "" : "Show it in the list";
+    renderList();
+    window.sceneList.reveal($("lv-scenes"));
+  }
+
+  // the list's entries: the server's, or (from a studio started before it sent them)
+  // read back out of the labels, "SMB3 6-1, x=512 (ice)", by game only
+  function sceneList() {
+    if (state.scene_list) return state.scene_list;
+    return state.scenes.map((label, i) => {
+      const m = /^(.*), x=(-?\d+)(?: \((.*)\))?$/.exec(label) || [null, label, "?", ""];
+      return { game: (state.scene_games || [])[i], world: "", level: m[1], x: m[2], tags: m[3] ? m[3].split(", ") : [] };
+    });
+  }
+  const levelKey = (sc) => sc.stage || "level:" + sc.level;
+
+  function setListGame(g) {
+    listGame = g;
+    window.studioShared.setGame(g);
+    renderList();
+  }
+
+  function renderList() {
+    if (!state) return;
+    const games = state.all_games || [];
+    if (!games.includes(listGame)) listGame = window.studioShared.game(curGame || state.games[0] || games[0]);
+    $("lv-games").innerHTML = games.map((g) => {
+      const n = (state.scene_games || []).filter((x) => x === g).length;
+      const off = !state.games.includes(g);
+      return `<button data-game="${g}" class="${g === listGame ? "on" : ""} ${off ? "off" : ""}"
+        title="${off ? `${g} isn't in the mix` : `${g}: ${n} scenes`}">${g}</button>`;
+    }).join("");
+    if (!state.games.includes(listGame)) {
+      $("lv-scenes").innerHTML = `<div class="lv-out">${listGame} isn't in the mix, so it has no scenes here.
+        <button data-add="${listGame}">Add ${listGame} to the mix</button></div>`;
+      return;
+    }
+    // this game's scenes by level; then every stage the Scenes tab has, in its order, and
+    // any level that isn't one of them after
+    const all = sceneList(), byLevel = new Map();
+    all.forEach((sc, i) => { if (sc.game === listGame) { const k = levelKey(sc); if (!byLevel.has(k)) byLevel.set(k, []); byLevel.get(k).push(i); } });
+    const short = (name) => (name.startsWith(listGame + " ") ? name.slice(listGame.length + 1) : name);
+    const levels = ((state.stages || {})[listGame] || []).map((st) => ({ ...st, count: (byLevel.get(st.key) || []).length }));
+    const known = new Set(levels.map((l) => l.key));
+    for (const [k, list] of byLevel) {
+      if (!known.has(k)) levels.push({ key: k, world: all[list[0]].world || "Other", name: short(all[list[0]].level), count: list.length });
+    }
+    for (const lv of levels) if (!lv.count) lv.title = `${lv.name}: no scenes yet (cut some in the Scenes tab)`;
+    const q = $("lv-filter").value.trim().toLowerCase();
+    const shown = !q ? levels : levels.filter((lv) => `${lv.world} ${lv.name}`.toLowerCase().includes(q)
+      || (byLevel.get(lv.key) || []).some((i) => `x=${all[i].x} ${all[i].tags.join(" ")}`.toLowerCase().includes(q)));
+    const cur = curScene === null || curScene === undefined ? null : all[curScene];
+    const open = cur && cur.game === listGame ? levelKey(cur) : null;
+    window.sceneList.render($("lv-scenes"), {
+      levels: shown,
+      open,
+      // (the tags the Scenes tab sets, as it shows them; night and indoor, which the board works out, are in the title)
+      pieces: open ? byLevel.get(open).map((i) => ({ key: String(i), x: all[i].x, title: state.scenes[i],
+        tags: all[i].tags.filter((t) => t !== "night" && t !== "indoor").join(", ") })) : [],
+      active: open ? String(curScene) : null,
+      empty: q ? "Nothing matches." : "Nothing here.",
+    });
+  }
+
+  $("lv-games").onclick = (ev) => {
+    const b = ev.target.closest("button[data-game]");
+    if (!b || b.dataset.game === listGame) return;
+    setListGame(b.dataset.game);
+    $("lv-scenes").closest(".side").scrollTop = 0;
+    window.sceneList.reveal($("lv-scenes"));
+  };
+  $("lv-scenes").addEventListener("click", (ev) => {
+    const add = ev.target.closest("button[data-add]");
+    if (add) control({ action: "games", games: [...state.games, add.dataset.add] });
+  });
+  window.sceneList.listen($("lv-scenes"), {
+    onLevel: (key) => {
+      const i = sceneList().findIndex((sc) => sc.game === listGame && levelKey(sc) === key);
+      if (i >= 0) control({ action: "goto", scene: i });
+    },
+    onPiece: (i) => control({ action: "goto", scene: +i }),
+  });
+  $("lv-filter").oninput = renderList;
+  // the bar's title: the list goes to the scene playing (its game, its level open)
+  $("lv-title").onclick = () => { if (curGame) setListGame(curGame); window.sceneList.reveal($("lv-scenes")); };
+
+  const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   // --- controls ---------------------------------------------------------------------
 
@@ -197,17 +325,9 @@
       $("lacking-why").textContent = s.lacking;
       return;
     }
-    if (scenesChanged) {
-      // by game (the server sorts them by game, then level, then x)
-      let html = "", game = null;
-      s.scenes.forEach((l, i) => {
-        const g = (s.scene_games || [])[i];
-        if (g !== game) { html += `${game === null ? "" : "</optgroup>"}<optgroup label="${escape(g || "")}">`; game = g; }
-        html += `<option value="${i}">${escape(l)}</option>`;
-      });
-      $("scene").innerHTML = html + (game === null ? "" : "</optgroup>");
-    }
-    $("games").innerHTML = s.all_games.map((g) =>
+    if (scenesChanged) curScene = undefined;     // (marked again with the next frame)
+    renderList();
+    $("lv-mix").innerHTML = s.all_games.map((g) =>
       `<label><input type="checkbox" value="${g}" ${s.games.includes(g) ? "checked" : ""}> ${g}</label>`).join("");
     fillEnemies();
     $("note").textContent = s.note || "";
@@ -237,11 +357,10 @@
   $("look").onchange = (e) => { look = e.target.value; mask = makeMask(); if (lastFrame) draw(lastFrame); };
   $("prev").onclick = () => control({ action: "next_scene", by: -1 });
   $("next").onclick = () => control({ action: "next_scene", by: 1 });
-  $("scene").onchange = (e) => control({ action: "goto", scene: +e.target.value });
   $("leave").onclick = () => control({ action: "leave" });
   $("auto").onchange = (e) => control({ action: "auto", on: e.target.checked });
-  $("games").onchange = () => {
-    const games = [...$("games").querySelectorAll("input:checked")].map((i) => i.value);
+  $("lv-mix").onchange = () => {
+    const games = [...$("lv-mix").querySelectorAll("input:checked")].map((i) => i.value);
     if (games.length) control({ action: "games", games });
     else applyState(state);                      // (at least one)
   };
@@ -257,23 +376,105 @@
   async function refresh() { applyState(await (await fetch("/api/state")).json()); }
 
   document.addEventListener("keydown", (e) => {
-    if (!onLive || e.target.matches("input, select, textarea")) return;
+    if (tab !== "live" || e.target.matches("input, select, textarea")) return;
     if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
     else if (e.key === "ArrowRight") { e.preventDefault(); stepOne(); }
     else if (e.key === "n") control({ action: "next_scene", by: 1 });
     else if (e.key === "b") control({ action: "next_scene", by: -1 });
   });
+
+  // --- export: this frame as an SVG, or a few seconds as a GIF, while paused ------------
+
+  const busy = { on: false };
+  function exportReady() {
+    const ok = !playing && !!lastFrame && !busy.on;
+    $("ex-svg").disabled = !ok;
+    $("ex-gif").disabled = !ok;
+    $("ex-why").textContent = busy.on ? "Making the GIF…" : playing ? "Pause to export this moment."
+      : +$("ex-scale").value === 1 ? "This moment, one pixel for each LED."
+      : "This moment, drawn in the Look picked under the panel.";
+    const k = +$("ex-scale").value;
+    $("ex-size").textContent = k === 1 ? `${W} × ${H} px, plain pixels` : `${W * k} × ${H * k} px`;
+  }
+  $("ex-scale").onchange = exportReady;
+
+  function fileName(ext) {
+    const i = lastFrame && lastFrame.info;
+    const where = i && i.scene !== null && state.scenes[i.scene] ? state.scenes[i.scene].replace(/\s*\(.*\)$/, "") : "live";
+    const slug = where.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return `${slug}-frame${i ? i.frame : 0}.${ext}`;
+  }
+
+  function exStatus(text, cls = "") { $("ex-status").textContent = text; $("ex-status").className = "status " + cls; }
+
+  $("ex-svg").onclick = () => {
+    if (!lastFrame) return;
+    const name = fileName("svg");
+    window.studioExport.download(new Blob([window.studioExport.svg(lastFrame.rgb, look, +$("ex-scale").value)], { type: "image/svg+xml" }), name);
+    exStatus(`Saved ${name}`, "ok");
+  };
+
+  // from here on: the frames still queued, then more from the board (the panel ends that
+  // much further on, as if it had played); the last seconds: the ones just shown
+  async function framesFrom(from, n) {
+    if (from === "last") return recent.slice(-n);
+    const out = [lastFrame];
+    while (queue.length && out.length < n) out.push(queue.shift());
+    const atGen = gen;
+    while (out.length < n) {
+      inFlight = true;
+      let data;
+      try { data = await (await fetch(`/api/frames?n=${Math.min(40, n - out.length)}&skip=1`)).json(); }
+      finally { inFlight = false; }
+      if (data.gen !== atGen || gen !== atGen) throw new Error("the scene changed while it was being made");
+      out.push(...data.frames.map((f) => ({ rgb: decode(f.px), info: f.info })));
+      setProgress(0.3 * out.length / n);
+    }
+    return out;
+  }
+
+  function setProgress(f) {
+    $("ex-progress").hidden = f === null;
+    if (f !== null) $("ex-progress").firstElementChild.style.width = `${Math.round(f * 100)}%`;
+  }
+
+  $("ex-gif").onclick = async () => {
+    if (!lastFrame || playing || busy.on) return;
+    const seconds = +$("ex-len").value, from = $("ex-from").value, k = +$("ex-scale").value;
+    const name = fileName("gif");
+    busy.on = true; exportReady(); exStatus(""); setProgress(0);
+    try {
+      const frames = await framesFrom(from, seconds * FPS);
+      if (from === "next") draw(frames[frames.length - 1]);   // where the board is now
+      const blob = await window.studioExport.gif(frames.map((f) => f.rgb), look, k,
+        (p) => setProgress(from === "next" ? 0.3 + 0.7 * p : p));
+      window.studioExport.download(blob, name);
+      exStatus(`Saved ${name}: ${frames.length} frames, ${(frames.length / FPS).toFixed(1)} s, ${Math.round(blob.size / 1024)} KB`
+        + (from === "last" && frames.length < seconds * FPS ? " (all that was shown)" : ""), "ok");
+    } catch (err) {
+      exStatus(`Couldn't make it: ${err.message}`, "err");
+    } finally {
+      busy.on = false; setProgress(null); exportReady();
+    }
+  };
   window.addEventListener("resize", fit);
 
   // --- tabs -------------------------------------------------------------------------
 
+  const TABS = ["home", "live", "scenes", "sprites", "sheets", "moves", "settings"];
   function showTab() {
-    const tab = ["live", "scenes", "sprites", "sheets", "games"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "live";
+    if (location.hash === "#games") { location.replace("#moves"); return; }   // (its old name)
+    tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
     document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== tab; });
-    document.querySelectorAll("nav .tab").forEach((a) => a.classList.toggle("on", a.hash === "#" + tab));
+    document.querySelectorAll("header .tab").forEach((a) => a.classList.toggle("on", a.hash === "#" + tab));
+    document.title = tab === "home" ? "Sprite Board Studio" : `${tab[0].toUpperCase() + tab.slice(1)} · Sprite Board Studio`;
     const wasLive = onLive;
-    onLive = tab === "live";
+    onLive = tab === "live" || tab === "home";
     if (tab === "scenes" && !$("picker").src) $("picker").src = "scenes/";
+    if (tab === "live" && state && window.studioShared.game(listGame) !== listGame) {   // picked on another page
+      listGame = window.studioShared.game(listGame);
+      renderList();
+    }
     if (onLive) {
       fit();
       if (!wasLive) control({ action: "reload" });   // pick up what the picker saved or built
@@ -284,5 +485,5 @@
   // for the other tabs: the Sprites tab sends what it's working on into Live
   window.studio = { control, go: (tab) => { location.hash = "#" + tab; } };
 
-  refresh().then(() => { showTab(); fit(); tick(); });
+  refresh().then(() => { showTab(); fit(); tick(); exportReady(); });
 })();

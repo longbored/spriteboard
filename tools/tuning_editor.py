@@ -1,4 +1,4 @@
-"""The studio's Games tab: each game's tuning (spriteboard/mario/games.py), with yours
+"""The studio's Moves page: each game's tuning (spriteboard/mario/games.py), with yours
 and the repo's over the code's.
 
 Yours go in tuning.json (not committed: {"SMW": {"WALK_SPEED": 18}}); the repo's in

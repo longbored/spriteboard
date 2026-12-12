@@ -1,16 +1,19 @@
 [Unit]
-Description=Sprite board (off-season LED scene)
+Description=Sprite Board (Mario scenes and a clock on an LED panel)
 After=network-online.target
 Wants=network-online.target
-# Only one program can drive the panel. Starting either service stops the other.
-Conflicts=mlb-led-scoreboard.service
+# Only one program can drive the panel. If another one shares it, name its service
+# here, so starting either one stops the other:
+# Conflicts=other-panel.service
 
 [Service]
+# Where the board is, and the virtualenv with the rgbmatrix driver and Pillow
+# (see "On the Pi" in the README): change these if yours are elsewhere.
 WorkingDirectory=/home/pi/spriteboard
-# The scoreboard's virtualenv already has the rgbmatrix driver and Pillow.
-ExecStart=/home/pi/mlb-led-scoreboard/venv/bin/python3 /home/pi/spriteboard/main.py
+ExecStart=/home/pi/spriteboard/.venv/bin/python /home/pi/spriteboard/main.py
 Restart=always
 RestartSec=5
+# The driver needs root for the GPIO.
 User=root
 
 [Install]

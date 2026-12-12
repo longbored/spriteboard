@@ -77,7 +77,7 @@ CHARACTER_FRAMES = (
     Frames("look_up", "watching something go by well over his head (SMW)", many=False),
     Frames("dust", "the puff of dust at his feet as he skids (SMW)", many=True),
     Frames("kick_fx", "the burst where his foot meets what he kicks (SMW)", many=True),
-    Frames("run", "running, arms out (SMW)", many=True),
+    Frames("run", "running at full power, arms out (SMW, SMB3): unused, as the P-meter never fills on the panel", many=True),
     Frames("swim", "swimming strokes, under water (SMW)", many=True),
     Frames("pipe", "facing out of the screen, going down a pipe (SMW)", many=False),
 )

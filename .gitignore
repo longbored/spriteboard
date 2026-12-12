@@ -9,3 +9,4 @@ config.json
 sheets.json
 sprites.json
 tuning.json
+.env

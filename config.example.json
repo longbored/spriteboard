@@ -1,7 +1,7 @@
 {
-    "_comment": "Copy to config.json. Every key is optional.",
-    "timezone": "America/Denver",
-    "sprites_dir": "~/Pictures/sprites",
+    "_comment": "Copy to config.json (or set it in the studio's Settings). Every key is optional; without a timezone, the clock follows the machine's.",
+    "timezone": "Europe/London",
+    "sprites_dir": "~/sprite-sheets",
     "games": ["SMB1", "SMB3", "SMW"],
     "dark": ["23:00", "06:30"],
     "panel": {"gpio_mapping": "adafruit-hat", "gpio_slowdown": 4, "brightness": 60}

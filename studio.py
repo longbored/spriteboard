@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sprite board studio: a local web app for watching and steering the board.
+"""Sprite Board Studio: a local web app for watching and steering the board.
 
     .venv/bin/python studio.py                  # then open http://localhost:8890
     .venv/bin/python studio.py --config config.preview.json
@@ -10,7 +10,9 @@ time. The Scenes tab is the scene picker
 (tools/scene_picker.py, served here under /scenes/); what it saves and builds
 shows in Live when you go back to it. The Sprites tab places each character's
 and enemy's frames on its sheet (tools/sprite_picker.py), and can send what
-you're working on into Live to watch it.
+you're working on into Live to watch it. The Sheets tab says which of your files is
+which sheet, and the Moves tab tunes how each game moves (tools/tuning_editor.py).
+The home page (/) has a card for each, and a small panel playing.
 
 The engine only runs when the page asks for frames: the page asks for a short
 batch at a time and plays them out on its own clock, so the picture keeps the
@@ -30,21 +32,22 @@ from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
-from zoneinfo import ZoneInfo
 
-from main import HERE, load_config
+from main import HERE, load_config, local_zone
 from spriteboard.mario import THEME_FILE, MarioScene
 from spriteboard.mario.games import TUNING_LOCAL
 from spriteboard.mario.scene import NotEnough
 from spriteboard.scene import W, H
 from spriteboard.catalog import Catalog
-from spriteboard.sheets import (MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL, cast_names, find_sheet, load_cast, load_theme,
+from spriteboard.sheets import (MANIFEST, MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL, cast_names, find_sheet, load_cast, load_theme,
                                 sheet_path, sprites_dir, use_sheets)
 
 sys.path.insert(0, str(HERE / "tools"))
 import scene_picker as picker  # noqa: E402
 import sheet_mapper  # noqa: E402
+import site_settings  # noqa: E402
 import sprite_picker  # noqa: E402
+import stages  # noqa: E402
 import tuning_editor  # noqa: E402
 
 PAGE_DIR = HERE / "studio"
@@ -64,7 +67,7 @@ class Board:
     def __init__(self, cfg):
         self.cfg = cfg
         self.lock = threading.Lock()
-        self.tz = ZoneInfo(cfg.get("timezone", "America/Denver"))
+        self.tz = local_zone(cfg.get("timezone"))
         self.games = [g for g in (cfg.get("games") or GAMES)]
         self.now = datetime.now(self.tz)
         self.clock_rate = 1.0        # sim seconds of clock per second of game time (main.py's --speed)
@@ -89,7 +92,7 @@ class Board:
         looks = load_cast()
         names = cast_names(self.cfg.get("cast") or [n for n in ("smb1_mario", "smb1_luigi") if n in looks])
         names = [n for n in names if n in looks]
-        self.scene_list = []         # (level, piece, label), by game, then level (1-2 before 1-10), then x
+        self.scene_list = []         # (level, piece, label, x, tags), by game, world, level, then x
         try:
             self.scene = MarioScene(
                 cast=[looks[n] for n in names], games=self.games, playlist_file=None,
@@ -110,16 +113,30 @@ class Board:
                                         ("teal outlines", floor["outlines"] == "teal"),
                                         ("indoor", piece[3] and not piece[4] and lv["game"] != "SMW")) if on]
                 label = f"{lv['name'] or '?'}, x={x}"
-                self.scene_list.append((li, pi, label + (f" ({', '.join(tags)})" if tags else "")))
+                self.scene_list.append((li, pi, label + (f" ({', '.join(tags)})" if tags else ""), x, tags))
         order = {g: i for i, g in enumerate(GAMES)}
+        # each level's world and place in it, as the Scenes tab lists them (stages.py)
+        # every stage of each game, as the Scenes tab lists them (the Live list shows the same)
+        self.stage_at, self.stages = {}, {}
+        for game in self.games:
+            self.stages[game] = []
+            for n, (sheet, folder, title) in enumerate(stages.stages_in_order(game)):
+                self.stage_at[sheet] = (n, stages.world(game, folder), sheet)
+                self.stages[game].append({"key": sheet, "world": stages.world(game, folder),
+                                          "name": stages.level_name(game, title)[len(game) + 1:],
+                                          "title": f"{folder} - {title}"})
+        sheet_of = {(lv.get("game", "SMB1"), lv.get("name", "")): lv.get("sheet") for lv in self.theme.get("levels", [])}
+        self.level_stage = [self.stage_at.get(sheet_of.get((lv["game"], lv["name"])), (len(self.stage_at), "Other", None))
+                            for lv in self.scene.levels]
 
         def natural(text):
             return [(0, int(t), "") if t.isdigit() else (1, 0, t.lower()) for t in re.split(r"(\d+)", text)]
 
         def key(item):
-            li, pi, _ = item
+            li, pi = item[:2]
             lv = self.scene.levels[li]
-            return (order.get(lv["game"], len(order)), natural(lv["name"] or ""), lv["pieces"][pi][5][1])
+            return (order.get(lv["game"], len(order)), self.level_stage[li][0], natural(lv["name"] or ""),
+                    lv["pieces"][pi][5][1])
         self.scene_list.sort(key=key)
 
     def replay(self, req):
@@ -151,7 +168,7 @@ class Board:
 
     def scene_index(self):
         s = self.scene
-        return next((i for i, (li, pi, _) in enumerate(self.scene_list)
+        return next((i for i, (li, pi, *_) in enumerate(self.scene_list)
                      if (li, pi) == (s.level_i, s.piece_i)), None)
 
     def info(self):
@@ -205,12 +222,17 @@ class Board:
         s = self.scene
         if s is None:
             return {"gen": self.gen, "lacking": self.lacking, "games": self.games, "all_games": list(GAMES),
-                    "scenes": [], "scene_games": [], "note": ""}
+                    "scenes": [], "scene_games": [], "scene_list": [], "note": ""}
         return {
             "gen": self.gen,
             "games": self.games, "all_games": list(GAMES),
-            "scenes": [label for _, _, label in self.scene_list],
-            "scene_games": [s.levels[li]["game"] for li, _, _ in self.scene_list],
+            "scenes": [label for _, _, label, *_ in self.scene_list],
+            "scene_games": [s.levels[li]["game"] for li, *_ in self.scene_list],
+            "stages": self.stages,
+            # for the Live page's list: by game, then level, then where in it
+            "scene_list": [{"game": s.levels[li]["game"], "level": s.levels[li]["name"] or "?", "x": x, "tags": tags,
+                            "world": self.level_stage[li][1], "stage": self.level_stage[li][2]}
+                           for li, _, _, x, tags in self.scene_list],
             "enemies": sorted(s.weights) + (["oneup"] if s.oneup else []),
             "all_enemies": sorted(s.enemy_kinds),
             "characters": Catalog().names(kind="character"),
@@ -254,19 +276,19 @@ class Board:
             if self.scene is None:
                 self.gen += 1
                 return True
-            spot = next((i for i, (li, pi, _) in enumerate(self.scene_list)
+            spot = next((i for i, (li, pi, *_) in enumerate(self.scene_list)
                          if self.scene.levels[li]["pieces"][pi][5] == where), None)
             if spot is not None:
-                li, pi, _ = self.scene_list[spot]
+                li, pi = self.scene_list[spot][:2]
                 self.scene.goto(li, pi)
             self.note = "scenes reloaded"
         elif act == "goto":
             i = int(c["scene"]) % len(self.scene_list)
-            li, pi, _ = self.scene_list[i]
+            li, pi = self.scene_list[i][:2]
             s.goto(li, pi)
         elif act == "next_scene":
             i = self.scene_index() or 0
-            li, pi, _ = self.scene_list[(i + int(c.get("by", 1))) % len(self.scene_list)]
+            li, pi = self.scene_list[(i + int(c.get("by", 1))) % len(self.scene_list)][:2]
             s.goto(li, pi)
         elif act == "leave":
             s.on_piece = s.piece_seconds + 1      # he heads off once clear of a minute change
@@ -366,6 +388,10 @@ class Impact:
 class Handler(SimpleHTTPRequestHandler):
     board: Board = None
     impact = Impact()
+    config_path: Path = HERE / "config.json"        # what the Settings page reads and writes
+    env_path: Path = site_settings.ENV_FILE
+    mock_commands = False                           # the Settings page's commands only said, not run
+    running = threading.Lock()                      # one deploy or restart at a time
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(PAGE_DIR), **kw)
@@ -404,6 +430,110 @@ class Handler(SimpleHTTPRequestHandler):
         self.path = self.path[len("/scenes"):]
         getattr(picker.Handler, method)(self)
 
+    def _settings(self):
+        """The Settings page: what's set, where it's from, and whether this browser may change it."""
+        env = site_settings.read_env(self.env_path)
+        can, why, where = site_settings.access(self.client_address[0], self.headers, env)
+        detected = site_settings.detected_mode()
+        mode = site_settings.mode(env)
+        try:
+            names = Catalog(MANIFEST.parent).names(kind="character") if MANIFEST.exists() else []
+        except Exception:                           # (a broken manifest: no list, nothing else lost)
+            names = []
+        return {
+            "can": can, "why": why, "where": where, "token_set": bool(env.get("STUDIO_TOKEN")),
+            "mode": mode, "detected": detected, "set_mode": env.get("SPRITEBOARD_MODE", "auto") or "auto",
+            "mock": self.mock_commands, "config_file": self._shown(self.config_path), "env_file": self._shown(self.env_path),
+            "env_exists": self.env_path.exists(), "config_exists": self.config_path.exists(),
+            "env": site_settings.env_settings(self.env_path), "board": site_settings.board_settings(self.config_path),
+            "choices": {"games": list(site_settings.GAMES), "corners": list(site_settings.CORNERS),
+                        "gpio_mappings": list(site_settings.GPIO_MAPPINGS),
+                        "characters": [n for n in names if n.startswith("smb1_")],
+                        "timezones": sorted(site_settings.available_timezones())},
+            "listening": self.server.server_address[0],
+        }
+
+    @staticmethod
+    def _shown(path):
+        try:
+            return str(path.resolve().relative_to(HERE))
+        except ValueError:
+            return str(path)
+
+    def _settings_post(self, path):
+        env = site_settings.read_env(self.env_path)
+        can, why, _ = site_settings.access(self.client_address[0], self.headers, env)
+        if not site_settings.request_ok(self.headers):
+            return self._json({"ok": False, "error": "that didn't come from the studio's own page"}, 403)
+        if not can:
+            return self._json({"ok": False, "error": f"Not allowed: {why}."}, 403)
+        try:
+            req = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1 << 20)) or b"{}")
+        except ValueError:
+            return self._json({"ok": False, "error": "not JSON"}, 400)
+        if path == "/api/settings/save":
+            return self._settings_save(req)
+        action = req.get("action")
+        mode = site_settings.mode(env)
+        actions = {"dev": {"deploy": "deploy", "restart": "restart_remote", "status": "status_remote"},
+                   "pi": {"restart": "restart_local", "status": "status_local"}}[mode]
+        if action not in actions:
+            return self._json({"ok": False, "error": f"there's no {action!r} here (the studio is in {mode} mode)"}, 400)
+        try:
+            argvs = site_settings.commands(actions[action], env, self.config_path,
+                                           dry_run=bool(req.get("dry_run")), config_too=bool(req.get("config_too")))
+            if action == "deploy" and req.get("restart") and not req.get("dry_run"):
+                argvs += site_settings.commands("restart_remote", env)
+        except ValueError as err:
+            return self._json({"ok": False, "error": str(err)}, 400)
+        if not self.running.acquire(blocking=False):
+            return self._json({"ok": False, "error": "another deploy or restart is still going"}, 409)
+        try:
+            log.info("settings: %s (%s)%s", action, mode, " [mock]" if self.mock_commands else "")
+            steps = site_settings.run(argvs, mock=self.mock_commands)
+        finally:
+            self.running.release()
+        return self._json({"ok": all(st["code"] == 0 for st in steps) and len(steps) == len(argvs) or
+                           action == "status", "steps": steps, "mock": self.mock_commands})
+
+    def _settings_save(self, req):
+        out = {}
+        try:
+            changes, now = {}, site_settings.read_env(self.env_path)
+            for key, value in (req.get("env") or {}).items():
+                if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+                    raise ValueError(f"{key}: not a setting")
+                if site_settings.is_secret(key) and value == "":
+                    continue                        # a secret left blank stays as it was
+                value = site_settings.check_env(key, value)
+                if value != now.get(key, "") and not (value == "auto" and key == "SPRITEBOARD_MODE" and key not in now):
+                    changes[key] = value            # (only what changed: the rest stays as written)
+            for key in req.get("clear") or []:      # secrets the page asked to unset
+                if key in now:
+                    changes[key] = None
+            if "board" in req:
+                names = Catalog(MANIFEST.parent).names(kind="character") if MANIFEST.exists() else []
+                board = dict(req["board"], cast=cast_names(req["board"].get("cast") or []))
+                site_settings.save_board(self.config_path, board, names)
+                out["board_saved"] = True
+            if changes:
+                if not self.env_path.exists() and site_settings.ENV_EXAMPLE.exists():
+                    self.env_path.write_text(site_settings.ENV_EXAMPLE.read_text())   # its comments, to start
+                site_settings.write_env(changes, self.env_path)
+                out["env_saved"] = sorted(changes)
+        except (KeyError, ValueError, TypeError) as err:
+            return self._json({"ok": False, "error": str(err)}, 400)
+        if out.get("board_saved"):
+            b = self.board
+            with b.lock:                            # the studio's board, with the new settings
+                b.cfg = load_config(self.config_path)
+                use_sheets(b.cfg.get("sprites_dir"))
+                b.tz, b.games = local_zone(b.cfg.get("timezone")), list(b.cfg.get("games") or GAMES)
+                b.now = datetime.now(b.tz)
+                b.stamp = None                      # (so the reload builds it over again)
+                b.control({"action": "reload"})
+        return self._json(dict(self._settings(), ok=True, **out))
+
     def do_GET(self):
         url = urlparse(self.path)
         q = parse_qs(url.query)
@@ -421,6 +551,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(sheet_mapper.state())
         if url.path == "/api/impact":
             return self._json(self.impact.get())
+        if url.path == "/api/settings":
+            return self._json(self._settings())
         if url.path == "/api/games":
             with b.lock:                                 # (it reads the tuning over again)
                 return self._json(tuning_editor.state())
@@ -445,6 +577,8 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if urlparse(self.path).path in ("/api/settings/save", "/api/settings/run"):
+            return self._settings_post(urlparse(self.path).path)
         if urlparse(self.path).path.startswith("/scenes/"):
             return self._picker("do_POST")
         if urlparse(self.path).path in ("/api/sheets/choose", "/api/sheets/auto"):
@@ -506,16 +640,36 @@ def main():
     ap.add_argument("--config", type=Path, default=HERE / "config.json")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to open it to the network")
+    ap.add_argument("--env", type=Path, default=site_settings.ENV_FILE, help="the .env the Settings page reads and writes")
+    ap.add_argument("--mock-commands", action="store_true",
+                    help="the Settings page says what it would deploy or restart, and runs nothing")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     cfg = load_config(args.config)
     use_sheets(cfg.get("sprites_dir"))      # where the sprite sheets are, if not in spriteboard/sprites
     Handler.board = Board(cfg)
+    Handler.config_path, Handler.env_path, Handler.mock_commands = args.config, args.env, args.mock_commands
     if Handler.board.lacking:
         log.warning("%s: the Sheets tab says which file is which", Handler.board.lacking)
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    server = Server((args.host, args.port), Handler)
     log.info("studio on http://%s:%d", "localhost" if args.host == "127.0.0.1" else args.host, args.port)
-    server.serve_forever()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        log.info("studio stopped")
+    finally:
+        server.server_close()
+
+
+class Server(ThreadingHTTPServer):
+    """The studio's server, quiet about a browser hanging up mid-request (a reload, a
+    page change, a tab closed, an idle connection dropped): nothing's wrong then."""
+    daemon_threads = True        # (Ctrl-C needn't wait on a page's open requests)
+
+    def handle_error(self, request, client_address):
+        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+            return
+        super().handle_error(request, client_address)
 
 
 if __name__ == "__main__":

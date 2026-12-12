@@ -1,4 +1,4 @@
 {
-    "_comment": "For previewing on the Mac as the Pi shows it (all three games, as its config.json has them): python studio.py --config config.preview.json",
+    "_comment": "For previewing on your computer with all three games: python studio.py --config config.preview.json",
     "games": ["SMB1", "SMB3", "SMW"]
 }

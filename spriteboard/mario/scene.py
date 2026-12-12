@@ -36,6 +36,13 @@ SYNC_MARGIN = 0.1     # aim this far after the change, so it never lands early
 CATCH = 10            # px apart when the hero has it
 LABEL_RISE = 12.0     # px/s for the "1UP" that floats up from it
 BUBBLE_RISE = 14.0    # px/s for an air bubble rising underwater
+# SMB3's falling water (a waterfall, 4-1): one 8x8 tile, its waves (two colors) rolling
+# down 2 px a step, 4 steps, a step every 8 frames (the level's background tiles swap
+# banks: PRG030 PT2_Anim, $60 $62 $64 $66). The tile as the bank-$60 step has it, rows
+# top to bottom; a map's cut has it at one of its steps (or any roll of it).
+SMB3_FALLING_WATER = ("33332233", "23322223", "22223322", "32233332",
+                      "33333333", "33333333", "33333333", "33333333")
+SMB3_WATER_STEPS = 4
 
 THEME_FILE = SPRITES_DIR / "mario.json"
 SCENES_FILE = SPRITES_DIR / "scenes.json"
@@ -311,20 +318,26 @@ class MarioScene(Scene):
                 self.drifts[key] = (Sprite.from_image(band), sc["drift_speed"] * DRIFT_SCALE)
             return
         tiles = sheet(sc.get("tileset") or data["tileset"])
-        built[key] = (self._from_tiles(tiles, sc, sheet), sc["underwater"], sc["background"] == "black",
-                      None, None)
+        img = self._from_tiles(tiles, sc, sheet)
+        steps = None
+        if sc["level"].startswith("SMB3"):
+            later = [self._from_tiles(tiles, sc, sheet, water_step=k) for k in range(1, SMB3_WATER_STEPS)]
+            if any(f.tobytes() != img.tobytes() for f in later):     # (falling water: its waves roll)
+                steps = ([Sprite.from_image(f) for f in [img, *later]], 1 / frames(8))
+        built[key] = (img, sc["underwater"], sc["background"] == "black", None, steps)
         found = self._donuts(sc, donut_tiles)
         if found:
             donuts[key] = found
 
     @staticmethod
-    def _from_tiles(tiles, sc, sheet, black=None, see_through=(TILE_CLEAR,)):
+    def _from_tiles(tiles, sc, sheet, black=None, see_through=(TILE_CLEAR,), water_step=0):
         """A 64x32 scene put together from tileset cells (see tools/build_scenes.py).
         A cell is [x, y] or [x, y, {...}] on the tileset (or the "sheet" it names),
         16x16; or (SMW) {"fill": [r, g, b]}, one color, or {"parts": [[dx, dy, x, y,
         {...}], ...]}, 8x8 pieces. black: see-through pixels drawn black, not clear
         (default: the scene's background is black); see_through: the see-through
-        colors of a cell that doesn't say."""
+        colors of a cell that doesn't say. water_step: SMB3's falling water (any 8x8
+        of a cell that's that tile) that many steps on, its waves rolled down."""
         rows, cols = len(sc["grid"]), len(sc["grid"][0])
         black = sc["background"] == "black" if black is None else black
         default_clear = set(see_through)
@@ -341,6 +354,14 @@ class MarioScene(Scene):
                           else (*swap.get(p[:3], p[:3]), p[3]) for p in tile.getdata()])
             for px, py, color in extra.get("fix", []):      # pixels as on the stage
                 tile.putpixel((px, py), tuple(color))
+            if water_step:
+                for qy in range(0, size, 8):
+                    for qx in range(0, size, 8):
+                        q = tile.crop((qx, qy, qx + 8, qy + 8))
+                        if _falling_water(q):
+                            rows = [q.crop((0, y, 8, y + 1)) for y in range(8)]
+                            for y in range(8):                      # down 2 px a step, wrapping
+                                tile.paste(rows[(y - 2 * water_step) % 8], (qx, qy + y))
             return tile
 
         big = Image.new("RGBA", (cols * 16, rows * 16), (0, 0, 0, 255 if black else 0))
@@ -679,6 +700,7 @@ class MarioScene(Scene):
         e = cls.arrive(self, kind, frames, faces_left, behavior)
         if e is not None:
             self.enemy = e
+            self.pending = None          # (it's here: nothing's waiting on him any more)
 
     def frames_of(self, kind):
         """(frames, faces_left, behavior) of this kind as it's drawn here: in the
@@ -1079,3 +1101,20 @@ class MarioScene(Scene):
         shown = self.shown or now
         self._draw_clock(img, now.replace(hour=shown.hour, minute=shown.minute), pos)
         return img
+
+
+def _falling_water(q):
+    """Whether an 8x8 piece is SMB3's falling water (at any step: its two colors, in
+    the tile's pattern rolled any way down)."""
+    px = list(q.getdata())
+    if len(set(px)) != 2:
+        return False
+    first = {}
+    norm = "".join(str(first.setdefault(p, len(first))) for p in px)
+    for r in range(8):
+        rows = SMB3_FALLING_WATER[-r:] + SMB3_FALLING_WATER[:-r] if r else SMB3_FALLING_WATER
+        flat = "".join(rows)
+        m = {}
+        if norm == "".join(str(m.setdefault(c, len(m))) for c in flat):
+            return True
+    return False

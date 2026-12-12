@@ -141,7 +141,7 @@
   const gameOf = (sheet) => (GAMES.includes(sheet.split("/")[0].toUpperCase()) ? sheet.split("/")[0].toUpperCase() : "other");
   const prefixOf = (game) => (game === "other" ? "" : game.toLowerCase() + "_");
   const shown = (e) => (e.name.startsWith(prefixOf(e.game)) ? e.name.slice(prefixOf(e.game).length) : e.name);
-  let GAME = localStorage.getItem("pickerGame") || "SMB3";
+  let GAME = window.studioShared.game("SMB3");      // (the studio's one choice, kept from page to page)
 
   function renderGames() {
     const games = GAMES.filter((g) => S.entries.some((e) => e.game === g));
@@ -153,7 +153,7 @@
     const b = ev.target.closest("button[data-game]");
     if (!b || b.dataset.game === GAME) return;
     GAME = b.dataset.game;
-    if (GAME !== "other") localStorage.setItem("pickerGame", GAME);
+    if (GAME !== "other") window.studioShared.setGame(GAME);
     renderGames(); renderList();
   };
 
@@ -162,7 +162,7 @@
     const on = M && !M.isNew && M.kind === e.kind && M.name === e.name ? " on" : "";
     const label = e.shared ? `${e.name} <span class="muted">every game's</span>` : shown(e);
     const yours = e.yours && e.yours.length ? ` <span class="sp-yours" title="Yours: sprites.json changes ${e.yours.join(", ")}">●</span>` : "";
-    return `<div class="sp-item${on}${cls}" data-kind="${e.kind}" data-name="${e.name}" title="${e.name}"><span>${label}${yours}</span><span class="muted">${n}</span></div>`;
+    return `<div class="side-item${on}${cls}" data-kind="${e.kind}" data-name="${e.name}" title="${e.name}"><span>${label}${yours}</span><span class="muted">${n}</span></div>`;
   }
 
   function renderList() {
@@ -181,7 +181,7 @@
         const shared = S.entries.find((e) => e.kind === "effect" && e.shared);
         const own = fx.some((e) => e.effect === "bubble" && !e.shared);
         html += "<h4>Effects</h4>" + fx.map((e) => item(e, " in")).join("")
-          + (shared && shared.game !== game && !own ? `<div class="sp-item in dim" data-kind="effect" data-name="${shared.name}" title="It uses every game's (${shared.game}'s sheet): give it its own with New effect">bubble <span class="muted">every game's</span></div>` : "")
+          + (shared && shared.game !== game && !own ? `<div class="side-item in dim" data-kind="effect" data-name="${shared.name}" title="It uses every game's (${shared.game}'s sheet): give it its own with New effect">bubble <span class="muted">every game's</span></div>` : "")
           + (!fx.length && !(shared && shared.game !== game && !own) ? '<p class="muted small in">none</p>' : "");
       }
       if (!list.length) continue;
@@ -203,7 +203,7 @@
   }
 
   $("sp-items").onclick = (ev) => {
-    const it = ev.target.closest(".sp-item");
+    const it = ev.target.closest(".side-item");
     if (it) open(S.entries.find((e) => e.kind === it.dataset.kind && e.name === it.dataset.name));
   };
   $("sp-filter").oninput = renderList;
@@ -782,11 +782,11 @@
   }
 
   // One line of the replay's log: what Mario decides (with the numbers that decide it) or
-  // what it does next, when, and what's behind it: his game's values (to the Games tab)
+  // what it does next, when, and what's behind it: his game's values (to the Moves page)
   // and its own settings (to their row here)
   function logItem(n, k) {
     const refs = n.refs.map(([kind, name]) => {
-      if (kind === "tune") return `<a href="#games" class="ref" data-tune="${esc(name)}" title="${esc(M.game)}'s ${esc(name)}, in the Games tab: every ${esc(M.game)} enemy goes by it">${esc(name)} ↗</a>`;
+      if (kind === "tune") return `<a href="#moves" class="ref" data-tune="${esc(name)}" title="${esc(M.game)}'s ${esc(name)}, in the Moves tab: every ${esc(M.game)} enemy goes by it">${esc(name)} ↗</a>`;
       const st = M.settings.find((x) => x.key === name);
       const v = st ? (name in M.values ? M.values[name] : st.default) : null;
       return `<button type="button" class="ref own" data-goto="${esc(name)}" title="Its own setting: go to it">${esc(name)}${
@@ -1087,7 +1087,7 @@
           <div class="sp-set-game" title="What the game has">${game}</div>
           ${sliderHtml(s, has) ? `<div class="sp-set-slide">${sliderHtml(s, has)}</div>` : ""}
           <div class="sp-set-note">${esc(s.meaning)}${reason}${s.tune && !has ? `<div class="sp-tune">The default is ${esc(M.game)}'s
-            <a href="#games" data-tune="${esc(s.tune)}" title="Change it for every ${esc(M.game)} enemy that goes by it, in the Games tab">${esc(s.tune)} ↗</a></div>` : ""}</div>
+            <a href="#moves" data-tune="${esc(s.tune)}" title="Change it for every ${esc(M.game)} enemy that goes by it, in the Moves tab">${esc(s.tune)} ↗</a></div>` : ""}</div>
         </div>`;
     }).join("");
     const notes = M.notes.length ? `<div class="sp-notes"><span class="small">Also differs from the game:</span><ul>${
@@ -1239,7 +1239,7 @@
       renderForm();
       status(pick ? "Click the color on the sheet" + (pick === "swap" ? " to swap" : " to leave out") : "", "");
     }
-    else if (t.dataset.tune) { ev.preventDefault(); sessionStorage.setItem("gamesFocus", t.dataset.tune); location.hash = "#games"; }
+    else if (t.dataset.tune) { ev.preventDefault(); sessionStorage.setItem("gamesFocus", t.dataset.tune); location.hash = "#moves"; }
     else if (t.dataset.goto) {                      // a setting the replay's log names: to its row
       const row = document.querySelector(`#sp-form [data-row="${CSS.escape(t.dataset.goto)}"]`);
       if (row) {
@@ -1506,10 +1506,14 @@
   function onTab() {
     active = location.hash === "#sprites";
     if (active && !S) load();
+    else if (active && GAME !== "other" && GAME !== window.studioShared.game(GAME)) {   // picked on another page
+      GAME = window.studioShared.game(GAME);
+      renderList();
+    }
   }
   window.addEventListener("hashchange", onTab);
   window.addEventListener("beforeunload", (ev) => { if (dirty) { ev.preventDefault(); ev.returnValue = ""; } });
-  // another tab opens one here (the Games tab's "read by")
+  // another tab opens one here (the Moves page's "read by")
   window.studioSprites = {
     async open(name, at, seed) {                    // (at: [level, piece], the scene to replay it in; seed: the run)
       location.hash = "#sprites";

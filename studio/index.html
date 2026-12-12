@@ -3,59 +3,200 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sprite board studio</title>
+<title>Sprite Board Studio</title>
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="studio.css">
 </head>
 <body>
 <header>
-  <h1>Sprite board studio</h1>
+  <h1><a class="brand" href="#home" title="Sprite Board Studio: home"><span data-wordmark="3"></span><span class="brand-studio">Studio</span></a></h1>
   <nav>
     <a class="tab" href="#live">Live</a>
     <a class="tab" href="#scenes">Scenes</a>
     <a class="tab" href="#sprites">Sprites</a>
     <a class="tab" href="#sheets">Sheets</a>
-    <a class="tab" href="#games">Games</a>
+    <a class="tab" href="#moves">Moves</a>
   </nav>
+  <a class="tab tab-gear" href="#settings" title="Settings: this board's own settings, deploying and restarting" aria-label="Settings">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6a8 8 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.7a8 8 0 0 1 0 2.2l2 1.7-1.7 2.9-2.5-.9a8 8 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a8 8 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.7a8 8 0 0 1 0-2.2l-2-1.7 1.7-2.9 2.5.9a8 8 0 0 1 1.9-1.1zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg>
+  </a>
 </header>
 
-<main id="live" class="view">
-  <section class="card lacking-card" id="lacking" hidden>
-    <h2>Not enough sprite sheets for a scene yet</h2>
-    <p>It takes a level, a hero and an enemy. <span id="lacking-why" class="muted"></span></p>
-    <p>Say which of your files is which in the <a href="#sheets">Sheets</a> tab.</p>
-  </section>
-  <section class="stage">
-    <div class="panel-wrap"><canvas id="panel"></canvas></div>
-
-    <div class="transport">
-      <button id="play" title="Play / pause (space)">⏸</button>
-      <button id="step" title="One frame (→, while paused)">⏭︎ 1</button>
-      <label>Speed
-        <select id="speed">
-          <option value="0.25">×¼</option><option value="0.5">×½</option>
-          <option value="1" selected>×1</option><option value="2">×2</option>
-          <option value="4">×4</option><option value="8">×8</option><option value="16">×16</option>
-        </select>
-      </label>
-      <span id="fps" class="muted"></span>
+<main id="home" class="view home" hidden>
+  <div class="home-wrap">
+    <section class="home-hero">
+      <div class="home-mark"><span data-wordmark="10"></span><span class="home-studio">Studio</span></div>
+      <p class="home-lede">Scenes from Super Mario Bros., SMB3 and Super Mario World on a 64×32 LED panel:
+        Mario or Luigi walking through the games' levels, dealing with whatever comes along, a small clock in the corner.
+        This is where the board is watched, its scenes cut, its sprites placed, its moves tuned and its settings kept.</p>
+    </section>
+    <a class="home-panel" href="#live" title="Open Live">
+      <canvas id="home-panel" width="384" height="192"></canvas>
+      <span class="home-now" id="home-now"></span>
+    </a>
+    <div class="home-cards">
+      <a class="home-card" href="#live"><h3>Live</h3>
+        <p>The board as the panel draws it. Pause, step, jump to any scene, send in an enemy, set the time, export a frame or a GIF.</p></a>
+      <a class="home-card" href="#scenes"><h3>Scenes</h3>
+        <p>Cut the 64×32 scenes from each level's map: where they sit, where he walks, water and ice. Then build them.</p></a>
+      <a class="home-card" href="#sprites"><h3>Sprites</h3>
+        <p>Place each character's, enemy's and effect's frames on its sheet, and set how each enemy behaves.</p></a>
+      <a class="home-card" href="#sheets"><h3>Sheets</h3>
+        <p>Say which of your image files is which sprite sheet, and see the board's boxes on it before you pick.</p></a>
+      <a class="home-card" href="#moves"><h3>Moves</h3>
+        <p>How each game moves, side by side: walk and run speeds, jumps, gravity, water, ice, the enemies and the star.</p></a>
+      <a class="home-card" href="#settings"><h3>Settings</h3>
+        <p>The board's timezone, games, clock and panel; where the Pi is; deploy to it, or restart the board's service.</p></a>
     </div>
+  </div>
+</main>
 
-    <dl class="readout" id="readout"></dl>
+<main id="settings" class="view settings" hidden>
+  <div class="bar">
+    <strong class="bar-title">Settings</strong>
+    <span id="st-where" class="st-chip"></span>
+    <span id="st-access" class="st-chip"></span>
+  </div>
+  <div class="st-body">
+    <p id="st-token-row" class="st-token" hidden>
+      <label>Studio token <input id="st-token" type="password" autocomplete="off" placeholder="from this board's .env"></label>
+      <span class="small">Kept in this tab only, sent with each change.</span>
+    </p>
+    <div class="st-grid">
+      <form id="st-board" class="card st-card" autocomplete="off">
+        <h2>The board</h2>
+        <p class="small">What the board shows and how it drives the panel. Saved in <code id="st-config-file"></code>,
+          which the board reads at start (<code>main.py --config</code>).</p>
+        <fieldset><legend>Time</legend>
+          <div class="st-field"><label for="st-tz">Timezone</label>
+            <input id="st-tz" list="st-tzs" placeholder="this machine's" spellcheck="false">
+            <span class="small">The clock's time zone, as an IANA name (e.g. America/New_York, Europe/London). Blank: this machine's own.</span></div>
+          <datalist id="st-tzs"></datalist>
+          <div class="st-field"><label for="st-dark-on">Dark hours</label>
+            <span class="st-controls"><input id="st-dark-on" type="checkbox" aria-label="Dark hours on"> from
+              <input id="st-dark-from" type="time" aria-label="Dark from"> to <input id="st-dark-to" type="time" aria-label="Dark to"></span>
+            <span class="small">The panel goes blank from the first time until the second (past midnight works); the scenes carry on unseen.</span></div>
+          <div class="st-field"><label for="st-clock-size">Clock</label>
+            <span class="st-controls"><select id="st-clock-size"><option>small</option><option>large</option></select>
+              in the <select id="st-clock-corner" aria-label="Clock corner"></select></span>
+            <span class="small">How big the clock's digits are and which corner they sit in. Small, top left if not set.</span></div>
+        </fieldset>
+        <fieldset><legend>Scenes</legend>
+          <div class="st-field"><label>Games</label>
+            <span id="st-games" class="st-controls"></span>
+            <span class="small">Whose scenes go in the shuffle. Ticking all of them is the same as leaving it unset.</span></div>
+          <div class="st-field"><label>Who walks in SMB1</label>
+            <span id="st-cast" class="st-controls"></span>
+            <span class="small">The characters taking turns in Super Mario Bros.' scenes. SMB3 and SMW have their own.</span></div>
+          <div class="st-field"><label for="st-sprites">Sprite sheets folder</label>
+            <input id="st-sprites" placeholder="spriteboard/sprites" spellcheck="false">
+            <span class="small">Where your sprite sheets are (~ works). The paths in sheets.json are inside it. Blank: spriteboard/sprites.</span></div>
+        </fieldset>
+        <fieldset><legend>Panel</legend>
+          <div class="st-field"><label for="st-gpio">GPIO mapping</label>
+            <select id="st-gpio"></select>
+            <span class="small">How the panel is wired to the Pi: adafruit-hat for the Adafruit RGB Matrix HAT or Bonnet, regular for wires straight to the GPIO pins.</span></div>
+          <div class="st-field"><label for="st-slow">GPIO slowdown</label>
+            <span class="st-controls"><input id="st-slow" type="number" min="0" max="5" step="1"></span>
+            <span class="small">How much the driver slows its GPIO writes (0 to 5). Raise it if the panel flickers or shows garbage on a faster Pi; lower it for an older one.</span></div>
+          <div class="st-field"><label for="st-bright">Brightness</label>
+            <span class="st-controls"><input id="st-bright" type="range" min="1" max="100" class="grow"> <span id="st-bright-n"></span></span>
+            <span class="small">The panel's brightness, 1 to 100%. Lower is easier on the eyes in a dark room and draws less power.</span></div>
+          <p class="small">The panel settings only matter on the Pi. Restart the board to use them.</p>
+        </fieldset>
+        <div class="row"><button class="primary" type="submit">Save</button><span id="st-board-status" class="status"></span></div>
+      </form>
+
+      <form id="st-env" class="card st-card" autocomplete="off">
+        <h2>Where it runs</h2>
+        <p class="small">Saved in <code id="st-env-file"></code>, which isn't committed; <code>.env.example</code> has every key.
+          The token is never shown: type a new one to change it.</p>
+        <div id="st-env-fields"></div>
+        <div id="st-env-other"></div>
+        <div class="row"><button class="primary" type="submit">Save</button><span id="st-env-status" class="status"></span></div>
+      </form>
+
+      <section id="st-run" class="card st-card">
+        <h2 id="st-run-title">Deploy</h2>
+        <p id="st-run-what" class="small"></p>
+        <div id="st-run-dev">
+          <div class="st-line"><label><input id="st-config-too" type="checkbox"> Send the board's settings as the Pi's <code>config.json</code></label></div>
+          <div class="st-line"><label><input id="st-restart-after" type="checkbox" checked> Restart the service after</label></div>
+          <div class="row">
+            <button id="st-dry" type="button">Dry run</button>
+            <button id="st-deploy" type="button" class="primary">Deploy to Pi</button>
+            <button id="st-restart-remote" type="button">Restart on the Pi</button>
+            <button id="st-status-remote" type="button">Status</button>
+          </div>
+        </div>
+        <div id="st-run-pi">
+          <div class="st-line">Service <strong id="st-svc"></strong> <span id="st-svc-state" class="st-chip"></span></div>
+          <div class="row">
+            <button id="st-restart" type="button" class="primary">Restart the service</button>
+            <button id="st-status" type="button">Refresh</button>
+          </div>
+        </div>
+        <span id="st-run-status" class="status"></span>
+        <pre id="st-out" class="st-out" hidden></pre>
+      </section>
+    </div>
+  </div>
+</main>
+
+<main id="live" class="view layout with-form" hidden>
+  <aside class="side">
+    <div id="lv-games" class="side-games"></div>
+    <input id="lv-filter" type="search" placeholder="Filter, e.g. 1-2 or night">
+    <div id="lv-scenes" class="side-list"></div>
+  </aside>
+
+  <section class="work">
+    <div class="bar">
+      <button id="prev" title="Previous scene (b)">◀</button>
+      <button id="next" title="Next scene (n)">▶</button>
+      <strong id="lv-title" class="bar-title">Live</strong>
+      <span id="fps" class="small"></span>
+    </div>
+    <div class="work-body lv-body">
+      <section class="card lacking-card" id="lacking" hidden>
+        <h2>Not enough sprite sheets for a scene yet</h2>
+        <p>It takes a level, a hero and an enemy. <span id="lacking-why" class="muted"></span></p>
+        <p>Say which of your files is which in the <a href="#sheets">Sheets</a> tab.</p>
+      </section>
+      <div class="lv-stage">
+        <div class="panel-wrap"><canvas id="panel"></canvas></div>
+        <div class="transport">
+          <button id="play" title="Play / pause (space)">⏸</button>
+          <button id="step" title="One frame (→, while paused)">⏭︎ 1</button>
+          <label>Speed
+            <select id="speed">
+              <option value="0.25">×¼</option><option value="0.5">×½</option>
+              <option value="1" selected>×1</option><option value="2">×2</option>
+              <option value="4">×4</option><option value="8">×8</option><option value="16">×16</option>
+            </select>
+          </label>
+          <label>Look
+            <select id="look">
+              <option value="led" selected>LEDs</option>
+              <option value="grid">Pixels, gaps</option>
+              <option value="pixel">Pixels</option>
+            </select>
+          </label>
+        </div>
+        <dl class="readout" id="readout"></dl>
+      </div>
+    </div>
   </section>
 
-  <aside class="controls">
+  <aside class="form padded controls">
     <fieldset>
       <legend>Scene</legend>
-      <div class="row">
-        <button id="prev" title="Previous scene (b)">◀</button>
-        <select id="scene" class="grow"></select>
-        <button id="next" title="Next scene (n)">▶</button>
-      </div>
       <div class="row">
         <button id="leave" title="He walks off to the next one once clear of a minute change">Walk off</button>
         <label title="The everyday loop: enemies come by themselves, the minute is synced and he moves on after a while. Off: he only does what you send in."><input type="checkbox" id="auto" checked> Everyday loop</label>
       </div>
-      <div class="row games" id="games"></div>
+      <div class="small">Games in the mix</div>
+      <div class="row games" id="lv-mix"></div>
     </fieldset>
 
     <fieldset>
@@ -71,28 +212,47 @@
       <legend>Time</legend>
       <div class="row">
         <input type="datetime-local" id="time" step="1" class="grow">
+      </div>
+      <div class="row">
         <button id="set-time">Set</button>
         <button id="now">Now</button>
-      </div>
-      <label title="How fast the clock runs against the action (main.py's --speed). The minute sync only works at ×1.">Clock
-        <select id="clock-rate">
-          <option value="1" selected>×1</option><option value="10">×10</option>
-          <option value="60">×60</option><option value="300">×300</option>
-        </select>
-      </label>
-    </fieldset>
-
-    <fieldset>
-      <legend>Display</legend>
-      <div class="row">
-        <label>Look
-          <select id="look">
-            <option value="led" selected>LEDs</option>
-            <option value="grid">Pixels, gaps</option>
-            <option value="pixel">Pixels</option>
+        <label title="How fast the clock runs against the action (main.py's --speed). The minute sync only works at ×1.">Clock
+          <select id="clock-rate">
+            <option value="1" selected>×1</option><option value="10">×10</option>
+            <option value="60">×60</option><option value="300">×300</option>
           </select>
         </label>
       </div>
+    </fieldset>
+
+    <fieldset id="export">
+      <legend>Export</legend>
+      <div class="ex-why" id="ex-why">Pause to export this moment.</div>
+      <div class="row">
+        <label title="Pixels per LED in the file">Scale
+          <select id="ex-scale">
+            <option value="1">×1</option><option value="4">×4</option><option value="8" selected>×8</option>
+            <option value="12">×12</option><option value="16">×16</option>
+          </select>
+        </label>
+        <span class="small" id="ex-size"></span>
+      </div>
+      <div class="row">
+        <button id="ex-svg" title="This frame as an SVG, an element for each LED, in the Look picked under the panel" disabled>SVG of this frame</button>
+      </div>
+      <div class="row">
+        <button id="ex-gif" title="An animated GIF at the panel's 20 frames a second, in the Look picked under the panel" disabled>GIF</button>
+        <select id="ex-len" title="How long">
+          <option value="2">2 s</option><option value="4" selected>4 s</option>
+          <option value="6">6 s</option><option value="10">10 s</option>
+        </select>
+        <select id="ex-from" class="grow" title="From here on plays the board on (it ends that much further on); the last seconds are the ones the panel just showed">
+          <option value="next" selected>from here on</option>
+          <option value="last">the last seconds</option>
+        </select>
+      </div>
+      <div class="ex-progress" id="ex-progress" hidden><i></i></div>
+      <div class="status" id="ex-status"></div>
     </fieldset>
   </aside>
 </main>
@@ -101,21 +261,21 @@
   <iframe id="picker" title="Scene picker"></iframe>
 </main>
 
-<main id="sprites" class="view sprites" hidden>
-  <aside class="sp-list">
-    <div id="sp-games" class="sp-games"></div>
+<main id="sprites" class="view layout with-form sprites" hidden>
+  <aside class="side">
+    <div id="sp-games" class="side-games"></div>
     <input id="sp-filter" type="search" placeholder="Filter">
     <div class="row">
       <button id="sp-new-enemy">New enemy</button>
       <button id="sp-new-char">New character</button>
       <button id="sp-new-effect" title="A game's own air bubble, splash or waterfall spray">New effect</button>
     </div>
-    <div id="sp-items"></div>
+    <div id="sp-items" class="side-list"></div>
   </aside>
 
-  <section class="sp-sheet">
-    <div class="sp-bar">
-      <strong id="sp-title" class="sp-title">Pick a character, enemy or effect</strong>
+  <section class="work">
+    <div class="bar">
+      <strong id="sp-title" class="bar-title">Pick a character, enemy or effect</strong>
       <label>Zoom
         <select id="sp-zoom">
           <option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option>
@@ -126,28 +286,28 @@
       <div class="sp-scroll" id="sp-scroll"><canvas id="sp-canvas"></canvas></div>
       <span id="sp-coords"></span>
     </div>
-    <div class="sp-help small">Click a box to select it and drag to move it; drag its edges or corners to resize it. Arrows nudge it (shift: 8 px), alt+arrows resize it,
+    <div class="help-bar">Click a box to select it and drag to move it; drag its edges or corners to resize it. Arrows nudge it (shift: 8 px), alt+arrows resize it,
       Delete (or Remove frame) removes it, Tab goes to the next. Drag on the sheet to draw a frame into the selected group; double-click to drop one the entry's size.</div>
   </section>
 
-  <aside class="sp-form" id="sp-form"></aside>
+  <aside class="form sp-form" id="sp-form"></aside>
 </main>
 
-<main id="sheets" class="view sprites sheets" hidden>
-  <aside class="sp-list">
-    <div id="sh-games" class="sp-games"></div>
+<main id="sheets" class="view layout with-form sprites sheets" hidden>
+  <aside class="side">
+    <div id="sh-games" class="side-games"></div>
     <div id="sh-have" class="sh-have small"></div>
     <input id="sh-filter" type="search" placeholder="Filter">
     <div class="row">
       <label class="check"><input type="checkbox" id="sh-missing"> Missing only</label>
       <button id="sh-auto" title="Give each missing sheet the file whose name clearly fits it best">Auto-match</button>
     </div>
-    <div id="sh-items"></div>
+    <div id="sh-items" class="side-list"></div>
   </aside>
 
-  <section class="sp-sheet">
-    <div class="sp-bar">
-      <strong id="sh-title" class="sp-title">Pick a sheet</strong>
+  <section class="work">
+    <div class="bar">
+      <strong id="sh-title" class="bar-title">Pick a sheet</strong>
       <label>Zoom
         <select id="sh-zoom">
           <option value="0.25">¼</option><option value="0.5">½</option><option value="1" selected>1</option>
@@ -158,17 +318,17 @@
     <div class="sp-stage">
       <div class="sp-scroll" id="sh-scroll"><canvas id="sh-canvas"></canvas></div>
     </div>
-    <div class="sp-help small">The boxes are what the board cuts from this sheet: with the right file, they sit on its sprites (or, for a stage map, its scenes).
+    <div class="help-bar">The boxes are what the board cuts from this sheet: with the right file, they sit on its sprites (or, for a stage map, its scenes).
       If they don't, the frames can be moved in the Sprites tab.</div>
   </section>
 
-  <aside class="sp-form" id="sh-form"></aside>
+  <aside class="form sp-form" id="sh-form"></aside>
 </main>
 
-<main id="games" class="view games" hidden>
-  <aside class="sp-list gm-side">
-    <input id="gm-filter" type="search" placeholder="Filter, e.g. speed">
-    <div id="gm-groups"></div>
+<main id="moves" class="view layout games" hidden>
+  <aside class="side">
+    <div class="side-games"><input id="gm-filter" type="search" placeholder="Filter, e.g. speed" class="grow"></div>
+    <div id="gm-groups" class="side-list"></div>
     <div class="gm-save small">
       <label for="gm-to">Save to</label>
       <select id="gm-to" title="tuning.json: yours, not committed, read over the repo's. mario.json: the repo's own, in its game's &quot;tuning&quot;.">
@@ -177,13 +337,23 @@
     <div class="small muted gm-legend">How each game moves: the panel's numbers, from each game's own, slowed for the panel.
       A value a game doesn't set is SMW's. Click a value's name for where each game's number comes from and which enemies read it.</div>
   </aside>
-  <section class="gm-main" id="gm-main"></section>
+  <section class="work">
+    <div class="bar">
+      <strong id="gm-title" class="bar-title">Moves</strong>
+      <span class="status" id="gm-status"></span>
+    </div>
+    <div class="work-body gm-main" id="gm-main"></div>
+  </section>
 </main>
 
+<script src="shared.js"></script>
+<script src="scene-list.js"></script>
+<script src="export.js"></script>
 <script src="live.js"></script>
 <script src="sprites.js"></script>
 <script src="sheets.js"></script>
 <script src="impact.js"></script>
-<script src="games.js"></script>
+<script src="moves.js"></script>
+<script src="settings.js"></script>
 </body>
 </html>

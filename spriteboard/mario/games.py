@@ -58,8 +58,11 @@ class Tuning:
     # presses up to open it); then the screen fades to black and back
     PIPE_SINK = rising(16)     # 42 px/s
     DOOR_HOLD = 0.25      # s he stands at the door before it goes dark
-    # Running (SMW): off the panel at the end of a scene, and after enemies with the star
+    # Running (SMW): off the panel at the end of a scene, after enemies with the star, and
+    # out of the way of what's thrown at him (on foot, or drifting in a hop)
     RUN_SPEED = slowed(135)    # 31.5 (SMW: 135 against his walk's 75); also his top speed in the air
+    RUN_ACCEL = slowed(0xE0 / 256 / 16 * FPS * FPS)   # 46 px/s/s from his walk up to his run (SMB3:
+                               # $E0/256 of 1/16 px a frame, each frame; the others here as SMB3's)
     WALK_STEP = steps(6)       # his walk, per step (SMW: every 6 frames at a walk)
     RUN_STEP = steps(3)        # ...at a run (SMW: every 3)
     # Under water (SMW) he stands and walks on the seabed, slowly (30 px/s against 75 on
@@ -312,7 +315,7 @@ def tuning(game):
     return TUNINGS.get(game, TUNINGS["SMW"])
 
 
-# --- what each value is, for the studio's Games tab ----------------------------------
+# --- what each value is, for the studio's Moves tab ----------------------------------
 # Each value of the tuning: its group, unit, and what it's for (the comments above say
 # where each game's comes from). Yours (tuning.json, not committed) and the repo's
 # (mario.json: "games" → a game → "tuning") are read over the code's: see use_overrides.
@@ -331,7 +334,8 @@ ABOUT = (
     Value("MOVES", "Mario", "moves", "the moves he has in this game (he makes one only if his sheet has its frames too)"),
     Value("WALK_SPEED", "Mario", "px/s", "his walk"),
     Value("HUNT_SPEED", "Mario", "px/s", "heading for an enemy"),
-    Value("RUN_SPEED", "Mario", "px/s", "his run: off the panel at the end of a scene, after enemies with the star; his top speed in the air"),
+    Value("RUN_SPEED", "Mario", "px/s", "his run: off the panel at the end of a scene, after enemies with the star, out of the way of what's thrown at him; his top speed in the air"),
+    Value("RUN_ACCEL", "Mario", "px/s/s", "picking up speed from his walk to his run"),
     Value("WALK_STEP", "Mario", "s", "each step of his walk"),
     Value("RUN_STEP", "Mario", "s", "each step of his run"),
     Value("SKID_TIME", "Mario", "s", "skidding as he turns around"),

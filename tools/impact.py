@@ -16,7 +16,7 @@ on all cores.
 Prints a line of JSON as each run is done ({"done": n, "of": total}), then the report
 ({"report": ...}): what got worse (it touches him now, it's no longer stomped, the
 minute's missed), what got better, what only moves differently, and how many runs
-are the same. The studio's Games and Sprites tabs show it (studio.py: /api/impact)."""
+are the same. The studio's Moves and Sprites tabs show it (studio.py: /api/impact)."""
 import json
 import os
 import random

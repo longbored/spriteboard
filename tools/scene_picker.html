@@ -3,54 +3,38 @@
 <head>
 <meta charset="utf-8">
 <title>Scene picker</title>
+<!-- ../ so it is the studio's own /base.css under its /scenes/, and the picker's /base.css on its own -->
+<link rel="stylesheet" href="../base.css">
 <style>
-  :root { --bg:#1d1f23; --panel:#26292e; --line:#3a3e45; --text:#e6e6e6; --dim:#9aa0a8; --accent:#ffd34d; --sel:#ff5ad1; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--text); background:var(--bg);
-         display:grid; grid-template-columns: 230px 1fr 420px; height:100vh; overflow:hidden; }
-  aside, section { overflow:auto; }
-  #maps { border-right:1px solid var(--line); padding:0 0 8px; }
-  /* the games stay in view at the top as the list scrolls */
-  #maps .games { display:flex; gap:6px; padding:8px 12px 6px; position:sticky; top:0; z-index:1; background:var(--bg); border-bottom:1px solid var(--line); }
-  #maps .games button { width:auto; display:inline-block; padding:3px 10px; background:#33373e; border:1px solid var(--line); border-radius:4px; }
-  #maps .games button.on { background:#5a4a12; border-color:#8a7020; color:#ffe9a6; outline:none; }
-  #maps h3 { margin:10px 12px 4px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
-  #maps button { display:flex; justify-content:space-between; width:100%; text-align:left; background:none; border:0; color:var(--text);
-                 padding:5px 12px; cursor:pointer; font:inherit; }
-  #maps button:hover { background:#2e3238; }
-  #maps button.on { background:#3a3420; color:var(--accent); }
-  #maps .n { color:var(--dim); font-variant-numeric: tabular-nums; }
-  #maps .n.has { color:#8fd18f; }
-  #main { display:flex; flex-direction:column; min-width:0; min-height:0; height:100vh; }
-  #bar { display:flex; gap:10px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
-  #bar .title { font-weight:600; margin-right:auto; }
+  /* the layout, buttons and fields are the studio's (studio/base.css); this is the picker's own */
+  :root { --form-w:420px; --dim:var(--muted); --pick:#ffd34d; --sel:#ff5ad1; }
+  @media (max-width: 1200px) { :root { --form-w:360px; } }
+  @media (max-width: 960px) { :root { --form-w:300px; } }
+  body.layout { height:100vh; }
   #wrap { flex:1; min-height:0; overflow:auto; position:relative; background:#111; }
   #map { display:block; image-rendering: pixelated; cursor:crosshair; }
-  #side { border-left:1px solid var(--line); padding:12px; background:var(--panel); }
-  #side h4 { margin:14px 0 6px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
-  #preview { width:384px; height:192px; image-rendering: pixelated; background:#000; display:block; border:1px solid var(--line); }
-  label { color:var(--dim); }
-  input[type=number] { width:58px; background:#1b1d21; color:var(--text); border:1px solid var(--line); border-radius:3px; padding:2px 4px; font:inherit; }
-  input[type=text] { background:#1b1d21; color:var(--text); border:1px solid var(--line); border-radius:3px; padding:2px 6px; font:inherit; width:160px; }
-  button.b { background:#33373e; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px 10px; cursor:pointer; font:inherit; }
-  button.b:hover { background:#3d424a; }
-  button.b.primary { background:#5a4a12; border-color:#8a7020; color:#ffe9a6; }
-  button.b.on { outline:2px solid var(--accent); }
-  button.b:disabled { opacity:.45; cursor:default; }
+  #side { padding:12px; }
+  #side h4 { margin:14px 0 6px; }
+  #preview { width:100%; max-width:384px; height:auto; aspect-ratio:2 / 1; image-rendering: pixelated; background:#000; display:block; border:1px solid var(--line); }
+  #side label { color:var(--dim); }
+  input[type=number] { width:58px; padding:2px 4px; }
+  input[type=text] { width:160px; padding:2px 6px; }
+  select { padding:2px 4px; }
+  #bar button.on, #pickSky.on { outline:2px solid var(--pick); }
   table { border-collapse:collapse; width:100%; }
   td, th { padding:3px 4px; text-align:left; font-variant-numeric: tabular-nums; }
   th { color:var(--dim); font-weight:normal; font-size:11px; }
   tr.on td { background:#3b2638; }
   tr { cursor:pointer; }
+  td button { padding:1px 6px; }
   .swatch { display:inline-block; width:16px; height:16px; border:1px solid #000; vertical-align:middle; border-radius:2px; }
-  .row { display:flex; gap:8px; align-items:center; margin:6px 0; flex-wrap:wrap; }
-  [hidden] { display:none !important; }
+  #side .row { margin:6px 0; }
   #status { color:var(--dim); white-space:pre-wrap; font:11px/1.35 ui-monospace, Menlo, monospace; max-height:220px; overflow:auto; margin-top:8px; }
   .dirty { color:#ff9a6b; }
   .help { color:var(--dim); font-size:12px; }
   #all { flex:1; min-height:0; overflow:auto; padding:10px 14px; display:none; }
   #all.on { display:block; }
-  #all .lvl { margin:14px 0 6px; font-weight:600; color:var(--accent); }
+  #all .lvl { margin:14px 0 6px; font-weight:600; color:var(--pick); }
   #all .lvl span { color:var(--dim); font-weight:normal; margin-left:6px; }
   #all .cells { display:flex; flex-wrap:wrap; gap:10px; }
   #all figure { margin:0; cursor:pointer; }
@@ -60,43 +44,41 @@
   #all figure.off { cursor:default; opacity:.8; }
   #all figure.off:hover img { border-color:transparent; }
   .skies .swatch { cursor:pointer; width:20px; height:20px; }
-  .skies .swatch.on { outline:2px solid var(--accent); outline-offset:1px; }
-  #bgThumb { width:384px; height:auto; image-rendering:pixelated; display:block; border:1px solid var(--line); margin-top:4px; }
-  select { background:#1b1d21; color:var(--text); border:1px solid var(--line); border-radius:3px; padding:2px 4px; font:inherit; }
+  .skies .swatch.on { outline:2px solid var(--pick); outline-offset:1px; }
+  #bgThumb { width:100%; max-width:384px; height:auto; image-rendering:pixelated; display:block; border:1px solid var(--line); margin-top:4px; }
   .smw-only { display:none; }
   body.smw .smw-only { display:block; }
   body.smw .not-smw { display:none; }
-  kbd { background:#33373e; border:1px solid var(--line); border-radius:3px; padding:0 4px; font:11px ui-monospace, Menlo, monospace; }
 </style>
 </head>
-<body>
-<aside id="maps"></aside>
+<body class="layout with-form">
+<aside id="maps" class="side"></aside>
 
-<div id="main">
-  <div id="bar">
-    <span class="title" id="title">Pick a map</span>
+<div id="main" class="work">
+  <div id="bar" class="bar wrap">
+    <span class="bar-title" id="title">Pick a map</span>
     <label>Zoom <select id="zoom"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
     <label><input type="checkbox" id="snap" checked> Snap to surface</label>
     <label><input type="checkbox" id="others" checked> Show other scenes</label>
     <span id="dirty"></span>
-    <button class="b primary" id="save" disabled>Save</button>
-    <button class="b" id="discard" disabled title="Go back to this level as last saved">Discard</button>
-    <button class="b" id="allBtn">All scenes</button>
-    <button class="b" id="add" disabled>Add scene</button>
-    <button class="b" id="build">Build scenes</button>
+    <button class="primary" id="save" disabled>Save</button>
+    <button id="discard" disabled title="Go back to this level as last saved">Discard</button>
+    <button id="allBtn">All scenes</button>
+    <button id="add" disabled>Add scene</button>
+    <button id="build">Build scenes</button>
   </div>
   <div id="wrap"><canvas id="map"></canvas></div>
   <div id="all">
     <div class="row">
       <label><input type="checkbox" id="onlySmb3" checked> This game only</label>
-      <button class="b" id="allRefresh">Refresh</button>
+      <button id="allRefresh">Refresh</button>
       <span class="help">Every built scene as the panel draws it, in shuffle order (numbers match the demo). Shows the last build: Save and Build scenes first to see changes. Click a scene to edit it.</span>
     </div>
     <div id="allBody"></div>
   </div>
 </div>
 
-<aside id="side">
+<aside id="side" class="form">
   <canvas id="preview" width="64" height="32"></canvas>
   <div class="row">
     <label>Hero at</label><input type="range" id="heroX" min="0" max="48" value="8" style="flex:1">
@@ -111,7 +93,7 @@
   <div class="row"><label>Name</label><input type="text" id="name"></div>
   <div class="row not-smw">
     <label>Map sky</label><span class="swatch" id="skySw"></span><span id="skyTxt"></span>
-    <button class="b" id="pickSky">Pick from map</button>
+    <button id="pickSky">Pick from map</button>
   </div>
   <div class="smw-only">
     <div class="row"><label>Background</label><select id="bgSel"></select></div>
@@ -157,9 +139,11 @@
   <div id="status"></div>
 </aside>
 
+<script src="../scene-list.js"></script>
 <script>
 const W = 64, H = 32, GROUND = 25;
-let GAME = localStorage.getItem("pickerGame") || "SMB3";
+// the game picked: the studio's one choice (its other pages share it), or this page's own when run alone
+let GAME = localStorage.getItem("studioGame") || localStorage.getItem("pickerGame") || "SMB3";
 let S = null;              // /api/state
 let cur = null;            // the open map entry
 let img = null, px = null; // its image and pixels
@@ -185,26 +169,21 @@ async function load() {
   const g = S.games[GAME];
   const groups = {};
   // grouped by world (its Stages/ folder: 'World 1', 'World 1 - Grass Land', 'Yoshi's Island')
-  for (const m of g.maps) (groups[m.title.split(" - ")[0]] ||= []).push(m);
   const el = $("maps"); el.innerHTML = "";
-  const tabs = document.createElement("div"); tabs.className = "games";
+  const tabs = document.createElement("div"); tabs.className = "side-games";
   for (const name of Object.keys(S.games)) {
-    const b = document.createElement("button"); b.textContent = name; b.className = "b" + (name === GAME ? " on" : "");
+    const b = document.createElement("button"); b.textContent = name; b.className = name === GAME ? "on" : "";
     b.onclick = () => switchGame(name);
     tabs.appendChild(b);
   }
   el.appendChild(tabs);
-  for (const [grp, ms] of Object.entries(groups)) {
-    const h = document.createElement("h3"); h.textContent = grp; el.appendChild(h);
-    for (const m of ms) {
-      const b = document.createElement("button");
-      const n = m.level ? m.level.pieces.length : 0;
-      b.innerHTML = `<span>${m.name.replace(GAME + " ", "")}</span><span class="n ${n ? "has" : ""}">${n || "–"}</span>`;
-      b.onclick = () => { hideAll(); open(m); };
-      if (cur && cur.sheet === m.sheet) b.classList.add("on");
-      m.button = b; el.appendChild(b);
-    }
-  }
+  const mapList = document.createElement("div"); mapList.id = "mapList"; el.appendChild(mapList);
+  sceneList.listen(mapList, {
+    onLevel: (sheet) => { hideAll(); open(S.games[GAME].maps.find(m => m.sheet === sheet)); },
+    onPiece: (i) => { select(+i); scrollTo(+i); },
+  });
+  renderMaps();
+  sceneList.reveal(mapList);
   // the hero's stand frame, keyed and turned to face right
   const c = S.characters[g.hero];
   const sheet = await image(spriteUrl(c.sheet));
@@ -227,7 +206,7 @@ async function switchGame(name, then) {
   if (name !== GAME) {
     if (dirty && !confirm("Discard unsaved changes to " + cur.name + "?")) return;
     setDirty(false);
-    GAME = name; localStorage.setItem("pickerGame", name);
+    GAME = name; localStorage.setItem("pickerGame", name); localStorage.setItem("studioGame", name);
     document.body.classList.toggle("smw", isSMW());
     cur = null; img = null; pieces = []; sel = -1;
     ctx.clearRect(0, 0, map.width, map.height); map.width = map.height = 0;
@@ -328,10 +307,25 @@ async function bgThumb() {
   }
 }
 
+// the game's maps by world (the studio's shared list, scene-list.js): the open one with its scenes
+function renderMaps() {
+  if (!S || !$("mapList")) return;
+  // (in the words the Live list uses; it also says what the board works out, like night and indoor)
+  const tag = p => [p.water !== "none" && p.water, p.ice === true ? "ice" : Array.isArray(p.ice) && p.ice.length ? "ice " + p.ice.map(([a, b]) => `${a}-${b}`).join(" ") : null,
+                    p.outlines === "teal" && "teal outlines"].filter(Boolean).join(", ");
+  sceneList.render($("mapList"), {
+    levels: S.games[GAME].maps.map(m => ({ key: m.sheet, world: m.world || m.title.split(" - ")[0], name: m.name.replace(GAME + " ", ""),
+                                           title: m.title, count: cur && m.sheet === cur.sheet ? pieces.length : m.level ? m.level.pieces.length : 0 })),
+    open: cur && cur.sheet,
+    pieces: cur ? pieces.map((p, i) => ({ key: String(i), x: p.x, tags: tag(p), title: `Scene ${i + 1}` })).sort((a, b) => a.x - b.x) : [],   // (by x, as on Live)
+    active: cur ? (sel >= 0 ? String(sel) : cur.sheet) : null,
+  });
+}
+
 async function open(m) {
   if (dirty && !confirm("Discard unsaved changes to " + cur.name + "?")) return;
   cur = m;
-  for (const x of S.games[GAME].maps) x.button.classList.toggle("on", x === m);
+  renderMaps(); sceneList.reveal($("mapList"));
   img = await image(spriteUrl(m.sheet));
   stageTiles = isSMW() ? await (await fetch("api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
@@ -520,6 +514,7 @@ function smwPreview(p) {
 }
 
 function list() {
+  renderMaps();
   const tb = $("list"); tb.innerHTML = "";
   pieces.forEach((p, i) => {
     const tr = document.createElement("tr"); if (i === sel) tr.className = "on";
@@ -527,7 +522,7 @@ function list() {
       ["x", "top", "lo", "hi"].map(k => `<td><input type="number" data-k="${k}" value="${p[k]}"></td>`).join("") +
       `<td class="help">${[{ underwater: "water", wading: "wading", waterfall: "waterfall" }[p.water],
                            p.ice && "ice", p.outlines === "teal" && "teal"].filter(Boolean).join(", ")}</td>` +
-      `<td><button class="b" title="Remove">✕</button></td>`;
+      `<td><button title="Remove">✕</button></td>`;
     tr.onclick = e => { if (e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { select(i); scrollTo(i); } };
     tr.querySelectorAll("input").forEach(inp => {
       inp.onfocus = () => select(i, false);
@@ -572,7 +567,7 @@ function parseSpans(text) {
   return out;
 }
 
-function select(i, redrawList = true) { sel = i; draw(); if (redrawList) list(); else flags(); }
+function select(i, redrawList = true) { sel = i; draw(); if (redrawList) list(); else { flags(); renderMaps(); } }
 function remove(i) { pieces.splice(i, 1); sel = Math.min(sel, pieces.length - 1); setDirty(true); draw(); list(); }
 function scrollTo(i) {
   const p = pieces[i], z = zoom(), w = $("wrap");
@@ -724,7 +719,7 @@ async function save() {
   const keep = cur.sheet;
   await load();
   cur = S.games[GAME].maps.find(m => m.sheet === keep);
-  for (const x of S.games[GAME].maps) x.button.classList.toggle("on", x === cur);
+  renderMaps();
   $("name").disabled = !!cur.level;
   status(r.removed ? "Removed from mario.json." : `Saved ${pieces.length} scenes to mario.json. Build scenes to make them.`);
 }
@@ -782,6 +777,10 @@ $("onlySmb3").onchange = () => showAll(false);
 
 document.body.classList.toggle("smw", isSMW());
 load();
+// a game picked on another of the studio's pages (they share localStorage); not over unsaved changes
+window.addEventListener("storage", (e) => {
+  if (e.key === "studioGame" && e.newValue && e.newValue !== GAME && S && S.games[e.newValue] && !dirty) switchGame(e.newValue);
+});
 </script>
 </body>
 </html>

@@ -10,6 +10,17 @@ from .base import SKIP, Enemy
 WRENCH_LIFT = 2       # the wrench cell's bottom edge above the ground (its art sits 4 px up)
 
 
+class Thrown:
+    """What's thrown and goes on along the ground at a steady pace (dodge.first_hit asks
+    where it is t s from now): a box w by h, bottom at lift, from x going at vx."""
+    def __init__(self, x, vx, lift, w, h):
+        self.x, self.vx, self.lift, self.w, self.h = x, vx, lift, w, h
+
+    def box(self, t=0.0):
+        x = self.x + self.vx * t
+        return None if not -8 < x < W else (x, self.lift, self.w, self.h)
+
+
 class RisesUp(Enemy):
     """Up out of the floor (only what's above it shows), and back down once stomped."""
     star_hits = False     # (the star doesn't reach it down there)
@@ -42,8 +53,8 @@ class RisesUp(Enemy):
 
 class RockyWrench(RisesUp):
     """A Rocky Wrench (SMB3): up out of the hatch in the airship's deck, aims, throws a
-    spinning wrench along at chest height (the hero hops it), then just sits there till
-    he stomps it back down its hatch."""
+    spinning wrench along the ground (the hero hops it), then ducks back down its hatch
+    and goes once the wrench is gone (SMB3: he stays down 64 frames, then pops up again)."""
     BEHAVIORS = ("wrench",)
     FRAMES = (
         Frames("duck", "ducking into its hatch", need=True, many=False),
@@ -51,17 +62,23 @@ class RockyWrench(RisesUp):
         Frames("throw", "throwing: one pose, or its steps", need=True),
         Frames("wrench", "the wrench, spinning", need=True, many=True),
     )
-    WATCHED = ("rise", "aim", "throw", "wait")
+    WATCHED = ("rise", "aim", "throw", "down")
     SETTINGS = (
         Setting("pop", frames(22), "s", "it takes to come up out of the deck (SMB3: 1 px every 2 frames)"),
         Setting("aim", 32, "frames", "it aims before it throws"),
         Setting("throw", 32, "frames", "it holds its throwing pose"),
+        Setting("duck", 16, "frames", "it ducks back down its hatch after a throw (SMB3: 1 px a frame)"),
+        Setting("hide", 64, "frames", "it stays down its hatch after a throw, before it goes (SMB3: 64 frames)"),
         Setting("wrench_speed", slowed(60), "px/s", "its wrench, across"),
     )
 
     @property
     def wrench_speed(self):
         return self.setting("wrench_speed")
+
+    @property
+    def duck_time(self):
+        return frames(self.setting("duck"))
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -90,9 +107,9 @@ class RockyWrench(RisesUp):
             hand = self.x + (-4 if self.dir < 0 else 12)
             self.wrench = [hand, self.dir, 0.0]
         elif self.state == "throw" and self.timer >= frames(self.setting("throw")):
-            self.state, self.timer = "wait", 0.0
-        elif self.state == "wait" and self.wrench is None:
-            self.state, self.still, self.walked = "walk", True, 999.0   # the hero comes for it now
+            self.state, self.timer = "down", 0.0                    # (the wrench is off on its own now)
+        elif self.state == "down":
+            self.lift = -self.height * min(self.timer / self.duck_time, 1.0)
         elif self.state == "hide":
             self.lift = -self.height * self.timer / self.pop_time
         if self.wrench:
@@ -103,17 +120,33 @@ class RockyWrench(RisesUp):
                 self.wrench = None
 
     @property
-    def wrench_box(self):
+    def gone(self):
+        if self.wrench:
+            return False                                            # (it's still flying)
+        if self.state == "down":
+            return self.timer >= self.duck_time + frames(self.setting("hide"))
+        return super().gone
+
+    @property
+    def wrench_threat(self):
+        """The wrench as something to dodge (dodge.first_hit): along the ground, its art's
+        bottom at lift 6 (4 px up its cell), 8 px tall and wide; None if there's none."""
         if not self.wrench:
             return None
-        return self.wrench[0], WRENCH_LIFT + 4, WRENCH_LIFT + 12
+        x, d, _ = self.wrench
+        return Thrown(x, d * self.wrench_speed, WRENCH_LIFT + 4, 8, 8)
+
+    def response(self, hero):
+        if self.wrench and self.state == "down":
+            return "watch_it"                                       # ducked, its wrench still coming
+        return super().response(hero)
 
     def stomp(self):
         self.state, self.timer, self.still = "hide", 0.0, False    # back down its hatch
 
     @property
     def frame(self):
-        if self.state == "hide" or (self.state == "rise" and self.timer < self.pop_time / 2):
+        if self.state in ("down", "hide") or (self.state == "rise" and self.timer < self.pop_time / 2):
             return self.frames["duck"]
         if self.state == "aim":
             return self.frames["aim"]
@@ -166,7 +199,9 @@ class Koopaling(RisesUp):
     SETTINGS = (
         Setting("up", 2.5, "s", "she's up out of the pipe before going back down (twice that if he's "
                 "coming for her)", game=PANEL),
-        Setting("hit_time", frames(80), "s", "she shows she's hit before dropping back in"),
+        Setting("hit_time", frames(80), "s", "she shows she's hit before dropping back in (a puppet: 31 frames)"),
+        Setting("hit_step", 0, "frames", "each of her hit frames, once, the last held (a puppet: 8, SMW's "
+                "squashing it in steps); 0 spreads them over hit_time"),
         Setting("taunt_anim", 4, "frames", "a step of a taunt (TAUNT_STEPS: most poses are held several steps)"),
     )
 
@@ -273,8 +308,8 @@ class Koopaling(RisesUp):
     def frame(self):
         if self.hit and "hit" in self.frames:
             hit = self.frames["hit"]
-            return hit[min(int(self.timer / (self.setting("hit_time") / len(hit))), len(hit) - 1)] \
-                if self.state == "hit" else hit[-1]
+            step = frames(self.setting("hit_step")) if self.setting("hit_step") else self.setting("hit_time") / len(hit)
+            return hit[min(int(self.timer / step), len(hit) - 1)] if self.state == "hit" else hit[-1]
         if self.taunt and self.state in ("taunt", "walk"):
             seq = self.frames[self.taunt]
             k = int(self.timer / frames(self.setting("taunt_anim")))     # (from the start of her taunt)

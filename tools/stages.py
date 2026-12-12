@@ -28,6 +28,30 @@ def stage_files(game):
     return sorted(out, key=lambda t: str(find_sheet(t[0])))
 
 
+# SMW's worlds in the order the game goes through them (its folders sort by name)
+SMW_WORLDS = ("Yoshi's Island", "Donut Plains", "Vanilla Dome", "Twin Bridges", "Forest of Illusion",
+              "Chocolate Island", "Valley of Bowser", "Star World", "Special World")
+
+
+def world(game, folder):
+    """A stage's world, numbered, from its folder: 'World 1' (SMB3's 'World 1 - Grass Land'
+    too), or for SMW '1 Yoshi's Island' ('Miscellaneous' and the like as they are)."""
+    name = folder.split(" - ")[0]
+    if game == "SMW" and name in SMW_WORLDS:
+        return f"{SMW_WORLDS.index(name) + 1} {name}"
+    return name
+
+
+def _natural(text):
+    return [(0, int(t), "") if t.isdigit() else (1, 0, t.lower()) for t in re.split(r"(\d+)", text)]
+
+
+def stages_in_order(game):
+    """stage_files(game) by world, numbered worlds first and in the game's order, then by
+    title (1-2 before 1-10): the order the Scenes tab and the studio's Live list show."""
+    return sorted(stage_files(game), key=lambda t: (_natural(world(game, t[1])), _natural(t[2])))
+
+
 def level_name(game, title):
     """A new level's name: the game and its title ('SMB1 1-1', 'SMB3 2-Fortress',
     'SMW Yoshi's Island 4 (1/2)')."""

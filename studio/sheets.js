@@ -12,7 +12,7 @@
   const sheetUrl = (id) => "sheets/" + id.split("/").map(encodeURIComponent).join("/");
 
   let S = null;                  // /api/sheets
-  let GAME = localStorage.getItem("sheetsGame") || "SMW";
+  let GAME = window.studioShared.game("SMW");       // (the studio's one choice, kept from page to page)
   let sel = null;                // the sheet picked
   let D = null;                  // its detail: boxes, candidates
   let shown = null;              // {src, label, file}: what the canvas shows (its file, or one tried)
@@ -61,7 +61,7 @@
       html += `<h3>${esc(S.kinds[kind])} <span class="muted">${here}/${list.length}</span></h3>`;
       for (const s of list.sort((a, b) => (b.n > 0) - (a.n > 0) || a.name.localeCompare(b.name, undefined, { numeric: true }))) {
         const mark = s.here ? "✓" : s.built ? "·" : "✗";
-        html += `<div class="sp-item sh-item ${s.id === sel ? "on" : ""} ${s.here ? "" : "missing"}" data-id="${esc(s.id)}"
+        html += `<div class="side-item sh-item ${s.id === sel ? "on" : ""} ${s.here ? "" : "missing"}" data-id="${esc(s.id)}"
           title="${esc(s.uses || "not used by the board")}"><span><span class="sh-mark">${mark}</span> ${esc(s.name)}</span>
           <span class="muted">${s.n || ""}</span></div>`;
       }
@@ -154,7 +154,7 @@
     const g = e.target.dataset.game;
     if (!g) return;
     GAME = g;
-    localStorage.setItem("sheetsGame", g);
+    window.studioShared.setGame(g);
     renderGames(); renderHave(); renderList();
   };
   $("sh-filter").oninput = renderList;
@@ -188,7 +188,7 @@
   };
 
   function onTab() {
-    if (location.hash === "#sheets") load();
+    if (location.hash === "#sheets") { GAME = window.studioShared.game(GAME); load(); }
   }
   window.addEventListener("hashchange", onTab);
   onTab();

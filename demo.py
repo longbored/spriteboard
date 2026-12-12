@@ -19,7 +19,7 @@ after the last is dealt with.
 On the Pi, stop the sprite board first (the two can't share the panel):
 
   sudo systemctl stop spriteboard
-  sudo /home/pi/mlb-led-scoreboard/venv/bin/python3 ~/spriteboard/demo.py scenes
+  sudo ~/spriteboard/.venv/bin/python demo.py scenes      # (from ~/spriteboard; root, for the panel)
   sudo systemctl start spriteboard
 
 --sheet out.png writes every scene into one image instead (no panel needed).
@@ -31,11 +31,10 @@ import sys
 import threading
 import time
 from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw
 
-from main import HERE, load_config, make_matrix
+from main import HERE, load_config, local_zone, make_matrix
 from spriteboard import font
 from spriteboard.mario import MarioScene
 from spriteboard.scene import W, H
@@ -115,7 +114,7 @@ def main():
     import json
     from pathlib import Path
     cfg = load_config(Path(args.config))
-    tz = ZoneInfo(cfg.get("timezone", "America/Denver"))
+    tz = local_zone(cfg.get("timezone"))
     cast = load_cast()
     scene = MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast])
     scene.auto = False

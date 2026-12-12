@@ -12,6 +12,7 @@ Preview examples:
 import argparse
 import json
 import logging
+import os
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -28,6 +29,24 @@ log = logging.getLogger("spriteboard")
 
 def load_config(path):
     return json.loads(path.read_text()) if path.exists() else {}
+
+
+def local_zone(name=None):
+    """The config's timezone, else this machine's own (TZ, then /etc/localtime), so
+    the clock keeps daylight saving time; a fixed offset only if neither names one."""
+    for zone in (name, os.environ.get("TZ", "").lstrip(":")):
+        if zone:
+            try:
+                return ZoneInfo(zone)
+            except (ValueError, OSError):
+                log.warning("timezone %r isn't one: using this machine's", zone)
+    link = os.path.realpath("/etc/localtime")
+    if "zoneinfo/" in link:
+        try:
+            return ZoneInfo(link.split("zoneinfo/", 1)[1])
+        except (ValueError, OSError):
+            pass
+    return datetime.now().astimezone().tzinfo
 
 
 def make_matrix(cfg):
@@ -83,7 +102,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 
     cfg = load_config(args.config)
-    tz = ZoneInfo(cfg.get("timezone", "America/Denver"))
+    tz = local_zone(cfg.get("timezone"))
     use_sheets(cfg.get("sprites_dir"))      # where the sprite sheets are, if not in spriteboard/sprites
     looks = load_cast()
     wanted = cast_names(args.cast.split(",") if args.cast else cfg.get("cast") or list(looks))

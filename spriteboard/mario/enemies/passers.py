@@ -152,15 +152,18 @@ class Flame(Passer):
 
 
 class Blooper(Passer):
-    """A Blooper pulsing in, bobbing in front of him, and away."""
+    """A Blooper pulsing in, bobbing in front of him, and away; with babies (SMB3's
+    Blooper with kids), they trail after it along the way it's come."""
     BEHAVIORS = ("blooper",)
     FRAMES = (
         Frames("kid", "its babies following it (with followers set; else smaller copies aren't drawn, its walk is)", many=True),
     )
     FLAGS = (
-        Setting("followers", 0, "", "babies following it along the same path (SMB3's Blooper with kids)"),
-        Setting("lag", 0, "s", "between each baby and the one ahead"),
+        Setting("followers", 0, "", "babies trailing after it along the way it's come (SMB3's Blooper with kids: 4)"),
+        Setting("spacing", 12, "px", "between each baby and the one ahead, along that way (SMB3: 8 frames of it "
+                "apart, by the trail of where it's been it keeps; a pulse there goes about 12 px in that)"),
     )
+    TRAIL_TIME = 12.0     # s at most its babies take to follow it off, once its own path's done
 
     @classmethod
     def plan(cls, scene, frames, behavior):
@@ -168,12 +171,65 @@ class Blooper(Passer):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        # With babies trailing after it (SMB3's Blooper with kids): along the same path, so
-        # clear of him too (they're smaller), and it's not gone till the last one is.
+        # With babies trailing after it: where it's been, so clear of him too (they're
+        # smaller), and it's not gone till the last one is off the panel.
         e = super().arrive(scene, kind, frames, faces_left, behavior)
         if e is not None and e.spec.get("followers"):
-            e.path_end += e.spec["followers"] * e.spec["lag"]
+            e.own_end = e.path_end
+            e.path_end += cls.TRAIL_TIME
+            # (single file back the way it's coming, off the panel, to follow it in)
+            back = -1 if e.path(0.5)[0] > e.x else 1
+            e.crumbs = [(e.x + back * e.setting("spacing") * k, e.lift) for k in range(e.spec["followers"] + 1, -1, -1)]
         return e
+
+    def update(self, dt):
+        super().update(dt)
+        # The trail of where it's been: a point each time it's gone `spacing` px from the
+        # last (SMB3 keeps a point every frame; but this one bobs in place a while, where a
+        # trail by the frame would bring them all in on top of it: by the way it's come,
+        # they wait behind it till it moves on, and follow it just where it went).
+        if self.state == "path" and self.spec.get("followers"):
+            x, lift = self.crumbs[-1]
+            if math.hypot(self.x - x, self.lift - lift) >= self.setting("spacing") / 2:
+                self.crumbs.append((self.x, self.lift))
+                del self.crumbs[:-4 * (self.spec["followers"] + 2)]
+
+    def kids(self):
+        """Where each baby is ((x, lift, facing) of its middle line), the nearest first:
+        `spacing` px apart back along the trail from where it is now."""
+        pts = [(self.x, self.lift)] + self.crumbs[::-1]
+        out, gap = [], self.setting("spacing")
+        for k in range(1, self.spec["followers"] + 1):
+            want, i, x, lift = k * gap, 0, *pts[0]
+            while i + 1 < len(pts):
+                (ax, al), (bx, bl) = pts[i], pts[i + 1]
+                seg = math.hypot(bx - ax, bl - al)
+                if seg >= want and seg > 0:
+                    x, lift = ax + (bx - ax) * want / seg, al + (bl - al) * want / seg
+                    break
+                want -= seg
+                i += 1
+                x, lift = bx, bl
+            ahead = pts[i][0] - x
+            out.append((x, lift, (1 if ahead > 0 else -1) if abs(ahead) > 0.01 else self.dir))
+        return out
+
+    @property
+    def gone(self):
+        if self.state == "path" and self.spec.get("followers") and self.t >= self.own_end:
+            w = self.frames["walk"][0].w
+            return self.t >= self.path_end or all(not (-w < x < W and -16 < lift < H) for x, lift, _ in self.kids())
+        return super().gone
+
+    def _draw_path_extras(self, img):
+        if self.state != "path" or not self.spec.get("followers"):
+            return super()._draw_path_extras(img)
+        seq = self.frames.get("kid") or self.frames["walk"]
+        w = self.frames["walk"][0].w
+        for k, (x, lift, d) in enumerate(self.kids(), 1):
+            f = seq[int((self.anim + k * 0.3) / self.step_time) % len(seq)]
+            im = f.get((d > 0) if self.faces_left else (d < 0))
+            img.paste(im, (int(x + (w - f.w) / 2), round(GROUND_Y - lift - f.h)), im)
 
 
 class Flier(Passer):

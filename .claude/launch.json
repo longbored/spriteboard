@@ -12,6 +12,18 @@
       "port": 8890
     },
     {
+      "name": "studio-dev",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": [
+        "studio.py",
+        "--config",
+        "config.preview.json",
+        "--port",
+        "8891"
+      ],
+      "port": 8891
+    },
+    {
       "name": "scene-picker",
       "runtimeExecutable": ".venv/bin/python",
       "runtimeArgs": [

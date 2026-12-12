@@ -2867,6 +2867,21 @@
                 "smb3_goomba": 3,
                 "smb3_koopa": 1
             }
+        },
+        {
+            "name": "SMW Chocolate Island 2 (4/4) - Variation (1/2)",
+            "sheet": "smw/stages/chocolate-island-2-4-4-variation-1-2",
+            "game": "SMW",
+            "sky": [152, 224, 224],
+            "top": 264,
+            "pieces": [
+                [544, 0, 36]
+            ],
+            "enemies": {
+                "smw_goomba": 3,
+                "smw_koopa": 1
+            },
+            "background": "S32"
         }
     ],
     "enemies": {
@@ -3471,7 +3486,7 @@
             }
         },
         "smb3_rocky": {
-            "_comment": "Rocky Wrench: pops up out of a hatch in the airship deck, throws a spinning wrench (cyan once thrown) that the hero hops over, then gets stomped back down",
+            "_comment": "Rocky Wrench: pops up out of a hatch in the airship deck, throws a spinning wrench (cyan once thrown) along the ground that the hero hops over, then ducks back down its hatch and goes once the wrench is gone; stomped, it drops back down",
             "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "faces": "left",
@@ -4035,6 +4050,12 @@
                 [255, 128, 255]
             ],
             "behavior": "pipe",
+            "hit_time": 0.517,
+            "hit_step": 8,
+            "_why": {
+                "hit_time": "the game's 31 frames for a puppet (SMWDisX CODE_03CEA7: $1F, against the real one's $50)",
+                "hit_step": "the game's squashing in steps of 8 frames, the last held (DATA_03CE56)"
+            },
             "frames": {
                 "walk": [
                     [296, 173, 32, 26]
@@ -4110,6 +4131,12 @@
                 [255, 128, 255]
             ],
             "behavior": "pipe",
+            "hit_time": 0.517,
+            "hit_step": 8,
+            "_why": {
+                "hit_time": "the game's 31 frames for a puppet (SMWDisX CODE_03CEA7: $1F, against the real one's $50)",
+                "hit_step": "the game's squashing in steps of 8 frames, the last held (DATA_03CE56)"
+            },
             "frames": {
                 "walk": [
                     [13, 176, 32, 24]
@@ -4881,6 +4908,10 @@
                     [35, 598, 16, 16],
                     [52, 598, 16, 16]
                 ]
+            },
+            "anim": 16,
+            "_why": {
+                "anim": "the game's: its legs change every 16 frames, on the ground"
             }
         },
         "smb3_boomerang_bro": {
@@ -4912,10 +4943,10 @@
             "pace_speed": 7.0,
             "throws": [2, 3],
             "throw_every": 128,
-            "hold": 12,
+            "hold": 15,
             "_why": {
                 "pace_speed": "the game's 8/16 px a frame, slowed",
-                "throw_every": "the game's, about one every 128 frames"
+                "throw_every": "the game's: its throw count goes up on its walking frames only, and it throws on alternate 64 and 192 of them, one every 128 on average"
             }
         },
         "smb3_fire_bro": {
@@ -4942,11 +4973,13 @@
                 ]
             },
             "pace_speed": 7.0,
+            "pace_frames": 48,
             "throws": [2, 4],
             "throw_every": 160,
             "hold": 16,
             "_why": {
-                "pace_speed": "the game's 8/16 px a frame, slowed"
+                "pace_speed": "the game's 8/16 px a frame, slowed",
+                "pace_frames": "the game's: 16 frames walking then 32 waiting (still going at that speed), each way"
             }
         },
         "smb3_spike": {
@@ -4973,8 +5006,7 @@
                 "ball": [
                     [292, 301, 14, 14],
                     [309, 301, 14, 14]
-                ],
-                "squished": [206, 300]
+                ]
             },
             "faces": "left"
         },
@@ -4998,6 +5030,10 @@
                 ],
                 "block": [274, 402, 16, 16],
                 "squished": [206, 402]
+            },
+            "anim": 4,
+            "_why": {
+                "anim": "the game's: its legs change every 4 frames as it runs"
             }
         },
         "smb3_ptooie": {
@@ -5090,7 +5126,7 @@
             }
         },
         "smb3_blooper_kids": {
-            "_comment": "Blooper with kids: pulses in with its babies trailing after it along the same path, bobs in front of the hero, and away; the babies hurt as much as it does, so their path clears him too",
+            "_comment": "Blooper with kids: pulses in with its four babies trailing after it along the way it's come, bobs in front of the hero, and away; the babies hurt as much as it does, so their path clears him too",
             "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "transparent": [
@@ -5108,8 +5144,7 @@
                     [427, 206, 8, 10]
                 ]
             },
-            "followers": 3,
-            "lag": 0.35
+            "followers": 4
         },
         "smw_pidget_bill": {
             "sheet": "smw/enemies/object-enemies-hazards",

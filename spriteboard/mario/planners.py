@@ -191,8 +191,8 @@ def plan_blooper(hx, h):
             n, f = divmod(t, cycle)
             n = int(n)
             x, lift = x0, lift0
-            for along, up, down in moves[:n]:
-                x, lift = x + d * along, lift + up - down
+            for along, up, down in moves[:n] + moves[-1:] * max(n - len(moves), 0):
+                x, lift = x + d * along, lift + up - down    # (past its end: still pulsing away)
             along, up, down = moves[min(n, len(moves) - 1)]
             if f < push:                              # ease out: fast, then slowing
                 g = math.sin(f / push * math.pi / 2)

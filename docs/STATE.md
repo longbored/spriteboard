@@ -6,12 +6,12 @@ each feature; this is the overview.
 
 ## What's running
 
-- **Where:** `raspberrypi` (raspberrypi.local), the Pi behind the MLB scoreboard's
-  64×32 panel, as the `spriteboard` systemd service out of `~/spriteboard`.
-  Deploying is an rsync of this repo (minus the stage maps, `config.json` and
-  `.venv`) and a restart; see "On the Pi" in the README.
-- **What:** the Mario theme, with all three games shuffled together (the Pi's
-  `config.json` has `"games": ["SMB1", "SMB3", "SMW"]`): 147 scenes in all,
+- **Where:** a Raspberry Pi driving a 64×32 panel, as the `spriteboard`
+  systemd service out of `~/spriteboard`. Deploying is an rsync of this repo
+  (minus the stage maps, `config.json`, `.env` and `.venv`) and a restart, from
+  the studio's Settings page or `tools/site_settings.py`; see "On the Pi" in the README.
+- **What:** the Mario theme, with all three games shuffled together (all of
+  them is the default: `config.json`'s `games` picks fewer): 147 scenes in all,
   23 from SMB1 and 36 from SMB3 alongside SMW's.
 - **The SMW content:** 74 levels, 88 scenes (64×32 windows of the stage maps,
   each over the game's own background), and 36 SMW enemy kinds.
@@ -20,7 +20,7 @@ each feature; this is the overview.
 
 | Part | What it does |
 |---|---|
-| `main.py` | Reads `config.json`, runs the frame loop on the panel (or the emulator on the Mac). |
+| `main.py` | Reads `config.json`, runs the frame loop on the panel (or the emulator anywhere else). |
 | `spriteboard/scene.py` | The base scene: the panel's size and the clock. |
 | `spriteboard/mario/` | The Mario theme package (see docs/DEVELOPING.md): `scene.py` (`MarioScene`: scenes, spawning, the minute sync, scene changes), `hero.py` (Mario and Luigi), `enemies/` (a class per behavior: how each comes in, moves, is drawn and stomped, and what the hero does about it), `planners.py` (paths for things that pass by), `games.py` (each game's tuning), `common.py`. |
 | `spriteboard/catalog.py` | Every sprite by name, character or enemy (`Catalog()["smw_luigi"]`, `.look(name)`, `.frames(name, variant)`), and the sheets, opened once; the board, the studio's "send" and the Sprites tab all look sprites up through it. |

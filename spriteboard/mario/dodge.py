@@ -12,6 +12,7 @@ ACROSS px, so its speeds across come out slowed (common.slowed), its speeds up a
 down rising() and its gravity pull(), as everything else's.
 """
 import math
+import random
 
 from .common import FPS, SLOWDOWN, STAND_MAX, STAND_MIN, UP_SLOWDOWN, art_height, edge_gap
 
@@ -25,6 +26,10 @@ WAIT = 0.1           # he acts only once waiting this much longer would leave hi
 REACH = (6, 10, 14, 20, 26, 34)        # px he'd step either way
 HOPS = (14, 22, 30, 44)                # px up he'd hop (plus his clearance): the highest to clear a fireball
                                        # bouncing at him, which takes 0.8 s to go by (across is slowed more than up)
+DRIFT = (4, 8, 12)                     # px he'd drift either way over a hop (nudging himself along, as a player does)
+RUN_REACH = (14, 20, 26, 34, 44)       # px he'd run either way (picking up speed from his walk)
+RUN_DRIFT = (0.65, 0.8, 1.0)           # of his run speed he'd keep up across a hop (running as he hops)
+RUN_SHARE = 0.5                        # how often, where walking and running would both do, he runs
 BODY_IN = 2          # px in from each side of his frame that's him
 CLEAR = 1            # px kept between him and anything
 
@@ -104,9 +109,19 @@ def to_panel(points, x0, lift0):
 
 # --- his ways out ---------------------------------------------------------------------
 
+def run_distance(hero, v0):
+    """How far (px) he's run t s from now, from v0 px/s: picking up speed to his run."""
+    top, a = hero.tune.RUN_SPEED, hero.tune.RUN_ACCEL
+    v0 = min(v0, top)
+    t1 = (top - v0) / a
+    s1 = v0 * t1 + a * t1 * t1 / 2
+    return lambda t: v0 * t + a * t * t / 2 if t < t1 else s1 + top * (t - t1)
+
+
 def plans(hero):
     """His ways out from where he stands, each (name, how) with how(t) giving (x, lift,
-    height) t s from now: stand, duck, step either way, hop straight up."""
+    height) t s from now: stand, duck, step either way, hop (straight up, or drifting
+    either way at a walk, as a player nudges himself along in a hop)."""
     x0, stand = hero.x, art_height(hero.look.stand)
     walk = hero.tune.WALK_SPEED
     out = [("stand", lambda t: (x0, 0.0, stand))]
@@ -119,11 +134,25 @@ def plans(hero):
             if abs(to - x0) < r - 0.5:
                 continue
             out.append((("step", to), lambda t, to=to, d=d: (x0 + d * min(walk * t, abs(to - x0)), 0.0, stand)))
+        if hero.can("run"):
+            run = run_distance(hero, walk)
+            for r in RUN_REACH:
+                to = min(max(x0 + d * r, STAND_MIN), STAND_MAX)
+                if abs(to - x0) < r - 0.5:
+                    continue
+                out.append((("run", to), lambda t, to=to, d=d: (x0 + d * min(run(t), abs(to - x0)), 0.0, stand)))
+    # (the floor he can come down on, and where he is now, if he's stood past it)
+    lo, hi = min(max(hero.lo, STAND_MIN), x0), max(min(hero.hi, STAND_MAX), x0)
     for over in HOPS:
         peak = over + hero.clearance
         total = hero.jump_time(peak)
-        out.append((("hop", over), lambda t, peak=peak, total=total:
-                    (x0, hero._jump_lift(t, peak) if t < total else 0.0, stand)))
+        runs = tuple(round(hero.tune.RUN_SPEED * total * k) for k in RUN_DRIFT) if hero.can("run") else ()
+        for dx in (0,) + DRIFT + runs + tuple(-r for r in DRIFT + runs):
+            if dx and not lo <= x0 + dx <= hi:
+                continue
+            out.append((("hop", over, dx), lambda t, peak=peak, total=total, dx=dx:
+                        (x0 + dx * min(t / total, 1.0),
+                         hero._jump_lift(t, peak) if t < total else 0.0, stand)))
     return out
 
 
@@ -164,22 +193,30 @@ def dodgeable(hero, threats):
     return False
 
 
-def choose(hero, threats, away):
+def choose(hero, threats, away, close=False):
     """What he does now about `threats`: None (nothing yet: standing is fine, or every
     way out still works a moment later), or the name of a way out, taken now. `away`:
-    the direction away from the thrower (steps that way are tried first)."""
+    the direction away from the thrower (steps that way are tried first). Of hops, the
+    lowest, drifting in towards the thrower (to be placed to stomp it), or away from it
+    if he's `close` to it already, as far as works; straight up last."""
     options = plans(hero)
     stand = art_height(hero.look.stand)
     if first_hit(options[0][1], threats) == math.inf:
         return None
     safe = [(name, how) for name, how in options[1:] if first_hit(how, threats) == math.inf]
+    runs = random.random() < RUN_SHARE           # (this time, where either would do, he runs)
+    walk = hero.tune.WALK_SPEED
     def rank(o):
         name = o[0]
         if name == "duck":
             return (0, 0)
-        if name[0] == "step":
-            return (1 if (name[1] - hero.x) * away > 0 else 3, abs(name[1] - hero.x))
-        return (2, name[1])
+        if name[0] in ("step", "run"):
+            ran = name[0] == "run"
+            return (1 if (name[1] - hero.x) * away > 0 else 3, ran != runs, abs(name[1] - hero.x))
+        if not name[2]:
+            return (2, name[1], 2, 0, 0)
+        ran = abs(name[2]) > walk * hero.jump_time(name[1] + hero.clearance) + 0.5
+        return (2, name[1], 0 if (name[2] * away > 0) == close else 1, ran != runs, -abs(name[2]))
     if not safe and any(first_hit(delayed(how, wait, hero.x, stand), threats) == math.inf
                         for wait in LATER for _, how in options[1:]):
         return None                          # a way out later on (a hop over what's still coming): wait

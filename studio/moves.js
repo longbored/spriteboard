@@ -1,4 +1,4 @@
-// The Games tab: each game's tuning (spriteboard/mario/games.py) side by side, what
+// The Moves page: how each game moves, its tuning (spriteboard/mario/games.py) side by side, what
 // each value is for, where each game's number comes from, and what reads it. A change
 // waits while it's run through everything it reaches, as things are and with it
 // (impact.js: what gets worse, what gets better, what only moves); Save puts it in
@@ -23,14 +23,11 @@
     const match = (v) => !q || v.name.toLowerCase().includes(q) || v.meaning.toLowerCase().includes(q);
     const counts = Object.fromEntries(G.groups.map((g) => [g, G.values.filter((v) => v.group === g && match(v)).length]));
     const changed = (g) => G.values.filter((v) => v.group === g && Object.values(v.per).some((p) => p.mine != null || p.repo != null)).length;
-    $("gm-groups").innerHTML = G.groups.map((g) => `<div class="sp-item ${g === group && !q ? "on" : ""}" data-group="${esc(g)}">
+    $("gm-groups").innerHTML = G.groups.map((g) => `<div class="side-item ${g === group && !q ? "on" : ""}" data-group="${esc(g)}">
         <span>${esc(g)}</span><span class="muted">${changed(g) ? `<span class="gm-dot" title="${changed(g)} changed">●</span> ` : ""}${counts[g]}</span></div>`).join("");
     const shown = G.values.filter((v) => (q ? match(v) : v.group === group));
+    $("gm-title").textContent = q ? `Matching “${q}”` : group;
     $("gm-main").innerHTML = `
-      <div class="gm-head">
-        <h3>${q ? `Matching “${esc(q)}”` : esc(group)}</h3>
-        <span class="status" id="gm-status"></span>
-      </div>
       <table class="gm-table">
         <colgroup><col class="gm-c-name">${G.games.map(() => "<col>").join("")}</colgroup>
         <thead><tr><th></th>${G.games.map((g) => `<th>${g}</th>`).join("")}</tr></thead>
@@ -198,7 +195,7 @@
 
   function onTab() {
     const was = active;
-    active = location.hash === "#games";
+    active = location.hash === "#moves";
     if (active && !was) {
       const f = sessionStorage.getItem("gamesFocus");
       sessionStorage.removeItem("gamesFocus");

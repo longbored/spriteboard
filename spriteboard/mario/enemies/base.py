@@ -99,13 +99,14 @@ class Enemy:
     ducked_under = True   # passing low over him, he ducks under it
     passes_behind = False  # it goes by behind him, out of his way (a net Koopa behind the fence)
     behind_scenery = False  # drawn before the stage, so its fence's mesh covers it (a net Koopa on the far side)
-    wrench_speed = 0.0    # px/s of what it throws along the ground for him to hop (wrench_box)
+    wrench_speed = 0.0    # px/s of what it throws along the ground for him to hop (wrench_threat)
     naked = None          # a Koopa out of its shell (shells.Koopa)
     small = False         # a Rex squashed small (shells.Rex)
     upside = False        # a Galoomba on its back (shells.Galoomba)
     hover = None          # a red Paratroopa hovering: [where it stops, height, time there] (fliers.Paratroopa)
     floor = (-math.inf, math.inf)   # the stretch of the panel with floor (the scene keeps it up to date)
     dropping = False      # gone over the edge of the floor, falling (walkers.Walker.mind_the_edge)
+    turns_in = math.inf   # s till it next changes how it's walking (a Bro pacing: bros.Bro)
 
     def __init__(self, kind, frames, faces_left, x, direction, behavior="walk", tune=None):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left
@@ -172,6 +173,7 @@ class Enemy:
             if (hero.x < 20) if left else (hero.x > W - 36):
                 scene.step_aside(kind, 20.0 if left else W - 36.0)
                 return None
+        scene.pending = None
         x, d = (-16, 1) if left else (W, -1)
         return cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
 
@@ -281,9 +283,9 @@ class Enemy:
         return None
 
     @property
-    def wrench_box(self):
-        """Something it threw that he hops over (a Rocky Wrench's wrench): its left
-        edge and its art's (bottom, top) above the ground; None if there's none."""
+    def wrench_threat(self):
+        """Something it threw along the ground that he hops over (a Rocky Wrench's wrench),
+        as a box for dodge.first_hit (box(t): where it is t s from now); None if there's none."""
         return None
 
     @property
@@ -396,8 +398,10 @@ class Enemy:
         self.shots.append([hand, self.spec["shot"].get("lift", SHOT_LIFT), self.dir, 0.0])
         self.count += 1
 
-    def _face_hero(self):
-        if self.hero_x is not None:
+    def _face_hero(self, band=0):
+        """Turn to face him; with a band, not while he's within that many px of level
+        with it (so it doesn't flip back and forth with him right over it)."""
+        if self.hero_x is not None and abs(self.hero_x - self.x) > band:
             self.dir = 1 if self.hero_x > self.x else -1
 
     @property

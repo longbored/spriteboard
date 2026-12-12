@@ -157,7 +157,7 @@ hero, each enemy, the scene), so an SMB1 Goomba walks at SMB1's `ENEMY_SPEED`
 while an SMW Galoomba walks at SMW's.
 
 Each value is declared in `ABOUT` (its group, unit and what it's for), so the
-studio's Games tab can show and change it; a new value needs a line there.
+studio's Moves tab can show and change it; a new value needs a line there.
 Yours (`tuning.json`, not committed) and the repo's (`mario.json`: `"games"` →
 a game → `"tuning"`) are read over the code's when a scene is made
 (`use_overrides`); a value a game's class doesn't set itself follows SMW's.
@@ -220,7 +220,7 @@ with the game's value, and add it to the README's list of differences.
   few times and flags anything odd: it touches him (any of it drawn over any
   of him, in any state: `touch.py`), he gets stuck, it never shows.
 - **`tools/impact.py < change.json`:** what one change would do, before and
-  after (the studio's Games tab and Behavior use it; the change is
+  after (the studio's Moves tab and Behavior use it; the change is
   `{"tune": {"game", "name", "value"}}` or `{"enemy": {"name", "spec"}}`).
 - **`tools/check_sync.py [--game SMB1]`:** an hour and a half, twice over
   (two seeds). It counts the minutes landed by a stomp, and how long after the minute,

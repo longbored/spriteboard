@@ -2,7 +2,7 @@
 """Rebuild spriteboard/sprites/scenes.json: every Mario-theme scene as a grid of
 tiles from its game's tileset sheet, so the board needs no level maps.
 
-Run on the Mac after changing the scenes in mario.json (the level maps must be in
+Run on your computer after changing the scenes in mario.json (the level maps must be in
 each game's Stages/ folder for this; the Pi doesn't need them):
 
     .venv/bin/python tools/build_scenes.py

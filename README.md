@@ -1,9 +1,28 @@
-# Sprite board
+# Sprite Board
 
-An off-season scene for the 64×32 LED panel on `raspberrypi`, the Pi that shows MLB
-scores in season: a non-interactive animated loop with a small clock in a corner.
-For where things stand now (what's running, how it's put together, what's been
-checked, what's still open), see [docs/STATE.md](docs/STATE.md).
+Animated scenes from Super Mario Bros., Super Mario Bros. 3 and Super Mario
+World, with a small clock in a corner, on a 64×32 RGB LED panel driven by a
+Raspberry Pi: Mario or Luigi walks through 64×32 windows of the games' levels
+and deals with the enemies that come along, the way the games move. It's a
+non-interactive loop, meant to be left running on a wall or a shelf.
+
+It comes with a **studio**, a local web app to watch the board as the panel
+draws it, cut new scenes from the level maps, place sprites on their sheets,
+tune how each game moves, and set up, deploy and restart the board.
+
+The sprite sheets and level maps aren't in the repo: you bring your own (see
+Sprite sheets below; the studio's Sheets tab says which file is which).
+
+**Quick start** (on your computer, no panel needed):
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python studio.py       # then open http://localhost:8890
+```
+
+Then see "On the Pi" at the end to put it on a panel. For where things stand
+now (how it's put together, what's been checked, what's still open), see
+[docs/STATE.md](docs/STATE.md); to work on the code, [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
 ## Mario theme
 
@@ -11,7 +30,7 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
   are on the level's map) and the enemies that appear there. The board draws
   each scene from tiles of the tileset sheet, as listed in `scenes.json`, so it
   needs only four sheets: characters, enemies, items and tileset. The level maps
-  are only needed on the Mac, to cut a new scene: after changing `pieces`, run
+  are only needed where you cut new scenes (your computer, not the Pi): after changing `pieces`, run
   `.venv/bin/python tools/build_scenes.py`. It splits each scene into the
   level's 16 px tiles and finds each one on its game's tileset by its pattern
   (SMB1's tileset is in tidy cells; SMB3's is searched as a whole, and the
@@ -65,8 +84,8 @@ checked, what's still open), see [docs/STATE.md](docs/STATE.md).
   away from him. A Boo creeps up behind the hero; when it gets there he turns
   round, it hides its face and freezes, then floats up and away. The airship
   has cannonballs and Bullet Bills, and Rocky Wrenches that pop up out of a
-  hatch in the deck, throw a spinning wrench for the hero to hop over, and get
-  stomped back down; and in 3-1's water red Cheep-Cheeps swim
+  hatch in the deck, throw a spinning wrench along the ground for the hero to hop
+  over, then duck back down and go; and in 3-1's water red Cheep-Cheeps swim
   over his head while Bloopers pulse in, bob in front of him and pulse off up
   and away. Green Cheep-Cheeps swim slowly past, bobbing, in the water rooms
   of 2-2, 3-5, 3-9 and 6-6 (teal-outlined there, a dark area), and light blue
@@ -799,7 +818,7 @@ panel:
 
 ```bash
 sudo systemctl stop spriteboard
-sudo /home/pi/mlb-led-scoreboard/venv/bin/python3 ~/spriteboard/demo.py scenes
+cd ~/spriteboard && sudo .venv/bin/python demo.py scenes
 sudo systemctl start spriteboard
 ```
 
@@ -809,13 +828,13 @@ sudo systemctl start spriteboard
 |---|---|
 | `main.py` | Entry point: panel or emulator, clock, main loop |
 | `demo.py` | Test program: every scene numbered, every enemy's defeat |
-| `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live), pick scenes (Scenes), place frames (Sprites), say which file is which sheet (Sheets) and tune each game (Games) |
+| `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live), pick scenes (Scenes), place frames (Sprites), say which file is which sheet (Sheets), tune each game (Moves), and set up, deploy and restart the board (Settings, the gear) |
 | `spriteboard/sprites.py` | `Sprite`: an image, drawn as it is or mirrored |
 | `spriteboard/catalog.py` | Every sprite by name (`smb1_mario`, `smw_koopa_red`): one lookup for the characters and the enemies, and their frames cut from the sheets |
 | `spriteboard/sheets.py` | Finds a sheet by its ID (through `sheets.example.json` and `sheets.json`) and cuts characters out of it |
 | `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
 | `sheets.example.json` | Which file each sheet ID is, as named here; your own `sheets.json` goes over it |
-| `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets (not in the repo), laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (Mac only). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png`, `SMB3/scene-tiles.png` (and `SMW/scene-tiles.png`, if a stage tile is on no sheet) |
+| `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets (not in the repo), laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (only needed where you cut scenes). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png`, `SMB3/scene-tiles.png` (and `SMW/scene-tiles.png`, if a stage tile is on no sheet) |
 | `spriteboard/scene.py` | The base scene: the panel's size and the clock |
 | `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behavior), the planners, each game's tuning (see docs/DEVELOPING.md) |
 | `spriteboard/font.py` | Clock digits: our own 3×5 (small) and 5×7 (large); the games' own, once cut from their font sheets |
@@ -824,22 +843,24 @@ sudo systemctl start spriteboard
 | `tools/sheets.py` | What sheets are here and what each adds; opens the games' pages |
 | `tools/sheet_mapper.py` | The studio's Sheets tab: which file is which sheet |
 | `tools/sprite_picker.py` | The studio's Sprites tab: reads and writes where frames are on the sheets, and replays an enemy |
-| `tools/tuning_editor.py` | The studio's Games tab: each game's tuning, yours and the repo's over the code's |
+| `tools/tuning_editor.py` | The studio's Moves tab: each game's tuning, yours and the repo's over the code's |
 | `tools/impact.py` | What a change would do (a game's value, an enemy's entry): every run it reaches, before and after, on all cores |
 | `tools/smw.py` | SMW's backgrounds, stage list and default pairings, shared by the build and the picker |
 | `tools/lunar_magic.py` | Reads a Lunar Magic level export into `tools/smw_levels.json` (each stage's level number, background, sky and enemies) |
+| `tools/site_settings.py` | The studio's Settings page: `config.json` and `.env`, deploying to the Pi and restarting the service (also a command line) |
+| `config.example.json`, `.env.example` | The board's settings and where it runs, with every key; copy to `config.json` and `.env` |
 | `deploy/spriteboard.service` | systemd unit for the Pi |
-| `deploy/season.sh` | Switches the Pi between the scoreboard and the sprite board |
+| `deploy/season.sh` | An example for a panel shared with another program: one setup's switch between this and a sports scoreboard, by season (see Sharing the panel) |
 
-## Preview on the Mac
+## The studio
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python studio.py                 # add --config config.preview.json to match the Pi
+.venv/bin/python studio.py                 # --config config.preview.json: all three games
 ```
 
-Then open <http://localhost:8890> (or start the `studio` entry in
-`.claude/launch.json`). The studio's Live tab is the panel at its real pace,
+Then open <http://localhost:8890> (`--port` for another; it only answers this
+machine unless you give `--host 0.0.0.0`). The studio's Live tab is the panel at its real pace,
 with controls: pause, step a frame, ×¼ to ×16, any scene (numbered as
 `demo.py` numbers them), walk off now, send in an enemy, the everyday loop on
 or off, the time, the clock's rate, and which games' scenes are in. The
@@ -877,7 +898,7 @@ what your `sprites.json` changes, with "Back to the repo's". "Save and try in
 Live" then sends it into the Live scene (an enemy walks on; a character takes
 over the scene). "New enemy" and "New character" start one from scratch.
 
-The **Games** tab is each game's tuning (`spriteboard/mario/games.py`) side by
+The **Moves** tab is each game's tuning (`spriteboard/mario/games.py`) side by
 side: Mario's speeds and moves, gravity, water, ice, enemies, the star. Each
 value says what it's for, where each game's number comes from, and which
 enemies go by it; SMB1 and SMB3 use SMW's where they don't set their own. A
@@ -918,7 +939,7 @@ The older way, the emulator's own view:
 Then open <http://localhost:8888>. That's the emulator's browser view, set up
 in `emulator_config.json`.
 
-To see it as the Pi shows it (its games: SMB1, SMB3 and SMW), add `--config config.preview.json`
+To see it with all three games (SMB1, SMB3 and SMW), add `--config config.preview.json`
 (or start the `panel-preview` entry in `.claude/launch.json`, which opens it at
 noon).
 
@@ -1005,35 +1026,124 @@ the studio's Live tab says so and points to the Sheets tab.
 
 ## Settings
 
-Copy `config.example.json` to `config.json` (it isn't committed). Every key is
-optional:
+The board reads `config.json` (`main.py --config` for another file; it isn't
+committed). Copy `config.example.json` to start, or set it in the studio's
+Settings page (the gear, top right), which writes the same file and keeps any
+key it doesn't know. Every key is optional:
 
+- `timezone`: the clock's, e.g. `"Europe/London"`; without it, the machine's own
+  (so set the Pi's, `sudo raspi-config` or `timedatectl`, or set this)
 - `sprites_dir`: the folder your sprite sheets are in, instead of `spriteboard/sprites/`
-  (e.g. `"~/Pictures/sprites"`); the paths in `sheets.json` are inside it. See Sprite sheets above
+  (e.g. `"~/sprite-sheets"`); the paths in `sheets.json` are inside it. See Sprite sheets above
 - `clock`: `{"size": "small" | "large", "corner": "top-left" | "top-right" | "bottom-left" | "bottom-right" | "top-center"}`;
   the default is small, top-left
 - `cast`: which characters walk in SMB1's scenes, e.g. `["smb1_mario", "smb1_luigi"]` (the old names, `mario` and `luigi`, still work)
 - `games`: only these games' scenes, e.g. `["SMW"]` (all of them if not given)
-- `dark`: hours when the panel is blank
-- `panel`: the same flags the scoreboard uses
+- `dark`: hours when the panel is blank, e.g. `["23:00", "06:30"]`
+- `panel`: the rpi-rgb-led-matrix driver's options: `gpio_mapping` (`"adafruit-hat"`
+  by default; `"regular"` for a panel wired straight to the GPIO), `gpio_slowdown`
+  (4: lower for older Pis, higher if the picture flickers) and `brightness` (1-100, 60)
+
+Where the board runs is in `.env` (not committed either; `.env.example` has
+every key), for the Settings page and `tools/site_settings.py`:
+
+- `SPRITEBOARD_MODE`: `auto`, `dev` or `pi`. Run on your computer (`dev`), the
+  Settings page deploys to the Pi and restarts the service there; run on the Pi
+  itself (`pi`), it restarts the service and shows its status and log. `auto`
+  works it out (a Raspberry Pi says so in `/proc/device-tree/model`).
+- `PI_HOST`, `PI_USER`, `PI_PATH` (`spriteboard`, from that user's home),
+  `PI_SSH_HOST_KEY_ALIAS` (only if the Pi's host key is known by another name):
+  where to deploy to. ssh has to log in without a password (`ssh-copy-id`).
+- `SERVICE_NAME`: the board's systemd service (`spriteboard`).
+- `STUDIO_TOKEN`: lets other machines on your network change settings (see
+  below). It's never shown in the page, only whether it's set.
+
+The Settings page changes things only for a browser on the same machine as the
+studio; one elsewhere on your local network needs the studio token (typed into
+the page, kept in that tab), and anywhere else, never. The page says which
+applies. Its commands are fixed in the code (rsync, ssh, `systemctl`,
+`journalctl`), run without a shell, and the host, user, folder and service
+going into them are checked first. `--mock-commands` shows what it would run
+without running anything (to try the page out), and `--env` reads another `.env`.
+
+The same from a terminal:
+
+```bash
+.venv/bin/python tools/site_settings.py deploy --dry-run      # what would change
+.venv/bin/python tools/site_settings.py deploy --restart      # copy it over, restart the service
+.venv/bin/python tools/site_settings.py status
+```
 
 ## On the Pi
 
-The Pi needs nothing new installed: the service runs with the scoreboard's
-virtualenv, which already has the `rgbmatrix` driver and Pillow.
+What you need: a Raspberry Pi (a 3, 4 or Zero 2 W), a 64×32 HUB75 RGB LED
+panel, and a way to wire it, such as the Adafruit RGB Matrix HAT or Bonnet
+(`gpio_mapping: "adafruit-hat"`, the default) or the plain GPIO wiring
+(`"regular"`); and a 5 V supply big enough for the panel.
 
-```bash
-rsync -av --exclude .venv --exclude __pycache__ --exclude emulator_config.json --exclude '/*.png' --exclude 'Stages/' --exclude 'Backgrounds/' --exclude config.json --exclude '.playlist.json*' ./ pi@raspberrypi.local:spriteboard/ -e "ssh -o HostKeyAlias=raspberrypi.local"
-ssh -o HostKeyAlias=raspberrypi.local pi@raspberrypi.local
-cp ~/spriteboard/config.example.json ~/spriteboard/config.json      # then edit
-sudo cp ~/spriteboard/deploy/spriteboard.service /etc/systemd/system/
-sudo systemctl daemon-reload
-~/spriteboard/deploy/season.sh offseason      # or: baseball
-```
+1. Install the driver, [rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix),
+   and its Python bindings, as its README says.
+2. Copy this folder over, from your computer (or the Settings page's Deploy, once
+   `.env` says where the Pi is):
 
-The unit `Conflicts=` with `mlb-led-scoreboard.service`, so the two can never
-drive the panel at the same time. `season.sh offseason` comments out the
-scoreboard's 16:00/21:30 cron lines (marked `#offseason#`), disables the
-scoreboard and enables the sprite board. `season.sh baseball` undoes all of it.
+   ```bash
+   rsync -av --exclude .venv --exclude __pycache__ --exclude .git --exclude .env --exclude emulator_config.json --exclude '/*.png' --exclude 'Stages/' --exclude 'Backgrounds/' --exclude config.json --exclude '.playlist.json*' ./ pi@raspberrypi.local:spriteboard/
+   ```
+
+3. On the Pi, a virtualenv that can see the driver, with Pillow:
+
+   ```bash
+   cd ~/spriteboard
+   python3 -m venv --system-site-packages .venv && .venv/bin/pip install pillow
+   cp config.example.json config.json      # then edit it, or use the studio's Settings
+   ```
+
+4. The service. `deploy/spriteboard.service` expects the board in
+   `/home/pi/spriteboard`: change `WorkingDirectory` and `ExecStart` if yours is
+   elsewhere. It runs as root, which the driver needs for the GPIO.
+
+   ```bash
+   sudo cp deploy/spriteboard.service /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now spriteboard
+   ```
 
 Logs: `journalctl -u spriteboard -f`.
+
+### Restarting from the studio
+
+Restarting the service needs root, and the studio never asks for or keeps a
+password: it runs `sudo -n`, which fails rather than asks. To let it, allow the
+user that runs the studio (on the Pi, or the one you deploy as) that one command
+and nothing else, with `sudo visudo -f /etc/sudoers.d/spriteboard`:
+
+```
+pi ALL=(root) NOPASSWD: /usr/bin/systemctl restart spriteboard
+```
+
+(Change `pi` and `spriteboard` to your user and service; `command -v systemctl`
+says where it is if not `/usr/bin`.) Without it, everything else still works and
+the page shows sudo's message.
+
+### The studio on the Pi
+
+The studio runs on the Pi as well, to change its settings and restart it from a
+browser on your network:
+
+```bash
+cd ~/spriteboard && .venv/bin/python studio.py --host 0.0.0.0
+```
+
+Then open `http://raspberrypi.local:8890`. Set `STUDIO_TOKEN` in the Pi's `.env`
+first (in the Settings page, from a browser on the Pi, or by hand): without it,
+other machines can look but not change anything. The studio draws the board in
+the browser, not on the panel, so the two run side by side.
+
+### Sharing the panel
+
+Only one program can drive the panel at a time. If another one uses it too, add
+`Conflicts=<its service>` to the unit's `[Unit]` section, so starting either one
+stops the other. `deploy/season.sh` is one setup's switch between this board and
+a sports scoreboard ([mlb-led-scoreboard](https://github.com/MLB-LED-Scoreboard/mlb-led-scoreboard))
+by season: it comments the scoreboard's cron lines in or out and swaps which
+service is enabled. It's an example to adapt, and nothing else uses it.

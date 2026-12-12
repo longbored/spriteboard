@@ -65,9 +65,9 @@ def state():
     for game in GAMES:
         levels = {l["sheet"]: l for l in theme["levels"] if l.get("game", "SMB1") == game}
         maps = []
-        for sheet, world, title in stages.stage_files(game):
+        for sheet, world, title in stages.stages_in_order(game):
             m = {"sheet": sheet, "title": f"{world} - {title}", "name": stages.level_name(game, title),
-                 "level": levels.get(sheet)}
+                 "world": stages.world(game, world), "level": levels.get(sheet)}
             if game == "SMW":                # its maps are foreground only: a background and sky go behind
                 m.update({"background": smw.default_background(world, title, sheet),
                           "sky": smw.default_sky(sheet), "number": smw.LEVELS.get(sheet, {}).get("level"),
@@ -217,6 +217,14 @@ class Handler(SimpleHTTPRequestHandler):
             body = PAGE.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif path in ("/base.css", "/scene-list.js"):   # the studio's look and scene list, which the page shares
+            body = (PAGE.parent.parent / "studio" / path[1:]).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/css; charset=utf-8" if path.endswith(".css")
+                             else "text/javascript; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
