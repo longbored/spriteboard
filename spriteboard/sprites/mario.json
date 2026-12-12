@@ -1988,7 +1988,7 @@
                 [160, 0, 48, 328]
             ],
             "enemies": {
-                "smb3_goomba": 3,
+                "smb3_boss_bass": 6,
                 "smb3_koopa": 1
             }
         },
@@ -4847,11 +4847,11 @@
                     [206, 164],
                     [223, 164]
                 ],
-                "shell": [240, 181],
+                "shell": [241, 164],
                 "spin": [
-                    [257, 181],
-                    [274, 181],
-                    [291, 181]
+                    [257, 164],
+                    [274, 164],
+                    [291, 164]
                 ]
             },
             "transparent": [
@@ -5028,8 +5028,7 @@
                 "throw": [
                     [240, 402]
                 ],
-                "block": [274, 402, 16, 16],
-                "squished": [206, 402]
+                "block": [274, 402, 16, 16]
             },
             "anim": 4,
             "_why": {
@@ -5146,6 +5145,28 @@
             },
             "followers": 4
         },
+        "smb3_boss_bass": {
+            "_comment": "SMB3 Boss Bass (3-8; OBJ_BIGBERTHA, $2D): the giant fish that swims after Mario under the water and leaps out at him, mouth open, to swallow him whole; here the water is just below the panel, and only its leaps show. He hops clear of it or comes down on its head (nothing stops a stomp on it in the game), and it flips over and drops back in, and comes back a few seconds later. It stays about, chasing him, until it swims off; 3-8's other enemies are the level's two green Koopa Troopas",
+            "family": "cheep",
+            "sheet": "smb3/enemies/enemies",
+            "size": [24, 32],
+            "faces": "left",
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "behavior": "bass",
+            "frames": {
+                "walk": [
+                    [601, 336],
+                    [626, 336]
+                ],
+                "open": [
+                    [551, 336],
+                    [576, 336]
+                ]
+            }
+        },
         "smw_pidget_bill": {
             "sheet": "smw/enemies/object-enemies-hazards",
             "size": [16, 16],
@@ -5252,7 +5273,7 @@
                 "smb3_mario",
                 "smb3_luigi"
             ],
-            "_donut_tiles": "the donut lifts' cells on the Stage Tiles sheet (each tileset's colors): a scene's floor made of them is donuts, which Mario never stands on long enough to drop (games.py: DONUT_TIME)",
+            "_donut_tiles": "the donut lifts' cells on the Stage Tiles sheet (each tileset's colors): a scene's floor made of them is donuts: Mario steps off them before they fall, or lets one fall, and it comes back (games.py: DONUT_TIME, DONUT_BACK; hero.py: DONUT_DROP)",
             "donut_tiles": [
                 [1706, 91],
                 [104, 1237],

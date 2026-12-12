@@ -93,6 +93,14 @@ now (how it's put together, what's been checked, what's still open), see
   $2C cyan); in 7-4's water Spike Cheeps, the spiky black fish, drift across
   from either edge, twice as fast leftwards as rightwards, as on the game's
   screen. Passers-by wait for the hero to stop walking before they come.
+  In 3-8 the Boss Bass, the giant red fish, swims after the hero under the
+  water just below the panel (unseen, at the game's speeds: faster than he
+  runs) and leaps up out of it at him, mouth open, to swallow him, from the
+  game's 32 px off him and on across most of the panel. He either hops clear
+  over it or times a jump to come down on its head as it comes up under him,
+  and it flips over and drops back in, then comes back a few seconds later.
+  It stays about, chasing him, until it swims off (before a minute change, or
+  when he leaves 3-8); 3-8's other enemy is the odd green Koopa.
   SMB3's throwers, which the hero dodges (he looks ahead at everything in the
   air and ducks, steps aside or hops straight up, whichever keeps him clear of
   all of it, as late as still works; nothing is thrown that he has no way out

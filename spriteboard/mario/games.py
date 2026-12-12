@@ -15,7 +15,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from .common import FPS, SLOWDOWN, air_time, contact_f, frames, game_rise, pull, rising, slowed, steps
+from .common import FPS, UP_SLOWDOWN, air_time, contact_f, frames, game_rise, pull, rising, slowed, steps
 from .settings import PANEL
 
 
@@ -290,11 +290,15 @@ class SMB3(Tuning):
     STAR_HOP = game_rise(0x40, 3)      # 43 px (fit_height keeps it on the panel)
     STAR_FLASH_TAIL = frames(4)        # (SMB3: a palette every frame, every 4 in the last 64)
     STAR_TAIL = 64 / 60
-    # A donut lift (SMB3): stood on, it shakes, and after 32 frames of him on it (the
-    # count starts again if he steps or hops off) it drops. 32 frames is 48 px of his
-    # walk; here as long as 48 px of his walk takes (2.29 s), so it keeps the game's
-    # proportions with his moves. He never lets one go that long.
-    DONUT_TIME = 32 / 60 / SLOWDOWN
+    # A donut lift (SMB3): stood on, it shakes, and after the game's 32 frames of him on it
+    # (the count starts again if he steps or hops off) it falls. Counted in the game's
+    # frames on the panel's scale for up and down (dodge.GAME_FRAME: the game's 60 a second
+    # slowed by UP_SLOWDOWN, as heights are), so 32 of them are 0.77 s, not the 2.29 s that
+    # 32 frames of his walk would be. Most he steps off first; some he lets fall (hero.DONUT_DROP).
+    DONUT_TIME = 32 / FPS / UP_SLOWDOWN
+    DONUT_BACK = 3.0           # s: the game never brings a fallen donut lift back (its tile stays sky); here it does, once he's off that spot
+    DONUT_GRAVITY = pull(2)        # 217 px/s/s: a donut lift falling (SMB3: 2/16 px a frame more each frame)
+    DONUT_FALL_CAP = rising(0x41)  # 169 px/s at most (SMB3: $41/16 px a frame)
     # Ice (SMB3: the snowy ground of an ice level, "a little slippery"): he gets going as
     # quickly as anywhere ($E0/256 of 1/16 px a frame, each frame) and to his usual walk,
     # but slows to a stop at $60/256 rather than $E0/256. (The ice blocks are slipperier
@@ -400,7 +404,8 @@ ABOUT = (
     Value("SWIM_SPEED", "Enemies", "px/s", "a Cheep-Cheep or Blurp swimming across"),
     Value("BOO_SPEED", "Enemies", "px/s", "a Boo creeping up"),
     Value("BUBBLE_SPEED", "Enemies", "px/s", "a bubble with something in it"),
-    Value("DONUT_TIME", "Enemies", "s", "a donut lift drops after he's been on it this long"),
+    Value("DONUT_TIME", "Enemies", "s", "a donut lift falls after he's been on it this long"),
+    Value("DONUT_BACK", "Enemies", "s", "a fallen donut lift comes back after this long (the game never does)"),
     Value("STAR_TIME", "The star and items", "s", "how long the star lasts"),
     Value("STAR_VX", "The star and items", "px/s", "the star bouncing in, across"),
     Value("STAR_HOP", "The star and items", "px", "the star's bounces, how high"),

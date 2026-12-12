@@ -235,8 +235,8 @@ class Bro(Thrower):
         Frames("fireball", "a Fire Bro's fireball", many=True),
     )
     SETTINGS = Thrower.SETTINGS + (
-        Setting("keep_away", 22, "px", "the hero keeps at least this far from it (a hammer comes down "
-                "about 20 px out from its hand)", game=PANEL),
+        Setting("keep_away", 22, "px", "the hero keeps at least this far from it (closer, he'd be under "
+                "its hops; a hammer's over his head till 50-odd px out)", game=PANEL),
         Setting("pace_speed", slowed(6 / 16 * 60), "px/s", "pacing back and forth (Hammer Bro: 6/16 px a frame; "
                 "Boomerang and Fire Bros: 8/16)"),
         Setting("pace_frames", 64, "frames", "each way it paces (Fire Bro: 48, the walk and the wait "
@@ -258,11 +258,17 @@ class Bro(Thrower):
                                  "A Boomerang Bro throws every 128 walking frames on average, evenly; in the game "
                                  "it's every 64, then 192, walking frames.",
                                  "A Fire Bro stands still 48 frames to spit, always; in the game it's 48 or 80.",
-                                 "A Boomerang Bro's boomerang comes back 1 px over where it was let go, over small "
-                                 "Mario's head; in the game it comes back 10 px lower, through his middle (here "
-                                 "too slow across for him to hop).",
+                                 "Hammers and boomerangs go the game's distances across, not a third of them as "
+                                 "everything else here does (so there's room under a hammer close to him, and a "
+                                 "boomerang turns round off the panel).",
                                  "A Fire Bro's fireballs bounce on off the panel's side (the game's go till they "
                                  "hit a wall).")
+
+    def _keep(self, m):
+        # a boomerang off the side is still on its way back (it turns round off the panel)
+        if m.name == "boomerang":
+            return not m.done
+        return super()._keep(m)
 
     def start(self):
         super().start()
@@ -483,22 +489,23 @@ class Bro(Thrower):
 
 
 def hammer(x, lift, d):
-    """A Hammer Bro's hammer: across at 18/16 px a frame, pulled down 2/16 a frame (SMB3),
-    spinning, on down through the floor; up only so far as just off the top of the panel
-    (the game: 3 px a frame, 36 px up, all of it out of sight here)."""
-    up = min(game_rise(0x30, 2), max(GROUND_Y + 4 - lift, 0.0))
-    pts = simulate(0, 0, 0x12 * d, round(math.sqrt(2 * up * 2 / 16) * 16), 2, 140, cap=0x6E)
-    return Missile(to_panel(pts, x, lift), 12, 12, "hammer", frames(4), flip=d > 0)
+    """A Hammer Bro's hammer (SMB3): up at 3 px a frame, pulled down 2/16 a frame, across
+    at 18/16, spinning, on down through the floor. It goes the game's distance across, not
+    a third of it as everything else does, so it comes down 50-odd px out from his hand,
+    well over the head of anyone close to him (as a player stands, to be under it): mostly
+    off the panel, and up 36 px, off the top of it."""
+    pts = simulate(0, 0, 0x12 * d, 0x30, 2, 140, cap=0x6E)
+    return Missile(to_panel(pts, x, lift, 1), 12, 12, "hammer", frames(4), flip=d > 0)
 
 
 def boomerang(x, lift, d):
     """A Boomerang Bro's boomerang (SMB3): out at 2 px a frame for 64 frames, then
     turning back at 1/16 a frame; up at 22/16, slowing 1/16 every other frame till it's
-    coming down at 18/16, then levelling out, 10 px under where it set off. Let go of from
-    its hand, just over small Mario's head, it levels out here 1 px over where it set off
-    (the game's comes back through small Mario's middle: across the panel it goes a third
-    as fast as he falls, so it'd be under him longer than any hop keeps him up). Back to
-    its hand (caught), or off the side."""
+    coming down at 18/16, then levelling out, 10 px under where it set off: let go of from
+    its hand, just over small Mario's head, it comes back through his middle. It goes the
+    game's distance across, not a third of it as everything else does, so it turns round
+    well off the panel and comes back past him quickly enough to hop. Back to its hand
+    (caught), or off the side."""
     state = {"phase": 0}
 
     def accel(n, vx, vy):
@@ -516,9 +523,7 @@ def boomerang(x, lift, d):
         return vx, vy
 
     pts = simulate(0, 0, 0x20 * d, 0x16, 0, 360, accel=accel)
-    panel = to_panel(pts, x, lift)
-    top = max(range(len(panel)), key=lambda i: panel[i][1])
-    panel = panel[:top] + [(px, max(py, lift + 1)) for px, py in panel[top:]]
+    panel = to_panel(pts, x, lift, 1)
     # caught again once it's back where it set off
     for i in range(70, len(panel)):
         if (panel[i][0] - x) * d <= 0:
@@ -706,7 +711,9 @@ class BusterBeetle(Thrower):
     DIFFERS = Thrower.DIFFERS + ("It stops to throw where its block comes down just short of the hero, who's "
                                  "stepped over to the far edge for it.",
                                  "It comes on already holding its block (the game: it picks one up off "
-                                 "the floor).",)
+                                 "the floor).",
+                                 "Stomped while it holds its block, the block goes with it (not checked "
+                                 "against the game).",)
 
     def start(self):
         super().start()
@@ -807,7 +814,11 @@ class BusterBeetle(Thrower):
         return super().gone or (self.state == "walk" and (self.x < -self.frame.w - 1 or self.x > W + 1))
 
     def stomp(self):
-        self._stomped()
+        # not squashed (the game's OA2_NOSHELLORSQUASH): killed, flipped over and off the bottom,
+        # as Spike is (its block with it, out of its hands)
+        self.carrying = False
+        self.missiles = [m for m in self.missiles if m.hurts]
+        self.state, self.vy, self.flips, self.still, self.speed = "fall", 0.0, True, False, None
 
 
 HEAD_OVER = 3         # px a Ptooie's head comes down over its leaves (over the tip in their middle)

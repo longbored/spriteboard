@@ -446,7 +446,7 @@ class MarioScene(Scene):
                                else float(GROUND_Y - floor["surface"]))
         self.hero.waterfall = bool(floor["waterfall"])
         self.hero.ice = True if floor["ice"] is True else [tuple(s) for s in floor["ice"]] if floor["ice"] else None
-        self.hero.donuts = [(x0, x1) for x0, x1, _ in floor["donuts"]]
+        self.hero.donuts = [tuple(d) for d in floor["donuts"]]
         self.enemy = None
         self.walking_off = []
         self.star_given = False
@@ -871,7 +871,8 @@ class MarioScene(Scene):
             (syncing and to_change < SYNC_HOLD)
             or (self.enemy is not None and self.enemy.sync_at is not None and not self.enemy.popped))
         # Walk off to the next scene only well clear of a minute change.
-        leaving = self.auto and self.on_piece > self.piece_seconds and to_change > 30
+        leaving = self.auto and self.on_piece > self.piece_seconds and to_change > 30 and not self.hero.donut_out
+        self.hero.donut_quiet = self._donut_quiet(syncing, leaving)
         for e in self.walking_off:
             self._keep_up(e)
             e.update(dt)
@@ -883,6 +884,7 @@ class MarioScene(Scene):
             self.enemy, self.enemy_timer = None, random.uniform(*self.enemy_every)
         if self.enemy:
             self.enemy.hero_x, self.enemy.hero_dir, self.enemy.hero_lift = self.hero.x, self.hero.dir, self.hero.lift
+            self.enemy.wind_down = syncing or (self.auto and self.on_piece > self.piece_seconds and to_change > 30)
             self.enemy.hero_h = art_height(self.hero.look.stand)
             self.enemy.hero = self.hero
             self._keep_up(self.enemy)
@@ -892,15 +894,15 @@ class MarioScene(Scene):
                     self._clock_pop(now)
                 self.enemy = None
                 self.enemy_timer = random.uniform(*self.enemy_every)
-        elif self.pending and self.hero.state == "idle" and not syncing and not self._clearing:
+        elif self.pending and self.hero.state == "idle" and not syncing and not self._clearing and not self.hero.donut_out:
             if self.pending in self.enemy_kinds and self._too_long(self.pending):
                 self.pending = None              # (too near the minute now for its three stomps)
             else:
                 self._spawn(self.pending)
-        elif syncing:
+        elif syncing and not self.hero.donut_out:   # (a donut lift that's gone: nothing till it's back)
             if not self.hero.busy and self._send_for_minute(now, change):
                 self.synced = change
-        elif self.auto and not leaving and not self.hero.busy and not self._clearing:
+        elif self.auto and not leaving and not self.hero.busy and not self._clearing and not self.hero.donut_out:
             self.enemy_timer -= dt
             if self.hero.star > 0:
                 self.enemy_timer = min(self.enemy_timer, 1.5)    # the star's no fun with nothing to run into
@@ -910,9 +912,9 @@ class MarioScene(Scene):
         if e and e.sync_at and not e.popped:
             until = (e.sync_at - now).total_seconds()
             # late: by the time he has to take off, it won't be near enough (he goes to meet it)
-            e.late = False
+            e.late, e.t_off = False, None
             if e.state == "walk" and not e.still:
-                t_off = max(until - self.hero.contact_time(e.lift + e.height), 0.0)
+                t_off = e.t_off = max(until - self.hero.contact_time(e.lift + e.height), 0.0)
                 e.late = edge_gap(self.hero.x, e.x + e.v * t_off, e.frame.w) > (
                     self.hero.takeoff_gap(e.lift + e.height, e.frame.w, self.hero._approach(e)) + 1)
             if (e.state == "walk" and self.hero.state == "watch" and (e.still or not e.hover)
@@ -972,6 +974,17 @@ class MarioScene(Scene):
             p[3] -= dt
         self.popups = [p for p in self.popups if p[3] > 0]
         self._update_bubbles(dt)
+
+    def _donut_quiet(self, syncing, leaving):
+        """Whether he may let a donut lift fall (Hero.donut_quiet): nothing's about or coming
+        (no enemy, none waiting or walking off, no star, its timer not due for as long as the
+        lift is down), and the minute change is far enough off that the lift is back first."""
+        if not self.floor["donuts"]:
+            return False
+        cut = self.tune.DONUT_TIME + self.tune.DONUT_BACK + 2      # down, gone and back, and a margin
+        return (self.auto and not syncing and not leaving and self.enemy is None and not self.walking_off
+                and self.pending is None and self.hero.star <= 0 and self.enemy_timer > cut
+                and self.to_change > SYNC_QUIET + cut and self.hero.state in ("idle", "walk"))
 
     def _note_stomp(self, e):
         """For the studio's replay: what a stomp did to it, and to him (Hero.notes)."""
@@ -1063,6 +1076,15 @@ class MarioScene(Scene):
             frames, fps = steps
             piece = frames[int(self.t * fps) % len(frames)]
         im = piece.get()
+        # donut lifts gone or falling: their cells show the sky (what's behind), and one
+        # falling is drawn below its cell, as the game's falls
+        gaps = [((x0, y, x1, y + 16), self.hero.lift_drop(i)) for i, (x0, x1, y) in enumerate(self.floor["donuts"])
+                if self.hero.lift_drop(i) is not None or self.hero.lift_gone(i) is not None]
+        falling = [(box, im.crop(box), drop) for box, drop in gaps if drop is not None]
+        if gaps:
+            im = im.copy()
+            for box, _ in gaps:
+                im.paste((0, 0, 0, 0), box)
         shaking = [d for d, t in zip(self.floor["donuts"], self.hero.donut_t) if t > 0]
         behind = img.copy() if shaking else None
         img.paste(im, (0, 0), im)
@@ -1073,6 +1095,8 @@ class MarioScene(Scene):
                 img.paste(behind.crop(box), box[:2])
                 tile = im.crop(box)
                 img.paste(tile, (box[0] - 1, y), tile)
+        for box, tile, drop in falling:
+            img.paste(tile, (box[0], box[1] + round(drop)), tile)
 
         for e in cast:
             if not e.behind_scenery:

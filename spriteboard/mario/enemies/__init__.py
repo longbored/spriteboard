@@ -8,6 +8,7 @@ to `CLASSES` below, and give it an entry in the theme. A new enemy that behaves 
 an existing one needs only the theme entry.
 """
 from .base import SKIP, Enemy
+from .bass import BossBass
 from .bowser import BowserFlames
 from .bros import Bro, BusterBeetle, Ptooie, Spike
 from .goombas import Bomber, ParaGoomba
@@ -24,7 +25,7 @@ CLASSES = (Walker, Arc, Swimmer, Dozer, Flame, Blooper, Flier, Overhead, Thwimp,
            Leaper, Bullet, Grinder, SuperKoopa, Swooper, Paratroopa, DryBones, MontyMole, Magikoopa, Chuck,
            RockyWrench, Koopaling, BowserFlames, OneUp, Star, BonyBeetle, Fishbone, FishinBoo, Climber,
            ParaGaloomba, Wave, Bro, Spike, BusterBeetle, Ptooie, ParaGoomba, Bomber,
-           BigBubble)
+           BigBubble, BossBass)
 BY_BEHAVIOR = {b: cls for cls in CLASSES for b in cls.BEHAVIORS}
 
 # What the rest of the package takes from here (Enemy and SKIP are base.py's)

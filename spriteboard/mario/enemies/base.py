@@ -107,6 +107,7 @@ class Enemy:
     floor = (-math.inf, math.inf)   # the stretch of the panel with floor (the scene keeps it up to date)
     dropping = False      # gone over the edge of the floor, falling (walkers.Walker.mind_the_edge)
     turns_in = math.inf   # s till it next changes how it's walking (a Bro pacing: bros.Bro)
+    wind_down = False     # the scene's about to want it gone (the minute change's quiet spell, or the hero leaving the scene): one that would stay on goes
 
     def __init__(self, kind, frames, faces_left, x, direction, behavior="walk", tune=None):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left
@@ -119,6 +120,7 @@ class Enemy:
         self.lift = 0.0                       # bottom edge, px above the ground line
         self.sync_at = None        # the minute change this one is timed to, if it is
         self.late = False          # ...and it's not where it should be by now (the scene says)
+        self.t_off = None          # ...s till he takes off for it (the scene says; None: not walking at him)
         self.popped = False
         self.hit = False                      # stomped at least once (a Rex takes two)
         self.clock_after = False              # pop the clock once its puff of smoke clears

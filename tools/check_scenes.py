@@ -1,8 +1,10 @@
 """Check every scene of a game (SMW unless --game SMB1 / SMB3) with every enemy in its mix: send each in, watch it through,
 and flag anything odd (never comes in, never shows, touches the hero (any of it drawn
 over any of him: spriteboard/mario/touch.py), a thrown shot
-hits him, he gets stuck, it's still going after 30 s, he stays on a donut lift long
-enough for it to drop, or an error).
+hits him, he gets stuck, it's still going after 30 s, or an error). SMB3's donut lifts
+are checked on their own, with nothing about: one falls only once he's let it go, with
+him hopping off it as it starts; he's never on foot over one that's falling or gone; and
+no enemy comes in while one is out.
 
     .venv/bin/python tools/check_scenes.py [--game SMB1] [--kind a,b] [trials per scene and enemy, default 3]
 
@@ -19,6 +21,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import spriteboard.mario as m
+from spriteboard.mario.hero import FEET
 from spriteboard.mario.touch import touching
 from spriteboard.sheets import load_cast
 args = sys.argv[1:]
@@ -91,10 +94,42 @@ for li, lv in enumerate(sc.levels):
                     if not seen_on: issues[(lv["name"], kind)].append("never really on screen")
                     if touch > 2: issues[(lv["name"], kind)].append(f"touched him {touch} frames")
                     if shot_hits: issues[(lv["name"], kind)].append(f"shot hit him {shot_hits} frames")
-                    if sc.hero.donut_most >= getattr(sc.tune, "DONUT_TIME", float("inf")):
-                        issues[(lv["name"], kind)].append(f"on a donut lift {sc.hero.donut_most:.2f} s: it'd drop")
                 except Exception as ex:
                     issues[(lv["name"], kind)].append("ERROR " + repr(ex) + " " + traceback.format_exc().splitlines()[-3])
+# donut lifts (SMB3): nothing about, so he may let one go (hero.donut_quiet); 36 s of each
+# scene that has them, to the minute change's quiet spell (the scene's clock starts at :01)
+for li, lv in enumerate(sc.levels):
+    for pi in range(len(lv["pieces"])):
+        if not lv["pieces"][pi][9]["donuts"]:
+            continue
+        key = (lv["name"], "donut lifts")
+        for trial in range(TRIALS):
+            random.seed(zlib.crc32(repr(("donut", li, pi, trial)).encode()))
+            try:
+                sc.goto(li, pi); sc.auto = True
+                sc.enemy, sc.pending, sc.walking_off = None, None, []
+                sc.enemy_timer = 1e9             # (no enemy comes: nothing about, so he may let one go)
+                t = 0.0; was = None
+                for _ in range(36 * 30):
+                    t += 1/30
+                    sc.render(datetime(2026, 11, 24, 12, 0, 1, tzinfo=ZoneInfo("America/Denver")) + timedelta(seconds=t), 1/30)
+                    if (sc.level_i, sc.piece_i) != (li, pi):
+                        break
+                    h = sc.hero
+                    fall = [h.lift_drop(i) is not None for i in range(len(h.donuts))]
+                    gone = [h.lift_gone(i) is not None for i in range(len(h.donuts))]
+                    for i in range(len(h.donuts)):
+                        if fall[i] and not (was and was[i]) and not (h.airborne and h.hurdle):
+                            issues[key].append("a donut lift fell with him on it (he didn't hop off as it started)")
+                        if not h.airborne and (fall[i] or gone[i]) and int(h.x) + FEET[0] < h.donuts[i][1] \
+                                and int(h.x) + FEET[1] > h.donuts[i][0]:
+                            issues[key].append("he stood over a donut lift that was falling or gone")
+                    if any(fall) or any(gone):
+                        if sc.enemy is not None:
+                            issues[key].append("an enemy came in while a donut lift was out")
+                    was = fall
+            except Exception as ex:
+                issues[key].append("ERROR " + repr(ex) + " " + traceback.format_exc().splitlines()[-3])
 print("runs", runs)
 for k, v in sorted(issues.items()):
     c = collections.Counter(v)
