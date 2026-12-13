@@ -1,0 +1,603 @@
+// The Sheets tab's areas: the places on a stage map.
+//
+// One map image often holds a whole level with several kinds of place (a bonus room, a
+// flooded stretch). Drawing a rectangle over each says which level it is, its part, its
+// group (water, cave, castle...) and facts about it (water, ice, night, indoor; for SMW
+// its background, sky and nudge). A scene takes them from the area holding the center of
+// its 64x32 window (the smallest, where they overlap). Saved to levels.json (yours) or
+// levels.example.json (the repo's): spriteboard/mario/levels.py has the shape. The
+// level catalog (each game's levels, by world) is edited here too.
+//
+// sheets.js hands over the stage that's picked (open), puts #ar-root in the form and the
+// sheet's canvas in draw(); this draws the areas over it, takes the mouse and keys, and
+// fills #ar-root and #ar-actions.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const sheetUrl = (id) => "sheets/" + id.split("/").map(encodeURIComponent).join("/");
+  const TOGGLES = [["underwater", "Under water"], ["slippery", "Ice"], ["night", "Night"], ["indoor", "Indoor"]];
+  const canvas = $("sh-canvas");
+
+  let A = null;                  // {id, S: /api/sheets/areas, areas, sel, dirty, live}
+  let stage = null;              // the stage's image, as last drawn
+  let drag = null;
+  let status = { text: "", kind: "" };
+  let build = false;             // the built scenes are out of date
+  let LV = { edits: {}, filter: "", note: "" };     // the catalog's levels edited (by id), not saved yet
+  const images = {};
+
+  const zoom = () => +$("sh-zoom").value;
+  const saveTo = () => localStorage.getItem("levelsSaveTo") || "mine";
+  const cat = () => A.S.catalog;
+  const entry = () => A.S.levels[0] || null;                // the mario.json entry of this image
+  const levelOf = (id) => cat().levels.find((l) => l.id === id);
+  const editedLevels = () => cat().levels.map((l) => LV.edits[l.id] || l).concat(Object.values(LV.edits).filter((e) => !levelOf(e.id)));
+
+  // --- what an area is, and what lies in it -----------------------------------------------
+
+  function groupOf(a) {
+    const l = levelOf(a.level), e = entry();
+    return a.group || (l && l.group) || (e && (e.group || (levelOf(e.level) || {}).group)) || "";
+  }
+
+  const hue = (g) => g ? (Math.max(0, Object.keys(cat().groups).indexOf(g)) * 137.5 + 20) % 360 : 0;
+  const color = (g, a) => g ? `hsla(${hue(g)},70%,55%,${a})` : `rgba(160,160,160,${a})`;
+
+  function label(a) {
+    const g = groupOf(a), l = levelOf(a.level);
+    return [g && (cat().groups[g] || { name: g }).name, l && l.name, a.part].filter(Boolean).join(" · ") || "(area)";
+  }
+
+  const scenes = () => A.S.levels.flatMap((l) => l.scenes.map((s) => ({ ...s, level: l.name })));
+  const inside = (a, px, py) => px >= a.rect[0] && py >= a.rect[1] && px < a.rect[0] + a.rect[2] && py < a.rect[1] + a.rect[3];
+
+  // the area a point is in: the smallest
+  function areaAt(px, py) {
+    let best = -1;
+    A.areas.forEach((a, i) => {
+      if (inside(a, px, py) && (best < 0 || a.rect[2] * a.rect[3] < A.areas[best].rect[2] * A.areas[best].rect[3])) best = i;
+    });
+    return best;
+  }
+
+  const sceneArea = (s) => areaAt(s.x + 32, s.top + 16);
+
+  // --- opening, drawing -------------------------------------------------------------------
+
+  async function open(id) {
+    A = null;
+    const S = await (await fetch("api/sheets/areas?id=" + encodeURIComponent(id))).json();
+    if (S.error) return;
+    A = { id, S, areas: JSON.parse(JSON.stringify(S.areas)), sel: -1, dirty: false, live: true };
+    status = { text: "", kind: "" };
+    build = false;
+    LV = { edits: {}, filter: "", note: "" };
+  }
+
+  const close = () => { A = null; };
+  const on = () => !!A && A.live;
+
+  function draw(cx, z, img) {
+    stage = img;
+    if (!on()) return;
+    cx.save();
+    cx.lineWidth = 1;
+    const order = A.areas.map((a, i) => i).sort((p, q) => A.areas[q].rect[2] * A.areas[q].rect[3] - A.areas[p].rect[2] * A.areas[p].rect[3]);
+    for (const i of order) {
+      const a = A.areas[i], [x, y, w, h] = a.rect.map((v) => v * z), g = groupOf(a);
+      cx.fillStyle = color(g, i === A.sel ? 0.34 : 0.22);
+      cx.fillRect(x, y, w, h);
+      cx.strokeStyle = color(g, 1);
+      cx.lineWidth = i === A.sel ? 2 : 1;
+      cx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      cx.save();
+      cx.beginPath(); cx.rect(x, y, w, h); cx.clip();
+      cx.font = "12px system-ui, sans-serif";
+      const t = label(a);
+      cx.fillStyle = "#000b"; cx.fillRect(x + 2, y + 2, cx.measureText(t).width + 6, 16);
+      cx.fillStyle = "#fff"; cx.fillText(t, x + 5, y + 14);
+      cx.restore();
+    }
+    // the scenes: 64x32 outlines, a dot at the center that says which area it's in
+    const mine = A.sel >= 0 ? scenes().filter((s) => sceneArea(s) === A.sel) : [];
+    for (const s of scenes()) {
+      const lit = mine.includes(s);
+      cx.lineWidth = 1;
+      cx.strokeStyle = lit ? "#ffe066" : "#ffffffcc";
+      cx.strokeRect(s.x * z + 0.5, s.top * z + 0.5, 64 * z - 1, 32 * z - 1);
+      cx.fillStyle = lit ? "#ffe066" : "#fff";
+      cx.fillRect((s.x + 32) * z - 1, (s.top + 16) * z - 1, 3, 3);
+    }
+    if (A.sel >= 0) {                                      // handles on the selected area's corners
+      const [x, y, w, h] = A.areas[A.sel].rect.map((v) => v * z);
+      cx.fillStyle = "#fff";
+      for (const [hx, hy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) cx.fillRect(hx - 3, hy - 3, 6, 6);
+    }
+    if (drag && drag.kind === "draw") {
+      const [x0, y0] = drag.from, [x1, y1] = drag.to;
+      cx.setLineDash([4, 3]); cx.strokeStyle = "#fff";
+      cx.strokeRect(Math.min(x0, x1) * z, Math.min(y0, y1) * z, Math.abs(x1 - x0) * z, Math.abs(y1 - y0) * z);
+      cx.setLineDash([]);
+    }
+    cx.restore();
+  }
+
+  function redraw() { window.sheetsRedraw && window.sheetsRedraw(); }
+
+  // --- the mouse: draw, select, move, resize (as the Sprites tab's boxes) --------------------
+
+  const imgSize = () => (A.S.size || [1 << 30, 1 << 30]);
+
+  function at(ev) {
+    const r = canvas.getBoundingClientRect(), z = zoom();
+    return [(ev.clientX - r.left) / z, (ev.clientY - r.top) / z];
+  }
+
+  // the selected area's edges under the pointer (within a few screen px), as {l, r, t, b}
+  function edgesAt(ev) {
+    const a = A.areas[A.sel];
+    if (!a) return null;
+    const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, z = zoom();
+    const [x, y, w, h] = a.rect.map((v) => v * z), near = 6;
+    if (mx < x - near || mx > x + w + near || my < y - near || my > y + h + near) return null;
+    const e = { l: Math.abs(mx - x) <= near, r: Math.abs(mx - (x + w)) <= near,
+                t: Math.abs(my - y) <= near, b: Math.abs(my - (y + h)) <= near };
+    if (e.l && e.r) e.l = false;
+    if (e.t && e.b) e.t = false;
+    return e.l || e.r || e.t || e.b ? e : null;
+  }
+
+  function edgeCursor(e) {
+    if (!e) return "";
+    if ((e.l && e.t) || (e.r && e.b)) return "nwse-resize";
+    if ((e.r && e.t) || (e.l && e.b)) return "nesw-resize";
+    return e.l || e.r ? "ew-resize" : "ns-resize";
+  }
+
+  const clampRect = ([x, y, w, h]) => {
+    const [W, H] = imgSize();
+    w = Math.min(w, W); h = Math.min(h, H);
+    return [Math.max(0, Math.min(x, W - w)), Math.max(0, Math.min(y, H - h)), w, h];
+  };
+
+  canvas.addEventListener("mousedown", (ev) => {
+    if (!on() || ev.button !== 0) return;
+    const [fx, fy] = at(ev), px = Math.floor(fx), py = Math.floor(fy);
+    const edges = edgesAt(ev);
+    if (edges) {
+      drag = { kind: "resize", edges, start: A.areas[A.sel].rect.slice(), moved: false };
+      return;
+    }
+    // a click picks the selected area if it's under the pointer, else the smallest one there
+    const i = A.sel >= 0 && inside(A.areas[A.sel], px, py) ? A.sel : areaAt(px, py);
+    if (i >= 0) {
+      select(i);
+      drag = { kind: "move", from: [fx, fy], start: A.areas[i].rect.slice(), moved: false };
+    } else {
+      select(-1);
+      drag = { kind: "draw", from: [Math.round(fx), Math.round(fy)], to: [Math.round(fx), Math.round(fy)] };
+    }
+  });
+
+  window.addEventListener("mousemove", (ev) => {
+    if (!on() || location.hash !== "#sheets") return;
+    if (!drag) {
+      if (ev.target === canvas) canvas.style.cursor = edgeCursor(edgesAt(ev)) || "crosshair";
+      return;
+    }
+    const [fx, fy] = at(ev), [W, H] = imgSize();
+    if (drag.kind === "resize") {
+      const [x, y, w, h] = drag.start, e = drag.edges;
+      const gx = Math.max(0, Math.min(Math.round(fx), W)), gy = Math.max(0, Math.min(Math.round(fy), H));
+      let x0 = x, y0 = y, x1 = x + w, y1 = y + h;
+      if (e.l) x0 = Math.min(gx, x1 - 1);
+      if (e.r) x1 = Math.max(gx, x0 + 1);
+      if (e.t) y0 = Math.min(gy, y1 - 1);
+      if (e.b) y1 = Math.max(gy, y0 + 1);
+      A.areas[A.sel].rect = [x0, y0, x1 - x0, y1 - y0];
+      drag.moved = true;
+    } else if (drag.kind === "move") {
+      const a = A.areas[A.sel];
+      a.rect = clampRect([drag.start[0] + Math.round(fx - drag.from[0]), drag.start[1] + Math.round(fy - drag.from[1]), drag.start[2], drag.start[3]]);
+      drag.moved = drag.moved || a.rect.some((v, i) => v !== drag.start[i]);
+    } else {
+      drag.to = [Math.max(0, Math.min(Math.round(fx), W)), Math.max(0, Math.min(Math.round(fy), H))];
+    }
+    redraw();
+    if (drag.moved) renderAreaForm(true);
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.kind === "draw") {
+      const [x0, y0] = d.from, [x1, y1] = d.to;
+      const w = Math.abs(x1 - x0), h = Math.abs(y1 - y0);
+      if (w < 16 || h < 16) { redraw(); return; }           // (a click on the image, not an area)
+      const e = entry(), area = { rect: [Math.min(x0, x1), Math.min(y0, y1), w, h] };
+      if (e && e.level) area.level = e.level;                  // (this image's own level to start)
+      A.areas.push(area);
+      A.sel = A.areas.length - 1;
+      changed();
+    } else if (d.moved) {
+      changed();
+    }
+    render();
+    redraw();
+  });
+
+  window.addEventListener("keydown", (ev) => {
+    if (!on() || location.hash !== "#sheets" || /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) return;
+    if ((ev.key === "Delete" || ev.key === "Backspace") && A.sel >= 0) { ev.preventDefault(); remove(); }
+    if (ev.key === "Escape") { select(-1); }
+  });
+
+  function select(i) {
+    if (A.sel === i) return;
+    A.sel = i;
+    render();
+    redraw();
+  }
+
+  function remove() {
+    if (A.sel < 0) return;
+    A.areas.splice(A.sel, 1);
+    A.sel = -1;
+    changed();
+    render();
+    redraw();
+  }
+
+  function changed() {
+    A.dirty = true;
+    status = { text: "Not saved yet.", kind: "" };
+  }
+
+  // --- the form ---------------------------------------------------------------------------
+
+  const html = () => on() ? `<div id="ar-root"></div>` : "";
+
+  function render() {
+    if (!on()) {
+      if ($("ar-actions")) $("ar-actions").hidden = true;
+      return;
+    }
+    const e = entry(), S = A.S;
+    const where = S.from ? (S.from === "mine" ? "your levels.json" : "the repo's levels.example.json") : "";
+    $("ar-root").innerHTML = `
+      <div class="sp-sec ar-sec">
+        <strong class="small">Places on this map</strong>
+        <p class="small">Drag on the map to draw one. Click to select; drag to move, drag its edges to resize; Delete removes it.
+          A scene (a thin outline; its dot is its center) takes its facts from the smallest area holding that dot.
+          ${where ? `Saved in ${esc(where)}.` : `None saved yet.`}</p>
+        ${S.mismatch ? `<p class="small warn">This file is ${S.size.join("×")}, but the areas were drawn on ${S.saved_size.join("×")}: the board skips
+          them until you save again (saving records this size). Check they still sit where they should.</p>` : ""}
+        ${!e ? `<p class="small muted">This image isn't in mario.json (no scenes cut from it yet), so it has no level facts to inherit.</p>` : ""}
+        <div id="ar-areaform"></div>
+      </div>
+      <div class="sp-sec ar-sec"><div id="ar-list"></div></div>
+      <details class="sp-sec ar-sec" id="ar-lv" ${LV.open ? "open" : ""}><summary><strong class="small">Levels of ${esc(S.game)}</strong></summary><div id="ar-levels"></div></details>`;
+    renderAreaForm();
+    renderList();
+    renderLevels();
+    renderActions();
+  }
+
+  const options = (pairs, value) => pairs.map(([v, t]) => `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(t)}</option>`).join("");
+
+  function inheritFact(key) {
+    const e = entry();
+    if (key === "indoor") return "by its look";
+    return e && e[key] ? "level: on" : "level: off";
+  }
+
+  function renderAreaForm(valuesOnly = false) {
+    const box = $("ar-areaform");
+    if (!box) return;
+    const a = A.areas[A.sel];
+    if (!a) { box.innerHTML = `<p class="small muted">Nothing selected.</p>`; return; }
+    if (valuesOnly) {            // (while dragging: just the numbers)
+      if ($("ar-x")) ["x", "y", "w", "h"].forEach((k, i) => { $("ar-" + k).value = a.rect[i]; });
+      return;
+    }
+    const e = entry(), S = A.S;
+    const byWorld = {};
+    for (const l of editedLevels()) (byWorld[l.world] ||= []).push(l);
+    const levelSel = `<select id="ar-level" data-k="level"><option value="">(none)</option>${Object.entries(byWorld).map(([w, ls]) =>
+      `<optgroup label="${esc(w)}">${options(ls.map((l) => [l.id, l.name]), a.level || "")}</optgroup>`).join("")}</select>`;
+    const own = (levelOf(a.level) || {}).group;
+    const inheritGroup = own || (e && (e.group || (levelOf(e.level) || {}).group)) || "";
+    const groups = Object.entries(cat().groups).map(([g, v]) => [g, v.name]);
+    const state = (k) => a[k] === true ? "1" : a[k] === false ? "0" : "";
+    const toggles = TOGGLES.map(([k, t]) => `<label for="ar-${k}">${t}</label>
+      <select id="ar-${k}" data-k="${k}">${options([["", `inherit (${inheritFact(k)})`], ["1", "on"], ["0", "off"]], state(k))}</select>`).join("");
+    let smw = "";
+    if (S.smw) {
+      const bgs = S.smw.backgrounds, lvBg = (e && e.background) || "S00";
+      const shift = a.bg_shift || [];
+      const skies = S.smw.skies.map((c) => c.slice());
+      for (const c of [e && e.sky, a.sky]) if (c && !skies.some((s) => s.join() === c.join())) skies.push(c);
+      smw = `<label for="ar-bg">Background</label>
+        <select id="ar-bg" data-k="background">${options([["", `inherit (${lvBg} · ${(bgs[lvBg] || {}).name || ""})`],
+          ...Object.entries(bgs).map(([id, b]) => [id, `${id} · ${b.name}${b.fps ? " (animated)" : ""}`])], a.background || "")}</select>
+        <label>Sky</label>
+        <div class="ar-skies"><span class="ar-swatch ar-sky inherit ${a.sky ? "" : "on"}" data-sky="" title="inherit${e && e.sky ? " (level: " + e.sky.join(", ") + ")" : ""}"
+            style="background:rgb(${(e && e.sky || [0, 0, 0]).join(",")})">↺</span>${skies.map((c) =>
+          `<span class="ar-swatch ar-sky ${a.sky && a.sky.join() === c.join() ? "on" : ""}" data-sky="${c.join(",")}" title="${c.join(", ")}" style="background:rgb(${c})"></span>`).join("")}</div>
+        <label>Nudge</label>
+        <div class="sp-xywh"><label>across <input type="number" id="ar-dx" step="8" placeholder="${((e && e.bg_shift) || [0, 0])[0]}" value="${shift.length ? shift[0] : ""}"></label>
+          <label>down <input type="number" id="ar-dy" step="4" placeholder="${((e && e.bg_shift) || [0, 0])[1]}" value="${shift.length ? shift[1] : ""}"></label></div>`;
+    }
+    box.innerHTML = `<div class="sp-grid">
+      <label for="ar-level">Level</label>${levelSel}
+      <label for="ar-part">Part</label><input type="text" id="ar-part" data-k="part" value="${esc(a.part || "")}" placeholder="main, bonus room, pipe room...">
+      <label for="ar-group">Group</label>
+      <select id="ar-group" data-k="group">${options([["", `inherit${inheritGroup ? " (" + ((cat().groups[inheritGroup] || {}).name || inheritGroup) + ")" : ""}`], ...groups], a.group || "")}</select>
+      ${toggles}${smw}
+      <label>Rectangle</label>
+      <div class="sp-xywh"><label>x <input type="number" id="ar-x" value="${a.rect[0]}"></label><label>y <input type="number" id="ar-y" value="${a.rect[1]}"></label>
+        <label>w <input type="number" id="ar-w" value="${a.rect[2]}"></label><label>h <input type="number" id="ar-h" value="${a.rect[3]}"></label></div>
+    </div>
+    ${S.smw ? `<canvas id="ar-prev" width="256" height="128" title="a scene here: the sky, the background, the stage"></canvas>` : ""}
+    <div class="row"><button id="ar-del" type="button">Delete this area</button></div>`;
+    if (S.smw) preview();
+  }
+
+  function renderList() {
+    const box = $("ar-list");
+    if (!box) return;
+    const all = scenes(), rows = A.areas.map((a, i) => {
+      const inn = all.filter((s) => sceneArea(s) === i);
+      return `<div class="ar-row ${i === A.sel ? "on" : ""}" data-i="${i}">
+        <span class="ar-chip" style="background:${color(groupOf(a), 1)}"></span>
+        <span class="ar-name">${esc(label(a))}</span>
+        <span class="small">${inn.length} scene${inn.length === 1 ? "" : "s"}</span>
+        ${inn.length ? `<div class="small ar-scenes">${inn.map((s) => `${esc(s.level)} x ${s.x}`).join(", ")}</div>` : ""}</div>`;
+    });
+    const none = all.filter((s) => sceneArea(s) < 0).length;
+    box.innerHTML = `<strong class="small">Areas of this map (${A.areas.length})</strong>
+      ${rows.join("") || `<p class="small muted">None yet: this map behaves as its level says.</p>`}
+      ${all.length ? `<p class="small muted">${none} of ${all.length} scene${all.length === 1 ? "" : "s"} outside every area (they take the level's own).</p>` : ""}`;
+  }
+
+  function renderActions() {
+    const el = $("ar-actions");
+    if (!el) return;
+    el.hidden = false;
+    el.innerHTML = `<div class="row">
+        <button id="ar-save" class="primary" ${A.dirty ? "" : "disabled"}>Save areas</button>
+        <button id="ar-discard" ${A.dirty ? "" : "disabled"}>Discard</button>
+        <span class="grow"></span>
+        <label class="small" for="ar-to">Save to</label>
+        <select id="ar-to" title="levels.json: yours, not committed, read over the repo's. The repo's: levels.example.json itself.">
+          <option value="mine" ${saveTo() === "mine" ? "selected" : ""}>my levels.json</option>
+          <option value="repo" ${saveTo() === "repo" ? "selected" : ""}>the repo's levels.example.json</option></select></div>
+      <div class="status ${status.kind}" id="ar-status">${esc(status.text)}</div>
+      ${build ? `<div class="row small"><span class="warn">Backgrounds or water changed: the built scenes need a rebuild.</span>
+        <button id="ar-build">Build scenes</button></div>` : ""}`;
+  }
+
+  function setStatus(text, kind = "") {
+    status = { text, kind };
+    const el = $("ar-status");
+    if (el) { el.textContent = text; el.className = "status " + kind; }
+  }
+
+  // --- the SMW preview: sky, background, then the stage window -------------------------------
+
+  const loadImage = (url) => images[url] ||= new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; });
+
+  // one frame of a background, its placeholder sky filled with `sky` (and what's under it, if it has an under panel)
+  async function bgPanel(id, sky) {
+    const bg = A.S.smw.backgrounds[id], im = await loadImage(sheetUrl(bg.sheet));
+    if (!im) return null;
+    const [x, y, w, h] = bg.frames[0], c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const cx = c.getContext("2d", { willReadFrequently: true });
+    cx.drawImage(im, x, y, w, h, 0, 0, w, h);
+    const d = cx.getImageData(0, 0, w, h), ph = A.S.smw.placeholder;
+    let under = null;
+    if (bg.under) {
+      const u = document.createElement("canvas"); u.width = w; u.height = h;
+      u.getContext("2d").drawImage(im, bg.under[0], bg.under[1], w, h, 0, 0, w, h);
+      under = u.getContext("2d").getImageData(0, 0, w, h).data;
+    }
+    for (let i = 0; i < d.data.length; i += 4) {
+      if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) {
+        const from = under && !(under[i] === ph[0] && under[i + 1] === ph[1] && under[i + 2] === ph[2]) ? under : null;
+        const c3 = from ? [from[i], from[i + 1], from[i + 2]] : sky;
+        d.data[i] = c3[0]; d.data[i + 1] = c3[1]; d.data[i + 2] = c3[2]; d.data[i + 3] = 255;
+      }
+    }
+    cx.putImageData(d, 0, 0);
+    return c;
+  }
+
+  async function preview() {
+    const a = A.areas[A.sel], c = $("ar-prev");
+    if (!a || !c || !stage) return;
+    const e = entry() || {}, smw = A.S.smw;
+    const id = a.background || e.background || "S00", sky = a.sky || e.sky || smw.skies[2], shift = a.bg_shift || e.bg_shift || [0, 0];
+    const spot = scenes().find((s) => areaAt(s.x + 32, s.top + 16) === A.sel) || { x: Math.round(a.rect[0] + a.rect[2] / 2 - 32), top: Math.round(a.rect[1] + a.rect[3] / 2 - 16) };
+    const panel = await bgPanel(id, sky);
+    if (!panel || A.areas[A.sel] !== a || $("ar-prev") !== c) return;
+    const small = document.createElement("canvas"); small.width = 64; small.height = 32;
+    const cx = small.getContext("2d"), w = panel.width, h = panel.height;
+    cx.fillStyle = `rgb(${sky})`; cx.fillRect(0, 0, 64, 32);
+    const mod = (v, m) => ((v % m) + m) % m;
+    const bx = mod(spot.x + (shift[0] || 0), w), by = mod(spot.top - (smw.bg_y || 0) + (shift[1] || 0), h);
+    for (let oy = -by; oy < 32; oy += h) for (let ox = -bx; ox < 64; ox += w) cx.drawImage(panel, ox, oy);
+    cx.drawImage(stage, spot.x, spot.top, 64, 32, 0, 0, 64, 32);
+    const out = c.getContext("2d");
+    out.imageSmoothingEnabled = false;
+    out.clearRect(0, 0, c.width, c.height);
+    out.drawImage(small, 0, 0, c.width, c.height);
+  }
+
+  // --- the levels of the catalog ---------------------------------------------------------------
+
+  function renderLevels() {
+    const box = $("ar-levels");
+    if (!box) return;
+    const q = LV.filter.toLowerCase(), groups = Object.entries(cat().groups).map(([g, v]) => [g, v.name]);
+    const worlds = [...new Set([...cat().worlds, ...Object.values(LV.edits).map((l) => l.world)])];
+    const rows = editedLevels().filter((l) => !q || l.id.includes(q) || l.name.toLowerCase().includes(q) || (l.world || "").toLowerCase().includes(q)).slice(0, 60);
+    box.innerHTML = `<p class="small">Each level of the game (what an area's Level menu lists, and mario.json's "level" points to by its id).
+        Rename one, move it to another world or give it another group. Saved to the same place as the areas.</p>
+      <input type="search" id="lv-filter" placeholder="Filter" value="${esc(LV.filter)}">
+      <div class="ar-lvs">${rows.map((l) => `<div class="ar-lv ${LV.edits[l.id] ? "edited" : ""}" data-id="${esc(l.id)}">
+        <input type="text" data-f="name" value="${esc(l.name)}" title="${esc(l.id)}">
+        <select data-f="world">${options(worlds.map((w) => [w, w]), l.world)}</select>
+        <select data-f="group">${options([["", "(no group)"], ...groups], l.group || "")}</select></div>`).join("")}
+        ${editedLevels().length > rows.length ? `<p class="small muted">${editedLevels().length - rows.length} more: use the filter.</p>` : ""}</div>
+      <div class="sp-sec"><strong class="small">Add a level</strong>
+        <div class="sp-grid">
+          <label for="lv-name">Name</label><input type="text" id="lv-name" placeholder="1-1, Bonus Room...">
+          <label for="lv-id">Id</label><input type="text" id="lv-id" placeholder="${esc(A.S.game.toLowerCase())}-...">
+          <label for="lv-world">World</label><input type="text" id="lv-world" list="lv-worlds" placeholder="World 1">
+          <datalist id="lv-worlds">${worlds.map((w) => `<option value="${esc(w)}">`).join("")}</datalist>
+          <label for="lv-group">Group</label><select id="lv-group">${options([["", "(no group)"], ...groups], "")}</select></div>
+        <div class="row"><button id="lv-add" type="button">Add</button></div></div>
+      <div class="row"><button id="lv-save" class="primary" ${Object.keys(LV.edits).length ? "" : "disabled"}>Save levels</button>
+        <button id="lv-discard" ${Object.keys(LV.edits).length ? "" : "disabled"}>Discard</button></div>
+      <div class="status" id="lv-status">${esc(LV.note)}</div>`;
+  }
+
+  async function saveLevels() {
+    const out = await post("api/levels/save", { game: A.S.game, to: saveTo(), levels: Object.values(LV.edits) });
+    if (!out.ok) { LV.note = out.error; renderLevels(); return; }
+    A.S.catalog = out.catalog;
+    LV = { edits: {}, filter: LV.filter, note: `Saved to ${saveTo() === "mine" ? "levels.json" : "levels.example.json"}.`, open: true };
+    render();
+  }
+
+  async function post(url, body) {
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return await r.json();
+    } catch (err) {
+      return { ok: false, error: String(err) };
+    }
+  }
+
+  // --- saving -------------------------------------------------------------------------------
+
+  async function save() {
+    setStatus("Saving…");
+    const out = await post("api/sheets/areas/save", { sheet: A.id, areas: A.areas, to: saveTo() });
+    if (!out.ok) { setStatus(out.error || "Couldn't save.", "err"); return; }
+    const sel = A.sel, was = A.areas.length;
+    await open(A.id);
+    A.sel = Math.min(sel, A.areas.length - 1);
+    build = out.rebuild;
+    status = { text: `Saved ${A.areas.length} area${A.areas.length === 1 ? "" : "s"} to ${saveTo() === "mine" ? "levels.json" : "levels.example.json"}. The board has them now.${out.note ? " " + out.note : ""}`, kind: "ok" };
+    if (A.areas.length !== was) status.text += ` (${was - A.areas.length} off the image dropped.)`;
+    render();
+    redraw();
+  }
+
+  async function runBuild() {
+    setStatus("Building scenes… (a few minutes)");
+    const out = await post("scenes/api/build", {});
+    build = !out.ok;
+    setStatus(out.ok ? "Built. The board has the new scenes." : "Build failed: " + (out.output || out.error || ""), out.ok ? "ok" : "err");
+    if (out.ok && window.studio) window.studio.control({ action: "reload" });
+    renderActions();
+  }
+
+  // --- the form's events (it's redrawn often: listening on the form itself) ---------------------
+
+  const form = $("sh-form");
+
+  form.addEventListener("click", (ev) => {
+    if (!on()) return;
+    const t = ev.target, row = t.closest(".ar-row");
+    if (row) return select(+row.dataset.i);
+    if (t.id === "ar-del") return remove();
+    if (t.id === "ar-save") return save();
+    if (t.id === "ar-build") return runBuild();
+    if (t.id === "ar-discard") {
+      A.areas = JSON.parse(JSON.stringify(A.S.areas)); A.sel = -1; A.dirty = false;
+      status = { text: "", kind: "" };
+      render(); redraw();
+      return;
+    }
+    if (t.classList.contains("ar-sky")) {
+      const a = A.areas[A.sel];
+      if (t.dataset.sky) a.sky = t.dataset.sky.split(",").map(Number); else delete a.sky;
+      changed(); renderAreaForm(); renderActions(); redraw();
+      return;
+    }
+    if (t.id === "lv-add") {
+      const name = $("lv-name").value.trim(), world = $("lv-world").value.trim(), group = $("lv-group").value;
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const id = $("lv-id").value.trim() || `${A.S.game.toLowerCase()}-${slug}`;
+      if (!name || !world) { LV.note = "A level needs a name and a world."; return renderLevels(); }
+      if (editedLevels().some((l) => l.id === id)) { LV.note = `There's a level ${id} already.`; return renderLevels(); }
+      LV.edits[id] = { id, name, world, group };
+      LV.note = ""; LV.filter = name;
+      renderLevels(); renderAreaForm();
+      return;
+    }
+    if (t.id === "lv-save") return saveLevels();
+    if (t.id === "lv-discard") { LV.edits = {}; LV.note = ""; render(); }
+  });
+
+  form.addEventListener("toggle", (ev) => { if (ev.target.id === "ar-lv") LV.open = ev.target.open; }, true);
+
+  // text as it's typed (the list and the map follow); the rest on change
+  form.addEventListener("input", (ev) => {
+    if (!on()) return;
+    const t = ev.target;
+    if (t.id === "lv-filter") { LV.filter = t.value; renderLevels(); $("lv-filter").focus(); $("lv-filter").setSelectionRange(t.value.length, t.value.length); return; }
+    const a = A.areas[A.sel];
+    if (!a || t.id !== "ar-part") return;
+    if (t.value.trim()) a.part = t.value; else delete a.part;
+    changed(); renderList(); renderActions(); redraw();
+  });
+
+  form.addEventListener("change", (ev) => {
+    if (!on()) return;
+    const t = ev.target;
+    if (t.id === "ar-to") { localStorage.setItem("levelsSaveTo", t.value); return; }
+    const lv = t.closest(".ar-lv");
+    if (lv) {
+      const id = lv.dataset.id, cur = LV.edits[id] || { ...levelOf(id) };
+      cur[t.dataset.f] = t.value.trim();
+      if (t.dataset.f === "name" && !cur.name) return renderLevels();
+      LV.edits[id] = cur;
+      const base = levelOf(id);
+      if (base && base.name === cur.name && base.world === cur.world && (base.group || "") === (cur.group || "")) delete LV.edits[id];
+      renderLevels(); renderAreaForm(); renderList(); redraw();
+      return;
+    }
+    const a = A.areas[A.sel];
+    if (!a) return;
+    if (["ar-x", "ar-y", "ar-w", "ar-h"].includes(t.id)) {
+      const r = a.rect.slice(), i = ["x", "y", "w", "h"].indexOf(t.id.slice(3));
+      r[i] = Math.max(i > 1 ? 1 : 0, Math.round(+t.value) || 0);
+      a.rect = clampRect(r);
+    } else if (t.id === "ar-dx" || t.id === "ar-dy") {
+      const dx = $("ar-dx").value, dy = $("ar-dy").value;
+      if (dx === "" && dy === "") delete a.bg_shift; else a.bg_shift = [Math.round(+dx) || 0, Math.round(+dy) || 0];
+    } else if (t.dataset.k) {
+      const k = t.dataset.k;
+      if (TOGGLES.some(([n]) => n === k)) {
+        if (t.value === "") delete a[k]; else a[k] = t.value === "1";
+      } else if (t.value) a[k] = t.value; else delete a[k];
+    } else return;
+    changed();
+    renderAreaForm(); renderList(); renderActions(); redraw();
+  });
+
+  // where to scroll to on opening: the first scene
+  const focus = () => { const s = A && scenes()[0]; return s ? [s.x, s.top] : null; };
+
+  window.sheetAreas = {
+    open, close, html, render, draw, focus,
+    get active() { return on(); },
+    get dirty() { return !!A && A.dirty; },
+    get live() { return A ? A.live : false; },
+    set live(v) { if (A) A.live = v; },
+  };
+})();

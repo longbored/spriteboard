@@ -87,6 +87,10 @@ class BossBass(Enemy):
         "It stays about 20-28 s, then swims off (and before the minute change, and when he's leaving "
         "the scene); in the game it chases him the length of the level.",
     )
+    FLAGS = (
+        Setting("swims", True, "flag", "it swims: it only comes where all the scene is water (SMB3's 3-8 floats the "
+                "water up and down: a floating level isn't cut either way)"),
+    )
     SETTINGS = (
         Setting("swim_speed", 0x30, "1/16 px a frame", "its top speed across, swimming after him (the game's "
                 "distances, here slowed only as time is)"),

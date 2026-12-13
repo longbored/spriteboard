@@ -88,6 +88,7 @@ class Enemy:
     FLAGS = (
         Setting("spin", False, "flag", "now and then he spin-jumps onto it, and it goes up in a puff of smoke (one that's flipped or shrinks on a stomp does anyway)"),
         Setting("stomped", None, "choice", "what a stomp does, if not what its frames say: fall, knocked out and dropped off the bottom (SMW's Monty Mole, Swooper)", options=("fall",)),
+        Setting("swims", False, "flag", "it swims: it only comes where all the scene is water (a seabed), and nothing else does there (a level group's pool is cut to fit)"),
     )
     # Its settings (settings.py): each class adds its own; its theme entry can override any.
     SETTINGS = (

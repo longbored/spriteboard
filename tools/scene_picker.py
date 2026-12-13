@@ -4,9 +4,11 @@ dragging boxes over its map.
     .venv/bin/python tools/scene_picker.py        # then open http://localhost:8765
 
 It reads and writes spriteboard/sprites/mario.json (only the "pieces", "top",
-"sky", "underwater" and "slippery" of the level being saved, and for SMW its
-"background" and "bg_shift", adding the level if it's new) and can run
-tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps.
+"sky", "underwater" and "slippery" of the level being saved, adding the level if it's
+new) and can run tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps. An SMW
+level's background, sky and nudge are set in the studio's Sheets tab, per place on the
+map (levels.json: its areas), so a save here starts them only for a level that's new,
+and leaves the level's own as they are.
 
 The water and the ice are set per scene. Where all of a level's scenes agree, the
 level says it ("underwater": true, "slippery": true); where they don't, a scene
@@ -15,8 +17,9 @@ true, "surface": 8 (wading: the water starts at that panel row, 0 at the top),
 "waterfall": true, "ice": true, or "ice": [[32, 64]] (ice only on those
 stretches of the panel, x from 0 to 64). SMB3's dark areas give their enemies teal
 outlines: "outlines": "teal", the same way (the level's, or a scene's own).
-A scene's own enemy mix ("enemies": {...}, set in mario.json: the fish in a level's
-water room) is kept as it is.
+A scene's own "group" (of look-alike levels: levels.example.json; a place on the map says
+it in the Sheets tab instead), "enemies" (added to its group's pool: the fish in a level's
+water room) and "no_enemies" (held back), set in mario.json, are kept as they are.
 """
 import base64
 import io
@@ -100,7 +103,7 @@ def save(req):
     theme = json.loads(THEME.read_text())
     game, sheet = req["game"], req["sheet"]
     # [x, lo, hi, top, {"water": "none" | "underwater" | "wading" | "waterfall", "surface": rows,
-    #  "ice": true | [[x0, x1], ...] | null, "outlines": "black" | "teal", "enemies": {...}}]: each scene's own
+    #  "ice": true | [[x0, x1], ...] | null, "outlines": "black" | "teal", "group", "enemies": {...}, "no_enemies": [...]}]: each scene's own
     opts_in = [p[4] if len(p) > 4 else {} for p in req["pieces"]]
     water = [o.get("water", "none") for o in opts_in]
     sunk = [w == "underwater" for w in water]
@@ -133,8 +136,9 @@ def save(req):
             opts["ice"] = v                           # the level isn't icy, this scene (or part of it) is
         if tl and not all(teal):
             opts["outlines"] = "teal"                 # a dark area in a level that isn't all dark
-        if o.get("enemies"):
-            opts["enemies"] = o["enemies"]            # its own enemy mix (set in mario.json), kept
+        for key in ("group", "enemies", "no_enemies"):
+            if o.get(key):
+                opts[key] = o[key]                    # its own group, enemies added and held back (set in mario.json), kept
         rows.append(p + [opts] if opts else p if p[3] != top else p[:3])
     if i is None:
         level = {"name": req.get("name") or stages.level_name(game, Path(sheet).stem.split(" Stages - ", 1)[-1]), "sheet": sheet}
@@ -143,7 +147,8 @@ def save(req):
         levels.append(level)
     else:
         level = levels[i]
-    level["sky"] = [int(c) for c in req["sky"]]
+    if game != "SMW" or "sky" not in level:      # (SMW's is the Sheets tab's: kept as it is)
+        level["sky"] = [int(c) for c in req["sky"]]
     level["top"] = top
     level["pieces"] = rows
     level.setdefault("enemies", smw.default_enemies(sheet, any(wet)) if game == "SMW"
@@ -160,13 +165,8 @@ def save(req):
         level["slippery"] = True             # an ice level: Mario slides
     else:
         level.pop("slippery", None)
-    if game == "SMW":
+    if game == "SMW" and "background" not in level:      # (a new level's: the Sheets tab changes it)
         level["background"] = req["background"]
-        shift = [int(v) for v in req.get("bg_shift", [0, 0])]
-        if any(shift):
-            level["bg_shift"] = shift
-        else:
-            level.pop("bg_shift", None)
     level.pop("day_sky", None)               # (the level's sky is always drawn now)
     for k in ("surface", "waterfall", "ice"):
         level.pop(k, None)                   # (each scene says its own)

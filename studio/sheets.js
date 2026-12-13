@@ -5,6 +5,8 @@
 // folder whose names fit it best, each drawn with the boxes the board cuts from that
 // sheet over it, so you can see it's the right one before you use it. Your choices go
 // in sheets.json (over sheets.example.json, this repo's own names).
+//
+// A stage map also gets its areas (areas.js): the places on it, drawn over the image.
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -17,6 +19,8 @@
   let D = null;                  // its detail: boxes, candidates
   let shown = null;              // {src, label, file}: what the canvas shows (its file, or one tried)
   let img = null, note = "";
+  const areas = window.sheetAreas;
+  const isStage = (id) => /^(smb1|smb3|smw)\/stages\//.test(id);
 
   async function load() {
     S = await (await fetch("api/sheets")).json();
@@ -74,6 +78,7 @@
     D = await (await fetch("api/sheets/detail?id=" + encodeURIComponent(id))).json();
     const s = S.sheets.find((x) => x.id === id);
     if (!keepShown || !shown) shown = s && s.here ? { src: sheetUrl(id), label: s.file, file: null } : null;
+    if (isStage(id) && s && s.here) { if (!areas.active || !keepShown) await areas.open(id); } else areas.close();
     renderList();
     renderForm();
     await drawShown();
@@ -82,6 +87,7 @@
   function renderForm() {
     const s = S.sheets.find((x) => x.id === sel);
     if (!s) { $("sh-form").innerHTML = ""; return; }
+    areas.live = !(shown && shown.file);       // (trying another file: not the areas, they're on the one in use)
     $("sh-title").textContent = s.id;
     const where = s.file
       ? `${s.yours ? "Yours" : "Suggested"}: <code>${esc(s.file)}</code> ${s.here ? "✓" : `<span class="warn">not in your sprites folder</span>`}`
@@ -93,9 +99,12 @@
           ${c.file === s.file ? " · the one it has" : ""}</div></div>
       </div>`).join("");
     const trying = shown && shown.file && shown.file !== s.file;
+    const ar = areas.html();                 // (a stage map: its areas first, its file in a fold)
     $("sh-form").innerHTML = `<div class="sp-form-body">
       <div class="sp-head"><h3>${esc(s.name)}</h3><span class="muted">${esc(S.kinds[s.kind] || s.kind)}</span></div>
       <p class="small">${s.uses ? `For ${esc(s.uses)}.` : `<span class="muted">Not used by the board (yet): nothing needs it.</span>`}</p>
+      ${ar}
+      ${ar ? `<details class="sp-sec" ${trying ? "open" : ""}><summary><strong class="small">Its file</strong></summary>` : ""}
       ${s.built ? `<p class="small">Made here, from the other sheets, by <code>${esc(s.built)}</code>.</p>` : ""}
       <p class="small">${where}</p>
       ${trying ? `<div class="row"><button id="sh-use" class="primary">Use ${esc(shown.file.split("/").pop())}</button>
@@ -110,26 +119,37 @@
         <datalist id="sh-files">${S.files.map((f) => `<option value="${esc(f)}">`).join("")}</datalist>
         ${D.page ? `<a class="small" href="${esc(D.page)}" target="_blank" rel="noopener">Find it on The Spriters Resource ↗</a>` : ""}
       </div>`}
-    </div>`;
+      ${ar ? `</details>` : ""}
+    </div><div class="sp-actions" id="ar-actions" hidden></div>`;
+    areas.render();
   }
 
   async function drawShown() {
-    const c = $("sh-canvas"), cx = c.getContext("2d");
+    const c = $("sh-canvas");
     if (!shown) { c.width = c.height = 0; img = null; return; }
     img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = shown.src; });
+    paint();
+    if (!img) return;
+    const z = +$("sh-zoom").value;
+    const at = areas.active ? areas.focus() : D.boxes.length ? [Math.min(...D.boxes.map((b) => b[0])), Math.min(...D.boxes.map((b) => b[1]))] : null;
+    if (at) $("sh-scroll").scrollTo({ left: Math.max(0, at[0] * z - 40), top: Math.max(0, at[1] * z - 40) });
+  }
+
+  // the image as loaded (drawShown), with what goes over it: the boxes the board cuts, or a stage's areas
+  function paint() {
+    const c = $("sh-canvas"), cx = c.getContext("2d");
     if (!img) { c.width = c.height = 0; return; }
     const z = +$("sh-zoom").value;
     c.width = Math.round(img.width * z); c.height = Math.round(img.height * z);
     cx.imageSmoothingEnabled = false;
     cx.drawImage(img, 0, 0, c.width, c.height);
+    if (areas.active) return areas.draw(cx, z, img);
+    areas.draw(cx, z, img);
     cx.lineWidth = Math.max(1, Math.min(2, z));
     cx.strokeStyle = "#e5533d";
     for (const [x, y, w, h] of D.boxes) cx.strokeRect(x * z + 0.5, y * z + 0.5, w * z - 1, h * z - 1);
-    if (D.boxes.length) {
-      const x = Math.min(...D.boxes.map((b) => b[0])), y = Math.min(...D.boxes.map((b) => b[1]));
-      $("sh-scroll").scrollTo({ left: Math.max(0, x * z - 40), top: Math.max(0, y * z - 40) });
-    }
   }
+  window.sheetsRedraw = paint;
 
   async function choose(file) {
     const r = await fetch("api/sheets/choose", {
@@ -161,9 +181,15 @@
   $("sh-missing").onchange = renderList;
   $("sh-items").onclick = (e) => {
     const it = e.target.closest(".sh-item");
-    if (it) { note = ""; pick(it.dataset.id); }
+    if (!it) return;
+    if (areas.dirty && it.dataset.id !== sel && !confirm("Leave without saving this map's areas?")) return;
+    note = ""; pick(it.dataset.id);
   };
-  $("sh-zoom").onchange = drawShown;
+  $("sh-zoom").onchange = () => { const el = $("sh-scroll"), z0 = zoomWas, z = +$("sh-zoom").value;
+    const mid = [(el.scrollLeft + el.clientWidth / 2) / z0, (el.scrollTop + el.clientHeight / 2) / z0];
+    zoomWas = z; paint();
+    el.scrollTo({ left: mid[0] * z - el.clientWidth / 2, top: mid[1] * z - el.clientHeight / 2 }); };
+  let zoomWas = +$("sh-zoom").value;
   $("sh-form").addEventListener("click", (e) => {
     const cand = e.target.closest(".sh-cand");
     if (cand) return tryFile(cand.dataset.file);

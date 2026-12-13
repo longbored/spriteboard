@@ -43,6 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import smw  # noqa: E402
+from spriteboard.mario.levels import LevelCatalog  # noqa: E402
 from spriteboard.sheets import open_sheet, sheet_ids, sheet_map, sheet_path  # noqa: E402
 
 import numpy as np
@@ -80,11 +81,20 @@ def save(img, sheet, **kw):
     img.save(path, **kw)
 
 
-def piece_underwater(level, row):
-    """A scene's "underwater": its own (a 5th item {"underwater": ...} in mario.json's
-    [x, lo, hi, top, {...}]), else its level's; None if neither says."""
-    opts = row[1] if len(row) > 1 else {}
-    return opts.get("underwater", level.get("underwater"))
+LEVELS = LevelCatalog()           # the places drawn on the maps (levels.json: the Sheets tab)
+
+
+def piece_facts(level, x, row):
+    """What a scene is like (levels.py): its own settings (a 5th item {"underwater": ...} in
+    mario.json's [x, lo, hi, top, {...}]), else its area's (the place drawn on the map where
+    it sits), else its level's."""
+    top = row[0] if row else level["top"]
+    return LEVELS.facts(level, x, top, row[1] if len(row) > 1 else {})
+
+
+def piece_underwater(level, x, row):
+    """A scene's "underwater"; None if nothing says."""
+    return piece_facts(level, x, row)["underwater"]
 
 
 def rgb(img):
@@ -416,11 +426,11 @@ def build_smw(theme):
             sheets[name] = open_sheet(name).convert("RGBA")
         return sheets[name]
 
-    def bg_window(frame, bx, by, fill):
+    def bg_window(bg, frame, bx, by, fill):
         """64x32 of a background panel from (bx, by), wrapping around across and
         down; its placeholder sky filled with `fill` (the level's sky color)."""
         x, y, w, h = frame
-        panel = smw.panel(sheet(bgs_sheet), bg, frame)      # (with what's under it: the Arches' flames)
+        panel = smw.panel(sheet(bg["sheet"]), bg, frame)      # (with what's under it: the Arches' flames)
         out = Image.new("RGBA", (W, H))
         for oy in range(-by, H, h):
             for ox in range(-bx, W, w):
@@ -448,8 +458,6 @@ def build_smw(theme):
         st = smw_codes(stage)
         st = np.pad(st, ((0, 16), (0, 16)), constant_values=-1)    # (a tile off the stage's edge)
         st_rgba = np.pad(np.asarray(stage), ((0, 16), (0, 16), (0, 0)))
-        bg = bgs[level.get("background", "S00")]
-        bgs_sheet = bg["sheet"]
         # the level's scenes' stage tiles (on the stage's own 16 px grid), and which
         # sheet has most of them: a tile on several sheets comes from that one
         grids, votes = [], {}
@@ -526,9 +534,12 @@ def build_smw(theme):
             anims = [[ax - x, ay - top, name] for ax, ay, name in found[level["sheet"]]
                      if ax - x < W and ay - top < H
                      and ax - x + smw.TILE_ANIMS[name][0][2] > 0 and ay - top + smw.TILE_ANIMS[name][0][3] > 0]
-            bx, by = smw.window(level, x, top, bg)
+            # its background, sky and nudge: its own, its area's, its level's
+            facts = piece_facts(level, x, row)
+            bg = bgs[facts["background"] or "S00"]
+            bx, by = smw.window({"sheet": level["sheet"], "bg_shift": facts["bg_shift"] or [0, 0]}, x, top, bg)
             refs = []
-            for im in [bg_window(f, bx, by, tuple(level["sky"])) for f in bg["frames"]]:
+            for im in [bg_window(bg, f, bx, by, tuple(facts["sky"])) for f in bg["frames"]]:
                 refs.append([len(cells) % 16 * W, len(cells) // 16 * H])
                 cells.append(im)
             # the scene's "tileset": the sheet most of its tiles are on (those don't name it)
@@ -543,7 +554,7 @@ def build_smw(theme):
                            "tileset": main, "dx": x - gx0, "dy": top - gy0, "grid": grid,
                            "bg": refs, "fps": bg["fps"], "bg_at": [bx, by],
                            "background": "black",     # (opaque: the game's own background and sky)
-                           "underwater": bool(piece_underwater(level, row))})
+                           "underwater": bool(facts["underwater"])})
             if smw.fish_layer(level["sheet"]):
                 band = fish_band(top)
                 if band is not None:     # the fish across the whole layer, 8 cells wide
@@ -613,7 +624,7 @@ def main():
             n_sky, n_black = int((window == sky).sum()), int((window == 0).sum())
             mostly_black = values[counts.argmax()] == 0 and n_sky * 4 < n_black
             bg = sky if (n_sky or values[counts.argmax()] != 0) and not mostly_black else 0
-            wet = piece_underwater(level, row)
+            wet = piece_underwater(level, x, row)
             if wet:
                 bg = 0
             gx0, gy0 = x // 16 * 16, band + (top - band) // 16 * 16

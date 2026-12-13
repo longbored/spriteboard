@@ -43,6 +43,7 @@ from main import HERE, load_config, local_zone
 from spriteboard.mario import THEME_FILE, MarioScene
 from spriteboard.mario.common import _visible
 from spriteboard.mario.games import TUNING_LOCAL
+from spriteboard.mario.levels import EXAMPLE as LEVELS_EXAMPLE, LOCAL as LEVELS_LOCAL
 from spriteboard.mario.scene import NotEnough
 from spriteboard.mario.touch import touching
 from spriteboard.scene import W, H
@@ -51,6 +52,7 @@ from spriteboard.sheets import (MANIFEST, MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL,
                                 sheet_path, sprites_dir, use_sheets)
 
 sys.path.insert(0, str(HERE / "tools"))
+import level_editor  # noqa: E402
 import scene_picker as picker  # noqa: E402
 import sheet_mapper  # noqa: E402
 import site_settings  # noqa: E402
@@ -86,17 +88,21 @@ def _in_view(e):
 
 
 def enemy_uses(levels):
-    """{enemy: [[where, weight], ...]} from Board.level_mixes: each level's mix (where it's
-    used), and each scene's own mix as "1-1 (x=40)"."""
-    out = {}
+    """{enemy: [{"where", "levels", "weight", "added"}, ...]} from Board.level_mixes: where each
+    comes in, by group ("SMB3 Fortress": the levels whose scenes are in it, "weight" the
+    most it has there), and, apart, each level it's added to ("SMB3 3-8", "added": true)."""
+    found = {}
     for lv in levels:
-        for kind, weight in lv["enemies"].items():
-            out.setdefault(kind, []).append([lv["name"], weight])
         for sc in lv["scenes"]:
-            if sc["own"]:
-                for kind, weight in sc["enemies"].items():
-                    out.setdefault(kind, []).append([f"{lv['name']} (x={sc['x']})", weight])
-    return out
+            for kind, weight in sc["enemies"].items():
+                added = kind in sc["adds"]
+                where = lv["name"] if added else f"{lv['game']} {sc['group_name'] or 'no group'}"
+                use = found.setdefault(kind, {}).setdefault((added, where), {"levels": set(), "weight": 0})
+                use["levels"].add(lv["name"])
+                use["weight"] = max(use["weight"], weight)
+    return {kind: [{"where": where, "levels": len(use["levels"]), "weight": use["weight"], "added": added}
+                   for (added, where), use in sorted(uses.items(), key=lambda it: (it[0][0], it[0][1].lower()))]
+            for kind, uses in found.items()}
 
 
 class Board:
@@ -118,11 +124,12 @@ class Board:
     @staticmethod
     def _files_stamp():
         """When the theme's files last changed (the picker saves mario.json; a build
-        rewrites scenes.json and the scene sheets; the Sheets tab saves sheets.json)."""
+        rewrites scenes.json and the scene sheets; the Sheets tab saves sheets.json, and the
+        areas and levels in levels.json or levels.example.json)."""
         folder = THEME_FILE.parent
         built = [sheet_path(s) for s in ("smw/built/scenes", "smw/built/scene-tiles", "smb3/built/scene-tiles")]
         files = list(folder.glob("*.json")) + [f for f in built if f is not None and f.exists()]
-        files += [f for f in (MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL, TUNING_LOCAL) if f.exists()]
+        files += [f for f in (MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL, TUNING_LOCAL, LEVELS_EXAMPLE, LEVELS_LOCAL) if f.exists()]
         return tuple(sorted((f.name, f.stat().st_mtime) for f in files))
 
     def _build(self):
@@ -149,7 +156,7 @@ class Board:
                          else "underwater")
                 ice = floor["ice"] and ("ice" if floor["ice"] is True
                                         else "ice " + " ".join(f"{a}-{b}" for a, b in floor["ice"]))
-                tags = [t for t, on in (("night", lv["night"]), (water, piece[4]), (ice, ice),
+                tags = [t for t, on in (("night", floor["night"]), (water, piece[4]), (ice, ice),
                                         ("teal outlines", floor["outlines"] == "teal"),
                                         ("indoor", piece[3] and not piece[4] and lv["game"] != "SMW")) if on]
                 label = f"{lv['name'] or '?'}, x={x}"
@@ -213,15 +220,24 @@ class Board:
 
     def level_mixes(self):
         """Each level's enemy mix as the scene uses it (after the stand-ins), and each
-        scene's (piece's) mix, with whether it's its own: the level's mix is only listed
-        where some scene uses it. [{"game", "name", "enemies", "scenes": [{"x", "enemies", "own"}]}]"""
+        scene's (piece's), with its group and which of it is added (its level's and its own
+        "enemies": the rest is the group's pool) or held back; the level's mix is only listed
+        where some scene uses it. [{"game", "name", "group", "group_name", "enemies", "adds",
+        "held", "scenes": [{"x", "group", "group_name", "enemies", "adds", "held", "own"}]}]
+        ("own": the scene's mix isn't its level's)."""
+        cat = self.scene.level_catalog
+
+        def named(game, gid):
+            return (cat.group(game, gid) or {}).get("name", gid) if gid else None
         out = []
         for lv in self.scene.levels:
-            scenes = [{"x": piece[5][1], "enemies": piece[9]["enemies"], "own": piece[9]["enemies"] != lv["enemies"]}
-                      for piece in lv["pieces"]]
+            scenes = [{"x": piece[5][1], "group": piece[9]["group"], "group_name": named(lv["game"], piece[9]["group"]),
+                       "enemies": piece[9]["enemies"], "adds": piece[9]["adds"], "held": piece[9]["held"],
+                       "own": piece[9]["enemies"] != lv["enemies"]} for piece in lv["pieces"]]
             shared = any(not sc["own"] for sc in scenes)
-            out.append({"game": lv["game"], "name": lv["name"] or "?",
-                        "enemies": lv["enemies"] if shared else {}, "scenes": scenes})
+            out.append({"game": lv["game"], "name": lv["name"] or "?", "group": lv["group"],
+                        "group_name": named(lv["game"], lv["group"]), "enemies": lv["enemies"] if shared else {},
+                        "adds": lv["adds"], "held": lv["held"], "scenes": scenes})
         return out
 
     def oneup_at(self, game, where):
@@ -324,6 +340,8 @@ class Board:
             parts.append("enemies outlined in teal (a dark area)")
         if s.floor["enemies"] != s.level["enemies"]:
             parts.append("its own enemies (not the level's)")
+        if s.floor["group"] != s.level["group"]:
+            parts.append(f"its own group ({s.floor['group']})")
         return "; ".join(parts)
 
     # --- controls -------------------------------------------------------------------
@@ -956,6 +974,13 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(tuning_editor.state())
         if url.path == "/api/sheets/detail":
             return self._json(sheet_mapper.detail(q.get("id", [""])[0]))
+        if url.path == "/api/sheets/areas":               # a stage's areas, its scenes and the game's levels
+            sheet = q.get("id", [""])[0]
+            if not sheet.startswith(("smb1/", "smb3/", "smw/")):
+                return self._json({"error": "not a sheet"}, 400)
+            return self._json(level_editor.areas_state(sheet))
+        if url.path == "/api/levels":                     # a game's levels and groups
+            return self._json(level_editor.catalog_state(q.get("game", ["SMB1"])[0]))
         if url.path == "/api/sheets/file":                # any PNG in sprites_dir, by its path there
             found = sheet_mapper.file_path(q.get("path", [""])[0])
             if found is None:
@@ -990,6 +1015,16 @@ class Handler(SimpleHTTPRequestHandler):
             except (KeyError, ValueError, TypeError) as err:
                 return self._json({"ok": False, "error": str(err)}, 400)
             with self.board.lock:                       # the board, with the sheets as they are now
+                self.board.control({"action": "reload"})
+            return self._json(out)
+        if urlparse(self.path).path in ("/api/sheets/areas/save", "/api/levels/save"):
+            req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            try:
+                out = (level_editor.save_areas(req) if urlparse(self.path).path.endswith("/areas/save")
+                       else level_editor.save_levels(req))
+            except (KeyError, ValueError, TypeError) as err:
+                return self._json({"ok": False, "error": str(err)}, 400)
+            with self.board.lock:                       # the board, with the areas and levels as saved
                 self.board.control({"action": "reload"})
             return self._json(out)
         if urlparse(self.path).path == "/api/impact":

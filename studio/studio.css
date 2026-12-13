@@ -353,3 +353,24 @@ main.sheets code { overflow-wrap: anywhere; }
 .st-field > label { align-self: start; padding-top: 5px; }
 #st-board .st-field { grid-template-columns: 7.5em minmax(0, 1fr); }
 #st-board fieldset { padding-left: 10px; padding-right: 10px; }
+
+/* Sheets tab: a stage map's areas */
+.ar-sec { gap: 6px; }
+#sh-form summary { cursor: pointer; }
+.ar-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.ar-row:hover { background: var(--panel); }
+.ar-row.on { background: #33383e; }
+.ar-chip { width: 12px; height: 12px; border-radius: 3px; }
+.ar-name { overflow-wrap: anywhere; font-size: 13px; }
+.ar-scenes { grid-column: 2 / 4; }
+.ar-skies { display: flex; flex-wrap: wrap; gap: 4px; }
+.ar-skies .ar-swatch { width: 20px; height: 20px; cursor: pointer; border: 1px solid #fff3; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; }
+.ar-skies .ar-swatch.on { outline: 2px solid #e0b44c; outline-offset: 1px; }
+#ar-prev { width: 256px; max-width: 100%; height: auto; aspect-ratio: 2 / 1; image-rendering: pixelated; background: #000; border: 1px solid var(--line); }
+.ar-lvs { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.ar-lv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 6px; }
+.ar-lv input { grid-column: 1 / 3; }
+.ar-lv.edited { background: #2c3340; }
+main.sheets .sp-form select, main.sheets .sp-form input[type=text], main.sheets .sp-form input[type=search] { min-width: 0; max-width: 100%; }
+#ar-areaform .sp-xywh { flex-wrap: wrap; gap: 4px 8px; }
+#ar-areaform .sp-xywh input[type=number] { width: 3.6em; }

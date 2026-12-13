@@ -216,7 +216,7 @@
     }
     if (levels.length) {
       html += "<h4>Levels</h4>" + levels.map(({ lv, i }) => `<div class="side-item in${view && view.kind === "level" && view.i === i ? " on" : ""}"
-        data-view="level" data-index="${i}" title="The enemies this level uses, and each scene's own">${esc(lv.name.replace(new RegExp("^" + GAME + " "), ""))} <span class="muted">${lv.scenes.length}</span></div>`).join("");
+        data-view="level" data-index="${i}" title="The group this level is in, the enemies it uses, and each scene's own">${esc(lv.name.replace(new RegExp("^" + GAME + " "), ""))} <span class="muted">${lv.scenes.length}</span></div>`).join("");
     }
     return html;
   }
@@ -308,15 +308,23 @@
   });
 
   function levelHtml(lv) {
-    const mix = (m) => Object.keys(m).length
-      ? Object.entries(m).map(([k, w]) => `<a href="#sprites" class="ref" data-enemy="${esc(k)}">${esc(k)}</a>${w !== 1 ? ` <span class="dim">×${w}</span>` : ""}`).join(", ")
-      : '<span class="dim">none</span>';
+    // a mix: the group's pool, then what the level or scene adds (marked), and what it holds back
+    const kind = (k, w, adds) => `<a href="#sprites" class="ref" data-enemy="${esc(k)}">${esc(k)}</a>${w !== 1 ? ` <span class="dim">×${w}</span>` : ""}${
+      k in adds ? ' <span class="dim" title="added to the pool of its group by this level or scene (the &quot;enemies&quot; in mario.json)">(added)</span>' : ""}`;
+    const mix = (m, adds, held) => {
+      const ks = Object.entries(m).sort(([a], [b]) => (a in adds) - (b in adds));    // (the pool first)
+      const list = ks.length ? ks.map(([k, w]) => kind(k, w, adds)).join(", ") : '<span class="dim">none</span>';
+      return list + (held.length ? `<div class="small dim">Held back: ${held.map(esc).join(", ")}</div>` : "");
+    };
+    const group = (g, name) => g ? `${esc(name || g)} <span class="dim">(${esc(g)})</span>` : '<span class="dim">none</span>';
     const plain = lv.scenes.filter((sc) => !sc.own).map((sc) => sc.x);
     const shared = Object.keys(lv.enemies).length
-      ? `<div class="sp-used">Enemies: ${mix(lv.enemies)}</div>
+      ? `<div class="sp-used">Group: ${group(lv.group, lv.group_name)}</div>
+         <div class="sp-used">Enemies: ${mix(lv.enemies, lv.adds, lv.held)}</div>
          <div class="small dim">Scenes at x=${plain.join(", ")} use this mix.</div>`
       : '<div class="small dim">Every scene here has its own mix.</div>';
-    const own = lv.scenes.filter((sc) => sc.own).map((sc) => `<div class="sp-used">x=${sc.x} <span class="dim">its own mix:</span> ${mix(sc.enemies)}</div>`).join("");
+    const own = lv.scenes.filter((sc) => sc.own).map((sc) => `<div class="sp-used">x=${sc.x} <span class="dim">its own:</span>
+      ${sc.group !== lv.group ? `${group(sc.group, sc.group_name)}: ` : ""}${mix(sc.enemies, sc.adds, sc.held)}</div>`).join("");
     return { title: esc(lv.name), html: `${shared}${own}` };
   }
 
@@ -600,12 +608,14 @@
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-  // where an enemy comes on: the levels whose mix lists it (set in mario.json's "enemies" per level)
+  // where an enemy comes on: by group (the levels whose scenes are in a group that has it in its pool), and the
+  // levels that add it to their own (a level's "enemies" in mario.json; the pools are levels.example.json's)
   function usedIn() {
-    const levels = (S.used_in || {})[M.name] || [];
-    const list = levels.map(([n, w]) => `${esc(n)}${w !== 1 ? ` <span class="dim">×${w}</span>` : ""}`).join(", ");
-    return `<div class="sp-used" title="The levels whose enemy mix has it, with its weight there (a level's &quot;enemies&quot; in mario.json)">Used in: ${
-      list || '<span class="dim">no level yet; it only comes on where a level lists it</span>'}</div>`;
+    const uses = (S.used_in || {})[M.name] || [];
+    const list = uses.map((u) => `${esc(u.where)}${!u.added && u.levels > 1 ? ` <span class="dim">(${u.levels} levels)</span>` : ""}${
+      u.weight !== 1 ? ` <span class="dim">×${u.weight}</span>` : ""}${u.added ? ' <span class="dim">(added)</span>' : ""}`).join(", ");
+    return `<div class="sp-used" title="Each group of look-alike levels that has it in its pool, and each level that adds it, with its weight there">Used in: ${
+      list || '<span class="dim">no group or level yet: it only comes on where the pool of a group or a level lists it</span>'}</div>`;
   }
 
   // what an effect is, where it shows, and how its frames are laid out

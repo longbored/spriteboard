@@ -234,18 +234,17 @@ def settings(req):
 
 
 def _used_in(theme):
-    """{enemy: [[level name, weight], ...]}: the levels whose mix has it, or one of
-    whose scenes' own mixes does ("2-2 (a scene)"). Those mixes are the only place an
-    enemy is put in a level (nothing else limits where it goes)."""
+    """{enemy: [{"where": level name, "levels": 1, "weight", "added": True}, ...]}: the levels
+    that add it to their group's pool ("enemies" of a level, or of one of its scenes). The
+    studio puts each group's pool in too (studio.enemy_uses), as the scene resolves them."""
     out = {}
     for level in theme.get("levels", []):
         name = level.get("name", level.get("sheet", "?"))
-        for kind, weight in level.get("enemies", {}).items():
-            out.setdefault(kind, []).append([name, weight])
-        for piece in level.get("pieces", []):
-            own = piece[-1].get("enemies", {}) if isinstance(piece[-1], dict) else {}
-            for kind, weight in own.items():
-                out.setdefault(kind, []).append([f"{name} (x={piece[0]})", weight])
+        mixes = [level.get("enemies", {})] + [p[-1].get("enemies", {}) for p in level.get("pieces", [])
+                                              if isinstance(p[-1], dict)]
+        for mix in mixes:
+            for kind, weight in mix.items():
+                out.setdefault(kind, []).append({"where": name, "levels": 1, "weight": weight, "added": True})
     return out
 
 

@@ -77,6 +77,9 @@ class Swimmer(Passer):
         Setting("speed_left", None, "px/s", "leftwards, where that isn't its speed (SMB3's Spike Cheep: twice "
                 "as fast on the screen as rightwards)"),
     )
+    FLAGS = (
+        Setting("swims", True, "flag", "it swims: it only comes where all the scene is water (a seabed)"),
+    )
 
     @classmethod
     def plan(cls, scene, frames, behavior):
@@ -119,6 +122,9 @@ class Beetle(Swimmer):
     and gravity as elsewhere. He hops off before his head is at the panel's top, and it comes back
     to its level. High, it passes over his head, as a Swimmer does."""
     BEHAVIORS = ("beetle",)
+    FLAGS = (
+        Setting("swims", False, "flag", "it flies: it comes anywhere but a seabed"),
+    )
     RIDE_SHARE = 0.8      # how often it comes low (one he can ride), not high over his head
     RIDE_ROOM = 26        # px of his walk he needs behind him to hop off backwards, clear of it (hero._hop_off)
     RIDE_TOP = 6          # px its top is up, low: his feet on it, his head still on the panel
@@ -205,6 +211,9 @@ class Dozer(Passer):
         Frames("zs", "its Z's drifting up while it dozes", many=True),
     )
     ROOMY = True
+    FLAGS = (
+        Setting("swims", True, "flag", "it swims: it only comes where all the scene is water (a seabed)"),
+    )
     SETTINGS = (
         Setting("speed", slowed(60), "px/s", "swimming in (slowing to a stop on the seabed)"),
         Setting("doze", (3.0, 5.0), "s", "it dozes on the seabed", game=PANEL),
@@ -245,6 +254,7 @@ class Blooper(Passer):
         Frames("kid", "its babies following it (with followers set; else smaller copies aren't drawn, its walk is)", many=True),
     )
     FLAGS = (
+        Setting("swims", True, "flag", "it swims: it only comes where all the scene is water (a seabed)"),
         Setting("followers", 0, "", "babies trailing after it along the way it's come (SMB3's Blooper with kids: 4)"),
         Setting("spacing", 12, "px", "between each baby and the one ahead, along that way (SMB3: 8 frames of it "
                 "apart, by the trail of where it's been it keeps; a pulse there goes about 12 px in that)"),

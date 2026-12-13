@@ -45,8 +45,7 @@
   #all figure.off:hover img { border-color:transparent; }
   .skies .swatch { cursor:pointer; width:20px; height:20px; }
   .skies .swatch.on { outline:2px solid var(--pick); outline-offset:1px; }
-  #bgThumb { width:100%; max-width:384px; height:auto; image-rendering:pixelated; display:block; border:1px solid var(--line); margin-top:4px; }
-  .smw-only { display:none; }
+    .smw-only { display:none; }
   body.smw .smw-only { display:block; }
   body.smw .not-smw { display:none; }
 </style>
@@ -96,16 +95,9 @@
     <button id="pickSky">Pick from map</button>
   </div>
   <div class="smw-only">
-    <div class="row"><label>Background</label><select id="bgSel"></select></div>
-    <canvas id="bgThumb"></canvas>
-    <div class="row">
-      <label>Nudge background</label>
-      <label>across</label><input type="number" id="bgDx" value="0" step="8">
-      <label>down</label><input type="number" id="bgDy" value="0" step="4">
-    </div>
-    <div class="row skies" id="skyRow"><label>Sky</label><span id="skyPick"></span><span class="help" id="skyShare"></span></div>
-    <p class="help" id="noSky" hidden>This background has no sky showing, so it has no sky color.</p>
-    <p class="help">The background lies on the stage as the game draws it, so a scene shows just what's around it on the map. Where the background shows sky, it's the color picked here. The nudge shifts it, for every scene of this level.</p>
+    <div class="row"><label>Background</label><span class="swatch" id="bgSky"></span><span id="bgInfo"></span></div>
+    <p class="help">The background, its sky color and its nudge are set per place on the map, in the
+      <a href="../#sheets" id="toSheets">Sheets tab</a>, where a map's places are drawn. What's behind the map here is the level's own.</p>
   </div>
   <h4>Scenes</h4>
   <table>
@@ -147,7 +139,7 @@ let GAME = localStorage.getItem("studioGame") || localStorage.getItem("pickerGam
 let S = null;              // /api/state
 let cur = null;            // the open map entry
 let img = null, px = null; // its image and pixels
-let pieces = [];           // [{x, top, lo, hi, water, surface, ice, outlines, enemies}] (water: none/underwater/wading/waterfall; ice: null, true or [[x0, x1], ...])
+let pieces = [];           // [{x, top, lo, hi, water, surface, ice, outlines, enemies, no_enemies, group}] (water: none/underwater/wading/waterfall; ice: null, true or [[x0, x1], ...])
 let sel = -1, dirty = false, pickingSky = false;
 let sky = [0, 0, 0];
 let hero = null;           // mirrored stand frame canvas
@@ -269,42 +261,9 @@ function tileAt(c, fr, bx, by, dx, dy, dw, dh, z = 1) {
   c.restore();
 }
 function smwPanel() {
-  const sel = $("bgSel");
-  if (!sel.options.length)
-    for (const [id, bg] of Object.entries(S.smw.backgrounds)) {
-      const o = document.createElement("option"); o.value = id;
-      o.textContent = `${id} · ${bg.name}${bg.fps ? " (animated)" : ""}`; sel.appendChild(o);
-    }
-  sel.value = bgId; $("bgDx").value = bgShift[0]; $("bgDy").value = bgShift[1];
-  const sp = $("skyPick"); sp.innerHTML = "";
-  // the 8 from the sheet's notes, then the game's own for this level if it's another
-  const skies = S.smw.skies.slice();
-  for (const c of [cur.sky, sky]) if (c && !skies.some(s => s.join() === c.join())) skies.push(c);
-  for (const c of skies) {
-    const e = document.createElement("span"); e.className = "swatch" + (c.join() === sky.join() ? " on" : "");
-    e.style.background = `rgb(${c})`; e.title = c.join(", ");
-    e.onclick = () => { sky = c.slice(); setDirty(true); smwPanel(); draw(); };
-    sp.appendChild(e);
-  }
-  bgThumb();
-}
-async function bgThumb() {
-  const id = bgId, f = await bgFrame(id, 0), t = $("bgThumb");
-  if (id !== bgId) return;
-  // the sky setting only where the background shows some sky
-  const share = f.skyShare;
-  $("skyRow").hidden = share === 0; $("noSky").hidden = share !== 0;
-  $("skyShare").textContent = share ? `${share < 0.01 ? "under 1" : Math.round(share * 100)}% of this background` : "";
-  t.width = f.width; t.height = f.height;
-  const tc = t.getContext("2d");
-  tc.fillStyle = `rgb(${sky})`; tc.fillRect(0, 0, t.width, t.height); tc.drawImage(f, 0, 0);
-  // the selected scene's window
-  const p = pieces[sel];
-  if (p && img) {
-    const [bx, by] = bgWindow(p);
-    tc.strokeStyle = "#ff5ad1"; tc.lineWidth = 2;
-    for (const ox of [0, -t.width]) for (const oy of [0, -t.height]) tc.strokeRect(bx + ox, by + oy, W, H);
-  }
+  const bg = S.smw.backgrounds[bgId];
+  $("bgSky").style.background = `rgb(${sky})`;
+  $("bgInfo").textContent = `${bgId} · ${bg.name}` + (bgShift[0] || bgShift[1] ? `, nudged ${bgShift.join(", ")}` : "");
 }
 
 // the game's maps by world (the studio's shared list, scene-list.js): the open one with its scenes
@@ -337,7 +296,7 @@ async function open(m) {
     const surface = o.surface ?? L.surface, fall = o.waterfall ?? L.waterfall;
     const water = fall ? "waterfall" : surface != null ? "wading" : (o.underwater ?? L.underwater) ? "underwater" : "none";
     return { x, lo, hi, top: top ?? L.top, water, surface: surface ?? 8, ice: o.ice ?? L.ice ?? (L.slippery ? true : null),
-             outlines: o.outlines ?? L.outlines ?? "black", enemies: o.enemies };   // (its own enemy mix, kept as it is)
+             outlines: o.outlines ?? L.outlines ?? "black", enemies: o.enemies, no_enemies: o.no_enemies, group: o.group };   // (its own enemies, held back and group: kept as they are)
   }) : [];
   sky = L ? L.sky.slice() : isSMW() ? (m.sky || S.smw.skies[2]).slice() : guessSky();
   bgId = (L && L.background) || m.background || "S00";
@@ -510,7 +469,6 @@ function smwPreview(p) {
   };
   paint();
   if (bg.fps || mine.length) anim = setInterval(paint, 1000 / 30);
-  bgThumb();
 }
 
 function list() {
@@ -695,9 +653,7 @@ $("discard").onclick = () => {
   if (!dirty || !confirm("Discard unsaved changes to " + cur.name + "?")) return;
   setDirty(false); open(cur);                    // as last saved (or empty, if it never was)
 };
-$("bgSel").onchange = () => { bgId = $("bgSel").value; setDirty(true); smwPanel(); draw(); };
-$("bgDx").onchange = () => { bgShift[0] = Math.round(+$("bgDx").value); setDirty(true); draw(); };
-$("bgDy").onchange = () => { bgShift[1] = Math.round(+$("bgDy").value); setDirty(true); draw(); };
+$("toSheets").onclick = (e) => { if (window.parent !== window) { e.preventDefault(); window.parent.location.hash = "sheets"; } };   // (in the studio: its tab)
 $("build").onclick = async () => {
   if (dirty && !confirm("Build without saving your changes first?")) return;
   $("build").disabled = true; status("Building scenes…");
@@ -712,7 +668,7 @@ async function save() {
   if (!cur) return;
   if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
   const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky, background: bgId, bg_shift: bgShift,
-                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, enemies: p.enemies }]) };
+                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, enemies: p.enemies, no_enemies: p.no_enemies, group: p.group }]) };
   const r = await (await fetch("api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }
   setDirty(false);

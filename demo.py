@@ -56,10 +56,10 @@ def describe(scene, n, li, pi, theme_levels):
     lv = theme_levels[li]
     x, *_rest = lv["pieces"][pi]
     extra = []
-    if scene.levels[li]["night"]:
-        extra.append("night")
     piece = scene.levels[li]["pieces"][pi]
     floor = piece[9]
+    if floor["night"]:
+        extra.append("night")
     if floor["waterfall"]:
         extra.append("waterfall")
     elif floor["surface"] is not None:

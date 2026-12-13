@@ -3,6 +3,7 @@
     "levels": [
         {
             "name": "SMB1 1-1",
+            "level": "smb1-1-1",
             "sheet": "smb1/stages/1-1",
             "sky": [92, 148, 252],
             "top": 183,
@@ -11,17 +12,11 @@
                 [0, 0, 48],
                 [176, 0, 48],
                 [244, 0, 48]
-            ],
-            "_enemies": "which enemies walk on in this level, and how often each is picked",
-            "enemies": {
-                "smb1_goomba": 3,
-                "smb1_koopa": 1,
-                "smb1_beetle": 0.5,
-                "smb1_paratroopa": 0.75
-            }
+            ]
         },
         {
             "name": "SMB1 1-2",
+            "level": "smb1-1-2",
             "sheet": "smb1/stages/1-2",
             "sky": [92, 148, 252],
             "top": 375,
@@ -29,15 +24,11 @@
             "pieces": [
                 [560, 0, 48, 423],
                 [2572, 0, 48]
-            ],
-            "enemies": {
-                "smb1_goomba": 3,
-                "smb1_koopa": 1,
-                "smb1_beetle": 0.5
-            }
+            ]
         },
         {
             "name": "SMB1 1-3",
+            "level": "smb1-1-3",
             "sheet": "smb1/stages/1-3",
             "sky": [92, 148, 252],
             "top": 183,
@@ -45,17 +36,11 @@
             "pieces": [
                 [664, 0, 48, 39],
                 [944, 0, 48]
-            ],
-            "enemies": {
-                "smb1_goomba": 3,
-                "smb1_koopa": 1,
-                "smb1_beetle": 0.5,
-                "smb1_koopa_red": 1,
-                "smb1_paratroopa_red": 0.75
-            }
+            ]
         },
         {
             "name": "SMB1 1-4",
+            "level": "smb1-1-4",
             "sheet": "smb1/stages/1-4",
             "sky": [92, 148, 252],
             "top": 135,
@@ -65,14 +50,14 @@
                 [624, 0, 48, 119],
                 [2080, 0, 48]
             ],
+            "_enemies": "which enemies this level adds to its group's pool (levels.example.json), and how often each is picked; only what belongs to this level. \"no_enemies\" holds a pool enemy back",
             "enemies": {
-                "smb1_goomba": 3,
-                "smb1_beetle": 1,
                 "smb1_flame": 1.5
             }
         },
         {
             "name": "SMB1 2-1",
+            "level": "smb1-2-1",
             "sheet": "smb1/stages/2-1",
             "sky": [92, 148, 252],
             "top": 136,
@@ -81,30 +66,22 @@
                 [1424, 0, 48, 183],
                 [2592, 0, 48, 423],
                 [1536, 0, 36, 136, {"props": [["smb1_cloud_lift", 0, 25]]}]
-            ],
-            "enemies": {
-                "smb1_goomba": 3,
-                "smb1_koopa": 1,
-                "smb1_beetle": 0.5,
-                "smb1_paratroopa": 0.75
-            }
+            ]
         },
         {
             "name": "SMB1 2-2",
+            "level": "smb1-2-2",
             "sheet": "smb1/stages/2-2",
             "sky": [92, 148, 252],
             "top": 423,
             "_pieces": "the seabed: a Cheep-Cheep swims past now and then, rising over the hero's head",
             "pieces": [
                 [444, 0, 48]
-            ],
-            "enemies": {
-                "smb1_cheep_swim_green": 2,
-                "smb1_cheep_swim": 1
-            }
+            ]
         },
         {
             "name": "SMB1 2-3",
+            "level": "smb1-2-3",
             "sheet": "smb1/stages/2-3",
             "sky": [92, 148, 252],
             "top": 137,
@@ -113,12 +90,13 @@
                 [260, 0, 48]
             ],
             "enemies": {
-                "smb1_cheep": 1,
-                "smb1_cheep_flyby": 1.5
+                "smb1_cheep": 3,
+                "smb1_cheep_flyby": 4
             }
         },
         {
             "name": "SMB1 3-1",
+            "level": "smb1-3-1",
             "sheet": "smb1/stages/3-1",
             "sky": [92, 148, 252],
             "top": 423,
@@ -127,16 +105,11 @@
             "pieces": [
                 [380, 0, 48],
                 [1284, 0, 48, 361]
-            ],
-            "enemies": {
-                "smb1_goomba": 3,
-                "smb1_koopa": 1,
-                "smb1_beetle": 0.5,
-                "smb1_paratroopa": 0.75
-            }
+            ]
         },
         {
             "name": "SMB1 3-3",
+            "level": "smb1-3-3",
             "sheet": "smb1/stages/3-3",
             "sky": [92, 148, 252],
             "top": 136,
@@ -144,15 +117,11 @@
             "_pieces": "night treetops",
             "pieces": [
                 [292, 0, 48]
-            ],
-            "enemies": {
-                "smb1_goomba": 2,
-                "smb1_koopa": 1,
-                "smb1_koopa_red": 1
-            }
+            ]
         },
         {
             "name": "SMB1 4-3",
+            "level": "smb1-4-3",
             "sheet": "smb1/stages/4-3",
             "sky": [92, 148, 252],
             "top": 183,
@@ -160,34 +129,22 @@
             "pieces": [
                 [260, 0, 48],
                 [1056, 0, 48]
-            ],
-            "enemies": {
-                "smb1_koopa": 2,
-                "smb1_goomba": 1,
-                "smb1_paratroopa": 0.75,
-                "smb1_koopa_red": 1,
-                "smb1_paratroopa_red": 0.75
-            }
+            ]
         },
         {
             "name": "SMB1 5-1",
+            "level": "smb1-5-1",
             "sheet": "smb1/stages/5-1",
             "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "white trees and a fence",
             "pieces": [
                 [132, 0, 48]
-            ],
-            "enemies": {
-                "smb1_goomba": 3,
-                "smb1_koopa": 1,
-                "smb1_beetle": 0.5,
-                "smb1_paratroopa": 0.75,
-                "smb1_bullet": 1.5
-            }
+            ]
         },
         {
             "name": "SMB1 6-2",
+            "level": "smb1-6-2",
             "sheet": "smb1/stages/6-2",
             "sky": [92, 148, 252],
             "top": 423,
@@ -195,16 +152,11 @@
             "_pieces": "night: pipes and hills, the seabed",
             "pieces": [
                 [2580, 0, 48]
-            ],
-            "enemies": {
-                "smb1_goomba": 3,
-                "smb1_koopa": 1,
-                "smb1_beetle": 0.5,
-                "smb1_paratroopa": 0.75
-            }
+            ]
         },
         {
             "name": "SMB1 6-3",
+            "level": "smb1-6-3",
             "sheet": "smb1/stages/6-3",
             "sky": [92, 148, 252],
             "top": 119,
@@ -213,15 +165,11 @@
             "pieces": [
                 [132, 0, 48, 183],
                 [1044, 0, 48]
-            ],
-            "enemies": {
-                "smb1_goomba": 2,
-                "smb1_beetle": 1,
-                "smb1_bullet": 1.5
-            }
+            ]
         },
         {
             "name": "SMB3 1-1",
+            "level": "smb3-1-1",
             "game": "SMB3",
             "sheet": "smb3/stages/1-1",
             "sky": [181, 235, 242],
@@ -234,17 +182,11 @@
                 [1264, 0, 48],
                 [2257, 0, 48, 583],
                 [1408, 0, 48, 167]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paragoomba": 0.5,
-                "smb3_paratroopa": 1,
-                "smb3_koopa_red": 1
-            }
+            ]
         },
         {
             "name": "SMB3 1-2",
+            "level": "smb3-1-2",
             "game": "SMB3",
             "sheet": "smb3/stages/1-2",
             "sky": [181, 235, 242],
@@ -253,16 +195,11 @@
             "pieces": [
                 [0, 0, 48],
                 [1960, 0, 48, 375]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paragoomba": 0.5,
-                "smb3_bomber": 0.5
-            }
+            ]
         },
         {
             "name": "SMB3 1-3",
+            "level": "smb3-1-3",
             "game": "SMB3",
             "sheet": "smb3/stages/1-3",
             "sky": [181, 235, 242],
@@ -271,18 +208,11 @@
             "pieces": [
                 [158, 0, 48, 839],
                 [1272, 0, 48, 392]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_boomerang_bro": 0.5,
-                "smb3_paragoomba": 0.5,
-                "smb3_bomber": 0.5,
-                "smb3_koopa_red": 1
-            }
+            ]
         },
         {
             "name": "SMB3 1-4",
+            "level": "smb3-1-4",
             "game": "SMB3",
             "sheet": "smb3/stages/1-4",
             "sky": [181, 235, 242],
@@ -291,17 +221,11 @@
             "pieces": [
                 [2090, 0, 48, 391],
                 [32, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_boomerang_bro": 0.5,
-                "smb3_koopa_red": 1,
-                "smb3_paratroopa_red": 0.5
-            }
+            ]
         },
         {
             "name": "SMB3 1-5",
+            "level": "smb3-1-5",
             "game": "SMB3",
             "sheet": "smb3/stages/1-5",
             "sky": [181, 235, 242],
@@ -310,14 +234,11 @@
             "pieces": [
                 [2387, 0, 48, 840],
                 [784, 0, 48, 824, {"outlines": "teal"}]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 1-6",
+            "level": "smb3-1-6",
             "game": "SMB3",
             "sheet": "smb3/stages/1-6",
             "sky": [181, 235, 242],
@@ -327,17 +248,12 @@
                 [2128, 0, 48],
                 [944, 0, 48, 376],
                 [1024, 0, 48, 280],
-                [2304, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_koopa_red": 1,
-                "smb3_paratroopa_red": 0.5
-            }
+                [2304, 0, 48, 392]
+            ]
         },
         {
             "name": "SMB3 2-1",
+            "level": "smb3-2-1",
             "game": "SMB3",
             "sheet": "smb3/stages/2-1",
             "sky": [146, 144, 255],
@@ -346,15 +262,11 @@
             "pieces": [
                 [16, 0, 48],
                 [1408, 0, 48, 264]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_koopa_red": 1
-            }
+            ]
         },
         {
             "name": "SMB3 2-4",
+            "level": "smb3-2-4",
             "game": "SMB3",
             "sheet": "smb3/stages/2-4",
             "sky": [255, 204, 197],
@@ -364,15 +276,6 @@
                 [560, 0, 48, 167],
                 [2176, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_boomerang_bro": 0.5,
-                "smb3_paragoomba": 0.5,
-                "smb3_paratroopa": 1,
-                "smb3_paratroopa_red": 0.5,
-                "smb3_koopa_red": 1
-            },
             "_erase": "palm trunks whose fronds sit above the window",
             "erase": [
                 [567, 167, 569, 191],
@@ -381,37 +284,33 @@
         },
         {
             "name": "SMB3 2-2",
+            "level": "smb3-2-2",
             "game": "SMB3",
             "sheet": "smb3/stages/2-2",
             "sky": [146, 144, 255],
             "top": 152,
             "pieces": [
-                [928, 0, 48, 152, {"underwater": true, "enemies": {"smb3_cheep_green": 1}}],
+                [928, 0, 48, 152, {"enemies": {"smb3_cheep_green": 1}}],
                 [16, 0, 48, 136]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
                 "smb3_paratroopa_green_fly": 0.5
             }
         },
         {
             "name": "SMB3 2-3",
+            "level": "smb3-2-3",
             "game": "SMB3",
             "sheet": "smb3/stages/2-3",
             "sky": [146, 144, 255],
             "top": 327,
             "pieces": [
                 [608, 0, 48, 328]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_koopa_red": 1
-            }
+            ]
         },
         {
             "name": "SMB3 2-5",
+            "level": "smb3-2-5",
             "game": "SMB3",
             "sheet": "smb3/stages/2-5",
             "sky": [255, 204, 197],
@@ -419,15 +318,11 @@
             "pieces": [
                 [1392, 0, 48, 264],
                 [1056, 0, 48, 359]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_koopa_red": 1
-            }
+            ]
         },
         {
             "name": "SMB3 2-Airship",
+            "level": "smb3-2-airship",
             "game": "SMB3",
             "sheet": "smb3/stages/2-airship",
             "sky": [66, 64, 255],
@@ -437,15 +332,11 @@
                 [416, 0, 48, 120],
                 [1168, 0, 48, 328],
                 [1952, 0, 48, 152]
-            ],
-            "enemies": {
-                "smb3_cannonball": 2,
-                "smb3_bullet": 1,
-                "smb3_rocky": 1.5
-            }
+            ]
         },
         {
             "name": "SMB3 2-Fortress",
+            "level": "smb3-2-fortress",
             "game": "SMB3",
             "sheet": "smb3/stages/2-fortress",
             "sky": [0, 0, 0],
@@ -454,14 +345,11 @@
                 [2240, 0, 48],
                 [848, 0, 48, 392]
             ],
-            "enemies": {
-                "smb3_drybones": 3,
-                "smb3_boo": 1
-            },
             "outlines": "teal"
         },
         {
             "name": "SMB3 2-Pyramid",
+            "level": "smb3-2-pyramid",
             "game": "SMB3",
             "sheet": "smb3/stages/2-pyramid",
             "sky": [146, 144, 255],
@@ -470,15 +358,11 @@
                 [432, 0, 48, 680, {"outlines": "teal"}],
                 [1840, 0, 48, 664, {"outlines": "teal"}],
                 [0, 0, 48, 392]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_boomerang_bro": 0.5
-            }
+            ]
         },
         {
             "name": "SMB3 1-Fortress",
+            "level": "smb3-1-fortress",
             "game": "SMB3",
             "sheet": "smb3/stages/1-fortress",
             "sky": [0, 0, 0],
@@ -486,14 +370,11 @@
             "pieces": [
                 [1184, 0, 48],
                 [1088, 0, 48, 824]
-            ],
-            "enemies": {
-                "smb3_drybones": 3,
-                "smb3_boo": 1
-            }
+            ]
         },
         {
             "name": "SMB3 3-1",
+            "level": "smb3-3-1",
             "game": "SMB3",
             "sheet": "smb3/stages/3-1",
             "sky": [72, 205, 222],
@@ -504,28 +385,22 @@
                 [1440, 0, 48, 168]
             ],
             "_enemies": "no Cheep-Cheeps: the game's 3-1 sends only Bloopers (objects/3-1.asm)",
-            "enemies": {
-                "smb3_blooper": 1,
-                "smb3_blooper_kids": 1
-            },
+            "no_enemies": ["smb3_cheep_green", "smb3_cheep_swim", "smb3_spike_cheep"],
             "underwater": true
         },
         {
             "name": "SMB1 5-2",
+            "level": "smb1-5-2",
             "sheet": "smb1/stages/5-2",
             "sky": [27, 89, 153],
             "top": 423,
             "pieces": [
                 [640, 0, 48]
-            ],
-            "enemies": {
-                "smb1_goomba": 3,
-                "smb1_koopa": 1,
-                "smb1_beetle": 0.5
-            }
+            ]
         },
         {
             "name": "SMW Yoshi's Island 1",
+            "level": "smw-yoshis-island-1",
             "sheet": "smw/stages/yoshis-island-1",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -535,18 +410,11 @@
                 [1472, 0, 48],
                 [2672, 0, 48]
             ],
-            "enemies": {
-                "smw_bullet": 4,
-                "smw_koopa_blue": 1,
-                "smw_koopa_red": 1,
-                "smw_masked_koopa_blue": 1,
-                "smw_masked_koopa_yellow": 1,
-                "smw_chuck": 0.5
-            },
             "background": "S42"
         },
         {
             "name": "SMW #6 Wendy's Castle (1/3)",
+            "level": "smw-6-wendys-castle",
             "sheet": "smw/stages/6-wendys-castle-1-3",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -556,9 +424,6 @@
                 [2880, 0, 48]
             ],
             "enemies": {
-                "smw_drybones": 3,
-                "smw_thwimp": 1,
-                "smw_magikoopa": 1,
                 "smw_grinder": 1.5
             },
             "background": "A12",
@@ -566,6 +431,8 @@
         },
         {
             "name": "SMW #6 Wendy's Castle (3/3)",
+            "level": "smw-6-wendys-castle",
+            "group": "boss",
             "sheet": "smw/stages/6-wendys-castle-3-3",
             "game": "SMW",
             "sky": [0, 0, 0],
@@ -603,6 +470,7 @@
         },
         {
             "name": "SMW Choco-Ghost House (1/2)",
+            "level": "smw-choco-ghost-house",
             "sheet": "smw/stages/choco-ghost-house-1-2",
             "game": "SMW",
             "sky": [0, 0, 0],
@@ -611,16 +479,13 @@
                 [2320, 0, 48]
             ],
             "enemies": {
-                "smw_eerie": 1,
-                "smw_eerie_wavy": 1,
-                "smw_boo": 1,
-                "smw_boo_buddies": 1,
                 "smw_fishin_boo": 1
             },
             "background": "A10"
         },
         {
             "name": "SMW Choco-Ghost House (2/2)",
+            "level": "smw-choco-ghost-house",
             "sheet": "smw/stages/choco-ghost-house-2-2",
             "game": "SMW",
             "sky": [0, 0, 0],
@@ -628,14 +493,11 @@
             "pieces": [
                 [1360, 0, 48]
             ],
-            "enemies": {
-                "smw_boo": 1,
-                "smw_boo_buddies": 1
-            },
             "background": "A10"
         },
         {
             "name": "SMW Chocolate Island 1",
+            "level": "smw-chocolate-island-1",
             "sheet": "smw/stages/chocolate-island-1",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -644,16 +506,11 @@
                 [3808, 0, 48],
                 [4672, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa_red": 1,
-                "smw_chuck": 0.5,
-                "smw_spiny": 0.5,
-                "smw_rex": 2
-            },
             "background": "S30"
         },
         {
             "name": "SMW Chocolate Island 2 (1/4)",
+            "level": "smw-chocolate-island-2",
             "sheet": "smw/stages/chocolate-island-2-1-4",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -662,23 +519,11 @@
                 [496, 0, 48],
                 [80, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1,
-                "smw_bobomb": 1,
-                "smw_spiny": 0.7,
-                "smw_masked_koopa_green": 0.4,
-                "smw_masked_koopa_red": 0.3,
-                "smw_chuck": 0.5,
-                "smw_goomba_bubble": 0.4,
-                "smw_bobomb_bubble": 0.4,
-                "smw_cheep_bubble": 0.4,
-                "smw_rex": 2
-            },
             "background": "S30"
         },
         {
             "name": "SMW Chocolate Island 2 (2/4) - Variation (3/3)",
+            "level": "smw-chocolate-island-2",
             "sheet": "smw/stages/chocolate-island-2-2-4-variation-3-3",
             "game": "SMW",
             "sky": [152, 224, 224],
@@ -686,23 +531,11 @@
             "pieces": [
                 [32, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1,
-                "smw_bobomb": 1,
-                "smw_spiny": 0.7,
-                "smw_masked_koopa_green": 0.4,
-                "smw_masked_koopa_red": 0.3,
-                "smw_chuck": 0.5,
-                "smw_goomba_bubble": 0.4,
-                "smw_bobomb_bubble": 0.4,
-                "smw_cheep_bubble": 0.4,
-                "smw_rex": 2
-            },
             "background": "S31"
         },
         {
             "name": "SMW Chocolate Island 2 (3/4) - Variation (1/3)",
+            "level": "smw-chocolate-island-2",
             "sheet": "smw/stages/chocolate-island-2-3-4-variation-1-3",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -710,23 +543,11 @@
             "pieces": [
                 [800, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1,
-                "smw_bobomb": 1,
-                "smw_spiny": 0.7,
-                "smw_masked_koopa_green": 0.4,
-                "smw_masked_koopa_red": 0.3,
-                "smw_chuck": 0.5,
-                "smw_goomba_bubble": 0.4,
-                "smw_bobomb_bubble": 0.4,
-                "smw_cheep_bubble": 0.4,
-                "smw_rex": 2
-            },
             "background": "S30"
         },
         {
             "name": "SMW Chocolate Island 2 (4/4) - Variation (2/2)",
+            "level": "smw-chocolate-island-2",
             "sheet": "smw/stages/chocolate-island-2-4-4-variation-2-2",
             "game": "SMW",
             "sky": [152, 224, 224],
@@ -734,23 +555,11 @@
             "pieces": [
                 [288, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1,
-                "smw_bobomb": 1,
-                "smw_spiny": 0.7,
-                "smw_masked_koopa_green": 0.4,
-                "smw_masked_koopa_red": 0.3,
-                "smw_chuck": 0.5,
-                "smw_goomba_bubble": 0.4,
-                "smw_bobomb_bubble": 0.4,
-                "smw_cheep_bubble": 0.4,
-                "smw_rex": 2
-            },
             "background": "S32"
         },
         {
             "name": "SMW Chocolate Island 4 (Sub Area)",
+            "level": "smw-chocolate-island-4",
             "sheet": "smw/stages/chocolate-island-4-sub-area",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -758,20 +567,11 @@
             "pieces": [
                 [176, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1,
-                "smw_bobomb": 1,
-                "smw_spiny": 0.7,
-                "smw_masked_koopa_green": 0.4,
-                "smw_masked_koopa_red": 0.3,
-                "smw_chuck": 0.5,
-                "smw_rex": 2
-            },
             "background": "A1"
         },
         {
             "name": "SMW Chocolate Island 4",
+            "level": "smw-chocolate-island-4",
             "sheet": "smw/stages/chocolate-island-4",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -779,20 +579,11 @@
             "pieces": [
                 [3392, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1,
-                "smw_bobomb": 1,
-                "smw_spiny": 0.7,
-                "smw_masked_koopa_green": 0.4,
-                "smw_masked_koopa_red": 0.3,
-                "smw_chuck": 0.5,
-                "smw_rex": 2
-            },
             "background": "A1"
         },
         {
             "name": "SMW Chocolate Island 5 (Sub Area)",
+            "level": "smw-chocolate-island-5",
             "sheet": "smw/stages/chocolate-island-5-sub-area",
             "game": "SMW",
             "sky": [248, 224, 176],
@@ -800,22 +591,11 @@
             "pieces": [
                 [80, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1,
-                "smw_bobomb": 1,
-                "smw_spiny": 0.7,
-                "smw_masked_koopa_green": 0.4,
-                "smw_masked_koopa_red": 0.3,
-                "smw_chuck": 0.5,
-                "smw_rex": 2,
-                "smw_para_goomba": 0.5,
-                "smw_para_bobomb": 0.3
-            },
             "background": "S33"
         },
         {
             "name": "SMW #2 Morton's Castle (3/3)",
+            "level": "smw-2-mortons-castle",
             "sheet": "smw/stages/2-mortons-castle-3-3",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -823,15 +603,11 @@
             "pieces": [
                 [160, 0, 48]
             ],
-            "enemies": {
-                "smw_drybones": 7,
-                "smw_magikoopa": 2,
-                "smw_thwimp": 2
-            },
             "background": "A12"
         },
         {
             "name": "SMW Donut Ghost House (2/3)",
+            "level": "smw-donut-ghost-house",
             "sheet": "smw/stages/donut-ghost-house-2-3",
             "game": "SMW",
             "sky": [152, 224, 224],
@@ -839,14 +615,11 @@
             "pieces": [
                 [256, 0, 48]
             ],
-            "enemies": {
-                "smw_boo": 4,
-                "smw_boo_buddies": 2.0
-            },
             "background": "A9"
         },
         {
             "name": "SMW Donut Plains 1 (Sub Area)",
+            "level": "smw-donut-plains-1",
             "sheet": "smw/stages/donut-plains-1-sub-area",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -854,20 +627,11 @@
             "pieces": [
                 [208, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1,
-                "smw_bobomb": 1,
-                "smw_spiny": 0.7,
-                "smw_masked_koopa_green": 0.4,
-                "smw_masked_koopa_red": 0.3,
-                "smw_chuck": 0.5,
-                "smw_super_koopa": 1.5
-            },
             "background": "S40"
         },
         {
             "name": "SMW Donut Plains 1",
+            "level": "smw-donut-plains-1",
             "sheet": "smw/stages/donut-plains-1",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -875,16 +639,11 @@
             "pieces": [
                 [4272, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa": 2,
-                "smw_chuck": 0.5,
-                "smw_spiny": 0.5,
-                "smw_super_koopa": 1.5
-            },
             "background": "S40"
         },
         {
             "name": "SMW Donut Plains 3 - Switch Off",
+            "level": "smw-donut-plains-3",
             "sheet": "smw/stages/donut-plains-3-switch-off",
             "game": "SMW",
             "sky": [216, 248, 216],
@@ -892,18 +651,11 @@
             "pieces": [
                 [112, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa": 9,
-                "smw_koopa_blue": 1,
-                "smw_koopa_red": 1,
-                "smw_masked_koopa_blue": 1,
-                "smw_masked_koopa_yellow": 1,
-                "smw_chuck": 0.5
-            },
             "background": "S13"
         },
         {
             "name": "SMW Donut Secret 1",
+            "level": "smw-donut-secret-1",
             "sheet": "smw/stages/donut-secret-1",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -912,16 +664,12 @@
                 [704, 0, 48],
                 [592, 0, 48, 344]
             ],
-            "enemies": {
-                "smw_cheep_swim": 6,
-                "smw_torpedo_ted": 2,
-                "smw_rip_van_fish": 1
-            },
             "background": "A0",
             "underwater": true
         },
         {
             "name": "SMW Donut Secret 2",
+            "level": "smw-donut-secret-2",
             "sheet": "smw/stages/donut-secret-2",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -930,22 +678,12 @@
                 [208, 0, 48, 359],
                 [560, 0, 48]
             ],
-            "enemies": {
-                "smw_spike_top": 1.2,
-                "smw_beetle": 1.2,
-                "smw_paratroopa_red": 10,
-                "smw_koopa": 2,
-                "smw_bobomb": 1,
-                "smw_spiny": 0.7,
-                "smw_masked_koopa_green": 0.4,
-                "smw_masked_koopa_red": 0.3,
-                "smw_chuck": 0.5
-            },
             "background": "A2",
             "slippery": true
         },
         {
             "name": "SMW Donut Secret House (1/3)",
+            "level": "smw-donut-secret-house",
             "sheet": "smw/stages/donut-secret-house-1-3",
             "game": "SMW",
             "sky": [24, 48, 72],
@@ -954,11 +692,6 @@
                 [336, 0, 48],
                 [1200, 0, 48]
             ],
-            "enemies": {
-                "smw_boo": 1,
-                "smw_boo_buddies": 1,
-                "smw_eerie": 1
-            },
             "background": "A10",
             "exits": [
                 [
@@ -970,6 +703,7 @@
         },
         {
             "name": "SMW Donut Secret House (3/3)",
+            "level": "smw-donut-secret-house",
             "sheet": "smw/stages/donut-secret-house-3-3",
             "game": "SMW",
             "sky": [24, 48, 72],
@@ -977,14 +711,11 @@
             "pieces": [
                 [32, 0, 48]
             ],
-            "enemies": {
-                "smw_boo": 2,
-                "smw_boo_buddies": 1
-            },
             "background": "A10"
         },
         {
             "name": "SMW Green Switch Palace (1/1)",
+            "level": "smw-green-switch-palace",
             "sheet": "smw/stages/green-switch-palace-1-1",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -992,17 +723,11 @@
             "pieces": [
                 [320, 0, 48]
             ],
-            "enemies": {
-                "smw_koopa_red": 9,
-                "smw_koopa_blue": 1,
-                "smw_masked_koopa_blue": 1,
-                "smw_masked_koopa_yellow": 1,
-                "smw_chuck": 0.5
-            },
             "background": "S61"
         },
         {
             "name": "SMW #5 Roy's Castle",
+            "level": "smw-5-roys-castle",
             "sheet": "smw/stages/5-roys-castle",
             "game": "SMW",
             "sky": [0, 0, 0],
@@ -1010,15 +735,11 @@
             "pieces": [
                 [2416, 0, 48]
             ],
-            "enemies": {
-                "smw_drybones": 3,
-                "smw_magikoopa": 1,
-                "smw_thwimp": 1
-            },
             "background": "S52"
         },
         {
             "name": "SMW Forest Secret Area",
+            "level": "smw-forest-secret-area",
             "sheet": "smw/stages/forest-secret-area",
             "game": "SMW",
             "sky": [216, 248, 216],
@@ -1026,19 +747,11 @@
             "pieces": [
                 [32, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa": 14,
-                "smw_paratroopa_red": 6,
-                "smw_chuck": 0.5,
-                "smw_spiny": 0.5,
-                "smw_goomba_bubble": 0.4,
-                "smw_bobomb_bubble": 0.4,
-                "smw_cheep_bubble": 0.4
-            },
             "background": "S13"
         },
         {
             "name": "SMW Forest of Illusion 1",
+            "level": "smw-forest-of-illusion-1",
             "sheet": "smw/stages/forest-of-illusion-1",
             "game": "SMW",
             "sky": [216, 248, 216],
@@ -1046,23 +759,11 @@
             "pieces": [
                 [48, 0, 48]
             ],
-            "enemies": {
-                "smw_koopa_red": 4,
-                "smw_goomba": 3,
-                "smw_paratroopa_red": 1,
-                "smw_bobomb": 1,
-                "smw_spiny": 0.7,
-                "smw_masked_koopa_green": 0.4,
-                "smw_masked_koopa_red": 0.3,
-                "smw_chuck": 0.5,
-                "smw_goomba_bubble": 0.4,
-                "smw_bobomb_bubble": 0.4,
-                "smw_cheep_bubble": 0.4
-            },
             "background": "S13"
         },
         {
             "name": "SMW Forest of Illusion 2",
+            "level": "smw-forest-of-illusion-2",
             "sheet": "smw/stages/forest-of-illusion-2",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1070,14 +771,11 @@
             "pieces": [
                 [800, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1
-            },
             "background": "A1"
         },
         {
             "name": "SMW Forest of Illusion 3",
+            "level": "smw-forest-of-illusion-3",
             "sheet": "smw/stages/forest-of-illusion-3",
             "game": "SMW",
             "sky": [248, 224, 176],
@@ -1085,19 +783,12 @@
             "pieces": [
                 [208, 0, 48]
             ],
-            "enemies": {
-                "smw_koopa_red": 1,
-                "smw_masked_koopa_blue": 1,
-                "smw_masked_koopa_yellow": 1,
-                "smw_chuck": 0.5,
-                "smw_goomba_bubble": 0.4,
-                "smw_bobomb_bubble": 0.4,
-                "smw_cheep_bubble": 0.4
-            },
             "background": "S12"
         },
         {
             "name": "SMW Forest of Illusion 4 (Sub Area A)",
+            "level": "smw-forest-of-illusion-4",
+            "group": "water",
             "sheet": "smw/stages/forest-of-illusion-4-sub-area-a",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1105,16 +796,12 @@
             "pieces": [
                 [272, 0, 48]
             ],
-            "enemies": {
-                "smw_cheep_swim": 2,
-                "smw_blurp": 2,
-                "smw_rip_van_fish": 1
-            },
             "underwater": true,
             "background": "A0"
         },
         {
             "name": "SMW Bonus Game",
+            "level": "smw-bonus-game",
             "sheet": "smw/stages/bonus-game",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1122,14 +809,11 @@
             "pieces": [
                 [64, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1
-            },
             "background": "S00"
         },
         {
             "name": "SMW Fortress Boss Room",
+            "level": "smw-fortress-boss-room",
             "sheet": "smw/stages/fortress-boss-room",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1137,13 +821,11 @@
             "pieces": [
                 [32, 0, 48]
             ],
-            "enemies": {
-                "smw_drybones": 1
-            },
             "background": "A12"
         },
         {
             "name": "SMW Ghost House Exit",
+            "level": "smw-ghost-house-exit",
             "sheet": "smw/stages/ghost-house-exit",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1151,13 +833,11 @@
             "pieces": [
                 [48, 0, 48]
             ],
-            "enemies": {
-                "smw_boo": 1
-            },
             "background": "A9"
         },
         {
             "name": "SMW Awesome",
+            "level": "smw-awesome",
             "sheet": "smw/stages/awesome",
             "game": "SMW",
             "sky": [248, 248, 248],
@@ -1165,22 +845,12 @@
             "pieces": [
                 [528, 0, 48]
             ],
-            "enemies": {
-                "smw_koopa_blue": 7,
-                "smw_koopa_yellow": 5,
-                "smw_bullet": 4,
-                "smw_koopa_red": 2,
-                "smw_koopa": 2,
-                "smw_paratroopa": 2,
-                "smw_paratroopa_red": 1,
-                "smw_beetle": 2,
-                "smw_spike_top": 1.5
-            },
             "background": "S23",
             "slippery": true
         },
         {
             "name": "SMW Funky",
+            "level": "smw-funky",
             "sheet": "smw/stages/funky",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1188,16 +858,11 @@
             "pieces": [
                 [1408, 0, 48]
             ],
-            "enemies": {
-                "smw_koopa_blue": 5,
-                "smw_paratroopa": 4,
-                "smw_koopa_red": 3,
-                "smw_goomba": 2
-            },
             "background": "S02"
         },
         {
             "name": "SMW Gnarly (1/2)",
+            "level": "smw-gnarly",
             "sheet": "smw/stages/gnarly-1-2",
             "game": "SMW",
             "sky": [152, 224, 224],
@@ -1205,14 +870,11 @@
             "pieces": [
                 [176, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa_red": 2,
-                "smw_koopa_blue": 1
-            },
             "background": "S43"
         },
         {
             "name": "SMW Mondo (1/2)",
+            "level": "smw-mondo",
             "sheet": "smw/stages/mondo-1-2",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1220,13 +882,11 @@
             "pieces": [
                 [1696, 0, 48]
             ],
-            "enemies": {
-                "smw_koopa_red": 4
-            },
             "background": "S02"
         },
         {
             "name": "SMW Mondo (Sub Area)",
+            "level": "smw-mondo",
             "sheet": "smw/stages/mondo-sub-area",
             "game": "SMW",
             "sky": [216, 248, 216],
@@ -1234,14 +894,11 @@
             "pieces": [
                 [1088, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1
-            },
             "background": "S43"
         },
         {
             "name": "SMW Outrageous",
+            "level": "smw-outrageous",
             "sheet": "smw/stages/outrageous",
             "game": "SMW",
             "sky": [216, 248, 216],
@@ -1250,17 +907,11 @@
                 [1520, 0, 48],
                 [2384, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1,
-                "smw_goomba_bubble": 0.4,
-                "smw_bobomb_bubble": 0.4,
-                "smw_cheep_bubble": 0.4
-            },
             "background": "S11"
         },
         {
             "name": "SMW Way Cool (Sub Area A)",
+            "level": "smw-way-cool",
             "sheet": "smw/stages/way-cool-sub-area-a",
             "game": "SMW",
             "sky": [248, 224, 176],
@@ -1268,14 +919,11 @@
             "pieces": [
                 [48, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1
-            },
             "background": "S43"
         },
         {
             "name": "SMW Way Cool - Switch Off",
+            "level": "smw-way-cool",
             "sheet": "smw/stages/way-cool-switch-off",
             "game": "SMW",
             "sky": [216, 248, 216],
@@ -1283,14 +931,11 @@
             "pieces": [
                 [2240, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1
-            },
             "background": "S42"
         },
         {
             "name": "SMW Star World 1 (1/2)",
+            "level": "smw-star-world-1",
             "sheet": "smw/stages/star-world-1-1-2",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1298,18 +943,11 @@
             "pieces": [
                 [240, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa": 6,
-                "smw_paratroopa_red": 5,
-                "smw_koopa_yellow": 3,
-                "smw_koopa_blue": 3,
-                "smw_koopa_red": 2,
-                "smw_koopa": 1
-            },
             "background": "A1"
         },
         {
             "name": "SMW Star World 2 (1/2)",
+            "level": "smw-star-world-2",
             "sheet": "smw/stages/star-world-2-1-2",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1317,16 +955,12 @@
             "pieces": [
                 [32, 0, 48]
             ],
-            "enemies": {
-                "smw_cheep_swim": 2,
-                "smw_blurp": 2,
-                "smw_rip_van_fish": 1
-            },
             "underwater": true,
             "background": "A3"
         },
         {
             "name": "SMW Star World 3",
+            "level": "smw-star-world-3",
             "sheet": "smw/stages/star-world-3",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1334,14 +968,11 @@
             "pieces": [
                 [128, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1
-            },
             "background": "A3"
         },
         {
             "name": "SMW Star World 4",
+            "level": "smw-star-world-4",
             "sheet": "smw/stages/star-world-4",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1349,17 +980,11 @@
             "pieces": [
                 [3552, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa_red": 15,
-                "smw_koopa_red": 7,
-                "smw_koopa_blue": 7,
-                "smw_paratroopa": 2,
-                "smw_koopa": 1
-            },
             "background": "A3"
         },
         {
             "name": "SMW #4 Ludwig's Castle (1/3)",
+            "level": "smw-4-ludwigs-castle",
             "sheet": "smw/stages/4-ludwigs-castle-1-3",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1367,14 +992,11 @@
             "pieces": [
                 [416, 0, 48]
             ],
-            "enemies": {
-                "smw_drybones": 1,
-                "smw_bony_beetle": 2
-            },
             "background": "A14"
         },
         {
             "name": "SMW #4 Ludwig's Castle (3/3)",
+            "level": "smw-4-ludwigs-castle",
             "sheet": "smw/stages/4-ludwigs-castle-3-3",
             "game": "SMW",
             "sky": [0, 0, 0],
@@ -1384,7 +1006,6 @@
                 [128, 0, 48, 120]
             ],
             "enemies": {
-                "smw_drybones": 1,
                 "smw_net_koopa_green": 1,
                 "smw_net_koopa_red": 0.5
             },
@@ -1395,6 +1016,7 @@
         },
         {
             "name": "SMW Butter Bridge 1 (1/2)",
+            "level": "smw-butter-bridge-1",
             "sheet": "smw/stages/butter-bridge-1-1-2",
             "game": "SMW",
             "sky": [152, 224, 224],
@@ -1402,15 +1024,11 @@
             "pieces": [
                 [224, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa": 11,
-                "smw_paratroopa_red": 9,
-                "smw_super_koopa": 1.5
-            },
             "background": "S43"
         },
         {
             "name": "SMW Butter Bridge 1 (2/2)",
+            "level": "smw-butter-bridge-1",
             "sheet": "smw/stages/butter-bridge-1-2-2",
             "game": "SMW",
             "sky": [152, 224, 224],
@@ -1418,15 +1036,11 @@
             "pieces": [
                 [32, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1,
-                "smw_super_koopa": 1.5
-            },
             "background": "S43"
         },
         {
             "name": "SMW Cheese Bridge Area",
+            "level": "smw-cheese-bridge-area",
             "sheet": "smw/stages/cheese-bridge-area",
             "game": "SMW",
             "sky": [248, 224, 176],
@@ -1434,14 +1048,11 @@
             "pieces": [
                 [2752, 0, 48]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1
-            },
             "background": "S43"
         },
         {
             "name": "SMW Cookie Mountain",
+            "level": "smw-cookie-mountain",
             "sheet": "smw/stages/cookie-mountain",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1449,15 +1060,11 @@
             "pieces": [
                 [1024, 0, 48]
             ],
-            "enemies": {
-                "smw_monty_mole": 8,
-                "smw_koopa_blue": 4,
-                "smw_koopa_red": 1
-            },
             "background": "S43"
         },
         {
             "name": "SMW Soda Lake (1/2)",
+            "level": "smw-soda-lake",
             "sheet": "smw/stages/soda-lake-1-2",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1465,16 +1072,12 @@
             "pieces": [
                 [1200, 0, 48]
             ],
-            "enemies": {
-                "smw_cheep_swim": 2,
-                "smw_blurp": 2,
-                "smw_rip_van_fish": 1
-            },
             "underwater": true,
             "background": "A0"
         },
         {
             "name": "SMW #7 Larry's Castle (1/2)",
+            "level": "smw-7-larrys-castle",
             "sheet": "smw/stages/7-larrys-castle-1-2",
             "game": "SMW",
             "sky": [0, 0, 0],
@@ -1482,13 +1085,11 @@
             "pieces": [
                 [240, 0, 48]
             ],
-            "enemies": {
-                "smw_drybones": 1
-            },
             "background": "S51"
         },
         {
             "name": "SMW #7 Larry's Castle (2/2)",
+            "level": "smw-7-larrys-castle",
             "sheet": "smw/stages/7-larrys-castle-2-2",
             "game": "SMW",
             "sky": [0, 0, 0],
@@ -1496,14 +1097,11 @@
             "pieces": [
                 [1824, 0, 48]
             ],
-            "enemies": {
-                "smw_drybones": 6,
-                "smw_magikoopa": 1
-            },
             "background": "S51"
         },
         {
             "name": "SMW Back Door",
+            "level": "smw-back-door",
             "sheet": "smw/stages/back-door",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1511,13 +1109,12 @@
             "pieces": [
                 [1728, 0, 48]
             ],
-            "enemies": {
-                "smw_drybones": 1
-            },
             "background": "A12"
         },
         {
             "name": "SMW Bowser Boss Room",
+            "level": "smw-bowser-boss-room",
+            "group": "boss",
             "sheet": "smw/stages/bowser-boss-room",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1533,6 +1130,7 @@
         },
         {
             "name": "SMW Front Door (Door Hub 1-4)",
+            "level": "smw-front-door",
             "sheet": "smw/stages/front-door-door-hub-1-4",
             "game": "SMW",
             "sky": [248, 248, 248],
@@ -1540,13 +1138,11 @@
             "pieces": [
                 [288, 0, 48]
             ],
-            "enemies": {
-                "smw_drybones": 1
-            },
             "background": "A11"
         },
         {
             "name": "SMW Sunken Ghost Ship (1/3)",
+            "level": "smw-sunken-ghost-ship",
             "sheet": "smw/stages/sunken-ghost-ship-1-3",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1554,13 +1150,11 @@
             "pieces": [
                 [624, 0, 48]
             ],
-            "enemies": {
-                "smw_boo": 1
-            },
             "background": "A10"
         },
         {
             "name": "SMW Sunken Ghost Ship (2/3)",
+            "level": "smw-sunken-ghost-ship",
             "sheet": "smw/stages/sunken-ghost-ship-2-3",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1568,15 +1162,12 @@
             "pieces": [
                 [1168, 0, 48]
             ],
-            "enemies": {
-                "smw_boo": 2,
-                "smw_eerie": 1,
-                "smw_eerie_wavy": 1
-            },
             "background": "A10"
         },
         {
             "name": "SMW Sunken Ghost Ship (3/3)",
+            "level": "smw-sunken-ghost-ship",
+            "group": "athletic",
             "sheet": "smw/stages/sunken-ghost-ship-3-3",
             "game": "SMW",
             "sky": [0, 0, 0],
@@ -1584,17 +1175,11 @@
             "pieces": [
                 [320, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa_red": 24,
-                "smw_koopa_red": 6,
-                "smw_koopa": 5,
-                "smw_koopa_yellow": 3,
-                "smw_koopa_blue": 2
-            },
             "background": "A4"
         },
         {
             "name": "SMW Valley Ghost House (2/3)",
+            "level": "smw-valley-ghost-house",
             "sheet": "smw/stages/valley-ghost-house-2-3",
             "game": "SMW",
             "sky": [248, 248, 248],
@@ -1603,8 +1188,6 @@
                 [896, 0, 48]
             ],
             "enemies": {
-                "smw_boo": 4,
-                "smw_eerie_wavy": 2,
                 "smw_green_bubble": 1
             },
             "background": "A7",
@@ -1618,6 +1201,7 @@
         },
         {
             "name": "SMW Valley of Bowser 3",
+            "level": "smw-valley-of-bowser-3",
             "sheet": "smw/stages/valley-of-bowser-3",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1626,16 +1210,11 @@
                 [416, 0, 48],
                 [32, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa": 9,
-                "smw_paratroopa_red": 9,
-                "smw_bullet": 3,
-                "smw_koopa_red": 1
-            },
             "background": "A1"
         },
         {
             "name": "SMW Valley of Bowser 4",
+            "level": "smw-valley-of-bowser-4",
             "sheet": "smw/stages/valley-of-bowser-4",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1643,13 +1222,12 @@
             "pieces": [
                 [1712, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa_red": 6
-            },
             "background": "A1"
         },
         {
             "name": "SMW #3 Lemmy's Castle (4/4)",
+            "level": "smw-3-lemmys-castle",
+            "group": "boss",
             "sheet": "smw/stages/3-lemmys-castle-4-4",
             "game": "SMW",
             "sky": [0, 0, 0],
@@ -1683,6 +1261,7 @@
         },
         {
             "name": "SMW Vanilla Dome 1",
+            "level": "smw-vanilla-dome-1",
             "sheet": "smw/stages/vanilla-dome-1",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1690,19 +1269,11 @@
             "pieces": [
                 [880, 0, 48]
             ],
-            "enemies": {
-                "smw_spike_top": 6,
-                "smw_swooper": 5,
-                "smw_beetle": 16,
-                "smw_koopa_blue": 2,
-                "smw_paratroopa_red": 2,
-                "smw_koopa_red": 1,
-                "smw_koopa": 1
-            },
             "background": "A1"
         },
         {
             "name": "SMW Vanilla Dome 2",
+            "level": "smw-vanilla-dome-2",
             "sheet": "smw/stages/vanilla-dome-2",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1710,15 +1281,11 @@
             "pieces": [
                 [560, 0, 48]
             ],
-            "enemies": {
-                "smw_spike_top": 1,
-                "smw_swooper": 8,
-                "smw_beetle": 14
-            },
             "background": "A1"
         },
         {
             "name": "SMW Vanilla Dome 4",
+            "level": "smw-vanilla-dome-4",
             "sheet": "smw/stages/vanilla-dome-4",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1726,16 +1293,11 @@
             "pieces": [
                 [2240, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa_red": 6,
-                "smw_koopa_red": 3,
-                "smw_koopa": 2,
-                "smw_paratroopa": 1
-            },
             "background": "A2"
         },
         {
             "name": "SMW Vanilla Fortress (1/2)",
+            "level": "smw-vanilla-fortress",
             "sheet": "smw/stages/vanilla-fortress-1-2",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1753,6 +1315,7 @@
         },
         {
             "name": "SMW Vanilla Secret 1 (1/3)",
+            "level": "smw-vanilla-secret-1",
             "sheet": "smw/stages/vanilla-secret-1-1-3",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1761,15 +1324,11 @@
                 [80, 0, 48],
                 [400, 0, 48, 1353]
             ],
-            "enemies": {
-                "smw_paratroopa_red": 8,
-                "smw_koopa_red": 2,
-                "smw_paratroopa": 1
-            },
             "background": "A1"
         },
         {
             "name": "SMW Vanilla Secret 2",
+            "level": "smw-vanilla-secret-2",
             "sheet": "smw/stages/vanilla-secret-2",
             "game": "SMW",
             "sky": [152, 224, 224],
@@ -1777,15 +1336,11 @@
             "pieces": [
                 [2336, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa": 25,
-                "smw_spiny": 11,
-                "smw_paratroopa_red": 4
-            },
             "background": "S43"
         },
         {
             "name": "SMW #1 Iggy's Castle (1/2)",
+            "level": "smw-1-iggys-castle",
             "sheet": "smw/stages/1-iggys-castle-1-2",
             "game": "SMW",
             "sky": [0, 0, 0],
@@ -1795,7 +1350,6 @@
                 [1424, 0, 48]
             ],
             "enemies": {
-                "smw_drybones": 1,
                 "smw_net_koopa_green": 1,
                 "smw_net_koopa_red": 0.5
             },
@@ -1806,6 +1360,7 @@
         },
         {
             "name": "SMW Yoshi's Island 2",
+            "level": "smw-yoshis-island-2",
             "sheet": "smw/stages/yoshis-island-2",
             "game": "SMW",
             "sky": [248, 224, 176],
@@ -1813,15 +1368,11 @@
             "pieces": [
                 [1136, 0, 48]
             ],
-            "enemies": {
-                "smw_monty_mole": 5,
-                "smw_koopa_red": 11,
-                "smw_koopa": 2
-            },
             "background": "S13"
         },
         {
             "name": "SMW Yoshi's Island 3",
+            "level": "smw-yoshis-island-3",
             "sheet": "smw/stages/yoshis-island-3",
             "game": "SMW",
             "sky": [0, 96, 184],
@@ -1829,15 +1380,11 @@
             "pieces": [
                 [1024, 0, 48]
             ],
-            "enemies": {
-                "smw_paratroopa_red": 4,
-                "smw_koopa_red": 2,
-                "smw_paratroopa": 1
-            },
             "background": "S30"
         },
         {
             "name": "SMW Yoshi's Island 4 (1/2)",
+            "level": "smw-yoshis-island-4",
             "sheet": "smw/stages/yoshis-island-4-1-2",
             "game": "SMW",
             "sky": [152, 224, 224],
@@ -1847,13 +1394,13 @@
                 [816, 0, 48, 344]
             ],
             "enemies": {
-                "smw_koopa_red": 4,
                 "smw_cheep": 1
             },
             "background": "S33"
         },
         {
             "name": "SMW Chocolate Island 3",
+            "level": "smw-chocolate-island-3",
             "sheet": "smw/stages/chocolate-island-3",
             "game": "SMW",
             "sky": [216, 248, 216],
@@ -1861,15 +1408,11 @@
             "pieces": [
                 [160, 0, 48]
             ],
-            "enemies": {
-                "smw_koopa_blue": 11,
-                "smw_koopa_red": 6,
-                "smw_paratroopa_red": 3
-            },
             "background": "S21"
         },
         {
             "name": "SMB3 2-Hammer Brother 1",
+            "level": "smb3-2-hammer-brother-1",
             "sheet": "smb3/stages/2-hammer-brother-1",
             "game": "SMB3",
             "sky": [255, 204, 197],
@@ -1878,27 +1421,23 @@
                 [80, 0, 48]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
                 "smb3_hammer_bro": 1.5
             }
         },
         {
             "name": "SMB3 2-Quicksand",
+            "level": "smb3-2-quicksand",
             "sheet": "smb3/stages/2-quicksand",
             "game": "SMB3",
             "sky": [146, 144, 255],
             "top": 392,
             "pieces": [
                 [32, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 3-2",
+            "level": "smb3-3-2",
             "sheet": "smb3/stages/3-2",
             "game": "SMB3",
             "sky": [247, 216, 165],
@@ -1906,14 +1445,11 @@
             "pieces": [
                 [0, 0, 48],
                 [544, 0, 48, 296]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 3-3",
+            "level": "smb3-3-3",
             "sheet": "smb3/stages/3-3",
             "game": "SMB3",
             "sky": [247, 216, 165],
@@ -1921,31 +1457,22 @@
             "pieces": [
                 [80, 0, 48],
                 [432, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_koopa_red": 1
-            }
+            ]
         },
         {
             "name": "SMB3 3-4",
+            "level": "smb3-3-4",
             "sheet": "smb3/stages/3-4",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 376,
             "pieces": [
                 [1792, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paragoomba": 0.5,
-                "smb3_bomber": 0.5
-            }
+            ]
         },
         {
             "name": "SMB3 3-5",
+            "level": "smb3-3-5",
             "sheet": "smb3/stages/3-5",
             "game": "SMB3",
             "sky": [72, 205, 222],
@@ -1953,15 +1480,11 @@
             "pieces": [
                 [336, 0, 48]
             ],
-            "enemies": {
-                "smb3_cheep_green": 3,
-                "smb3_blooper": 1,
-                "smb3_blooper_kids": 1
-            },
             "underwater": true
         },
         {
             "name": "SMB3 3-6",
+            "level": "smb3-3-6",
             "sheet": "smb3/stages/3-6",
             "game": "SMB3",
             "sky": [247, 216, 165],
@@ -1970,16 +1493,11 @@
                 [80, 0, 48],
                 [272, 0, 48, 87]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paratroopa": 1,
-                "smb3_paratroopa_red": 0.5,
-                "smb3_koopa_red": 1
-            }
+            "no_enemies": ["smb3_bomber", "smb3_boomerang_bro", "smb3_spiny"]
         },
         {
             "name": "SMB3 3-7",
+            "level": "smb3-3-7",
             "sheet": "smb3/stages/3-7",
             "game": "SMB3",
             "sky": [247, 216, 165],
@@ -1988,16 +1506,11 @@
                 [208, 0, 48],
                 [640, 0, 48, 504],
                 [1632, 0, 48, 616]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_spike": 1,
-                "smb3_paratroopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 3-8",
+            "level": "smb3-3-8",
             "sheet": "smb3/stages/3-8",
             "game": "SMB3",
             "sky": [181, 235, 242],
@@ -2009,30 +1522,25 @@
                 [160, 0, 48, 328]
             ],
             "enemies": {
-                "smb3_boss_bass": 6,
-                "smb3_koopa": 1
+                "smb3_boss_bass": 6
             }
         },
         {
             "name": "SMB3 3-9",
+            "level": "smb3-3-9",
             "sheet": "smb3/stages/3-9",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 392,
             "pieces": [
-                [1232, 0, 48, 392, {"underwater": true, "enemies": {"smb3_cheep_green": 1}}],
-                [1024, 0, 48, 264, {"underwater": true, "enemies": {"smb3_cheep_green": 1}}],
+                [1232, 0, 48, 392, {"enemies": {"smb3_cheep_green": 1}}],
+                [1024, 0, 48, 264, {"enemies": {"smb3_cheep_green": 1}}],
                 [928, 0, 48, 88]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_bomber": 0.5,
-                "smb3_paratroopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 3-Airship",
+            "level": "smb3-3-airship",
             "sheet": "smb3/stages/3-airship",
             "game": "SMB3",
             "sky": [247, 216, 165],
@@ -2040,47 +1548,38 @@
             "pieces": [
                 [1856, 0, 48],
                 [1664, 0, 48, 264]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 3-Fortress 1",
+            "level": "smb3-3-fortress-1",
             "sheet": "smb3/stages/3-fortress-1",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 248,
             "pieces": [
                 [112, 0, 48],
-                [1088, 0, 48, 696, {"underwater": true, "enemies": {"smb3_cheep_green": 1}}],
+                [1088, 0, 48, 696, {"enemies": {"smb3_cheep_green": 1}}],
                 [1392, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            },
             "indoor": "castle"
         },
         {
             "name": "SMB3 3-Fortress 2",
+            "level": "smb3-3-fortress-2",
             "sheet": "smb3/stages/3-fortress-2",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 136,
             "pieces": [
-                [576, 0, 48, 136, {"underwater": true, "enemies": {"smb3_cheep_green": 1}}],
+                [576, 0, 48, 136, {"enemies": {"smb3_cheep_green": 1}}],
                 [0, 0, 48, 72]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            },
             "indoor": "castle"
         },
         {
             "name": "SMB3 3-Hammer Brother 2 & 3",
+            "level": "smb3-3-hammer-brother-2-3",
             "sheet": "smb3/stages/3-hammer-brother-2-3",
             "game": "SMB3",
             "sky": [181, 235, 242],
@@ -2089,8 +1588,6 @@
                 [48, 0, 48, 392, {"surface": 8}]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
                 "smb3_hammer_bro": 1.5,
                 "smb3_boomerang_bro": 1
             },
@@ -2098,6 +1595,7 @@
         },
         {
             "name": "SMB3 4-1",
+            "level": "smb3-4-1",
             "sheet": "smb3/stages/4-1",
             "game": "SMB3",
             "sky": [179, 243, 204],
@@ -2105,20 +1603,13 @@
             "pieces": [
                 [48, 0, 48],
                 [384, 0, 48, 344],
-                [992, 0, 48, 88, {"underwater": true}],
+                [992, 0, 48, 88],
                 [800, 0, 48, 328, {"waterfall": true}]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_koopa_giant": 1,
-                "smb3_koopa_red_giant": 1,
-                "smb3_paratroopa_giant": 0.5,
-                "smb3_goomba_giant": 0.5
-            }
+            ]
         },
         {
             "name": "SMB3 4-2",
+            "level": "smb3-4-2",
             "sheet": "smb3/stages/4-2",
             "game": "SMB3",
             "sky": [179, 243, 204],
@@ -2127,15 +1618,11 @@
                 [720, 0, 48],
                 [1504, 0, 48],
                 [32, 0, 48, 344]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_koopa_red_giant": 1
-            }
+            ]
         },
         {
             "name": "SMB3 4-3",
+            "level": "smb3-4-3",
             "sheet": "smb3/stages/4-3",
             "game": "SMB3",
             "sky": [179, 243, 204],
@@ -2143,14 +1630,11 @@
             "pieces": [
                 [3456, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            },
             "outlines": "teal"
         },
         {
             "name": "SMB3 4-4",
+            "level": "smb3-4-4",
             "sheet": "smb3/stages/4-4",
             "game": "SMB3",
             "sky": [179, 243, 204],
@@ -2158,14 +1642,11 @@
             "pieces": [
                 [1008, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            },
             "underwater": true
         },
         {
             "name": "SMB3 4-6",
+            "level": "smb3-4-6",
             "sheet": "smb3/stages/4-6",
             "game": "SMB3",
             "sky": [179, 243, 204],
@@ -2173,20 +1654,11 @@
             "pieces": [
                 [656, 0, 48],
                 [1648, 0, 48, 328]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_koopa_giant": 1,
-                "smb3_koopa_red_giant": 0.5,
-                "smb3_paratroopa_giant": 0.5,
-                "smb3_goomba_giant": 0.5,
-                "smb3_paratroopa": 1,
-                "smb3_koopa_red": 1
-            }
+            ]
         },
         {
             "name": "SMB3 4-Airship",
+            "level": "smb3-4-airship",
             "sheet": "smb3/stages/4-airship",
             "game": "SMB3",
             "sky": [179, 243, 204],
@@ -2194,14 +1666,11 @@
             "pieces": [
                 [1760, 0, 48],
                 [576, 0, 48, 248]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 4-Fortress 2",
+            "level": "smb3-4-fortress-2",
             "sheet": "smb3/stages/4-fortress-2",
             "game": "SMB3",
             "sky": [181, 235, 242],
@@ -2209,13 +1678,11 @@
             "pieces": [
                 [352, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            "no_enemies": ["smb3_drybones", "smb3_boo"]
         },
         {
             "name": "SMB3 5-1",
+            "level": "smb3-5-1",
             "sheet": "smb3/stages/5-1",
             "game": "SMB3",
             "sky": [181, 235, 242],
@@ -2226,14 +1693,12 @@
                 [1008, 0, 48, 88]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_buster": 1,
-                "smb3_bomber": 0.5
+                "smb3_buster": 1
             }
         },
         {
             "name": "SMB3 5-2",
+            "level": "smb3-5-2",
             "sheet": "smb3/stages/5-2",
             "game": "SMB3",
             "sky": [181, 235, 242],
@@ -2243,165 +1708,123 @@
                 [1696, 0, 48, 360]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_buster": 1,
-                "smb3_paratroopa": 1
+                "smb3_buster": 1
             },
             "outlines": "teal"
         },
         {
             "name": "SMB3 5-4",
+            "level": "smb3-5-4",
             "sheet": "smb3/stages/5-4",
             "game": "SMB3",
             "sky": [66, 64, 255],
             "top": 370,
             "pieces": [
                 [320, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paratroopa": 1,
-                "smb3_paratroopa_red": 0.5
-            }
+            ]
         },
         {
             "name": "SMB3 5-5",
+            "level": "smb3-5-5",
             "sheet": "smb3/stages/5-5",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 264,
             "pieces": [
                 [1568, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_bomber": 0.5,
-                "smb3_paratroopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 5-6",
+            "level": "smb3-5-6",
             "sheet": "smb3/stages/5-6",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 312,
             "pieces": [
                 [96, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_parabeetle": 1,
-                "smb3_parabeetle_green": 0.5,
-                "smb3_paratroopa_red": 0.5
-            }
+            ]
         },
         {
             "name": "SMB3 5-7",
+            "level": "smb3-5-7",
             "sheet": "smb3/stages/5-7",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 231,
             "pieces": [
                 [576, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 5-8",
+            "level": "smb3-5-8",
             "sheet": "smb3/stages/5-8",
             "game": "SMB3",
             "sky": [66, 64, 255],
             "top": 210,
             "pieces": [
                 [1872, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paratroopa_red": 0.5,
-                "smb3_koopa_red": 1
-            }
+            ]
         },
         {
             "name": "SMB3 5-9",
+            "level": "smb3-5-9",
             "sheet": "smb3/stages/5-9",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 310,
             "pieces": [
                 [1584, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paratroopa_red": 0.5
-            }
+            ]
         },
         {
             "name": "SMB3 5-Airship",
+            "level": "smb3-5-airship",
             "sheet": "smb3/stages/5-airship",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 152,
             "pieces": [
                 [1952, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 5-Fortress 1",
+            "level": "smb3-5-fortress-1",
             "sheet": "smb3/stages/5-fortress-1",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 760,
             "pieces": [
                 [1152, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 5-Fortress 2",
+            "level": "smb3-5-fortress-2",
             "sheet": "smb3/stages/5-fortress-2",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 168,
             "pieces": [
                 [960, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 5-Tower (Down)",
+            "level": "smb3-5-tower",
             "sheet": "smb3/stages/5-tower-down",
             "game": "SMB3",
             "sky": [66, 64, 255],
             "top": 295,
             "pieces": [
                 [16, 0, 36]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 5-Tower (Up)",
+            "level": "smb3-5-tower",
             "sheet": "smb3/stages/5-tower-up",
             "game": "SMB3",
             "sky": [66, 64, 255],
@@ -2409,14 +1832,11 @@
             "pieces": [
                 [896, 0, 48, 360],
                 [416, 0, 48, 1256]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 6-1",
+            "level": "smb3-6-1",
             "sheet": "smb3/stages/6-1",
             "game": "SMB3",
             "sky": [192, 223, 255],
@@ -2426,15 +1846,13 @@
                 [528, 0, 48, 392]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_ptooie": 1,
-                "smb3_paragoomba": 0.5
+                "smb3_ptooie": 1
             },
             "slippery": true
         },
         {
             "name": "SMB3 6-10",
+            "level": "smb3-6-10",
             "sheet": "smb3/stages/6-10",
             "game": "SMB3",
             "sky": [192, 223, 255],
@@ -2442,18 +1860,11 @@
             "pieces": [
                 [1200, 0, 48, 344, {"ice": true}],
                 [416, 0, 48, 360, {"ice": [[32, 64]]}]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_buster": 1,
-                "smb3_paragoomba": 0.5,
-                "smb3_paratroopa_red": 0.5,
-                "smb3_koopa_red": 1
-            }
+            ]
         },
         {
             "name": "SMB3 6-2",
+            "level": "smb3-6-2",
             "sheet": "smb3/stages/6-2",
             "game": "SMB3",
             "sky": [192, 223, 255],
@@ -2461,31 +1872,22 @@
             "pieces": [
                 [2560, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_koopa_red": 1
-            },
             "slippery": true
         },
         {
             "name": "SMB3 6-3",
+            "level": "smb3-6-3",
             "sheet": "smb3/stages/6-3",
             "game": "SMB3",
             "sky": [192, 223, 255],
             "top": 328,
             "pieces": [
                 [0, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paratroopa_red": 0.5,
-                "smb3_koopa_red": 1
-            }
+            ]
         },
         {
             "name": "SMB3 6-5",
+            "level": "smb3-6-5",
             "sheet": "smb3/stages/6-5",
             "game": "SMB3",
             "sky": [192, 223, 255],
@@ -2493,16 +1895,12 @@
             "pieces": [
                 [400, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_buster": 1
-            },
             "slippery": true,
             "outlines": "teal"
         },
         {
             "name": "SMB3 6-6",
+            "level": "smb3-6-6",
             "sheet": "smb3/stages/6-6",
             "game": "SMB3",
             "sky": [0, 0, 0],
@@ -2511,15 +1909,11 @@
                 [1376, 0, 48],
                 [1664, 0, 48, 744, {"outlines": "teal", "enemies": {"smb3_cheep_green": 1}}]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_spike": 1
-            },
             "underwater": true
         },
         {
             "name": "SMB3 6-7",
+            "level": "smb3-6-7",
             "sheet": "smb3/stages/6-7",
             "game": "SMB3",
             "sky": [192, 223, 255],
@@ -2528,13 +1922,11 @@
                 [800, 0, 48],
                 [2144, 0, 48, 296, {"ice": true}]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            "no_enemies": ["smb3_buster"]
         },
         {
             "name": "SMB3 6-9",
+            "level": "smb3-6-9",
             "sheet": "smb3/stages/6-9",
             "game": "SMB3",
             "sky": [192, 223, 255],
@@ -2542,15 +1934,11 @@
             "pieces": [
                 [688, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_koopa_red": 1
-            },
             "slippery": true
         },
         {
             "name": "SMB3 6-Airship",
+            "level": "smb3-6-airship",
             "sheet": "smb3/stages/6-airship",
             "game": "SMB3",
             "sky": [192, 223, 255],
@@ -2559,14 +1947,11 @@
                 [1584, 0, 48],
                 [1920, 0, 48, 72],
                 [1136, 0, 48, 216]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 6-Fortress 2",
+            "level": "smb3-6-fortress-2",
             "sheet": "smb3/stages/6-fortress-2",
             "game": "SMB3",
             "sky": [0, 0, 0],
@@ -2574,14 +1959,11 @@
             "pieces": [
                 [1632, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            },
             "slippery": true
         },
         {
             "name": "SMB3 6-Fortress 3",
+            "level": "smb3-6-fortress-3",
             "sheet": "smb3/stages/6-fortress-3",
             "game": "SMB3",
             "sky": [181, 235, 242],
@@ -2589,14 +1971,11 @@
             "pieces": [
                 [656, 0, 48, 330, {"belt": -1}],
                 [848, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 7-1",
+            "level": "smb3-7-1",
             "sheet": "smb3/stages/7-1",
             "game": "SMB3",
             "sky": [247, 216, 165],
@@ -2605,14 +1984,11 @@
                 [384, 0, 48],
                 [352, 0, 48, 1304]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            },
             "outlines": "teal"
         },
         {
             "name": "SMB3 7-2",
+            "level": "smb3-7-2",
             "sheet": "smb3/stages/7-2",
             "game": "SMB3",
             "sky": [247, 216, 165],
@@ -2621,30 +1997,22 @@
                 [96, 0, 48, 344, {"surface": 8}],
                 [416, 0, 48, 376]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paratroopa": 1
-            },
             "underwater": true
         },
         {
             "name": "SMB3 7-3",
+            "level": "smb3-7-3",
             "sheet": "smb3/stages/7-3",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 392,
             "pieces": [
                 [1664, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paratroopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 7-4",
+            "level": "smb3-7-4",
             "sheet": "smb3/stages/7-4",
             "game": "SMB3",
             "sky": [66, 64, 255],
@@ -2652,14 +2020,11 @@
             "pieces": [
                 [2272, 0, 48]
             ],
-            "enemies": {
-                "smb3_spike_cheep": 2,
-                "smb3_blooper": 1
-            },
             "underwater": true
         },
         {
             "name": "SMB3 7-5",
+            "level": "smb3-7-5",
             "sheet": "smb3/stages/7-5",
             "game": "SMB3",
             "sky": [247, 216, 165],
@@ -2667,14 +2032,11 @@
             "pieces": [
                 [352, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            },
             "outlines": "teal"
         },
         {
             "name": "SMB3 7-6",
+            "level": "smb3-7-6",
             "sheet": "smb3/stages/7-6",
             "game": "SMB3",
             "sky": [247, 216, 165],
@@ -2683,13 +2045,11 @@
                 [528, 0, 48],
                 [576, 0, 48, 1224]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            "no_enemies": ["smb3_spiny"]
         },
         {
             "name": "SMB3 7-8",
+            "level": "smb3-7-8",
             "sheet": "smb3/stages/7-8",
             "game": "SMB3",
             "sky": [247, 216, 165],
@@ -2698,30 +2058,24 @@
                 [1360, 0, 48]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
                 "smb3_ptooie": 1
             }
         },
         {
             "name": "SMB3 7-9",
+            "level": "smb3-7-9",
             "sheet": "smb3/stages/7-9",
             "game": "SMB3",
             "sky": [247, 216, 165],
             "top": 392,
             "pieces": [
                 [1504, 0, 48, 329],
-                [3024, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paragoomba": 0.5,
-                "smb3_paratroopa": 1
-            }
+                [3024, 0, 48, 392]
+            ]
         },
         {
             "name": "SMB3 7-Airship",
+            "level": "smb3-7-airship",
             "sheet": "smb3/stages/7-airship",
             "game": "SMB3",
             "sky": [247, 216, 165],
@@ -2729,14 +2083,11 @@
             "pieces": [
                 [2112, 0, 48],
                 [48, 0, 48, 72]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 7-Fortress 1",
+            "level": "smb3-7-fortress-1",
             "sheet": "smb3/stages/7-fortress-1",
             "game": "SMB3",
             "sky": [181, 235, 242],
@@ -2744,28 +2095,22 @@
             "pieces": [
                 [224, 0, 48],
                 [432, 0, 48, 776]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 7-Fortress 2",
+            "level": "smb3-7-fortress-2",
             "sheet": "smb3/stages/7-fortress-2",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 360,
             "pieces": [
                 [1200, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 8-1",
+            "level": "smb3-8-1",
             "sheet": "smb3/stages/8-1",
             "game": "SMB3",
             "sky": [0, 0, 0],
@@ -2774,17 +2119,11 @@
                 [720, 0, 48],
                 [1376, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_paratroopa": 1,
-                "smb3_paratroopa_red": 0.5,
-                "smb3_koopa_red": 1
-            },
             "outlines": "teal"
         },
         {
             "name": "SMB3 8-2",
+            "level": "smb3-8-2",
             "sheet": "smb3/stages/8-2",
             "game": "SMB3",
             "sky": [0, 0, 0],
@@ -2794,29 +2133,24 @@
                 [3440, 0, 48, 392]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
-                "smb3_bomber": 0.5,
                 "smb3_paratroopa_green_fly": 0.5
             },
             "outlines": "teal"
         },
         {
             "name": "SMB3 8-Airship",
+            "level": "smb3-8-airship",
             "sheet": "smb3/stages/8-airship",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 72,
             "pieces": [
                 [1472, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 8-Battleship",
+            "level": "smb3-8-battleship",
             "sheet": "smb3/stages/8-battleship",
             "game": "SMB3",
             "sky": [0, 0, 0],
@@ -2824,14 +2158,11 @@
             "pieces": [
                 [272, 0, 48],
                 [1440, 0, 48, 24]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 8-Bowser's Castle",
+            "level": "smb3-8-bowsers-castle",
             "sheet": "smb3/stages/8-bowsers-castle",
             "game": "SMB3",
             "sky": [181, 235, 242],
@@ -2841,27 +2172,22 @@
                 [2416, 0, 48, 248],
                 [1424, 0, 48, 600]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            "no_enemies": ["smb3_drybones"]
         },
         {
             "name": "SMB3 8-Fortress",
+            "level": "smb3-8-fortress",
             "sheet": "smb3/stages/8-fortress",
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 312,
             "pieces": [
                 [1552, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMB3 8-Hand Trap 1",
+            "level": "smb3-8-hand-trap-1",
             "sheet": "smb3/stages/8-hand-trap-1",
             "game": "SMB3",
             "sky": [0, 0, 0],
@@ -2870,8 +2196,6 @@
                 [624, 0, 48]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
                 "smb3_hammer_bro": 1,
                 "smb3_boomerang_bro": 1,
                 "smb3_fire_bro": 1
@@ -2880,6 +2204,7 @@
         },
         {
             "name": "SMB3 8-Hand Trap 2",
+            "level": "smb3-8-hand-trap-2",
             "sheet": "smb3/stages/8-hand-trap-2",
             "game": "SMB3",
             "sky": [0, 0, 0],
@@ -2887,14 +2212,11 @@
             "pieces": [
                 [112, 0, 48]
             ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            },
             "outlines": "teal"
         },
         {
             "name": "SMB3 8-Tank 1",
+            "level": "smb3-8-tank-1",
             "sheet": "smb3/stages/8-tank-1",
             "game": "SMB3",
             "sky": [0, 0, 0],
@@ -2903,27 +2225,23 @@
                 [432, 0, 48]
             ],
             "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1,
                 "smb3_boomerang_bro": 1
             }
         },
         {
             "name": "SMB3 8-Tank 2",
+            "level": "smb3-8-tank-2",
             "sheet": "smb3/stages/8-tank-2",
             "game": "SMB3",
             "sky": [0, 0, 0],
             "top": 136,
             "pieces": [
                 [2352, 0, 48]
-            ],
-            "enemies": {
-                "smb3_goomba": 3,
-                "smb3_koopa": 1
-            }
+            ]
         },
         {
             "name": "SMW Chocolate Island 2 (4/4) - Variation (1/2)",
+            "level": "smw-chocolate-island-2",
             "sheet": "smw/stages/chocolate-island-2-4-4-variation-1-2",
             "game": "SMW",
             "sky": [152, 224, 224],
@@ -2931,10 +2249,6 @@
             "pieces": [
                 [544, 0, 36]
             ],
-            "enemies": {
-                "smw_goomba": 3,
-                "smw_koopa": 1
-            },
             "background": "S32"
         }
     ],
@@ -4419,6 +3733,7 @@
                 [0, 158, 0]
             ],
             "behavior": "overhead",
+            "swims": true,
             "speed": 14,
             "frames": {
                 "walk": [

@@ -19,6 +19,7 @@ from .enemies import SKIP, enemy_class, make_enemy
 from . import floating
 from .games import local_overrides, repo_overrides, tuning, use_overrides
 from .hero import FEET, Hero
+from .levels import LevelCatalog
 
 log = logging.getLogger(__name__)
 
@@ -78,10 +79,12 @@ def recolored(frames, old, new):
 
 
 class MarioScene(Scene):
-    def __init__(self, cast, theme_file=THEME_FILE, playlist_file=None, games=None, **kw):
+    def __init__(self, cast, theme_file=THEME_FILE, playlist_file=None, games=None, level_files=None, **kw):
         """playlist_file: where to keep the shuffled run through the scenes, so a
         restart carries on with it instead of starting a fresh shuffle.
-        games: only these games' levels (["SMW"]); all of them if None."""
+        games: only these games' levels (["SMW"]); all of them if None.
+        level_files: (the example's, yours) of the level catalog; levels.example.json
+        and levels.json if None."""
         super().__init__(**kw)
         self.base_clock_size = self.clock_size
         theme = load_theme(theme_file)               # (with your sprites.json over it)
@@ -89,6 +92,7 @@ class MarioScene(Scene):
         if games:
             theme["levels"] = [lv for lv in theme["levels"] if lv.get("game", "SMB1") in games] or theme["levels"]
         catalog = Catalog(theme_file.parent)       # every sprite by name, and the sheets, opened once
+        self.level_catalog = LevelCatalog(*level_files) if level_files else LevelCatalog()   # the groups of look-alike levels
         sheet = catalog.sheet
         source = catalog.source                    # an entry's sheet, recolored if it says
 
@@ -148,6 +152,26 @@ class MarioScene(Scene):
             stand_in = on_foot(same) or on_foot(self.enemy_kinds) or same or list(self.enemy_kinds)
             return dict.fromkeys(stand_in, 1)
 
+        def swims(kind):
+            """Whether it swims (a flag of its class or its entry): only a seabed has it, and nothing else does."""
+            cls = enemy_class(self.enemy_kinds[kind][3], self.enemy_kinds[kind][0])
+            return bool(cls.setting_in(self.enemy_kinds[kind][0], tuning(catalog[kind].game), "swims"))
+
+        def who_comes(level, opts, game, group, sea):
+            """The enemies of a scene (opts: its own settings, {} for the level): its group's
+            pool, cut to the water here (sea: True a seabed, False dry or wading; None, no cut:
+            a floating level), then its level's and its own "enemies" added (the same kind: that
+            weight instead), less their "no_enemies". Only the pool is cut: what a level or a
+            scene lists is its own say. With no group and no "enemies", a Goomba."""
+            pool = {k: w for k, w in self.level_catalog.pool(game, group).items()
+                    if k in self.enemy_kinds and (sea is None or swims(k) == sea)}
+            wanted = {**pool, **level.get("enemies", {}), **opts.get("enemies", {})}
+            for kind in (*level.get("no_enemies", ()), *opts.get("no_enemies", ())):
+                wanted.pop(kind, None)
+            if not wanted and not group and "enemies" not in level:
+                wanted = {"smb1_goomba": 1}
+            return mix(wanted, game)
+
         # things drawn into a scene that its tiles leave out (they're sprites in the game): a
         # piece's "props": [[name, x, y], ...] at the panel's x, y, each named in the theme's "props"
         props = {name: optional(f"{name} prop", lambda s=spec: _cut(source(s), s["frame"], None,
@@ -158,16 +182,21 @@ class MarioScene(Scene):
         skipped = []
         for level in theme["levels"]:
             game = level.get("game", "SMB1")
-            night = level.get("night", False)           # black sky drawn into the scene
             pieces = []
-            sky = tuple(level["sky"])                   # the level's own: always drawn behind its scenes
             for x, lo, hi, *row in level["pieces"]:
                 top = row[0] if row else level["top"]
                 opts = row[1] if len(row) > 1 else {}  # a scene's own settings, after its top
+                # what it's like: its own, else its area's (a place drawn on the map: levels.py), else its level's
+                facts = self.level_catalog.facts(level, x, top, opts)
+                area = facts["area"] or {}
+                night = bool(facts["night"])            # black sky drawn into the scene
+                sky = tuple(facts["sky"])               # its level's or area's own: always drawn behind it
                 if (level["name"], x, top) in built:
                     # indoors = a black background (underground, castle), not just no sky
                     # in view (a big hill can fill a scene)
                     img, underwater, dark, backdrop, steps = built[(level["name"], x, top)]
+                    if "underwater" in area and "underwater" not in opts:    # (an area drawn since the build)
+                        underwater = bool(area["underwater"])
                     indoor = (dark or underwater) and not night
                 else:                                   # no tiles for it: cut from the level map
                     if not catalog.has(level["sheet"]):
@@ -183,6 +212,10 @@ class MarioScene(Scene):
                     underwater = sum(p[:3] == WATER for p in data) > W * H // 4
                     indoor = all(p[3] for p in data) and not night
                     backdrop = steps = None
+                    if "underwater" in area and "underwater" not in opts:
+                        underwater = bool(area["underwater"])
+                if "indoor" in area:                    # an area says it's closed in or open
+                    indoor = bool(area["indoor"])
                 if any(props.get(name) for name, *_ in opts.get("props", [])):
                     img = img.copy()
                     for name, px, py in opts["props"]:
@@ -195,23 +228,33 @@ class MarioScene(Scene):
                 # (true: all the floor; [[x0, x1], ...]: those stretches of the panel), a conveyor
                 # "belt" (-1 left, 1 right: SMB3 6-Fortress 3)
                 floor = {k: opts.get(k, level.get(k)) for k in ("surface", "waterfall", "ice", "outlines", "belt")}
-                if floor["ice"] is None and level.get("slippery"):
+                if floor["ice"] is None and facts["slippery"]:
                     floor["ice"] = True
+                floor["night"] = night
                 if floor["surface"] is not None or floor["waterfall"]:
                     underwater = True
                 # donut lifts in the floor: [(x0, x1, y), ...], the panel's x and the top of the tile
                 floor["donuts"] = donuts.get((level["name"], x, top), [])
                 # (a fallen one shows what's behind it: the sky, or a dark area's black)
                 floor["dark"] = bool((level["name"], x, top) in built and built[(level["name"], x, top)][2])
-                # who comes in: the scene's own mix (the fish in a level's water room), else the level's
-                floor["enemies"] = mix(opts.get("enemies") or level.get("enemies", {"smb1_goomba": 1}), game)
+                # who comes in: its group's pool, with what its level and it add and hold back (who_comes)
+                floor["group"] = facts["group"]
+                sea = None if level.get("floating") else bool(underwater and floor["surface"] is None and not floor["waterfall"])
+                floor["enemies"] = who_comes(level, opts, game, floor["group"], sea)
+                floor["adds"] = {**level.get("enemies", {}), **opts.get("enemies", {})}    # (what's added, for the studio)
+                floor["held"] = [*level.get("no_enemies", ()), *opts.get("no_enemies", ())]
                 pieces.append((Sprite.from_image(img), lo, hi, indoor, underwater, (level.get("name", ""), x, top),
                                sky, backdrop, steps, floor))
             if not pieces:
                 continue
+            level_sea = None if level.get("floating") else bool(
+                level.get("underwater") and level.get("surface") is None and not level.get("waterfall"))
             self.levels.append({"name": level.get("name", ""), "pieces": pieces,
                                 "game": game,
-                                "enemies": mix(level.get("enemies", {"smb1_goomba": 1}), game),
+                                "group": self.level_catalog.group_id(level),     # (its scenes may have their own)
+                                "enemies": who_comes(level, {}, game, self.level_catalog.group_id(level), level_sea),
+                                "adds": dict(level.get("enemies", {})),
+                                "held": list(level.get("no_enemies", ())),
                                 "pipes": level.get("pipes", []),          # Wendy's castle
                                 "grinder_line": level.get("grinder_line"),
                                 "nets": level.get("nets", []),
@@ -640,8 +683,9 @@ class MarioScene(Scene):
     @property
     def floor(self):
         """This scene's "surface", "waterfall" and "ice" (see __init__), its
-        enemies' "outlines" ("teal" in SMB3's dark areas, else None), and its
-        "enemies" (its own mix, else its level's)."""
+        enemies' "outlines" ("teal" in SMB3's dark areas, else None), its "group"
+        (of look-alike levels: levels.py) and its "enemies" (that group's pool and what
+        its level and it add and hold back)."""
         return self.level["pieces"][self.piece_i][9]
 
     @property
@@ -759,7 +803,7 @@ class MarioScene(Scene):
 
     @property
     def weights(self):
-        """This scene's enemy mix (its own, else the level's), less any group left out of it."""
+        """This scene's enemy mix, less any group left out of it."""
         return {k: w for k, w in self.floor["enemies"].items() if k not in getattr(self, "left_out", ())}
 
     def _spawn(self, kind=None):

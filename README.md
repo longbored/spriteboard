@@ -237,15 +237,51 @@ now (how it's put together, what's been checked, what's still open), see
     optional 4th number overriding `top`, and after it optionally the scene's
     own settings where they differ from the level's: `{"underwater": true}`,
     `{"surface": 8}`, `{"waterfall": true}`, `{"ice": true}`,
-    `{"ice": [[32, 64]]}`, `{"outlines": "teal"}` or `{"enemies": {...}}`, its own
-    mix: the fish in a land level's water room), `enemies` (kind → how often it's
-    picked), and optionally `game` (`SMB1` if not given), `night`, `indoor`,
+    `{"ice": [[32, 64]]}`, `{"outlines": "teal"}`, `{"group": "sky"}` (a scene
+    that's another kind of place than its level: usually the Sheets tab's areas say
+    this instead), `{"enemies": {...}}` (the fish in a
+    land level's water room: see the level catalog below) or `{"no_enemies": [...]}`),
+    `level` (its ID in the level catalog), `group` (for a whole image that's another
+    kind of area than its level), `enemies` (what it adds to its group's pool: kind →
+    how often it's picked), `no_enemies` (pool enemies to hold back), and optionally
+    `game` (`SMB1` if not given), `night`, `indoor`,
     `underwater`, `slippery` (ice on every scene's floor), `outlines`
     (`"teal"`: SMB3's dark-area enemy colors, every scene),
     and `erase` (map boxes `[x0, y0, x1, y1]` whose black pixels become sky, for
     things the window cuts off, like palm trunks whose fronds sit above it).
   - `games`: each game's `cast` (characters from `characters.json`), and its
     own items (1-up, star, bubble, SMB3's splash and spray).
+  - **The level catalog** (`levels.example.json`; your own `levels.json`, not committed,
+    goes over it the way `sheets.json` goes over `sheets.example.json`: its groups and
+    levels are added, or replace the example's of the same name): each game's
+    levels by world, each with a stable `id` that mario.json's levels point to
+    (`"level": "smb3-1-1"`), and its groups of look-alike levels (SMB3's plains,
+    fortress, water, sky...), each with a pool of enemies, `{kind: weight}`. A
+    scene's group is the first of its own `group`, its area's (below), its level's
+    `group`, its catalog level's. Who comes in a scene: its group's pool, then its level's `enemies` and its
+    own added (a kind the pool has: that weight instead), less their `no_enemies`. So a
+    level's `enemies` is only what belongs to it (a boss, Boss Bass, a Grinder on its
+    line, the fish in a land level's water room). The pool is cut to the water there: a
+    seabed (under water, no `surface` or `waterfall`) has only enemies that swim (the
+    `swims` setting of the enemy: Cheep-Cheeps, Bloopers, Blurps, Torpedo Ted...), and
+    nowhere else has them; a floating level isn't cut. What a level or scene lists
+    itself isn't cut. The studio's Sprites tab shows each level's group and pool, and
+    each enemy's groups.
+
+    **Areas:** one map image often holds several kinds of place (SMB3's bonus rooms,
+    a flooded stretch of a cave). Each game's `sheets` in the catalog has, per image
+    (by its sheet ID), `{"size": [w, h], "areas": [{"rect": [x, y, w, h], "level": id,
+    "part": "bonus room", "group": ..., "underwater" / "slippery" / "night" /
+    "indoor": true or false, and for SMW "background", "sky", "bg_shift"}]}`. They're
+    drawn in the studio's Sheets tab (pick a stage map), which saves them to your
+    `levels.json` (your areas for an image replace the example's) or to
+    `levels.example.json`. A scene is in the smallest area that holds the center of its
+    64×32 window, and takes each of those facts from the first that sets it: its own
+    settings, its area, its level in mario.json, then the catalog. So an image with no
+    areas works as it always did. If the image isn't the size the areas were drawn on,
+    the board skips them (and says so in the log, and the tab). `tools/build_scenes.py`
+    uses the same resolution, so an area's SMW background is what gets built: after
+    changing a background or water, the tab offers to build the scenes again.
   - `enemies` at the top level: where each enemy's frames are (`walk`, then
     `squished` or `shell`; Dry Bones' `collapse`, `pile` and `shake`), `faces: left` if the sheet draws it facing left,
     `underground` / `castle` for the same frames in those colors, and
@@ -799,10 +835,10 @@ and the picker share:
 - Walk from / to set where Mario may wander in the window (0–48).
 - For a new map, check the map sky (the color made see-through and drawn
   behind the scenes: pick the open sky, not water).
-- SMW maps have no map sky to pick. Instead there's a background menu (with
-  the whole background shown and the selected scene's window boxed on it),
-  a nudge across and down, and SMW's 8 sky colors, which fill the
-  background's sky. The preview animates animated backgrounds.
+- SMW maps have no map sky to pick: the level's background, sky color and nudge
+  are shown here, and changed in the Sheets tab, per place on the map (an area's
+  background, sky and nudge, with a small preview). The preview here animates
+  animated backgrounds.
 - Water (none, under water, wading with the row its surface is at, or in a
   waterfall) and ice (none, all the floor, or stretches like `32-64, 0-16`)
   are set for the selected scene (a new scene starts with the selected
@@ -869,6 +905,9 @@ sudo systemctl start spriteboard
 | `spriteboard/sheets.py` | Finds a sheet by its ID (through `sheets.example.json` and `sheets.json`) and cuts characters out of it |
 | `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
 | `sheets.example.json` | Which file each sheet ID is, as named here; your own `sheets.json` goes over it |
+| `levels.example.json` | Each game's levels and its groups of look-alike levels, with their enemy pools; your own `levels.json` goes over it |
+| `spriteboard/mario/levels.py` | Reads the level catalog (`levels.example.json`, then `levels.json`) and its areas, and says what a scene is like (its group and facts) |
+| `tools/level_editor.py` | The studio's Sheets tab, the places on a map: saves a stage's areas and the catalog's levels into `levels.json` or `levels.example.json` as text, leaving the rest of the file alone |
 | `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets (not in the repo), laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (only needed where you cut scenes). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png`, `SMB3/scene-tiles.png` (and `SMW/scene-tiles.png`, if a stage tile is on no sheet) |
 | `spriteboard/scene.py` | The base scene: the panel's size and the clock |
 | `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behavior), the planners, each game's tuning (see docs/DEVELOPING.md) |
