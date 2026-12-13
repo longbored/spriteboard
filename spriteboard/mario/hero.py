@@ -5,7 +5,7 @@ import random
 from ..scene import GROUND_Y, H, W, clamp
 from .common import HERO_MID, HERO_W, KICK_GAP, KICK_REACH, SAFE_GAP, STAND_MAX, STAND_MIN, air_time, arc, art_height, contact_f, edge_gap, flight
 from .common import _hue_shift
-from .dodge import ACT_WITHIN, HOPS, LATER, RUN_SHARE, STEP, choose, delayed, first_hit, run_distance
+from .dodge import ACT_WITHIN, HOPS, LATER, RUN_SHARE, STEP, choose, delayed, first_hit, plans, run_distance
 from .games import tuning
 from .settings import settings_of
 
@@ -15,6 +15,9 @@ EXIT_CHANCE = 0.6     # how often he leaves by a door or pipe, when there's one 
 SPIN_CHANCE = 0.4     # how often he spin-jumps a Galoomba or Rex rather than stomping it
 LAND_ON = 5           # px at least of his feet on something for a stomp to count
 HEAP_GAP = 3          # px clear of a Dry Bones' heap he comes down off it
+RIDE_HEAD = 2         # px: he hops off a Para-Beetle before his head would be this near the panel's top
+RIDE_HOP = 2          # px up he hops off one (back the way it's come, to the floor)
+RIDE_SIDE = 14        # px from a side of the panel he's carried to, riding one: he hops off before that
 DONUT_SPARE = 0.25    # s to spare: he steps off a donut lift in time to be off it this long before
                       # tune.DONUT_TIME (a skid he's in the middle of, 0.2 s, and the panel's frames)
 DONUT_STEP = 20       # px at most he has to step, to be off the ones he's on (from straddling two)
@@ -30,6 +33,8 @@ DONUT_STILL = 0.3     # chance, on donut lifts with no floor to go to, he hops w
 DONUT_FAR = 24        # px along at least he runs to, on donut lifts with no floor (not the next one over)
 DONUT_PAUSE = 0.2     # s he's on one before he moves on, on donut lifts with no floor
 FEET = (4, 12)        # what of his 16 px frame stands on the floor (4 px of it is blank either side)
+BELT_STATES = ("walk", "idle", "watch", "hunt", "kick")   # on the floor, where a belt carries him (not entering,
+                                                          # leaving by a door or pipe, or stepping over)
 
 # How each way of dealing with an enemy (Hero._<way>, from its `response`) reads in the
 # studio's replay; one missing reads as its docstring's first sentence
@@ -48,6 +53,8 @@ WAYS = {
     "run_into": "He has the star: he runs into it",
     "meet_lunge": "A Boss Bass leaping out of the water at him: he gets out of its way, or times a jump to come "
                   "down on its head",
+    "flee_bass": "The water's up and a Boss Bass is swimming at him from the side to swallow him: he hops over it, "
+                 "or up out of the water (swimming, he can't stomp it)",
 }
 
 
@@ -105,6 +112,7 @@ class Hero:
         self.waterfall = False     # ...pouring down on him (SMB3 4-1)
         self.ice = None            # the ice underfoot: True (all of it), [(x0, x1), ...] (the
                                    # stretches of the panel that are), or None
+        self.belt = 0.0            # a conveyor belt underfoot: px/s it carries him across (negative: left), or 0
         self.sink_v = 0.0          # px/s down, sinking back to the floor after landing in the water
         self.splashes = []         # going in or out of the water's surface: [x, age, pick]
         self._wet = None           # whether he was in the water last frame (for the splash)
@@ -154,6 +162,9 @@ class Hero:
         self.dodge_duck = False    # ducking under something thrown (this frame)
         self.stuck = 0             # Micro-Goombas stuck to him (a Bomber Paragoomba's): no proper jumps
         self.fish_jump = None      # a jump onto a Boss Bass's head as it leaps: {"peak", "land"} (s from take-off)
+        self.ride_dx = 0.0         # riding a Para-Beetle: where he is on its top, from its x
+        self.unride_top = self.unride_t = 0.0   # hopping off one: its top when he left it, and how long the hop takes
+        self.unride_from = None    # ...the one he's leaving (till he's clear of its side)
 
     def pick_spin(self, enemy):
         """Whether to spin-jump onto this one (a Galoomba or Rex, now and then)."""
@@ -441,7 +452,7 @@ class Hero:
 
     @property
     def airborne(self):
-        return self.state in ("jump", "bounce", "bump", "sink")
+        return self.state in ("jump", "bounce", "bump", "sink", "unride")
 
     @property
     def busy(self):
@@ -502,6 +513,28 @@ class Hero:
         edge = self.hi if self.vx > 0 else self.lo
         if (self.x - edge) * self.vx >= 0:
             self.x, self.vx = edge, 0.0
+
+    def _belt_heels(self, enemy):
+        """On a belt, with something close just ahead of him in the way it carries him: he digs his
+        heels in (as on ice: _heels_in), rather than be carried into it."""
+        if not self.belt or enemy is None or not enemy.on_screen:
+            return False
+        ahead = (enemy.x + enemy.frame.w / 2 - self.mid) * self.belt > 0
+        return ahead and edge_gap(self.x, enemy.x, enemy.frame.w) < SAFE_GAP
+
+    def belt_drift(self, t, x=None):
+        """How far (px, across) a belt carries him standing on the floor for t s, from x (default:
+        where he is): none off a belt or in the air, and held at the floor's ends, as on ice."""
+        if not self.belt or self.airborne or self.state not in BELT_STATES:
+            return 0.0
+        x = self.x if x is None else x
+        lo, hi = self._walk_span()
+        to = x + self.belt * t
+        if self.belt < 0:
+            to = max(to, min(lo, x))           # (a man already past the end is not pulled back to it)
+        else:
+            to = min(to, max(hi, x))
+        return to - x
 
     def _splash(self, dt):
         """Wading, a splash where he goes into or out of the water's surface (SMB3)."""
@@ -616,7 +649,8 @@ class Hero:
             self.skid -= dt
             if self.slippery:
                 self._skid_ice(dt, enemy)
-            return None
+            return None                            # (turning on the spot: a belt doesn't carry him meanwhile,
+                                                   # or he'd be into what he's turned to kick, as he kicks it)
         walking = enemy if enemy and enemy.state == "walk" and enemy.on_screen else None
         event = None
 
@@ -695,14 +729,23 @@ class Hero:
             # of him on it counts; he aims for its middle)
             near = (target and not self.hurdle and edge_gap(self.x, target.x, target.frame.w) <= -LAND_ON
                     and abs(target.lift + target.height - h) < 5)
-            if near and f >= land_f:
+            if near and f >= land_f and target.rideable:
+                self._mount(target)                 # (a Para-Beetle: he rides it, it's not stomped)
+            elif near and f >= land_f:
                 self.state, self.air_t, self.lift, self.jump_h = "bounce", 0.0, h, h
                 event = "stomp"
-            elif self._wades(peak) and self.air_t >= total - self._wade_parts(peak)[2]:
-                self._into_water()                  # back down to the surface: it stops him there
+            elif (self._wades(peak) and self.air_t >= total - self._wade_parts(peak)[2]
+                  and not (target and h < self.out_at)):
+                # back down to the surface: it stops him there (coming down on something under
+                # the surface, deep water, he sinks onto it still in the jump: _jump_lift has it)
+                self._into_water()
                 self.extra_clear = 0
             elif f >= 1:
                 self.state, self.lift, self.timer, self.extra_clear = "idle", 0.0, 0.5, 0
+        elif self.state == "ride":
+            self._ride(dt, enemy)
+        elif self.state == "unride":
+            self._unride(dt)
         elif self.state == "bump":
             self.air_t += dt
             f = min(self.air_t / self.tune.jump_time(self.tune.BUMP_HEIGHT), 1.0)
@@ -796,6 +839,8 @@ class Hero:
         self._slide(dt, enemy)
         self._swim(dt, enemy)
         self._splash(dt)
+        if not self._belt_heels(enemy):
+            self.x += self.belt_drift(dt)           # (a conveyor belt, SMB3 6-F3: carried along on the floor)
         self._keep_off_holes(x_was)                 # (on foot, never over a donut lift that's gone or falling)
         if self.state not in ("enter", "exit"):
             self.x = clamp(self.x, STAND_MIN, STAND_MAX)
@@ -909,6 +954,12 @@ class Hero:
             self.state, self.timer = "idle", max(self.timer, 0.3)
             self.x, self.skid = before
             return
+        if on and self._last_hop(enemy):
+            self._note("Waiting on donut lifts: a little hop where he is, timed so this one's count "
+                       "starts again late enough to last till he takes off for the minute", ("tune", "DONUT_TIME"))
+            self.x, self.skid = before
+            self._hop_to(self.x)
+            return
         if on and self.state == "idle" and self.donut_to is None:
             floor = self._floor_spots()
             if floor:               # stopped on one with nothing to do: over onto the floor to stand
@@ -920,6 +971,14 @@ class Hero:
                 return
             if not lo <= self.donut_to <= hi or self._over_hole(self.donut_to):
                 self.donut_to = None            # (a lift between them has gone since: he picks again)
+        if self.donut_to is None and self.state == "walk":
+            # walking across: on over the lift to the floor beyond, if he's there before it falls
+            # (a 16 px lift takes him longer than DONUT_SPARE leaves: 8-Bowser's Castle)
+            ahead = [x for x in self._floor_spots() if (x - self.x) * self.dir > 0]
+            if ahead:
+                near = min(ahead, key=lambda x: abs(x - self.x))
+                if abs(near - self.x) / self._donut_speed < self.tune.DONUT_TIME - max(self.donut_t, default=0.0) - 0.05:
+                    return
         if self.donut_to is None:
             left = self.tune.DONUT_TIME - DONUT_SPARE - max(self.donut_t, default=0.0)
             if (enemy is not None and enemy.sync_at is not None and not enemy.popped and enemy.state == "walk"
@@ -991,6 +1050,11 @@ class Hero:
         if self.state in ("walk", "idle"):
             floor = [x for x in spots if not self._donuts_at(x) and abs(x - self.x) <= reach]
             spots = floor or spots              # (the floor, not the next lift, to pace back and forth on)
+        if self.state == "hunt" and enemy is not None:
+            # (hunting it across lifts with no floor: on towards it, not back the way he came, or he
+            # steps to and fro between two lifts, never getting there)
+            toward = 1 if enemy.x > self.x else -1
+            spots = [x for x in spots if (x - self.x) * toward > 0] or spots
         if enemy is not None and enemy.on_screen and not enemy.done:
             keep = self._donut_keep(enemy, SAFE_GAP)
             clear = [x for x in spots if edge_gap(x, enemy.x, enemy.frame.w) >= keep and abs(x - self.x) <= reach]
@@ -1032,6 +1096,22 @@ class Hero:
         self.x, self.skid = before
         self._hop_to(self.x)
         return True
+
+    def _last_hop(self, enemy):
+        """Waiting on donut lifts for a walker timed to the minute, in the last hop's time before
+        he takes off for it: whether to hop where he is now. Yes if the lift he's on won't last
+        till then, and a hop now still lands before (its count starts again as he lands, so
+        it then lasts: he never has one fall under him as he should be taking off)."""
+        if (enemy is None or enemy.sync_at is None or enemy.popped or enemy.state != "walk"
+                or enemy.t_off is None or self.state not in ("watch", "hunt")):
+            return False
+        hop = self.jump_time(DONUT_HOP_UP)
+        last = self.tune.DONUT_TIME - DONUT_SPARE / 2            # (s on a lift it's sure to last)
+        if not hop + 0.05 < enemy.t_off < hop + last:
+            return False
+        if max(self.donut_t, default=0.0) + enemy.t_off < last:
+            return False                                         # (this one lasts)
+        return edge_gap(self.x, enemy.x, enemy.frame.w) > abs(enemy.v) * hop + 2
 
     def _hop_safe(self, enemy):
         """Whether a little hop where he is is safe while he waits: what's coming is well off,
@@ -1186,7 +1266,7 @@ class Hero:
 
     def _deal_with(self, dt, enemy, leaving):
         todo = enemy.response(self) if enemy else None
-        if todo not in ("dodge", "meet_lunge"):
+        if todo not in ("dodge", "meet_lunge", "flee_bass"):
             self.dodge_to, self.dodge_run = None, False
         if self.notes is not None:
             if todo in ("fetch", "meet_star"):
@@ -1331,6 +1411,52 @@ class Hero:
                            f"{over + self.clearance:.0f} px up, takes to peak",
                            self._speed_ref(bullet), ("tune", "JUMP_GRAVITY"), ("tune", "CLEARANCE"))
 
+    def _mount(self, beetle):
+        """Landed on a Para-Beetle: he rides it, held on its top and carried across with it (SMB3
+        prg005.asm:3586-3595). Its dip starts under him (Beetle.mount)."""
+        self.state, self.air_t = "ride", 0.0
+        self.lift = beetle.lift + beetle.height
+        self.ride_dx = self.x - beetle.x
+        self.spin, self.extra_clear = False, 0
+        beetle.mount()
+        self._note("Lands on the Para-Beetle: it dips under him, then climbs, carrying him across; he hops "
+                   "off before its top gets to the panel's")
+
+    def _ride(self, dt, enemy):
+        """On a Para-Beetle: carried on its top as it dips and climbs. He hops off before his head is
+        at the panel's top (RIDE_HEAD) or he's carried to a side (RIDE_SIDE), or once it's gone."""
+        if enemy is None or enemy.state != "path" or not enemy.ridden:
+            return self._hop_off(enemy)
+        self.x = enemy.x + self.ride_dx
+        self.lift = enemy.lift + enemy.height
+        if (self.lift + art_height(self.look.stand) + RIDE_HEAD >= GROUND_Y
+                or self.mid < RIDE_SIDE or self.mid > W - RIDE_SIDE):
+            self._hop_off(enemy)
+
+    def _hop_off(self, enemy):
+        """Off the top of a Para-Beetle: a small hop back the way it's come, as it goes on past him
+        (the panel's speeds don't get him clear of its side in one drop, so he keeps on back from it
+        once down, till he is: Hero._unride). Within his walk, never over a gap."""
+        back = -enemy.dir if enemy is not None else -self.dir
+        if enemy is not None:
+            enemy.release()
+        self.state, self.air_t, self.unride_top = "unride", 0.0, self.lift
+        self.unride_t = air_time(RIDE_HOP, self.tune.JUMP_GRAVITY, self.lift)
+        self.unride_from = enemy
+        self.hop_vx = back * (self.tune.RUN_SPEED if self.can("run") else self.tune.WALK_SPEED)
+        self.hop_lo, self.hop_hi = self._walk_span()
+
+    def _unride(self, dt):
+        """Hopping off a Para-Beetle: down onto the floor, then on back from it at the same pace till
+        he's clear of its side (or it's gone). Touching it while he does is no harm (Beetle.touch_ok)."""
+        self.air_t += dt
+        self.x = clamp(self.x + self.hop_vx * dt, self.hop_lo, self.hop_hi)
+        self.lift = max(0.0, self.unride_top + flight(self.air_t, RIDE_HOP, self.tune.JUMP_GRAVITY))
+        b = self.unride_from
+        clear = b is None or b.gone or edge_gap(self.x, b.x, b.frame.w) >= 0
+        if self.air_t >= self.unride_t and clear:
+            self.state, self.lift, self.timer, self.hop_vx, self.unride_from = "idle", 0.0, random.uniform(0.5, 1.5), 0.0, None
+
     def _watch(self, dt, enemy):
         """Stand still till it's done (Bowser's fireballs raining down either side of him)."""
         self.state = "watch"
@@ -1409,8 +1535,32 @@ class Hero:
             self.state, self.air_t = "bump", 0.0
             return "stomp"
 
+    def _clear_spiny(self, dt, spiny):
+        """A Spiny, with no spin jump (SMB3): as it comes in, he hops clean over it, taking
+        the lowest hop that's clear of it now (drifting over it if he must, as a run
+        does); until then, or if none is, he lets it by (dodge.py)."""
+        threats = spiny.threats()
+        if first_hit(lambda t: (self.x, 0.0, art_height(self.look.stand)), threats) == math.inf:
+            return self._dodge(dt, spiny)           # (it won't reach him standing where he is: let it by)
+        clear = [(name, how) for name, how in plans(self) if name[0] == "hop" and
+                 first_hit(how, threats) == math.inf]
+        if not clear:
+            return self._dodge(dt, spiny)
+        (_, over, dx), _ = min(clear, key=lambda o: (o[0][1], abs(o[0][2])))
+        self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, over, True
+        self.hop_vx = dx / self.jump_time(over + self.clearance)   # (its drift, over the hop)
+        self.hop_lo = min(max(self.lo, STAND_MIN), self.x)
+        self.hop_hi = max(min(self.hi, STAND_MAX), self.x)
+        self.spin, self.extra_clear = False, 0
+        self._note(f"Hops {over:.0f} px, drifting {abs(dx)} px {'towards' if dx * (1 if spiny.x > self.x else -1) > 0 else 'away from'} "
+                   f"it: a Spiny can't be landed on without a spin jump, so he hops clean over it",
+                   ("tune", "JUMP_GRAVITY"))
+
     def _go_for(self, dt, walking):
         """Something on foot: let it come in a way, head for it, and jump on it from SAFE_GAP."""
+        if walking.spec.get("spiky") and not self.can("spin"):
+            # (SMB3: no spin jump, and landing on a Spiny hurts him: he hops clean over it, or lets it by)
+            return self._clear_spiny(dt, walking)
         if walking.spec.get("spiky") and edge_gap(self.x, walking.x, walking.frame.w) <= SAFE_GAP + 2 \
                 and not STAND_MIN <= self._behind(walking) <= STAND_MAX and STAND_MIN < self.x - (1 if walking.x > self.x else -1) < STAND_MAX:
             # A Spiny: back off till there's room behind it to come down after the spin jump.
@@ -1434,12 +1584,12 @@ class Hero:
             gap = walking.x - self.x
             self.face(1 if gap > 0 else -1)
             edge = edge_gap(self.x, walking.x, walking.frame.w)
-            h = walking.lift + walking.height
+            h = getattr(walking, "top_max", walking.lift + walking.height)   # (a hopper's: as high as it hops)
             if (edge <= self.takeoff_gap(h, walking.frame.w, self._approach(walking))
                     and walking.turns_in < self._takeoff(h, walking.frame.w, self._approach(walking))[5]):
                 self.state = "watch"      # it turns before he'd be down on it: he lets it turn first
             elif edge <= self.takeoff_gap(h, walking.frame.w, self._approach(walking)):
-                self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, walking.lift + walking.height, False
+                self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, h, False
                 self.pick_spin(walking)
                 self._note_takeoff(edge, walking)
             elif walking.walked < walking.depth:
@@ -1459,7 +1609,7 @@ class Hero:
         """Why he's taken off for something on foot from here."""
         if self.notes is None:
             return
-        h = e.lift + e.height
+        h = getattr(e, "top_max", e.lift + e.height)                    # (a hopper's: as high as it hops)
         gap, middle, side, closing, t_up, t_down = self._takeoff(h, e.frame.w, self._approach(e))
         approach = self._approach(e)
         comes = (f"his run ({self.top_speed:.0f} px/s) and its walk at him ({approach:.0f} px/s)" if approach > 0.5 else
@@ -1475,7 +1625,7 @@ class Hero:
         self._note(f"{first}: {why}", ("tune", "RUN_SPEED"), self._speed_ref(e), ("tune", "JUMP_GRAVITY"),
                    ("tune", "CLEARANCE"))
 
-    def _dodge(self, dt, enemy):
+    def _dodge(self, dt, enemy, still=False):
         """Something throwing things at him (a Hammer Bro, Spike...): keep his distance from
         it, and get out of the way of what it throws (dodge.py: duck, step aside or hop,
         whichever keeps him clear of all of it, as late as still works)."""
@@ -1500,7 +1650,7 @@ class Hero:
                 self.moved = True
                 return None
             self.dodge_to, self.dodge_run = None, False
-        pick = choose(self, threats, away, edge_gap(self.x, enemy.x, enemy.frame.w) < enemy.keep_away)
+        pick = choose(self, threats, away, edge_gap(self.x, enemy.x, enemy.frame.w) < enemy.keep_away, still)
         if pick is None:
             # nothing on its way to him: keep his distance from it, facing it
             if (enemy.on_screen and edge_gap(self.x, enemy.x, enemy.frame.w) < enemy.keep_away
@@ -1562,6 +1712,13 @@ class Hero:
             if first_hit(lambda t: (self.x, 0.0, stand), threats) > ACT_WITHIN:
                 return None                     # (a jump onto it may yet work out: wait)
         return self._dodge(dt, fish)
+
+    def _flee_bass(self, dt, fish):
+        """The water's up and a Boss Bass is swimming at him from the side, low:
+        he gets out of its way (dodge.py: a hop straight up over it, up out of the water if
+        it's just over his head), as late as still works. (Only straight up: where it turns
+        back depends on where he is, so its way, worked out with him where he is, holds.)"""
+        return self._dodge(dt, fish, still=True)
 
     def _fish_aim(self, lunge, x, t, land):
         """His speed across t s into a jump onto a Boss Bass, landing `land` s after take-off:

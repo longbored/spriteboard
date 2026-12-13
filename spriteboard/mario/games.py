@@ -108,6 +108,7 @@ class Tuning:
     SEABED_FRAME = steps(8)    # his steps walking on the seabed (SMW: every 8 frames at 30 px/s;
                                # 9 here, 3 of the panel's, so they keep an even beat)
     ICE_FRAME = frames(2)  # his feet racing (SMW: a step every 2 frames on ice, at any speed)
+    BELT_SPEED = 0.0       # a conveyor belt carries him along, on the ground (SMB3's only)
     SPIN_FRAME = frames(2)  # per quarter turn of a spin jump (SMW: 2 frames)
     # Off whatever he lands on he bounces (SMW: at 3 px a frame up, falling at Mario's
     # gravity with jump let go: 12 px up). Off a Spiny's back or a heap of bones, to
@@ -306,6 +307,11 @@ class SMB3(Tuning):
     ICE_SLOW = 1.0
     ICE_ACCEL = slowed(0xE0 / 256 / 16 * FPS * FPS)    # 46 px/s/s
     ICE_FRICTION = slowed(0x60 / 256 / 16 * FPS * FPS)  # 20 px/s/s
+    # A conveyor belt (SMB3 6-Fortress 3, a left belt): on the ground, while he's not in the air,
+    # the game adds 1 px a frame to his speed across (16/16, prg008.asm:6123 ConveyorSlide, from
+    # prg008.asm:6343-6360 while Player_InAir is 0), applies it, and takes it out again (1828-1852):
+    # so it's on top of his own walk, even standing still. Slowed as speeds across are.
+    BELT_SPEED = slowed(60)    # 14 px/s (SMB3: 1 px a frame)
     GAME = {
         "BULLET_SPEED": slowed(90),    # (SMB3: $18, 1.5 px a frame)
     }
@@ -385,6 +391,7 @@ ABOUT = (
     Value("ICE_ACCEL", "Ice", "px/s/s", "picking up speed on ice"),
     Value("ICE_FRICTION", "Ice", "px/s/s", "sliding to a stop"),
     Value("ICE_FRAME", "Ice", "s", "each step of his racing feet on ice"),
+    Value("BELT_SPEED", "Ice", "px/s", "a conveyor belt carries him along on the ground, on top of his walk"),
     Value("ENEMY_SPEED", "Enemies", "px/s", "a walker (a Goomba, a Koopa)"),
     Value("WALK_FRAME", "Enemies", "frames", "each step of a walker, in the game's frames"),
     Value("SQUISH_TIME", "Enemies", "s", "a flattened Goomba stays"),

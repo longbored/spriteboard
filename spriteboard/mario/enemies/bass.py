@@ -18,6 +18,15 @@ jump to come down on its head as it comes up under him. Stomped, it flips over a
 drops back into the water, and it's back 255 frames (about 6 s) after that (SMB3: its
 timer, $FF). (In the game, nothing stops a stomp on it.)
 
+When a floating level's water (3-8, floating.py) is up over the floor, it can't leap at
+him from under him: it goes under, and once the water's well up (over its top swimming at
+his shins: charge_top, charge_depth) it comes
+swimming in from the side, 64 px off him, low at his feet (through the floor's blocks, as
+the game's swims in front of everything), the game's swim: on past him, turning, back.
+It doesn't leap then. He hops over it, or jumps up out of the water (dodge.py); swimming,
+he can't stomp it (SMB3: no stomps in the water). As the water goes down it goes under
+again, and comes back leaping once the water's below his feet.
+
 It stays about, chasing him, for 20-28 s (the panel's: in the game it's there the whole
 level), and swims off at the next moment it's under the water or swimming. The scene
 winds it down the same way before the minute change and when he's leaving the scene.
@@ -25,12 +34,13 @@ winds it down the same way before the minute change and when he's leaving the sc
 import random
 
 from ...scene import GROUND_Y, H, W
-from ..common import frames, pull, rising
+from ..common import HERO_W, edge_gap, frames, pull, rising
 from ..dodge import GAME_FRAME, HORIZON, STEP
 from ..settings import PANEL, Frames, Setting
 from .base import Enemy
 
-SURFACE = -(H - GROUND_Y)   # the water's surface, as a lift: the panel's bottom edge
+SURFACE = -(H - GROUND_Y)   # the water's surface, as a lift: the panel's bottom edge (the game's is
+                            # 32+ px under him; only on a floating level does it come up into view)
 LOCK = 0.8                  # s before it leaps it sets on where he is then (dodge.ACT_WITHIN: about as soon
                             # as he does anything about it), so his getting out of the way doesn't move it
 
@@ -91,6 +101,13 @@ class BossBass(Enemy):
         Setting("fin", 6, "frames", "back in the water, its fin showing, before it speeds up again (SMB3: "
                 "its splash frames, 4 and 5)"),
         Setting("mouth", 8, "frames", "its mouth opens or shuts, every"),
+        Setting("charge_top", 6, "px", "over the floor its top is, swimming at him in deep water (its "
+                "mouth at his shins: low enough that a hop over it keeps him on the panel)", game=PANEL),
+        Setting("charge_depth", 3, "px", "under the surface its top is at least, swimming at him: it comes "
+                "at him from the side once the water's that far over its top (lower, the water's up over "
+                "the floor and it keeps under)", game=PANEL),
+        Setting("bite", 20, "px", "off him (edge to edge) it opens its mouth, swimming at him in deep water",
+                game=PANEL),
         Setting("start", 64, "px", "how far from him it comes in, under the water (SMB3: 64 px, the side he "
                 "was going)"),
         Setting("stay", (20, 28), "s", "about before it swims off (in the game it's there the whole level; the "
@@ -105,6 +122,7 @@ class BossBass(Enemy):
 
     def start(self):
         self.state = "swim"
+        self.charging = False        # swimming at him from the side in deep water (else leaping from under him)
         self.flips = True
         self.vx, self.vy = 0.0, 0.0
         self.lift = self._swim_lift
@@ -132,8 +150,31 @@ class BossBass(Enemy):
 
     # --- its motion, the game's (also worked out ahead for the hero: threats) ---------------
     @property
+    def _surface(self):
+        """Its water's surface, as a lift: the panel's bottom edge, or higher where a floating
+        level's water has come up into view (SMB3 3-8: it keeps to the water, Fish_FixedYIfAppro)."""
+        return SURFACE if self.surface is None else max(SURFACE, self.surface)
+
+    @property
+    def flooded(self):
+        """The water's over the floor: it can't leap at him from under him."""
+        return self.surface is not None and self.surface > 0
+
+    @property
+    def deep(self):
+        """The water's well up over the floor: it swims at him from the side, low."""
+        return self.surface is not None and self.surface >= self._charge_top + self.setting("charge_depth")
+
+    @property
+    def _charge_top(self):
+        """Its top (px over the floor), swimming at him in deep water."""
+        return self.setting("charge_top")
+
+    @property
     def _swim_lift(self):
-        return SURFACE - self.setting("depth") - self.height
+        if self.charging:
+            return self._charge_top - self.height
+        return self._surface - self.setting("depth") - self.height
 
     def _speeds(self):
         """Its swimming speeds, px/s and px/s/s (the game's distances, at GAME_FRAME a frame)."""
@@ -159,7 +200,7 @@ class BossBass(Enemy):
             if off * d > self.setting("past"):
                 d = -d                                   # past him: back it comes
             at = -d * self.setting("lunge")              # (its side of him: the way it's coming from)
-            if (x0 - hx - at) * d < 0 <= (off - at) * d:
+            if not self.charging and (x0 - hx - at) * d < 0 <= (off - at) * d:
                 # (reached it, coming at him): it leaps, at half its speed across
                 mode, vx, vy, t = "leap", vx / 2, rising(self.setting("leap")), 0.0
         elif mode == "leap":
@@ -168,7 +209,7 @@ class BossBass(Enemy):
             g = pull(self.setting("gravity"))
             lift += (vy - g * dt / 2) * dt              # (exactly: its leap is the game's 25 px)
             vy -= g * dt
-            if vy < 0 and lift + self.height < SURFACE - self.setting("splash"):
+            if vy < 0 and lift + self.height < self._surface - self.setting("splash"):
                 # back in: its fin shows a while before it speeds up again (not here: it's below the panel)
                 mode, lift, vy, t = "swim", self._swim_lift, 0.0, -gf(self.setting("fin"))
         return [mode, x, lift, vx, vy, d, t]
@@ -189,6 +230,21 @@ class BossBass(Enemy):
         """Its way over the next HORIZON s, him standing where he is: what he's to keep off."""
         if self.state not in ("swim", "leap") or self.hero is None:
             return []
+        if self.charging:
+            # (in deep water: its swim at him, low, till it's gone by him: its next pass, back
+            # the other way, is another matter, as its next leap is; he lands from getting over
+            # this one and sees to that one then)
+            s, hx, pts, w = self._state(), self.hero.x, [], self.frames["walk"][0].w
+            by = False
+            for _ in range(int(HORIZON / STEP) + 2):
+                pts.append((s[1], s[2]))
+                s = self._step(s, STEP, hx)
+                if s[1] < hx + HERO_W and s[1] + w > hx:
+                    by = True
+                elif by:
+                    pts.append((s[1], s[2]))
+                    break
+            return [Lunge(pts, w, self.height)]
         s, hx, pts = self._state(), self._hero_x(), []
         leapt = s[0] == "leap"
         for _ in range(int(HORIZON / STEP) + 2):
@@ -227,15 +283,28 @@ class BossBass(Enemy):
         if self.state == "fall":
             self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
-            if self.lift < SURFACE - self.height - 1:      # (down out of sight: under the water)
+            if self.lift < self._surface - self.height - 1:      # (down out of sight: under the water)
                 self.state, self.vy, self.timer = "under", 0.0, 0.0
             return
         if self.state == "under":
+            self.lift = SURFACE - self.height - 1          # (out of sight under the panel, the water up or not)
             self.timer += dt
-            if self.timer >= gf(self.setting("respawn")):
+            if self.timer >= gf(self.setting("respawn")) and (self.deep or not self.flooded):
                 self._come_back()
             return
+        if self.state == "swim":
+            if self.charging != self.deep or (self.flooded and not self.deep):
+                # (the water's come up over the floor, or gone down from well up: down it goes,
+                # and it's back as soon as it can be, from the side)
+                self.state, self.vy, self.timer = "under", 0.0, gf(self.setting("respawn"))
+                self.lift = SURFACE - self.height - 1
+                return
+            self.lift = self._swim_lift                   # (at its depth, as the water rises and falls)
         self.act(dt)
+        if self.state == "swim" and self.flooded and not self.charging:
+            # (back in from a leap, the water up over the floor now: under it goes)
+            self.state, self.vy, self.timer = "under", 0.0, gf(self.setting("respawn"))
+            self.lift = SURFACE - self.height - 1
 
     def _come_back(self):
         """Back under the water, 64 px off him on the side he's facing, coming his way."""
@@ -243,6 +312,7 @@ class BossBass(Enemy):
         self.x = self.hero_x + self.setting("start") * self.hero_dir
         self.dir_to = -self.hero_dir
         self.vx, self.vy = 0.0, 0.0
+        self.charging = self.deep
         self.lift = self._swim_lift
         self.aim_x = None
         self.plan = self._roll()
@@ -272,13 +342,17 @@ class BossBass(Enemy):
 
     @property
     def on_screen(self):
-        return self.lift + self.height > SURFACE and -self.frame.w < self.x < W
+        if self.charging and self.state == "swim":
+            return -self.frame.w < self.x < W
+        return self.lift + self.height > self._surface and -self.frame.w < self.x < W
 
     @property
     def in_view(self):
         return self.on_screen
 
     def response(self, hero):
+        if self.charging and self.state == "swim":
+            return "flee_bass"
         if self.state in ("swim", "leap"):
             return "meet_lunge"
         return None
@@ -293,4 +367,8 @@ class BossBass(Enemy):
             return seq[int(self.t / frames(self.setting("mouth"))) % len(seq)]
         if self.state == "fall":
             return self.frames["walk"][0]
+        if (self.charging and self.state == "swim" and self.hero is not None
+                and edge_gap(self.hero.x, self.x, self.frames["walk"][0].w) < self.setting("bite")):
+            seq = self.frames["open"]                    # (coming at him in the water: its mouth open to swallow him)
+            return seq[int(self.anim / frames(self.setting("mouth"))) % len(seq)]
         return super().frame

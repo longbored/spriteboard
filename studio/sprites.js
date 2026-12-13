@@ -20,6 +20,7 @@
   let sheet = null;          // {img, w, h, data} for M.sheet
   const sheetCache = {};
   let zoom = 3, drag = null, active = false;
+  let view = null;           // a view in place of an entry: {kind: "oneup" | "level", i: its level's index in S.levels}
 
   // --- loading ----------------------------------------------------------------------
 
@@ -104,7 +105,7 @@
 
   async function open(entry) {
     if (dirty && !confirm(`Drop the changes to ${M.name}?`)) return;
-    original = entry;
+    original = entry; view = null;
     if (entry.game && GAMES.includes(entry.game) && entry.game !== GAME) GAME = entry.game;   // (its game's list)
     M = toModel(entry); pick = null; canvas.classList.remove("picking");
     if (!replay || replay.name !== entry.name) { replay = null; replayKey = ""; replayAt = null; replaySeed = null; rIdx = 0; }
@@ -155,6 +156,7 @@
     GAME = b.dataset.game;
     if (GAME !== "other") window.studioShared.setGame(GAME);
     renderGames(); renderList();
+    if (view) { view = null; renderView(); $("sp-title").textContent = "Pick a character, enemy or effect"; draw(); }
   };
 
   function item(e, cls = "") {
@@ -199,12 +201,30 @@
         html += key.startsWith("f:") ? `<h5>${familyLabel(key.slice(2))}</h5>` + g.map((e) => item(e, " in2")).join("") : item(g[0], " in");
       }
     }
-    $("sp-items").innerHTML = html;
+    $("sp-items").innerHTML = html + viewsHtml(q);
+  }
+
+  // the 1-up (what it looks like in each place, and its "1UP") and the levels (the enemies
+  // each uses, as the scene has them: its mix after the stand-ins, and each scene's own)
+  function viewsHtml(q) {
+    const levels = (S.levels || []).map((lv, i) => ({ lv, i })).filter(({ lv }) => lv.game === GAME
+      && (!q || lv.name.toLowerCase().includes(q)));
+    let html = "";
+    if (GAME !== "other" && (!q || "1-up".includes(q))) {
+      html += `<h4>1-up</h4><div class="side-item in${view && view.kind === "oneup" ? " on" : ""}" data-view="oneup" data-index="0"
+        title="The 1-up in each place (overground, underground, under water) and its &quot;1UP&quot;">1-up <span class="muted">${GAME}</span></div>`;
+    }
+    if (levels.length) {
+      html += "<h4>Levels</h4>" + levels.map(({ lv, i }) => `<div class="side-item in${view && view.kind === "level" && view.i === i ? " on" : ""}"
+        data-view="level" data-index="${i}" title="The enemies this level uses, and each scene's own">${esc(lv.name.replace(new RegExp("^" + GAME + " "), ""))} <span class="muted">${lv.scenes.length}</span></div>`).join("");
+    }
+    return html;
   }
 
   $("sp-items").onclick = (ev) => {
     const it = ev.target.closest(".side-item");
-    if (it) open(S.entries.find((e) => e.kind === it.dataset.kind && e.name === it.dataset.name));
+    if (it && it.dataset.view) showView(it.dataset.view, +it.dataset.index);
+    else if (it) open(S.entries.find((e) => e.kind === it.dataset.kind && e.name === it.dataset.name));
   };
   $("sp-filter").oninput = renderList;
 
@@ -227,6 +247,78 @@
   $("sp-new-enemy").onclick = () => newEntry("enemy");
   $("sp-new-char").onclick = () => newEntry("character");
   $("sp-new-effect").onclick = () => newEntry("effect");
+
+  // a view takes the place of an entry: its panel in the form; the 1-up's shows its sheet,
+  // the frames it uses boxed
+  async function showView(kind, i) {
+    if (dirty && M && !confirm(`Drop the changes to ${M.name}?`)) return;
+    M = null; pick = null; canvas.classList.remove("picking");
+    setDirty(false);
+    sheet = null;
+    view = { kind, i };
+    const lv = kind === "level" ? S.levels[i] : null;
+    $("sp-title").textContent = lv ? lv.name : `1-up, ${GAME}`;
+    $("sp-title").title = "";
+    const info = kind === "oneup" ? (S.oneups || {})[GAME] : null;
+    if (info && info.sheet) {
+      try { sheet = await loadSheet(info.sheet); } catch (e) { sheet = null; status(e.message, "err"); }
+      $("sp-title").title = info.sheet;
+    }
+    draw(); renderList(); renderView();
+    const first = info && sheet && (info.boxes || [])[0];       // (scrolled to what it uses)
+    if (first) $("sp-scroll").scrollTo({ left: Math.max(0, first.box[0] * zoom - 80), top: Math.max(0, first.box[1] * zoom - 80) });
+  }
+
+  function renderView() {
+    const f = $("sp-form");
+    if (!view) { f.innerHTML = ""; return; }
+    const body = view.kind === "level" ? levelHtml(S.levels[view.i]) : oneupHtml();
+    f.innerHTML = `<div class="sp-form-top"><div class="sp-head"><h3>${body.title}</h3></div></div>
+      <div class="sp-form-body">${body.html}</div>`;
+  }
+
+  const PLACES = { overground: "Overground", underground: "Underground and castles", underwater: "Under water" };
+
+  function oneupHtml() {
+    const info = (S.oneups || {})[GAME];
+    if (!info || !info.label) {
+      return { title: "1-up", html: `<p class="muted">${GAME} has no 1-up: none of its sheets has one, and the theme's (SMB1's) doesn't come in ${GAME}'s levels.</p>` };
+    }
+    const rows = Object.keys(PLACES).map((w) => {
+      const url = info.places[w];
+      return `<tr><th>${PLACES[w]}</th><td>${url ? `<img src="${url}" alt="${PLACES[w]} 1-up" style="height: 48px; image-rendering: pixelated">`
+        : '<span class="dim">none: doesn\'t come in</span>'}</td></tr>`;
+    }).join("");
+    // where they are: boxed on the sheet; the "1UP" may be off another sheet
+    const where = info.sheet ? `<div class="small dim">Boxed on ${esc(info.sheet)}${info.label_box
+      ? `; its "1UP" is off ${esc(info.label_sheet)} at ${info.label_box.box.join(", ")}` : ""}.</div>` : "";
+    return { title: `1-up, ${GAME}`, html: `
+      <table class="sp-places"><tbody>${rows}</tbody></table>${where}
+      <div class="small">Its "1UP": <img src="${info.label}" alt="1UP" style="height: 16px; image-rendering: pixelated; vertical-align: middle"></div>
+      <div class="small dim">Under water it comes in only on a seabed (not wading, a waterfall or a floating level), and only with colors of its own for it.</div>` };
+  }
+
+  // a level's enemy opens its entry (the Sprites tab's own list)
+  $("sp-form").addEventListener("click", (ev) => {
+    const a = ev.target.closest("a[data-enemy]");
+    if (!a) return;
+    ev.preventDefault();
+    const e = S.entries.find((x) => x.kind === "enemy" && x.name === a.dataset.enemy);
+    if (e) open(e);
+  });
+
+  function levelHtml(lv) {
+    const mix = (m) => Object.keys(m).length
+      ? Object.entries(m).map(([k, w]) => `<a href="#sprites" class="ref" data-enemy="${esc(k)}">${esc(k)}</a>${w !== 1 ? ` <span class="dim">×${w}</span>` : ""}`).join(", ")
+      : '<span class="dim">none</span>';
+    const plain = lv.scenes.filter((sc) => !sc.own).map((sc) => sc.x);
+    const shared = Object.keys(lv.enemies).length
+      ? `<div class="sp-used">Enemies: ${mix(lv.enemies)}</div>
+         <div class="small dim">Scenes at x=${plain.join(", ")} use this mix.</div>`
+      : '<div class="small dim">Every scene here has its own mix.</div>';
+    const own = lv.scenes.filter((sc) => sc.own).map((sc) => `<div class="sp-used">x=${sc.x} <span class="dim">its own mix:</span> ${mix(sc.enemies)}</div>`).join("");
+    return { title: esc(lv.name), html: `${shared}${own}` };
+  }
 
   // --- frames -----------------------------------------------------------------------
 
@@ -272,7 +364,23 @@
 
   const canvas = $("sp-canvas"), ctx = canvas.getContext("2d");
 
+  // a view's sheet, with the frames it uses boxed and named (the 1-up's)
+  function drawBoxes(boxes) {
+    canvas.width = sheet.w * zoom; canvas.height = sheet.h * zoom;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sheet.img, 0, 0, canvas.width, canvas.height);
+    boxes.forEach((b, i) => {
+      const [x, y, w, h] = b.box;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = ctx.fillStyle = `hsl(${hue(i)} 90% 60%)`;
+      ctx.strokeRect(x * zoom - 0.5, y * zoom - 0.5, w * zoom + 1, h * zoom + 1);
+      ctx.font = "11px sans-serif";
+      ctx.fillText(b.name, x * zoom, y * zoom - 3);
+    });
+  }
+
   function draw() {
+    if (!M && view && view.kind === "oneup" && sheet) return drawBoxes(((S.oneups || {})[GAME] || {}).boxes || []);
     if (!M || !sheet) { canvas.width = canvas.height = 0; return; }
     canvas.width = sheet.w * zoom; canvas.height = sheet.h * zoom;
     ctx.imageSmoothingEnabled = false;

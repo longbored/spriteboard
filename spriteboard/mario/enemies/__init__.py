@@ -14,18 +14,19 @@ from .bros import Bro, BusterBeetle, Ptooie, Spike
 from .goombas import Bomber, ParaGoomba
 from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
 from .shells import BobOmb, Galoomba, Koopa, ParaBobOmb, ParaGaloomba, Rex, Shelled
+from .troopas import FlyingTroopa, HoppingTroopa, SweepingTroopa
 from .walkers import BonyBeetle, DryBones, MontyMole, Walker
 from .items import OneUp, Star
 from .passers import (Arc, BigBubble, Blooper, Boo, Bubble, Climber, Dozer, Fishbone, FishinBoo, Flame, Flier, Hopper, Leaper,
-                      Overhead, Swimmer, Thwimp, Wave, Zigzag)
+                      Overhead, Swimmer, Thwimp, Wave, Zigzag, Beetle)
 from .risers import Koopaling, RockyWrench
 from .throwers import Chuck, Magikoopa
 
-CLASSES = (Walker, Arc, Swimmer, Dozer, Flame, Blooper, Flier, Overhead, Thwimp, Hopper, Boo, Zigzag, Bubble,
+CLASSES = (Walker, Arc, Swimmer, Beetle, Dozer, Flame, Blooper, Flier, Overhead, Thwimp, Hopper, Boo, Zigzag, Bubble,
            Leaper, Bullet, Grinder, SuperKoopa, Swooper, Paratroopa, DryBones, MontyMole, Magikoopa, Chuck,
            RockyWrench, Koopaling, BowserFlames, OneUp, Star, BonyBeetle, Fishbone, FishinBoo, Climber,
            ParaGaloomba, Wave, Bro, Spike, BusterBeetle, Ptooie, ParaGoomba, Bomber,
-           BigBubble, BossBass)
+           BigBubble, BossBass, HoppingTroopa, FlyingTroopa, SweepingTroopa)
 BY_BEHAVIOR = {b: cls for cls in CLASSES for b in cls.BEHAVIORS}
 
 # What the rest of the package takes from here (Enemy and SKIP are base.py's)

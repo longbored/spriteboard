@@ -184,6 +184,25 @@
           </label>
         </div>
         <dl class="readout" id="readout"></dl>
+        <ul class="reasons" id="reasons" hidden></ul>
+        <section class="card tour-results" id="tour-table" hidden>
+          <div class="row">
+            <strong>Tour results</strong>
+            <span class="small" id="tour-count"></span>
+            <span class="tour-tools">
+              <button id="tour-copy" title="Copy the table as plain text: one tab-separated line a row">Copy</button>
+              <button id="tour-hide">Hide</button>
+              <span class="status" id="tour-status"></span>
+            </span>
+          </div>
+          <div class="tour-scroll">
+            <table>
+              <thead><tr><th>Item</th><th>Scene</th><th>Came in</th><th>Seen</th><th>Touched (frames)</th><th>Stuck</th>
+                <th>Lasted</th><th>Ended</th><th>Error</th><th>Flagged</th></tr></thead>
+              <tbody id="tour-rows"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
     </div>
   </section>
@@ -206,6 +225,31 @@
         <button id="spawn">Send</button>
       </div>
       <div class="small" id="note"></div>
+    </fieldset>
+
+    <fieldset id="tour">
+      <legend>Tour</legend>
+      <div class="row">
+        <select id="tour-mode" class="grow" title="Every scene of the games in the mix, or every enemy in the first scene it shows in">
+          <option value="scenes" selected>Every scene</option>
+          <option value="enemies">Every enemy</option>
+        </select>
+        <select id="tour-dwell" title="How long at each scene">
+          <option value="5">5 s</option><option value="10" selected>10 s</option>
+          <option value="20">20 s</option><option value="30">30 s</option>
+        </select>
+      </div>
+      <label class="check" title="Two seconds in, one of the scene's enemies comes in"><input type="checkbox" id="tour-enemy"> Send one of its enemies</label>
+      <label class="check" title="Check each run the way check_scenes does: it comes in and shows, doesn't touch him, he isn't stuck, it ends"><input type="checkbox" id="tour-audit" checked> Audit: flag anything odd</label>
+      <label class="check" title="Lists what he decides and why, under the readout (applies to the tour you start)"><input type="checkbox" id="tour-notes"> Show his reasoning</label>
+      <div class="row">
+        <button id="tour-start" class="primary">Start</button>
+        <button id="tour-stop" disabled>Stop</button>
+        <button id="tour-back" disabled title="Back one item">Back</button>
+        <button id="tour-next" disabled title="On to the next item now">Next</button>
+        <button id="tour-results" title="The results so far, or the last tour's">Results</button>
+      </div>
+      <div class="small" id="tour-progress"></div>
     </fieldset>
 
     <fieldset>

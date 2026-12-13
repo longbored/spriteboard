@@ -26,6 +26,8 @@ WAIT = 0.1           # he acts only once waiting this much longer would leave hi
 REACH = (6, 10, 14, 20, 26, 34)        # px he'd step either way
 HOPS = (14, 22, 30, 44)                # px up he'd hop (plus his clearance): the highest to clear a fireball
                                        # bouncing at him, which takes 0.8 s to go by (across is slowed more than up)
+STILL_HOPS = (6, 8, 10, 12, 14, 18, 22)   # ...for something low coming at him by where he is (plans: still):
+                                       # the lowest that does, so he stays on the panel
 DRIFT = (4, 8, 12)                     # px he'd drift either way over a hop (nudging himself along, as a player does)
 RUN_REACH = (14, 20, 26, 34, 44)       # px he'd run either way (picking up speed from his walk)
 RUN_DRIFT = (0.65, 0.8, 1.0)           # of his run speed he'd keep up across a hop (running as he hops)
@@ -119,36 +121,38 @@ def run_distance(hero, v0):
     return lambda t: v0 * t + a * t * t / 2 if t < t1 else s1 + top * (t - t1)
 
 
-def plans(hero):
+def plans(hero, still=False):
     """His ways out from where he stands, each (name, how) with how(t) giving (x, lift,
     height) t s from now: stand, duck, step either way, hop (straight up, or drifting
-    either way at a walk, as a player nudges himself along in a hop)."""
+    either way at a walk, as a player nudges himself along in a hop). still: only those
+    that leave him where he is (for what comes at him by where he is: a Boss Bass)."""
     x0, stand = hero.x, art_height(hero.look.stand)
     walk = hero.tune.WALK_SPEED
-    out = [("stand", lambda t: (x0, 0.0, stand))]
+    # (on the floor, a conveyor belt (SMB3 6-F3) carries him meanwhile: belt_drift; a hop's in the air)
+    out = [("stand", lambda t: (x0 + hero.belt_drift(t), 0.0, stand))]
     if hero.can("duck"):
         low = art_height(hero.look.duck)
-        out.append(("duck", lambda t: (x0, 0.0, low)))
-    for d in (-1, 1):
+        out.append(("duck", lambda t: (x0 + hero.belt_drift(t), 0.0, low)))
+    for d in () if still else (-1, 1):
         for r in REACH:
             to = min(max(x0 + d * r, STAND_MIN), STAND_MAX)
             if abs(to - x0) < r - 0.5:
                 continue
-            out.append((("step", to), lambda t, to=to, d=d: (x0 + d * min(walk * t, abs(to - x0)), 0.0, stand)))
+            out.append((("step", to), lambda t, to=to, d=d: (x0 + d * min(walk * t, abs(to - x0)) + hero.belt_drift(t), 0.0, stand)))
         if hero.can("run"):
             run = run_distance(hero, walk)
             for r in RUN_REACH:
                 to = min(max(x0 + d * r, STAND_MIN), STAND_MAX)
                 if abs(to - x0) < r - 0.5:
                     continue
-                out.append((("run", to), lambda t, to=to, d=d: (x0 + d * min(run(t), abs(to - x0)), 0.0, stand)))
+                out.append((("run", to), lambda t, to=to, d=d: (x0 + d * min(run(t), abs(to - x0)) + hero.belt_drift(t), 0.0, stand)))
     # (the floor he can come down on, and where he is now, if he's stood past it)
     lo, hi = min(max(hero.lo, STAND_MIN), x0), max(min(hero.hi, STAND_MAX), x0)
-    for over in HOPS:
+    for over in STILL_HOPS if still else HOPS:
         peak = over + hero.clearance
         total = hero.jump_time(peak)
         runs = tuple(round(hero.tune.RUN_SPEED * total * k) for k in RUN_DRIFT) if hero.can("run") else ()
-        for dx in (0,) + DRIFT + runs + tuple(-r for r in DRIFT + runs):
+        for dx in (0,) if still else (0,) + DRIFT + runs + tuple(-r for r in DRIFT + runs):
             if dx and not lo <= x0 + dx <= hi:
                 continue
             out.append((("hop", over, dx), lambda t, peak=peak, total=total, dx=dx:
@@ -194,13 +198,13 @@ def dodgeable(hero, threats):
     return False
 
 
-def choose(hero, threats, away, close=False):
+def choose(hero, threats, away, close=False, still=False):
     """What he does now about `threats`: None (nothing yet: standing is fine, or every
     way out still works a moment later), or the name of a way out, taken now. `away`:
     the direction away from the thrower (steps that way are tried first). Of hops, the
     lowest, drifting in towards the thrower (to be placed to stomp it), or away from it
-    if he's `close` to it already, as far as works; straight up last."""
-    options = plans(hero)
+    if he's `close` to it already, as far as works; straight up last. still: see plans."""
+    options = plans(hero, still)
     stand = art_height(hero.look.stand)
     if first_hit(options[0][1], threats) == math.inf:
         return None

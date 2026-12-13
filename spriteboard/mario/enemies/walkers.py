@@ -6,10 +6,19 @@ import random
 
 from ...scene import GROUND_Y, W
 from ..common import arc, edge_gap, fit_height, frames, game_rise, launch, SAFE_GAP, slowed
+from ..dodge import Body
 from ..settings import PANEL, Frames, Setting, Tune
 from .base import SKIP, THROWING, Enemy, arrive_a_way_off
 
 MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: the upper pair, the lower pair (the panel's)
+
+
+class OnFoot(Body):
+    """Something on foot coming at him: where it is, walking on at its speed for as long as
+    the dodge looks ahead (a Body only goes on that long for ones that stop soon)."""
+
+    def box(self, t=0.0):
+        return self.x + self.vx * t, self.lift, self.w, self.h
 
 
 class Walker(Enemy):
@@ -32,6 +41,12 @@ class Walker(Enemy):
 
     def start(self):
         self.speed = self.setting("speed")
+
+    # (for the hero's dodge, when he can't spin-jump a Spiny: he hops it, or lets it by)
+    keep_away = SAFE_GAP
+
+    def threats(self):
+        return [OnFoot(self.x, self.lift, self.frame.w, self.height, self.v)]
 
     def mind_the_edge(self):
         """Walking (or a shell sliding) past the end of the floor, its middle over the

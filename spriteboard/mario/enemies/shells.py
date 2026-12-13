@@ -8,23 +8,95 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, KICK_REACH, PANEL_FRAME, SAFE_GAP, SLOWDOWN, arc, edge_gap, fit_height, frames, game_rise, launch, rising, slowed
+from ..common import FPS, KICK_GAP, KICK_REACH, PANEL_FRAME, SAFE_GAP, SLOWDOWN, arc, edge_gap, fit_height, frames, game_rise, launch, rising, slowed
 from ..settings import PANEL, Frames, Setting, Tune
 from .base import arrive_a_way_off
 from .walkers import Walker
 
 
 class Shelled(Walker):
-    """Stomped, it's a shell (a Buzzy Beetle, a masked Koopa) that he kicks away."""
+    """Stomped, it's a shell (a Buzzy Beetle, a masked Koopa) that he kicks away. With a
+    "wake" (SMB3's Koopas), the shell shakes, then wakes up and walks at him again."""
     FRAMES = (
         Frames("shell", "its shell once stomped, lying still till he kicks it (with this group, a walker goes into its shell)", many=False),
         Frames("spin", "its shell spinning as it slides, kicked", many=True),
+        Frames("feet", "its left foot, poking out from under the shell as it's about to wake (SMB3; "
+               "mirrored for the right)", many=False),
     )
+    SETTINGS = (
+        Setting("wake", None, "frames", "a shell wakes this many frames after its stomp, a walker again, walking at him "
+                "(SMB3: 414, the last 96 shaking); none: it stays a shell till kicked"),
+        Setting("shake", 96, "frames", "the last of those, when it shakes (SMB3: 96)"),
+    )
+    wake_left = None      # s till a stomped shell wakes (None: it doesn't, or it's not a shell now)
+
+    def start(self):
+        super().start()
+        self.wake_left = None
 
     def _stomped(self):
         self.state = "shell"
+        wake, shake = self.setting("wake"), self.setting("shake")
+        # (the game's timer: from $FF down to $60 a tick every 2 frames (318 frames), then
+        # a tick a frame for the last $60 (prg000:C997), the shake, and at 0 it's up)
+        self.wake_left = None if wake is None else frames(wake - shake) + frames(shake)
+
+    def act(self, dt):
+        if self.state == "shell" and self.wake_left is not None:
+            self.wake_left -= dt
+            if self.wake_left <= 0:
+                self._wake()
+
+    def _wake(self):
+        """Up out of its shell, a walker again, walking at him (ObjectHeld_WakeUpDir, prg000:3431)."""
+        self.wake_left, self.state = None, "walk"
+        if self.hero_x is not None:
+            self.dir = 1 if self.hero_x > self.x else -1
+
+    def _shaking(self):
+        """Its last frames in the shell: drawn 1 px left on the game's frames where its wake
+        timer's low bits are 2, 4 or 6 (prg000:2267 sets Timer4 to Timer3 & 7 below $60, and
+        D59F's LSR of 2, 4 or 6 leaves a 0 in carry for the SBC to take a px off)."""
+        if self.state != "shell" or self.wake_left is None or self.wake_left > frames(self.setting("shake")):
+            return False
+        return round(self.wake_left * FPS) & 7 in (2, 4, 6)
+
+    def _body_dx(self, frame):
+        return super()._body_dx(frame) - (1 if self._shaking() else 0)
+
+    # (the feet flicker out faster as it nears waking: by its timer's 16s, the bit that
+    # shows them, prg000:2143 PRG000_CAF1; none from $50 to $40, as $40-$4F lack bit 4)
+    FEET_BITS = (0b10, 0b10, 0b100, 0b1000, 0b10000)
+
+    def _feet_out(self):
+        """Its feet showing on this frame: under $50 of its timer, when the bit for its 16s is
+        set (PRG000_CBB4, prg000:2328)."""
+        if self.state != "shell" or self.wake_left is None or "feet" not in self.frames:
+            return False
+        t = round(self.wake_left * FPS)
+        return t < 0x50 and bool(t & self.FEET_BITS[t >> 4])
+
+    def _draw_behind(self, img):
+        """Its feet (sprites after the shell's, so behind it): out 3 px past each side of its
+        shell's halves (SUB/ADD #$03), at its bottom (+10, the foot in its 8x16 tile [I])."""
+        super()._draw_behind(img)
+        if not self._feet_out():
+            return
+        frame = self.frame
+        x, y = int(self.x) + self._body_dx(frame), round(self.top_y) + frame.h
+        foot = self.frames["feet"]
+        left, right = foot.get(False), foot.get(True)
+        img.paste(left, (x - 3, y - left.height), left)
+        img.paste(right, (x + frame.w + 3 - right.width, y - right.height), right)
+
+    def kick_reach(self, hero):
+        """Whether he's near enough to kick it: KICK_REACH from its left edge, as for a 16 px
+        shell, and out by the width of a wider one (a giant's 22 px), so he kicks it from
+        beside it, not from inside it."""
+        return abs(self.x - hero.x) <= KICK_REACH + max(self.frame.w - 16, 0)
 
     def kick(self, direction):
+        self.wake_left = None                     # kicked, it slides: it doesn't wake
         self.state, self.dir = "slide", direction
 
     @property

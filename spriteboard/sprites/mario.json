@@ -80,7 +80,7 @@
             "pieces": [
                 [1424, 0, 48, 183],
                 [2592, 0, 48, 423],
-                [1536, 0, 36]
+                [1536, 0, 36, 136, {"props": [["smb1_cloud_lift", 0, 25]]}]
             ],
             "enemies": {
                 "smb1_goomba": 3,
@@ -238,7 +238,9 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1,
-                "smb3_paragoomba": 0.5
+                "smb3_paragoomba": 0.5,
+                "smb3_paratroopa": 1,
+                "smb3_koopa_red": 1
             }
         },
         {
@@ -275,7 +277,8 @@
                 "smb3_koopa": 1,
                 "smb3_boomerang_bro": 0.5,
                 "smb3_paragoomba": 0.5,
-                "smb3_bomber": 0.5
+                "smb3_bomber": 0.5,
+                "smb3_koopa_red": 1
             }
         },
         {
@@ -292,7 +295,9 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1,
-                "smb3_boomerang_bro": 0.5
+                "smb3_boomerang_bro": 0.5,
+                "smb3_koopa_red": 1,
+                "smb3_paratroopa_red": 0.5
             }
         },
         {
@@ -303,7 +308,7 @@
             "top": 840,
             "_pieces": "a hill and bushes, at the end",
             "pieces": [
-                [2387, 0, 48],
+                [2387, 0, 48, 840],
                 [784, 0, 48, 824, {"outlines": "teal"}]
             ],
             "enemies": {
@@ -326,7 +331,9 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_koopa_red": 1,
+                "smb3_paratroopa_red": 0.5
             }
         },
         {
@@ -342,7 +349,8 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_koopa_red": 1
             }
         },
         {
@@ -360,7 +368,10 @@
                 "smb3_goomba": 3,
                 "smb3_koopa": 1,
                 "smb3_boomerang_bro": 0.5,
-                "smb3_paragoomba": 0.5
+                "smb3_paragoomba": 0.5,
+                "smb3_paratroopa": 1,
+                "smb3_paratroopa_red": 0.5,
+                "smb3_koopa_red": 1
             },
             "_erase": "palm trunks whose fronds sit above the window",
             "erase": [
@@ -380,7 +391,8 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_paratroopa_green_fly": 0.5
             }
         },
         {
@@ -394,7 +406,8 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_koopa_red": 1
             }
         },
         {
@@ -409,7 +422,8 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_koopa_red": 1
             }
         },
         {
@@ -489,8 +503,8 @@
                 [1776, 0, 48, 72],
                 [1440, 0, 48, 168]
             ],
+            "_enemies": "no Cheep-Cheeps: the game's 3-1 sends only Bloopers (objects/3-1.asm)",
             "enemies": {
-                "smb3_cheep_swim": 2,
                 "smb3_blooper": 1,
                 "smb3_blooper_kids": 1
             },
@@ -1910,7 +1924,8 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_koopa_red": 1
             }
         },
         {
@@ -1957,7 +1972,10 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_paratroopa": 1,
+                "smb3_paratroopa_red": 0.5,
+                "smb3_koopa_red": 1
             }
         },
         {
@@ -1974,7 +1992,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1,
-                "smb3_spike": 1
+                "smb3_spike": 1,
+                "smb3_paratroopa": 1
             }
         },
         {
@@ -1983,6 +2002,8 @@
             "game": "SMB3",
             "sky": [181, 235, 242],
             "top": 200,
+            "floating": true,
+            "_floating": "the water rises and falls (floating.py): each time to his feet, over his head, or over everything (half as often), on both pieces",
             "pieces": [
                 [1408, 0, 48],
                 [160, 0, 48, 328]
@@ -2006,7 +2027,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1,
-                "smb3_bomber": 0.5
+                "smb3_bomber": 0.5,
+                "smb3_paratroopa": 1
             }
         },
         {
@@ -2088,7 +2110,11 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_koopa_giant": 1,
+                "smb3_koopa_red_giant": 1,
+                "smb3_paratroopa_giant": 0.5,
+                "smb3_goomba_giant": 0.5
             }
         },
         {
@@ -2104,7 +2130,8 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_koopa_red_giant": 1
             }
         },
         {
@@ -2149,7 +2176,13 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_koopa_giant": 1,
+                "smb3_koopa_red_giant": 0.5,
+                "smb3_paratroopa_giant": 0.5,
+                "smb3_goomba_giant": 0.5,
+                "smb3_paratroopa": 1,
+                "smb3_koopa_red": 1
             }
         },
         {
@@ -2212,7 +2245,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1,
-                "smb3_buster": 1
+                "smb3_buster": 1,
+                "smb3_paratroopa": 1
             },
             "outlines": "teal"
         },
@@ -2227,7 +2261,9 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_paratroopa": 1,
+                "smb3_paratroopa_red": 0.5
             }
         },
         {
@@ -2242,7 +2278,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1,
-                "smb3_bomber": 0.5
+                "smb3_bomber": 0.5,
+                "smb3_paratroopa": 1
             }
         },
         {
@@ -2258,7 +2295,8 @@
                 "smb3_goomba": 3,
                 "smb3_koopa": 1,
                 "smb3_parabeetle": 1,
-                "smb3_parabeetle_green": 0.5
+                "smb3_parabeetle_green": 0.5,
+                "smb3_paratroopa_red": 0.5
             }
         },
         {
@@ -2286,7 +2324,9 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_paratroopa_red": 0.5,
+                "smb3_koopa_red": 1
             }
         },
         {
@@ -2300,7 +2340,8 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_paratroopa_red": 0.5
             }
         },
         {
@@ -2366,7 +2407,7 @@
             "sky": [66, 64, 255],
             "top": 360,
             "pieces": [
-                [896, 0, 48],
+                [896, 0, 48, 360],
                 [416, 0, 48, 1256]
             ],
             "enemies": {
@@ -2406,7 +2447,9 @@
                 "smb3_goomba": 3,
                 "smb3_koopa": 1,
                 "smb3_buster": 1,
-                "smb3_paragoomba": 0.5
+                "smb3_paragoomba": 0.5,
+                "smb3_paratroopa_red": 0.5,
+                "smb3_koopa_red": 1
             }
         },
         {
@@ -2420,7 +2463,8 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_koopa_red": 1
             },
             "slippery": true
         },
@@ -2435,7 +2479,9 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_paratroopa_red": 0.5,
+                "smb3_koopa_red": 1
             }
         },
         {
@@ -2498,7 +2544,8 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_koopa_red": 1
             },
             "slippery": true
         },
@@ -2540,7 +2587,7 @@
             "sky": [181, 235, 242],
             "top": 360,
             "pieces": [
-                [656, 0, 48, 330],
+                [656, 0, 48, 330, {"belt": -1}],
                 [848, 0, 48]
             ],
             "enemies": {
@@ -2576,7 +2623,8 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_paratroopa": 1
             },
             "underwater": true
         },
@@ -2591,7 +2639,8 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_paratroopa": 1
             }
         },
         {
@@ -2667,7 +2716,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1,
-                "smb3_paragoomba": 0.5
+                "smb3_paragoomba": 0.5,
+                "smb3_paratroopa": 1
             }
         },
         {
@@ -2726,7 +2776,10 @@
             ],
             "enemies": {
                 "smb3_goomba": 3,
-                "smb3_koopa": 1
+                "smb3_koopa": 1,
+                "smb3_paratroopa": 1,
+                "smb3_paratroopa_red": 0.5,
+                "smb3_koopa_red": 1
             },
             "outlines": "teal"
         },
@@ -2743,7 +2796,8 @@
             "enemies": {
                 "smb3_goomba": 3,
                 "smb3_koopa": 1,
-                "smb3_bomber": 0.5
+                "smb3_bomber": 0.5,
+                "smb3_paratroopa_green_fly": 0.5
             },
             "outlines": "teal"
         },
@@ -3304,15 +3358,18 @@
             "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "faces": "left",
+            "wake": 414,
+            "_why": {"wake": "the game's shell timer (prg000:C997, 2 frames a tick to $60 then 1): 414 frames, the last 96 shaking"},
             "transparent": [
                 [41, 88, 124],
                 [68, 145, 190],
                 [253, 114, 203]
             ],
             "frames": {
+                "feet": [68, 84, 6, 5],
                 "walk": [
-                    [1, 60, 16, 30],
-                    [18, 60, 16, 30]
+                    [1, 63, 16, 26],
+                    [18, 63, 16, 27]
                 ],
                 "shell": [35, 56, 16, 16],
                 "spin": [
@@ -5089,7 +5146,7 @@
                 [68, 145, 190]
             ],
             "size": [16, 13],
-            "behavior": "swim",
+            "behavior": "beetle",
             "faces": "left",
             "frames": {
                 "walk": [
@@ -5111,7 +5168,7 @@
                 [234, 22, 140]
             ],
             "size": [16, 13],
-            "behavior": "swim",
+            "behavior": "beetle",
             "faces": "left",
             "frames": {
                 "walk": [
@@ -5167,6 +5224,211 @@
                 ]
             }
         },
+        "smb3_koopa_red": {
+            "_comment": "SMB3 red Koopa Troopa (OBJ_REDTROOPA, $6D): walks at the hero, turning round at a ledge rather than walking off (prg004:3829-3850); stomped, a red shell that shakes and wakes (prg000:1877-1900)",
+            "family": "koopa",
+            "edges": "turn",
+            "sheet": "smb3/enemies/enemies",
+            "size": [16, 16],
+            "faces": "left",
+            "wake": 414,
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190],
+                [253, 114, 203]
+            ],
+            "frames": {
+                "feet": [68, 84, 6, 5],
+                "walk": [
+                    [103, 63, 16, 26],
+                    [120, 63, 16, 27]
+                ],
+                "shell": [137, 56, 16, 16],
+                "spin": [
+                    [137, 56],
+                    [154, 56],
+                    [171, 56],
+                    [188, 56]
+                ]
+            }
+        },
+        "smb3_koopa_giant": {
+            "_comment": "SMB3 giant green Koopa Troopa (World 4; OBJ_BIGGREENTROOPA, $7A): as the small one, 24x32; stomped, a giant shell that shakes and wakes as a giant walker; kicked, it doesn't spin (prg000:2650)",
+            "family": "koopa",
+            "sheet": "smb3/enemies/enemies",
+            "size": [24, 32],
+            "faces": "left",
+            "wake": 414,
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "frames": {
+                "walk": [
+                    [376, 435],
+                    [401, 435]
+                ],
+                "shell": [477, 445, 22, 22]
+            }
+        },
+        "smb3_koopa_red_giant": {
+            "_comment": "SMB3 giant red Koopa Troopa (World 4; OBJ_BIGREDTROOPA, $7B): as the giant green one, turning at a ledge",
+            "family": "koopa",
+            "edges": "turn",
+            "sheet": "smb3/enemies/enemies",
+            "size": [24, 32],
+            "faces": "left",
+            "wake": 414,
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "frames": {
+                "walk": [
+                    [501, 435],
+                    [526, 435]
+                ],
+                "shell": [602, 445, 22, 22]
+            }
+        },
+        "smb3_goomba_giant": {
+            "_comment": "SMB3 giant Goomba (World 4; OBJ_BIGGOOMBA, $7C): as the small one, 24x23; squished, it's gone after 16 frames",
+            "family": "goomba",
+            "sheet": "smb3/enemies/enemies",
+            "size": [24, 23],
+            "faces": "left",
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "frames": {
+                "walk": [
+                    [376, 337],
+                    [401, 337]
+                ],
+                "squished": [426, 352, 24, 8]
+            }
+        },
+        "smb3_paratroopa": {
+            "_comment": "SMB3 green Paratroopa (OBJ_PARATROOPAGREENHOP, $6E): hops along at a walk, one hop after another (prg004:4109-4131); stomped, its wing goes and it's a green shell, which wakes as a Koopa",
+            "family": "koopa",
+            "sheet": "smb3/enemies/enemies",
+            "size": [16, 16],
+            "faces": "left",
+            "wake": 414,
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190],
+                [253, 114, 203]
+            ],
+            "behavior": "troopa_hop",
+            "frames": {
+                "feet": [68, 84, 6, 5],
+                "walk": [
+                    [1, 63, 16, 26],
+                    [18, 63, 16, 27]
+                ],
+                "shell": [35, 56, 16, 16],
+                "spin": [
+                    [35, 56],
+                    [52, 56],
+                    [69, 56],
+                    [86, 56]
+                ],
+                "wing": [
+                    [158, 86, 8, 13],
+                    [167, 91, 8, 9]
+                ]
+            }
+        },
+        "smb3_paratroopa_giant": {
+            "_comment": "SMB3 giant green Paratroopa (World 4; OBJ_BIGGREENHOPPER, $7E): as the small one, 24x32; its wing is in its winged frames (the giant's sheet has them), its walk is without",
+            "family": "koopa",
+            "sheet": "smb3/enemies/enemies",
+            "size": [24, 32],
+            "faces": "left",
+            "wake": 414,
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190]
+            ],
+            "behavior": "troopa_hop",
+            "frames": {
+                "walk": [
+                    [376, 435],
+                    [401, 435]
+                ],
+                "winged": [
+                    [426, 435],
+                    [451, 435]
+                ],
+                "shell": [477, 445, 22, 22]
+            }
+        },
+        "smb3_paratroopa_red": {
+            "_comment": "SMB3 red Paratroopa (OBJ_FLYINGREDPARATROOPA, $6F): hangs in the air, going up and down (prg004:3939-3985); stomped, its wing goes and it's a red shell, which drops and wakes as a red Koopa",
+            "family": "koopa",
+            "sheet": "smb3/enemies/enemies",
+            "size": [16, 16],
+            "faces": "left",
+            "wake": 414,
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190],
+                [253, 114, 203]
+            ],
+            "behavior": "troopa_fly",
+            "frames": {
+                "feet": [68, 84, 6, 5],
+                "walk": [
+                    [103, 63, 16, 26],
+                    [120, 63, 16, 27]
+                ],
+                "shell": [137, 56, 16, 16],
+                "spin": [
+                    [137, 56],
+                    [154, 56],
+                    [171, 56],
+                    [188, 56]
+                ],
+                "wing": [
+                    [158, 86, 8, 13],
+                    [167, 91, 8, 9]
+                ]
+            }
+        },
+        "smb3_paratroopa_green_fly": {
+            "_comment": "SMB3 green Paratroopa that flies (OBJ_FLYINGGREENPARATROOPA, $80): sweeps side to side (prg004:3865-3937); stomped, its wing goes and it's a green shell, which wakes as a Koopa",
+            "family": "koopa",
+            "sheet": "smb3/enemies/enemies",
+            "size": [16, 16],
+            "faces": "left",
+            "wake": 414,
+            "transparent": [
+                [41, 88, 124],
+                [68, 145, 190],
+                [253, 114, 203]
+            ],
+            "behavior": "troopa_sweep",
+            "frames": {
+                "feet": [68, 84, 6, 5],
+                "walk": [
+                    [1, 63, 16, 26],
+                    [18, 63, 16, 27]
+                ],
+                "shell": [35, 56, 16, 16],
+                "spin": [
+                    [35, 56],
+                    [52, 56],
+                    [69, 56],
+                    [86, 56]
+                ],
+                "wing": [
+                    [158, 86, 8, 13],
+                    [167, 91, 8, 9]
+                ]
+            }
+        },
         "smw_pidget_bill": {
             "sheet": "smw/enemies/object-enemies-hazards",
             "size": [16, 16],
@@ -5216,8 +5478,23 @@
             [0, 41, 140]
         ],
         "frame": [0, 26],
+        "_looks": "the same 1-up in an underground or castle scene's colors, and under water's (each section of the sheet)",
+        "underground": [0, 134],
+        "underwater": [0, 350],
         "label": [252, 76, 16, 8],
         "chance": 0.04
+    },
+    "_props": "things drawn into a scene that its tiles leave out, the game drawing them as sprites (a piece's \"props\": [[name, x, y], ...], at the panel's x, y)",
+    "props": {
+        "smb1_cloud_lift": {
+            "_comment": "the cloud lift he rides at the top of 2-1's beanstalk (it moves in the game; here it stays put)",
+            "sheet": "smb1/misc/items-objects-and-npcs",
+            "frame": [116, 74, 48, 8],
+            "transparent": [
+                [146, 144, 255],
+                [0, 41, 140]
+            ]
+        }
     },
     "bubble": {
         "_comment": "the air bubble that rises from the hero underwater (in the character sheet's tilemap)",
@@ -5274,12 +5551,35 @@
                 "smb3_luigi"
             ],
             "_donut_tiles": "the donut lifts' cells on the Stage Tiles sheet (each tileset's colors): a scene's floor made of them is donuts: Mario steps off them before they fall, or lets one fall, and it comes back (games.py: DONUT_TIME, DONUT_BACK; hero.py: DONUT_DROP)",
+            "_floating_water": "a floating level's water (3-8): the Stage Tiles sheet's Hills Palette 4, Deep: the wave block ($DC) at its four steps, a step every 8 frames (PRG030 PT2_Anim, the background bank cycling $60 $62 $64 $66), then plain water ($DE) under it; pink is see-through",
+            "floating_water": {
+                "sheet": "smb3/tilesets/stage-tiles",
+                "wave": [[1346, 163], [1364, 163], [1382, 163], [1346, 181]],
+                "body": [1382, 181],
+                "transparent": [224, 163, 216],
+                "step": 8
+            },
             "donut_tiles": [
                 [1706, 91],
                 [104, 1237],
                 [86, 873],
                 [1322, 1017]
             ],
+            "oneup": {
+                "_comment": "SMB3's own green 1-up (Items and Objects: the Used combos' Green palette, its first) and its red \"1UP\" (HUD & Font: the last of Points in Levels)",
+                "sheet": "smb3/misc/items-and-objects",
+                "size": [16, 16],
+                "transparent": [
+                    [68, 145, 190],
+                    [41, 88, 124]
+                ],
+                "frame": [241, 292],
+                "_underground": "in an underground or castle scene: its dark blue outline (the sheet's Color combinations, Green column)",
+                "underground": [241, 638],
+                "label_sheet": "smb3/misc/hud-font",
+                "label": [195, 89, 16, 8],
+                "label_transparent": [243, 157, 251]
+            },
             "splash": {
                 "_comment": "where he goes into or out of the water's surface, wading: six steps, each of the last three one of a pair at random (the sheet's 1-2-1 pairs)",
                 "sheet": "smb3/misc/particles-and-effects",

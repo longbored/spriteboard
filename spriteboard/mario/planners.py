@@ -64,6 +64,18 @@ def plan_swim(hx, h, speed, bob=0.0, speed_left=None):
     return (path, end, d) if end else None
 
 
+def plan_beetle(h, speed, top, d):
+    """A Para-Beetle (h tall) flying straight across, direction d, at a height its top is `top`
+    px up: low enough for the hero to hop onto it and ride (passers.Beetle), so it comes across
+    where he's standing (he times a jump onto it: hero._time_jump). Returns (path, seconds, d)."""
+    x0 = -16.0 if d > 0 else float(W)
+    lift = top - h
+
+    def path(t):
+        return x0 + d * speed * t, lift
+    return path, (W + 32) / speed, d
+
+
 def plan_doze(hx, h, w, hh, speed, doze_time):
     """A Rip Van Fish (w wide) swimming in from a side, slowing to a stop on the
     seabed SAFE_GAP from the hero, dozing, then turning round and swimming back

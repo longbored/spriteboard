@@ -197,6 +197,8 @@
     ];
     if (i.floor) rows.push(["Floor", i.floor]);
     $("readout").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${escape(v)}</dd>`).join("");
+    showTour(i.tour);
+    showReasons(i.tour, i.notes);
     if (i.scene !== curScene) showScene(i.scene, i.game);
   }
 
@@ -307,7 +309,7 @@
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
     const data = await r.json();
-    if (data.error) { console.warn(data.error); return; }
+    if (data.error) { console.warn(data.error); $("note").textContent = data.error; return; }
     if (data.changed === false && data.gen === gen) return;   // (a reload with nothing new, and nothing missed)
     applyState(data);
     if (!playing) stepOne();                     // show the change even while paused
@@ -331,6 +333,7 @@
       `<label><input type="checkbox" value="${g}" ${s.games.includes(g) ? "checked" : ""}> ${g}</label>`).join("");
     fillEnemies();
     $("note").textContent = s.note || "";
+    showTour(s.tour);
     $("auto").checked = s.auto;
     $("time").value = s.time;
     $("clock-rate").value = String(s.clock_rate);
@@ -372,6 +375,125 @@
   $("set-time").onclick = () => control({ action: "time", time: $("time").value });
   $("now").onclick = () => control({ action: "time", now: true });
   $("clock-rate").onchange = (e) => control({ action: "clock_rate", rate: +e.target.value });
+
+  // --- the tour: every scene, or every enemy, in turn (studio.py's Board: _tour_start) ---
+  //
+  // The server runs it on the frames it draws, so its progress comes with each frame's
+  // readout. When it's over we fetch its results once; the table stays until the next tour.
+
+  let tourEnded = false, tourRunning = false, lastResults = null, reasonsKey = null;
+
+  function showTour(t) {
+    const running = !!t && !t.done;
+    $("tour-stop").disabled = !running;
+    $("tour-back").disabled = !running;
+    $("tour-next").disabled = !running;
+    if (running && !tourRunning) $("tour-table").hidden = true;      // a new tour: its results come at the end
+    tourRunning = running;
+    if (!t || !t.done) tourEnded = false;
+    if (!t) { $("tour-progress").textContent = ""; return; }
+    const flagged = `${t.flagged_so_far} flagged`;
+    const unit = t.mode === "scenes" ? "scenes" : "enemies";
+    $("tour-progress").textContent = t.done
+      ? `${t.stopped ? `Stopped at ${t.i} of ${t.n}` : `Done: ${t.n} ${unit}`} · ${flagged}`
+      : `${t.mode === "scenes" ? "Scene" : "Enemy"} ${t.i} of ${t.n}: ${t.label} · ${flagged}`;
+    if (t.done && !tourEnded) { tourEnded = true; loadResults(); }
+  }
+
+  // what he decides, latest last: while a tour that keeps notes is running
+  function showReasons(t, notes) {
+    const box = $("reasons");
+    box.hidden = !(t && t.notes && !t.done);
+    if (box.hidden) return;
+    const list = notes && notes.length ? notes : ["Nothing yet."];
+    const key = list.join("\n");
+    if (key === reasonsKey) return;
+    reasonsKey = key;
+    box.innerHTML = list.map((n) => `<li>${escape(n)}</li>`).join("");
+  }
+
+  // a result's cells, as the table and the copy show them
+  const yesNo = (v) => (v === null || v === undefined ? "—" : v ? "yes" : "no");
+  function resultCells(r) {
+    return [r.item, r.scene || "—",
+      r.kind ? yesNo(r.came_in) : "—",
+      r.came_in ? yesNo(r.seen) : "—",
+      String(r.touched),
+      r.stuck || "no",
+      `${r.lasted} s`,
+      r.ended || "—",
+      r.error || "—",
+      r.flags.join("; ") || "—"];
+  }
+  const RESULT_HEAD = ["Item", "Scene", "Came in", "Seen", "Touched (frames)", "Stuck", "Lasted", "Ended", "Error", "Flagged"];
+
+  async function loadResults() {
+    try {
+      renderResults(await (await fetch("/api/tour")).json());
+    } catch (err) {
+      $("tour-status").textContent = `Couldn't fetch them: ${err.message}`;
+      $("tour-status").className = "status err";
+    }
+  }
+
+  function renderResults(t) {
+    lastResults = t;
+    const box = $("tour-table");
+    if (!t) {
+      $("tour-status").textContent = "No tour yet.";
+      $("tour-status").className = "status";
+      return;
+    }
+    box.hidden = false;
+    $("tour-status").textContent = "";
+    $("tour-count").textContent = `${t.results.length} of ${t.n} ${t.mode === "scenes" ? "scenes" : "enemies"} · ${t.flagged_so_far} flagged`;
+    $("tour-rows").innerHTML = t.results.map((r) => {
+      // (red: an enemy that didn't come in, or came in and wasn't seen)
+      const missed = [r.kind && r.came_in === false, r.kind && r.came_in && r.seen === false];
+      const cells = resultCells(r).map((c, k) => `<td class="${k === 2 && missed[0] || k === 3 && missed[1] ? "no" : ""}">${escape(c)}</td>`);
+      return `<tr class="${r.flagged ? "flag" : ""}">${cells.join("")}</tr>`;
+    }).join("");
+  }
+
+  $("tour-mode").onchange = () => {
+    const scenes = $("tour-mode").value === "scenes";
+    $("tour-dwell").disabled = !scenes;
+    $("tour-enemy").disabled = !scenes;
+  };
+  $("tour-mode").onchange();
+  $("tour-start").onclick = () => {
+    const scenes = $("tour-mode").value === "scenes";
+    control({ action: "tour", mode: $("tour-mode").value, dwell: +$("tour-dwell").value,
+      with_enemy: scenes && $("tour-enemy").checked, audit: $("tour-audit").checked, notes: $("tour-notes").checked });
+  };
+  $("tour-stop").onclick = () => control({ action: "tour_stop" });
+  $("tour-back").onclick = () => control({ action: "tour_step", by: -1 });
+  $("tour-next").onclick = () => control({ action: "tour_step", by: 1 });
+  $("tour-results").onclick = () => { $("tour-table").hidden = false; loadResults(); };
+  $("tour-hide").onclick = () => { $("tour-table").hidden = true; };
+  // the clipboard's API where the page may use it (https, or this machine); else a selected
+  // field and the copy command, which still works over the network on plain http
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try { await navigator.clipboard.writeText(text); return true; } catch (err) { /* (the fallback below) */ }
+    }
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.style.position = "fixed"; field.style.opacity = "0";
+    document.body.appendChild(field);
+    field.select();
+    const ok = document.execCommand("copy");
+    field.remove();
+    return ok;
+  }
+
+  $("tour-copy").onclick = async () => {
+    if (!lastResults) return;
+    const lines = [RESULT_HEAD.join("\t"), ...lastResults.results.map((r) => resultCells(r).join("\t"))];
+    const ok = await copyText(lines.join("\n"));
+    $("tour-status").textContent = ok ? `Copied ${lastResults.results.length} rows` : "Couldn't copy: the browser said no";
+    $("tour-status").className = ok ? "status ok" : "status err";
+  };
 
   async function refresh() { applyState(await (await fetch("/api/state")).json()); }
 

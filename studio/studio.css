@@ -58,6 +58,19 @@ main.home { height: calc(100vh - var(--header-h)); overflow-y: auto; }
 .ex-why { font-size: 12px; color: var(--muted); }
 .ex-progress { height: 4px; border-radius: 2px; background: var(--field); overflow: hidden; }
 .ex-progress i { display: block; height: 100%; width: 0; background: #f5c542; transition: width .15s; }
+/* the tour: what he decides, and the audit's results */
+.reasons { margin: 8px 0 0; padding: 10px 14px 10px 30px; background: var(--panel); border-radius: 8px; font-size: 12px; line-height: 1.45; max-height: 11em; overflow-y: auto; }
+.reasons li + li { margin-top: 3px; }
+.tour-results { max-width: none; margin-top: 12px; padding: 6px 14px 12px; }
+.tour-results .row { margin-bottom: 6px; }
+.tour-tools { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.tour-scroll { overflow-x: auto; }
+.tour-results table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.tour-results th { text-align: left; font-weight: 600; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tour-results td { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tour-results tr.flag td { background: #3a2a1a; }
+.tour-results tr.flag td:last-child { color: #f0a35e; }
+.tour-results td.no { color: #ff8a7a; }
 main#live.lacking .lv-stage, main#live.lacking .controls > fieldset { display: none; }
 .lacking-card a { color: var(--link); }
 
@@ -94,6 +107,8 @@ button.primary { font-weight: 600; background: #3a4a5c; border-color: #56708c; }
 button.on-btn { border-color: var(--text); }
 .sp-form h4 { margin: 4px 0 0; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .sp-form input[type=number] { width: 4.5em; }
+.sp-places th { text-align: left; font-weight: normal; color: var(--muted); padding: 3px 14px 3px 0; }
+.sp-places td { padding: 3px 0; }
 .sp-form textarea { width: 100%; font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--text); background: #2a2e33; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
 .sp-used { font-size: 12px; color: var(--muted); line-height: 1.5; }
 .sp-used .dim { opacity: .7; }

@@ -7,9 +7,9 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import SLOWDOWN, _check, _touches, art_height, edge_gap, fit_height, frames, game_rise, launch, slowed
+from ..common import SLOWDOWN, _check, _touches, art_height, edge_gap, fit_height, frames, game_rise, launch, pull, rising, slowed
 from ..planners import (
-    hop_side, plan_arc, plan_big_bubble, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
+    hop_side, plan_arc, plan_beetle, plan_big_bubble, plan_blooper, plan_boo, plan_bubble, plan_doze, plan_flame, plan_fly,
     plan_hops, plan_overhead, plan_swim, plan_thwimp, plan_wave, plan_zigzag)
 from ..settings import PANEL, Frames, Setting, Tune, value
 from .base import SKIP, Enemy
@@ -111,6 +111,92 @@ class Swimmer(Passer):
         return e
 
 
+class Beetle(Swimmer):
+    """A Para-Beetle (SMB3, prg005.asm:3457-3632): flies straight across. Low, its top RIDE_TOP px
+    up, the hero hops onto it and rides it (hero._mount, _ride): landing on it is no stomp, and it's
+    never timed to the minute. Landed on, it dips under him (DIP, then climbs at CLIMB, carrying him
+    across): the game's dip is 4.1 px in its frames, here about 4 px, with the panel's slowed speeds
+    and gravity as elsewhere. He hops off before his head is at the panel's top, and it comes back
+    to its level. High, it passes over his head, as a Swimmer does."""
+    BEHAVIORS = ("beetle",)
+    RIDE_SHARE = 0.8      # how often it comes low (one he can ride), not high over his head
+    RIDE_ROOM = 26        # px of his walk he needs behind him to hop off backwards, clear of it (hero._hop_off)
+    RIDE_TOP = 6          # px its top is up, low: his feet on it, his head still on the panel
+    DIP = rising(12)      # px/s down as it dips (SMB3: its YVel is $0C, 12/16 px a frame; $14 for big Mario)
+    PULL = pull(1)        # px/s/s it loses of that (SMB3: 1/16 px a frame, each frame)
+    CLIMB = rising(16)    # px/s up at most, climbing with him on (SMB3: -16/16 px a frame for small Mario)
+    rideable = False      # (set when it's planned low)
+    ridden = False        # with him on it
+    rode = False          # he's ridden it (once: after that it just passes)
+    sink = 0.0            # px it's dipped (negative: above its level)
+    sink_v = 0.0          # px/s down
+
+    @classmethod
+    def plan(cls, scene, frames, behavior):
+        if random.random() < cls.RIDE_SHARE:
+            lo, hi = scene.hero._walk_span()
+            hx = scene.hero.x
+            # across him from the side he has room behind him on: he hops off the way it's come
+            ds = [d for d, room in ((1, hx - lo), (-1, hi - hx)) if room >= cls.RIDE_ROOM]
+            if ds:
+                return plan_beetle(frames["walk"][0].h, cls.set(frames, scene, "speed"), cls.RIDE_TOP, random.choice(ds))
+        return super().plan(scene, frames, behavior)
+
+    @classmethod
+    def sync_rank(cls, behavior):
+        return None                               # (it can't be stomped: nothing to time the minute on)
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
+        return SKIP
+
+    def follow(self, path, seconds):
+        super().follow(path, seconds)
+        self.rideable = self.lift + self.height <= self.RIDE_TOP + 1
+        self.plan = "stomp"                       # (the hero's timing: he lands on it, as on a Bullet Bill)
+
+    @property
+    def steer_onto(self):
+        return (self.rideable and self.state == "path") or super().steer_onto
+
+    @property
+    def v(self):
+        if self.state == "path" and self.rideable:
+            return self.setting("speed") * self.dir
+        return super().v
+
+    def response(self, hero):
+        if self.state == "path" and self.rideable and not self.rode:
+            return "time_jump"                    # (he times a jump onto it: Hero._time_jump)
+        return super().response(hero)
+
+    def mount(self):
+        """Landed on: it starts to dip under him, from its level."""
+        self.ridden, self.rode, self.sink_v = True, True, self.DIP
+
+    def release(self):
+        self.ridden = False
+
+    def act(self, dt):
+        if self.ridden:
+            self.sink_v = max(self.sink_v - self.PULL * dt, -self.CLIMB)
+            self.sink += self.sink_v * dt
+        else:
+            # let go: back to its level (the game has it fly on from where it is; its path here is
+            # the panel's, and a low one stays clear of him standing only at that level)
+            self.sink_v = 0.0
+            self.sink -= max(-self.CLIMB * dt, min(self.CLIMB * dt, self.sink))
+
+    def touch_ok(self, hero):
+        # (hopping off its top, he drops past its side before he's clear: that's leaving it, as landing is)
+        return super().touch_ok(hero) or hero.state == "unride"
+
+    def update(self, dt):
+        super().update(dt)                        # (its path, and act: the dip)
+        if self.state == "path":
+            self.lift -= self.sink
+
+
 class Dozer(Passer):
     """A Rip Van Fish: swims in, dozes on the seabed a way off, swims off."""
     BEHAVIORS = ("doze",)
@@ -168,6 +254,30 @@ class Blooper(Passer):
     @classmethod
     def plan(cls, scene, frames, behavior):
         return plan_blooper(scene.hero.x, frames["walk"][0].h)
+
+    @classmethod
+    def sync_rank(cls, behavior):
+        return 5                                   # (the seabed, as a swimmer: 3-1 has only Bloopers)
+
+    @classmethod
+    def takes(cls, spec, tune):
+        return 18.0 if spec.get("followers") else 12.0    # (in, its bobs, away; its babies after: measured)
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
+        """In front of him on the minute, bobbing: it drops the time there. Sent as late as
+        its pulses in (9 px each, plan_blooper's) and one bob leave it."""
+        x0 = -16.0 if scene.hero.x + 8 > W / 2 else float(W)
+        reach = math.ceil((abs(scene.hero.x - x0) - 22) / 9) * 1.1 + 1.1
+        if left > reach:
+            return None
+        hero = scene.hero
+        if hero.state != "idle":                  # it comes to him standing: he stops where he is
+            if hero.state == "walk":
+                hero.step_to(round(hero.x))
+            return SKIP if left <= 0 else None
+        e = cls.arrive(scene, kind, frames, faces_left, behavior)
+        return SKIP if e is None and left <= 0 else e
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):

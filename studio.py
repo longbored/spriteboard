@@ -18,12 +18,18 @@ The engine only runs when the page asks for frames: the page asks for a short
 batch at a time and plays them out on its own clock, so the picture keeps the
 board's real pace whatever the connection does, and pausing the page pauses
 the board. Each frame is a fixed step of game time (1/20 s, the panel's rate).
+
+The Live tab's Tour goes through every scene (or every enemy) in turn, sending an enemy
+into each, and audits each the way tools/check_scenes.py does; its results are at
+/api/tour, and "show his reasoning" lists what the hero decided, from Hero.notes.
 """
 import argparse
 import base64
+import io
 import json
 import logging
 import os
+import random
 import re
 import subprocess
 import sys
@@ -35,8 +41,10 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from main import HERE, load_config, local_zone
 from spriteboard.mario import THEME_FILE, MarioScene
+from spriteboard.mario.common import _visible
 from spriteboard.mario.games import TUNING_LOCAL
 from spriteboard.mario.scene import NotEnough
+from spriteboard.mario.touch import touching
 from spriteboard.scene import W, H
 from spriteboard.catalog import Catalog
 from spriteboard.sheets import (MANIFEST, MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL, cast_names, find_sheet, load_cast, load_theme,
@@ -57,7 +65,38 @@ STEP = 1 / FPS
 MAX_BATCH = 40           # frames in one answer
 MAX_SKIP = 16            # game steps per frame sent (fast-forward)
 GAMES = ("SMB1", "SMB3", "SMW")
+ONEUP_PLACES = ("overground", "underground", "underwater")   # the places a 1-up's colors differ in (the Sprites tab)
+TOUR_SPAWN_AT = 2.0      # a tour's scene: the enemy it sends comes this many seconds in
+TOUR_SETTLE = 3.0        # a tour's enemy: longest to wait for him to stand still first
+TOUR_COME = 20.0         # longest to wait for an enemy to come in
+TOUR_RUN = 40.0          # longest an enemy stays on before it's a timeout
+TOUR_AFTER = 1.0         # the panel clear this long before the next item
+TOUR_STUCK = 90          # frames of him in hunt, kick or shift at one spot
+NOTES_KEPT, NOTES_SHOWN = 50, 6
+TOUR_COMPLETE = ("gone", "timeout", "dwell", "no entry")   # item endings that ran their course
+TOUR_HALTS = ("goto", "next_scene", "spawn", "send", "hero", "leave", "auto")   # by hand: stop a tour
 log = logging.getLogger("studio")
+
+
+def _in_view(e):
+    """Whether an enemy shows on the panel, as tools/check_scenes.py counts it."""
+    if e.state == "path":
+        return _visible(e.x, e.lift, e.frame.h, e.frame.w)
+    return bool(e.in_view)
+
+
+def enemy_uses(levels):
+    """{enemy: [[where, weight], ...]} from Board.level_mixes: each level's mix (where it's
+    used), and each scene's own mix as "1-1 (x=40)"."""
+    out = {}
+    for lv in levels:
+        for kind, weight in lv["enemies"].items():
+            out.setdefault(kind, []).append([lv["name"], weight])
+        for sc in lv["scenes"]:
+            if sc["own"]:
+                for kind, weight in sc["enemies"].items():
+                    out.setdefault(kind, []).append([f"{lv['name']} (x={sc['x']})", weight])
+    return out
 
 
 class Board:
@@ -73,6 +112,7 @@ class Board:
         self.clock_rate = 1.0        # sim seconds of clock per second of game time (main.py's --speed)
         self.gen = 0                 # bumped on every change, so the page drops frames drawn before it
         self.frame_no = 0
+        self.tour, self._run = None, None      # the Live page's tour (see _tour_start), and its running part
         self._build()
 
     @staticmethod
@@ -161,7 +201,7 @@ class Board:
         for _ in range(n):
             for _ in range(skip):
                 self.now += timedelta(seconds=STEP * self.clock_rate)
-                img = self.scene.render(self.now, STEP)
+                img = self._render()
                 self.frame_no += 1
             out.append({"px": base64.b64encode(img.tobytes()).decode("ascii"), "info": self.info()})
         return out
@@ -170,6 +210,73 @@ class Board:
         s = self.scene
         return next((i for i, (li, pi, *_) in enumerate(self.scene_list)
                      if (li, pi) == (s.level_i, s.piece_i)), None)
+
+    def level_mixes(self):
+        """Each level's enemy mix as the scene uses it (after the stand-ins), and each
+        scene's (piece's) mix, with whether it's its own: the level's mix is only listed
+        where some scene uses it. [{"game", "name", "enemies", "scenes": [{"x", "enemies", "own"}]}]"""
+        out = []
+        for lv in self.scene.levels:
+            scenes = [{"x": piece[5][1], "enemies": piece[9]["enemies"], "own": piece[9]["enemies"] != lv["enemies"]}
+                      for piece in lv["pieces"]]
+            shared = any(not sc["own"] for sc in scenes)
+            out.append({"game": lv["game"], "name": lv["name"] or "?",
+                        "enemies": lv["enemies"] if shared else {}, "scenes": scenes})
+        return out
+
+    def oneup_at(self, game, where):
+        """The 1-up a game's levels show in a place ("overground", "underground" or
+        "underwater"), as the scene cuts it, or None where it doesn't come in. Under water
+        it needs colors of its own for it (MarioScene.oneup_here)."""
+        one = self.scene.oneup_for(game, None if where == "overground" else where)
+        if one is None or (where != "underground" and where != "overground" and where not in one["looks"]):
+            return None
+        return one
+
+    def oneups_info(self):
+        """Each game's 1-up by place: the URL of its frame there (None where it doesn't come
+        in), the URL of its "1UP" label (None if it has no 1-up), and where they are on
+        their sheet (oneup_boxes)."""
+        info = {}
+        for game in GAMES:
+            places = {w: (f"api/oneup?game={game}&where={w}" if self.oneup_at(game, w) else None)
+                      for w in ONEUP_PLACES}
+            info[game] = {"places": places, **self.oneup_boxes(game, places),
+                          "label": f"api/oneup?game={game}&part=label" if self.scene.oneup_for(game) else None}
+        return info
+
+    def oneup_boxes(self, game, places):
+        """Where a game's 1-up frames (the places it comes in) and its "1UP" are on their
+        sheets: {"sheet", "boxes": [{"name", "box": [x, y, w, h]}], "label_sheet"}; a frame
+        used in more than one place is one box. {} if it has no 1-up."""
+        one = self.scene.oneup_for(game)
+        if one is None:
+            return {}
+        spec = one["spec"]
+        w, h = (spec["size"], spec["size"]) if isinstance(spec["size"], int) else spec["size"]
+        boxes = {}
+        for where, url in places.items():
+            if url:
+                xy = tuple(spec.get(where, spec["frame"]) if where != "overground" else spec["frame"])
+                boxes.setdefault(xy, []).append(where)
+        out = [{"name": "1-up, " + " and ".join(names), "box": [*xy, w, h]} for xy, names in boxes.items()]
+        label_sheet = spec.get("label_sheet", spec["sheet"])
+        label = {"name": "1UP", "box": list(spec["label"])}
+        if label_sheet == spec["sheet"]:
+            out.append(label)
+        return {"sheet": spec["sheet"], "boxes": out,
+                "label_sheet": label_sheet, "label_box": label if label_sheet != spec["sheet"] else None}
+
+    def oneup_image(self, game, part, where):
+        """A game's 1-up frame in a place, or its "1UP" label, as the scene cuts them (a PIL
+        image), or None."""
+        if self.scene is None or game not in GAMES:
+            return None
+        if part == "label":
+            one = self.scene.oneup_for(game)
+            return one["label"].get() if one else None
+        one = self.oneup_at(game, where)
+        return one["frames"]["walk"][0].get() if one else None
 
     def info(self):
         s, h, e = self.scene, self.scene.hero, self.scene.enemy
@@ -193,6 +300,8 @@ class Board:
             "on_scene": round(s.on_piece, 1),
             "leaves_after": s.piece_seconds,
             "floor": self.floor_text(),
+            "tour": self.tour_progress(),
+            "notes": self._notes_shown(),
         }
 
     def floor_text(self):
@@ -203,7 +312,8 @@ class Board:
         if h.waterfall:
             parts.append("in a waterfall")
         elif h.water_top not in (None, float("inf")):
-            parts.append(f"wading (the water from row {s.floor['surface']} down)")
+            rising = f", rising to {s.float_rise} height and falling" if s.level.get("floating") else ""
+            parts.append(f"wading (the water from row {s._surface_row()} down{rising})")
         elif h.water_top is not None:
             parts.append("under water")
         if h.ice is True:
@@ -240,10 +350,19 @@ class Board:
             "time": self.now.strftime("%Y-%m-%dT%H:%M:%S"),
             "clock_rate": self.clock_rate,
             "info": self.info(),
+            "tour": self.tour_state(),
             "note": getattr(self, "note", ""),
         }
 
     def control(self, c):
+        """A page's change (see _control). By hand, a scene change stops a tour."""
+        halts = c.get("action") in TOUR_HALTS and self._run is not None
+        changed = self._control(c)
+        if halts:
+            self._tour_stop("you moved the board")
+        return changed
+
+    def _control(self, c):
         s = self.scene
         act = c.get("action")
         self.note = ""
@@ -266,11 +385,13 @@ class Board:
         if act == "games":
             games = [g for g in c.get("games", []) if g in GAMES]
             if games and games != self.games:
+                self._tour_stop("the games in the mix changed")
                 self.games = games
                 self._build()
         elif act == "reload":
             if self._files_stamp() == self.stamp:
                 return False                        # nothing changed: carry on as we were
+            self._tour_stop("the scenes were rebuilt")
             where = self.scene.level["pieces"][self.scene.piece_i][5]
             self._build()
             if self.scene is None:
@@ -326,10 +447,268 @@ class Board:
             s.shown = None                          # the clock shows the new time at once
         elif act == "clock_rate":
             self.clock_rate = max(0.0, min(float(c["rate"]), 600.0))
+        elif act == "tour":
+            self._tour_start(c)
+        elif act == "tour_stop":
+            self._tour_stop()
+        elif act == "tour_step":
+            if self._run is None:
+                raise ValueError("no tour is running")
+            self._tour_advance("skipped", int(c.get("by", 1)))
         else:
             raise ValueError(f"unknown action {act!r}")
         self.gen += 1
         return True
+
+    # --- the tour -------------------------------------------------------------------
+    #
+    # A tour goes through every scene of the games in the mix ("scenes"), or every enemy
+    # in the first scene whose mix has it ("enemies"), and audits each the way
+    # tools/check_scenes.py does. It steps on the simulated steps frames() makes, so it
+    # runs at the page's pace and waits when the page does. Its scene changes don't bump
+    # gen: the page keeps its picture.
+
+    def _tour_items(self, mode):
+        s = self.scene
+        order = {g: i for i, g in enumerate(GAMES)}
+        scenes = []                                  # (scene index, level's name, its enemy mix)
+        for k, (li, pi, *_rest) in enumerate(self.scene_list):
+            lv = s.levels[li]
+            if lv["game"] in self.games:
+                scenes.append((k, lv["name"] or "?", lv["pieces"][pi][9]["enemies"]))
+        if mode == "scenes":
+            return [{"kind": None, "scene": k, "label": f"{name}, x {self.scene_list[k][3]}",
+                     "scene_label": self.scene_list[k][2]} for k, name, _mix in scenes]
+        kinds = [k for k in s.enemy_kinds if k.split("_")[0].upper() in self.games and k not in ("oneup", "star")]
+        items = []
+        for kind in sorted(kinds, key=lambda k: (order.get(k.split("_")[0].upper(), len(order)), k)):
+            hit = next((sc for sc in scenes if kind in sc[2]), None)
+            if hit is None:
+                items.append({"kind": kind, "scene": None, "label": f"{kind} in no scene's mix", "scene_label": None})
+            else:
+                items.append({"kind": kind, "scene": hit[0], "label": f"{kind} in {hit[1]}",
+                              "scene_label": self.scene_list[hit[0]][2]})
+        return items
+
+    def _tour_start(self, c):
+        mode = c.get("mode", "scenes")
+        if mode not in ("scenes", "enemies"):
+            raise ValueError(f"a tour goes through scenes or enemies, not {mode!r}")
+        items = self._tour_items(mode)
+        if not items:
+            raise ValueError("no scenes of the games in the mix" if mode == "scenes"
+                             else "no enemies of the games in the mix")
+        dwell = max(1.0, min(float(c.get("dwell", 10)), 600.0))
+        self._tour_stop("a new tour")
+        s = self.scene
+        self._run = {"items": items, "prev_auto": s.auto, "rec": None, "kind": None, "sent": None,
+                     "e0": None, "t": 0.0, "t_sent": 0.0, "phase": "", "stuck": 0, "last": None, "clear": 0.0,
+                     "near": False}
+        self.tour = {"mode": mode, "dwell": dwell,
+                     "with_enemy": mode == "scenes" and bool(c.get("with_enemy")),
+                     "audit": bool(c.get("audit")), "notes": bool(c.get("notes")),
+                     "n": len(items), "i": 0, "label": "", "flagged": 0, "done": False, "stopped": False,
+                     "results": []}
+        s.auto = False                               # (no enemies of its own, nor walking on: the tour's own)
+        self._tour_begin(0)
+        self.note = f"Touring {len(items)} {'scenes' if mode == 'scenes' else 'enemies'}"
+
+    def _tour_begin(self, i):
+        """Start item i: its scene shown (an enemy item's enemy comes next, in the steps).
+        An item that can't be shown is recorded and passed over; past the last, it's done."""
+        run, tour = self._run, self.tour
+        while i < len(run["items"]):
+            it = run["items"][i]
+            tour["i"], tour["label"] = i, it["label"]
+            run.update(kind=it["kind"], sent=None, e0=None, t=0.0, t_sent=0.0, stuck=0, last=None, clear=0.0,
+                       near=False, phase="dwell" if tour["mode"] == "scenes" else "settle")
+            run["rec"] = {"n": i + 1, "item": it["label"], "scene": it["scene_label"], "kind": it["kind"],
+                          "came_in": None, "seen": False, "touched": 0, "stuck": None, "lasted": 0.0,
+                          "stomped": False, "ended": None, "error": None, "flags": [], "flagged": False}
+            if it["scene"] is None:
+                self._tour_record("skipped")
+                i += 1
+                continue
+            li, pi = self.scene_list[it["scene"]][:2]
+            try:
+                self.scene.goto(li, pi)
+            except Exception as ex:
+                log.exception("tour: %s", it["label"])
+                run["rec"]["error"] = repr(ex)
+                self._tour_record("error")
+                i += 1
+                continue
+            return
+        self._tour_finish()
+
+    def _tour_advance(self, ended, by=1):
+        """The item running ends (how: ended); the one by places on from it."""
+        self._tour_record(ended)
+        self._tour_begin(max(self.tour["i"] + by, 0))
+
+    def _tour_record(self, ended):
+        """The running item's result, with its audit (for the flags that count: the ones an
+        item that ran its course can show; all of them when the audit is on)."""
+        run, tour = self._run, self.tour
+        rec = run["rec"]
+        if rec is None:
+            return
+        run["rec"] = None
+        e0 = run["e0"]
+        rec.update(ended=ended, lasted=round(run["t"] - run["t_sent"], 1),
+                   stomped=bool(e0 is not None and e0.hit))
+        flags = []
+        if rec["error"]:
+            flags.append("error: " + rec["error"])
+        if tour["audit"] and ended in TOUR_COMPLETE:
+            if run["sent"] is not None:
+                if e0 is None:
+                    flags.append("did not come in")
+                elif not rec["came_in"]:
+                    flags.append(f"came in as {e0.kind}")
+                elif not rec["seen"]:
+                    flags.append("never really on screen")
+            if rec["touched"] > 2:
+                flags.append(f"touched him {rec['touched']} frames")
+            if rec["stuck"]:
+                flags.append(f"stuck: {rec['stuck']}")
+            if ended == "timeout":
+                flags.append(f"still going after {TOUR_RUN:.0f} s")
+            if run["near"]:
+                flags.append("the minute change is too near for its run (the clock's, not the scene's)")
+        rec["flags"], rec["flagged"] = flags, bool(flags)
+        tour["results"] = sorted([r for r in tour["results"] if r["n"] != rec["n"]] + [rec], key=lambda r: r["n"])
+        tour["flagged"] = sum(r["flagged"] for r in tour["results"])
+
+    def _tour_send(self, kind):
+        """Send this enemy in, as the Send button does (it comes once he's standing still, if it must)."""
+        run, s = self._run, self.scene
+        run.update(sent=kind, t_sent=run["t"], phase="come")
+        run["rec"]["kind"] = kind
+        s.pending = None
+        if s.enemy is None:
+            s._spawn(kind)
+
+    def _tour_watch(self):
+        """One simulated step of the tour: what he and any enemy did, for the audit, and
+        whether the item is over."""
+        run, tour, s = self._run, self.tour, self.scene
+        rec, h = run["rec"], s.hero
+        run["t"] += STEP
+        if tour["notes"]:
+            if h.notes is None:
+                h.notes = []                         # (a new hero: his notes start again)
+            del h.notes[:-NOTES_KEPT]
+        if run["sent"] is not None and run["e0"] is None and s.enemy is not None:
+            run["e0"] = s.enemy
+            rec["came_in"] = s.enemy.kind == run["sent"]
+        if tour["audit"]:
+            e0 = run["e0"]
+            if e0 is not None and not rec["seen"]:
+                rec["seen"] = _in_view(e0)
+            if touching(s):
+                rec["touched"] += 1
+            st = (h.state, round(h.x))
+            run["stuck"] = run["stuck"] + 1 if st == run["last"] and h.state in ("hunt", "kick", "shift") else 0
+            run["last"] = st
+            if run["stuck"] > TOUR_STUCK and not rec["stuck"]:
+                rec["stuck"] = f"{h.state} at x {round(h.x)}"
+        if tour["mode"] == "scenes":
+            self._tour_scene_step()
+        else:
+            self._tour_enemy_step()
+
+    def _tour_scene_step(self):
+        run, tour, s = self._run, self.tour, self.scene
+        if tour["with_enemy"] and run["sent"] is None and run["t"] >= TOUR_SPAWN_AT:
+            mix = s.weights
+            if mix:
+                kinds = list(mix)
+                self._tour_send(random.choices(kinds, [mix[k] for k in kinds])[0])
+        if run["t"] < tour["dwell"]:
+            return
+        if run["sent"] is None:
+            self._tour_advance("dwell")
+        else:                                        # (its enemy's arrival and run are watched through, past the dwell)
+            self._tour_enemy_step()
+
+    def _tour_enemy_step(self):
+        run, s = self._run, self.scene
+        if run["phase"] == "settle":
+            if s.hero.state == "idle" or run["t"] >= TOUR_SETTLE:
+                self._tour_send(run["kind"])
+        elif run["phase"] == "come":
+            if run["e0"] is not None:
+                run["phase"] = "run"
+            elif (s.enemy is None and s.pending is None) or run["t"] - run["t_sent"] >= TOUR_COME:
+                # (an enemy the minute change is too near for its run is dropped, so it's no entry)
+                run["near"] = run["sent"] in s.enemy_kinds and s._too_long(run["sent"])
+                self._tour_advance("no entry")
+                return
+        if run["phase"] == "run":
+            if run["t"] - run["t_sent"] >= TOUR_RUN:
+                self._tour_advance("timeout")
+            elif s.enemy is None and s.pending is None and not s.walking_off:
+                run["clear"] += STEP                 # (the panel clear for a second more, then on)
+                if run["clear"] >= TOUR_AFTER:
+                    self._tour_advance("gone")
+            else:
+                run["clear"] = 0.0
+
+    def _tour_finish(self):
+        run, tour = self._run, self.tour
+        self.scene.auto = run["prev_auto"]
+        if tour["notes"]:
+            self.scene.hero.notes = None
+        tour["done"] = True
+        if not tour["stopped"]:
+            tour["i"] = tour["n"]                   # (a stopped tour keeps the item it was on)
+        self._run = None
+
+    def _tour_stop(self, why=None):
+        if self._run is None:
+            return
+        self.tour["stopped"] = True
+        self._tour_record("stopped")
+        self._tour_finish()
+        self.note = "Tour stopped" + (f" ({why})" if why else "") + (f"; {self.note}" if self.note else "")
+
+    def _render(self):
+        """One simulated step of the scene. While touring, the tour's step follows it; an item
+        whose step raises is recorded as an error, and the tour goes on to the next."""
+        while True:
+            try:
+                img = self.scene.render(self.now, STEP)
+                if self._run is not None:
+                    self._tour_watch()
+                return img
+            except Exception as ex:
+                if self._run is None:
+                    raise
+                log.exception("tour: %s", self.tour["label"])
+                if self._run["rec"] is not None:
+                    self._run["rec"]["error"] = repr(ex)
+                self._tour_advance("error")
+
+    def tour_progress(self):
+        """The tour's progress, small enough for every frame's readout (None if no tour)."""
+        t = self.tour
+        if t is None:
+            return None
+        return {"mode": t["mode"], "i": min(t["i"] + 1, t["n"]), "n": t["n"], "label": t["label"],
+                "flagged_so_far": t["flagged"], "done": t["done"], "stopped": t["stopped"], "notes": t["notes"]}
+
+    def tour_state(self):
+        """The tour's progress and every result so far (None if no tour has been started)."""
+        if self.tour is None:
+            return None
+        return dict(self.tour_progress(), results=list(self.tour["results"]))
+
+    def _notes_shown(self):
+        h = self.scene.hero
+        if self.tour is None or not self.tour["notes"] or not h.notes:
+            return []
+        return [n["text"] for n in h.notes[-NOTES_SHOWN:]]
 
 
 class Impact:
@@ -413,12 +792,20 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _png(self, path):
-        body = path.read_bytes()
+        self._png_bytes(path.read_bytes())
+
+    def _png_bytes(self, body):
         self.send_response(200)
         self.send_header("Content-Type", "image/png")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def _png_image(self, img):
+        """A PIL image, as a PNG."""
+        buf = io.BytesIO()
+        img.save(buf, "PNG")
+        self._png_bytes(buf.getvalue())
 
     def _picker(self, method):
         """The scene picker's own handlers, with /scenes stripped off the path."""
@@ -546,7 +933,18 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_error(404)
             return self._png(found)
         if url.path == "/api/sprites":
-            return self._json(sprite_picker.state())
+            state = sprite_picker.state()
+            with b.lock:                                 # the levels and 1-ups as the scene uses them
+                if b.scene is not None:
+                    levels = b.level_mixes()
+                    state.update(used_in=enemy_uses(levels), levels=levels, oneups=b.oneups_info())
+            return self._json(state)
+        if url.path == "/api/oneup":                     # a 1-up's frame in a place, or its "1UP" label
+            with b.lock:
+                img = b.oneup_image(q.get("game", [""])[0], q.get("part", ["frame"])[0], q.get("where", ["overground"])[0])
+            if img is None:
+                return self.send_error(404)
+            return self._png_image(img)
         if url.path == "/api/sheets":
             return self._json(sheet_mapper.state())
         if url.path == "/api/impact":
@@ -566,6 +964,9 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path == "/api/state":
             with b.lock:
                 return self._json(b.state())
+        if url.path == "/api/tour":
+            with b.lock:
+                return self._json(b.tour_state())
         if url.path == "/api/frames":
             n = max(1, min(int(q.get("n", ["10"])[0]), MAX_BATCH))
             skip = max(1, min(int(q.get("skip", ["1"])[0]), MAX_SKIP))

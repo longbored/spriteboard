@@ -706,7 +706,7 @@ class BusterBeetle(Thrower):
         Setting("speed", slowed(60), "px/s", "running (SMB3: 1 px a frame, on before it throws and after)"),
         Setting("aim", 10, "frames", "it holds the block, stood facing him, before it throws (SMB3: its "
                 "timer set to 27, the throw at 17)"),
-        Setting("after", 17, "frames", "it stands, thrown, before it runs on (SMB3: the rest of that timer)"),
+        Setting("after", 16, "frames", "it stands, arms down, thrown, before it runs on (SMB3: the rest of that timer, 16 frames: bros.py's Buster)"),
     )
     DIFFERS = Thrower.DIFFERS + ("It stops to throw where its block comes down just short of the hero, who's "
                                  "stepped over to the far edge for it.",
@@ -777,8 +777,12 @@ class BusterBeetle(Thrower):
 
     @property
     def frame(self):
-        if self.state in ("aim", "throw") and "throw" in self.frames:
+        # holding the block up over its head while it carries it; arms down (walk's first
+        # frame) from the throw on (the game: its frame drops to 0 on the frame it lets go)
+        if self.state in ("aim", "throw") and self.carrying and "throw" in self.frames:
             return self.frames["throw"][0]
+        if self.state == "throw":
+            return self.frames["walk"][0]
         return super().frame
 
     def _missile_image(self, m, f):
@@ -798,13 +802,13 @@ class BusterBeetle(Thrower):
         if self.carrying and self.state not in ("fall", "squished"):
             f = self.frames["block"]
             im = f.get()
-            img.paste(im, (round(self.x + (self.frame.w - f.w) / 2), round(self.top_y - f.h + 2)), im)
+            img.paste(im, (round(self.x + (self.frame.w - f.w) / 2), round(self.top_y - f.h)), im)   # (its bottom at its head: the game's Y - 16)
 
     def threats(self):
         out = super().threats()
         if self.carrying:
             f = self.frames["block"]
-            out.append(Body(self.x + (self.frame.w - f.w) / 2, self.lift + self.height - 2, f.w, f.h, self.v))
+            out.append(Body(self.x + (self.frame.w - f.w) / 2, self.lift + self.height, f.w, f.h, self.v))
         return out
 
     @property

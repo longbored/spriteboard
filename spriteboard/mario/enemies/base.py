@@ -80,6 +80,7 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
 
 class Enemy:
     """What every enemy shares (and the 1-up and the star). Its subclasses are the kinds."""
+    surface = None      # the water's surface, px over the ground line, on a floating level (SMB3 3-8): the scene keeps it up to date
     FRAMES = (
         Frames("walk", "moving (walking, flying, swimming...), in a loop; its first frame is how it looks coming in, and sets its size", need=True, many=True),
         Frames("squished", "flattened by a stomp (a Goomba); without it, a stomp does what its other groups and settings say", many=False),
@@ -108,6 +109,7 @@ class Enemy:
     dropping = False      # gone over the edge of the floor, falling (walkers.Walker.mind_the_edge)
     turns_in = math.inf   # s till it next changes how it's walking (a Bro pacing: bros.Bro)
     wind_down = False     # the scene's about to want it gone (the minute change's quiet spell, or the hero leaving the scene): one that would stay on goes
+    rideable = False      # something he can land on and ride (a low Para-Beetle: passers.Beetle), not stomp
 
     def __init__(self, kind, frames, faces_left, x, direction, behavior="walk", tune=None):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left
@@ -604,5 +606,6 @@ class Enemy:
     HARMLESS = ("fall", "squished", "puff", "boom", "thrown")
 
     def touch_ok(self, hero):
-        """Whether it touching him now is as it should be (it's harmless, or behind)."""
-        return self.state in self.HARMLESS or self.done or self.passes_behind or self.behind_scenery
+        """Whether it touching him now is as it should be (it's harmless, or behind, or a 1-up he's
+        taking: the scene collects it when it touches him)."""
+        return self.state in self.HARMLESS or self.state == "item" or self.done or self.passes_behind or self.behind_scenery

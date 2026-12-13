@@ -101,6 +101,20 @@ now (how it's put together, what's been checked, what's still open), see
   and it flips over and drops back in, then comes back a few seconds later.
   It stays about, chasing him, until it swims off (before a minute change, or
   when he leaves 3-8); 3-8's other enemy is the odd green Koopa.
+  3-8's water rises and falls at the game's speeds (its AutoScroll_Floating:
+  ramping up to 1/4 px a frame and back), on both scenes, each time to one of
+  three heights: just under his feet (showing through the gaps in the floor's
+  blocks), just over his head (the waves still in view: he can jump up out of
+  it), or over everything, as the game's own rise goes in the lower scene
+  (half as often as the other two). It's the game's own water (the Stage Tiles
+  sheet's animated wave block over plain water, the theme's
+  `floating_water`): behind the floor's blocks, in front of the hills, and he
+  swims while he's under it. With the water well up, the Boss Bass can't leap
+  at him from under him: it comes swimming in from the side, low, mouth open
+  to swallow him, past him and back again and again, through the floor's
+  blocks; he hops straight up over it each time, or up out of the water
+  (swimming, he can't stomp it). While the water's only part way up it keeps
+  under, and it's back to leaping once the water's down below his feet.
   SMB3's throwers, which the hero dodges (he looks ahead at everything in the
   air and ducks, steps aside or hops straight up, whichever keeps him clear of
   all of it, as late as still works; nothing is thrown that he has no way out
@@ -132,8 +146,18 @@ now (how it's put together, what's been checked, what's still open), see
   (1-2, 1-3, 3-4, 3-9, 5-1, 5-5, 8-2) flies over high dropping Micro-Goombas:
   one that lands on him sticks, circling him, and he does lots of little hops
   till each has shaken off (the ones that miss walk off). Para-Beetles (5-6)
-  fly by over his head, the green ones twice as fast as the red. In 3-1 and
+  mostly come in low enough to hop onto: he rides one (it dips under him, then
+  climbs, carrying him across) and hops off before its top reaches the panel's,
+  the green ones twice as fast as the red. The rest fly by over his head. In 3-1 and
   3-5 a Blooper comes now and then with its babies trailing after it.
+  A stomped SMB3 Koopa leaves a shell that shakes for its last 96 frames and
+  wakes (414 frames in all: `"wake": 414`) to walk at him again; kicked, it
+  doesn't wake. The red Koopas (1-1, 1-3, 2-1, 2-3, 2-5, 6-2, 6-9, and more) turn
+  at a ledge. The green Paratroopa (1-1, 2-4, 3-6, 3-7, 3-9, 5-2, 7-3, and more)
+  hops along, its one wing on its back; the red one (1-4, 1-6, 5-6, 5-8, 6-3, and
+  more) hangs in the air bobbing a few px, since the game's 112 px swing is more
+  than the 32 px panel; the green flier (2-2, 8-2) sweeps side to side. World 4's
+  giants (4-1, 4-2, 4-6) are the Koopas, a Paratroopa and a Goomba at 24x32.
   And on donut lifts (3-6, 4-Fortress 2, 6-7, 7-6, Bowser's Castle) he never
   stands long enough for one to drop.
 - **The clock as the score:** when an enemy is stomped, the time pops out of it,
@@ -180,6 +204,9 @@ now (how it's put together, what's been checked, what's still open), see
     game has two grades (snow tops a little slippery, ice blocks very), which
     are one here: the snow's. He gets going as quickly as anywhere, to his
     usual walk, but takes far longer to stop (`ICE_ACCEL`, `ICE_FRICTION`).
+  - *Conveyor belt* (`"belt": -1` for a left belt, `1` for a right one, on a
+    piece's options: SMB3 6-Fortress 3): on the floor he's carried along at
+    `BELT_SPEED` on top of his own walk, and held at the floor's ends, as the game does.
 - **Teal outlines in SMB3's dark areas** (`"outlines": "teal"`, a level's or a
   scene's own; the picker's "Enemy outlines"): each level's header picks one
   of its tileset's four sprite palettes, and the dark areas (8-1, 7-5, 7-1's
