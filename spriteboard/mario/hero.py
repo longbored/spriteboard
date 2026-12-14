@@ -15,6 +15,7 @@ EXIT_CHANCE = 0.6     # how often he leaves by a door or pipe, when there's one 
 SPIN_CHANCE = 0.4     # how often he spin-jumps a Galoomba or Rex rather than stomping it
 LAND_ON = 5           # px at least of his feet on something for a stomp to count
 HEAP_GAP = 3          # px clear of a Dry Bones' heap he comes down off it
+BLAST_CLEAR = 3       # px more he keeps out of a lit Bob-omb's blast than its reach
 RIDE_HEAD = 2         # px: he hops off a Para-Beetle before his head would be this near the panel's top
 RIDE_HOP = 2          # px up he hops off one (back the way it's come, to the floor)
 RIDE_SIDE = 14        # px from a side of the panel he's carried to, riding one: he hops off before that
@@ -243,12 +244,15 @@ class Hero:
     @property
     def in_water(self):
         """In the water: it's over his head, or (SMW) it's over his middle and he was in it already. A hop that
-        peaks only a little over the surface (SKIM) doesn't come out of it."""
+        peaks only a little over the surface (SKIM) doesn't come out of it. A jump out of it (head clear, up and
+        jump) leaves it from then on: it's the head's coming out that sets him free, not his middle's."""
         if self.water_top is None:
             return False
-        if self.lift < self.in_at or (self.soaked and self.lift < self.out_at):
+        if self.lift < self.in_at:
             return True
-        return self._skims()
+        if self.state == "jump" and self.soaked and self._wades(self.jump_h + self.clearance + self.extra_clear):
+            return False
+        return (self.soaked and self.lift < self.out_at) or self._skims()
 
     def _skims(self):
         """In a jump from the water that only grazes its surface: he stays in the water throughout."""
@@ -322,10 +326,16 @@ class Hero:
         disc = v * v - 2 * g * height
         return (v - math.sqrt(disc)) / g if disc > 0 else 2 * height / v
 
+    def _wade_top(self, peak):
+        """How high a wading jump peaking `peak` px up gets: it jumps out of the water at its surface at no more
+        than the game's speed (JUMP_OUT), then the air's pull (his jumps') takes over."""
+        return min(peak, self.in_at + self.tune.JUMP_OUT ** 2 / (2 * self._gravity()))
+
     def _wade_parts(self, peak):
-        """A wading jump peaking `peak` px up: (stroke up, air one way, sinking back), in s."""
+        """A wading jump peaking `peak` px up: (stroke up till his head's clear, air one way, sinking back), in s."""
         s = self.in_at
-        return self._stroke_time(s), math.sqrt(2 * (peak - s) / self._gravity()), self._sink_time(s)
+        top = self._wade_top(peak)
+        return self._stroke_time(s), math.sqrt(2 * (top - s) / self._gravity()), self._sink_time(s)
 
     def _wades(self, peak):
         return self.wading and peak > self.in_at + SKIM
@@ -369,7 +379,7 @@ class Hero:
             if height <= s:
                 return self._stroke_time(height)
             a, b, _ = self._wade_parts(peak)
-            return a + b - math.sqrt(2 * (peak - height) / self._gravity())
+            return a + b - math.sqrt(2 * max(self._wade_top(peak) - height, 0.0) / self._gravity())
         if self.waterfall:
             g = self.tune.WADE_DRAG + self.tune.WATERFALL_PULL
             for t0, lift0, v0 in reversed(self._climb(peak)[0]):
@@ -384,7 +394,7 @@ class Hero:
             s = self.in_at
             a, b, _ = self._wade_parts(peak)
             if height >= s:
-                return a + b + math.sqrt(2 * (peak - height) / self._gravity())
+                return a + b + math.sqrt(2 * max(self._wade_top(peak) - height, 0.0) / self._gravity())
             return a + 2 * b + self._sink_time(s - height)
         if self.waterfall:
             return self._climb(peak)[1] + self._fall_time(peak - height, *self._pour())
@@ -406,7 +416,7 @@ class Hero:
                 v, g = self.tune.WADE_RISE, self.tune.WADE_DRAG
                 return min(v * t - g * t * t / 2, s)
             if t < a + 2 * b:
-                return s + flight(t - a, peak - s, self._gravity())
+                return s + flight(t - a, self._wade_top(peak) - s, self._gravity())
             return max(0.0, s - self._sunk(t - a - 2 * b))
         if self.waterfall:
             strokes, top = self._climb(peak)
@@ -639,9 +649,10 @@ class Hero:
         if overhead:
             self.bob_v = min(self.bob_v, -sink)    # (straight back down)
         self.bob = max(0.0, self.bob + self.bob_v * dt)
-        if self.wading and self.bob > self.out_at - 1:
-            # (wading, a stroke goes no higher than the surface: the game caps it there)
-            self.bob, self.bob_v = max(self.out_at - 1, 0.0), min(self.bob_v, 0.0)
+        if self.wading and self.bob > self.in_at - 1:
+            # (wading, a stroke goes no higher than his head's clear of the water: the game caps it there, SMW's
+            # at 1/4 px a frame up; SMB3's the one point)
+            self.bob, self.bob_v = max(self.in_at - 1, 0.0), min(self.bob_v, 0.0)
         if self.bob == 0.0:
             self.bob_v = max(self.bob_v, 0.0)
         self.lift = self.bob
@@ -1529,6 +1540,19 @@ class Hero:
         """Watch it do its thing, and hop what it throws along the ground (a Rocky
         Wrench's wrench): the lowest hop that's clear of it all the way over, straight up
         or on at his walk towards it (the time it's under him, his feet above it)."""
+        zone = enemy.blast
+        if zone is not None:
+            # a lit Bob-omb: out of reach of its blast first (his body, 2..14 px of him, clear of it)
+            lo, hi = max(self.lo, STAND_MIN), min(self.hi, STAND_MAX)
+            spots = [x for x in (zone[0] - 14 - BLAST_CLEAR, zone[1] - 2 + BLAST_CLEAR) if lo <= x <= hi]
+            if self.x + 14 + BLAST_CLEAR > zone[0] and self.x + 2 - BLAST_CLEAR < zone[1]:
+                to = min(spots, key=lambda x: abs(x - self.x)) if spots else (
+                    lo if abs(lo - (zone[0] + zone[1]) / 2) > abs(hi - (zone[0] + zone[1]) / 2) else hi)
+                if abs(to - self.x) > 0.5:
+                    self.state = "hunt"
+                    self.face(1 if to > self.x else -1, skid=False)
+                    self.walk(dt, self.tune.RUN_SPEED if self.can("run") else self.tune.WALK_SPEED)
+                    return
         self.state = "watch"
         self.face(1 if enemy.x > self.x else -1, skid=False)
         thrown = enemy.wrench_threat

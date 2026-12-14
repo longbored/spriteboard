@@ -354,7 +354,7 @@ class BobOmb(Galoomba):
         Frames("flash", "its fuse about to go, flashing", many=True),
         Frames("boom", "going off", many=True),
     )
-    WATCHED = ("lying", "boom")
+    WATCHED = ("thrown", "lying", "boom")
     DIFFERS = ("Kicked, it comes down at the far end of the panel and lies there till it goes off.",
                "One left walking would light its own fuse in the game; here he always deals with it first.")
     SETTINGS = (
@@ -365,15 +365,29 @@ class BobOmb(Galoomba):
     def start(self):
         super().start()
         self.fuse = None                                      # s left to burn, once lit
+        self.throw_land = None                                # where it comes down, kicked
 
     def _stomped(self):
         super()._stomped()
         self.fuse = frames(self.setting("fuse"))
 
+    # The explosion's reach (SMW: its clipping $11, bank_03.asm SprClippingDispX/Width: 24 px out
+    # from the Bob-omb's 16 px each way, 64 px across, and as far up and down; it hurts him for
+    # the middle half second of it, bank_02.asm ExplodeBombSubRt): he keeps out of it.
+    BLAST_REACH = 24
+
+    @property
+    def blast(self):
+        if self.fuse is None or self.state not in ("thrown", "lying", "boom"):
+            return None
+        x = self.throw_land if self.state == "thrown" and self.throw_land is not None else self.x
+        return x - self.BLAST_REACH, x + 16 + self.BLAST_REACH
+
     def kick(self, direction):
         super().kick(direction)
         # so it comes down at the far end of the panel, well away from him
         land = W - 16.0 if direction > 0 else 0.0           # (all of it in view: it lies there a while)
+        self.throw_land = land
         self.throw_vx = direction * abs(land - self.x) / (2 * self.vy / self.gravity)
 
     def act(self, dt):

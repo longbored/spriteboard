@@ -328,6 +328,12 @@ class Enemy:
         return self.state == "walk" and self.on_screen
 
     @property
+    def blast(self):
+        """Where it'll hurt him when it goes off, (x0, x1) across the panel, while it's lit
+        (a Bob-omb); None if it doesn't go off."""
+        return None
+
+    @property
     def star_touchable(self):
         """With the star, whether running into it now knocks it out (else he waits at its side)."""
         return True

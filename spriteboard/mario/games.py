@@ -94,6 +94,12 @@ class Tuning:
     WADE_DRAG = pull(0.5)      # 54 px/s/s
     WADE_SINK = pull(0.5)      # 54 px/s/s
     WADE_SINK_CAP = rising(0x40)   # 167 px/s
+    # The jump out of the water: once his head's clear of the surface (his center still in it) he can't stroke
+    # higher (SMW: his rise is capped at $FC, 1/4 px a frame up, bank_00.asm:11887-11905, CODE_00EA65), and up
+    # with jump takes him out of it: $AA, 5.4 px a frame up, a splash, out of the water for good (11896-11905);
+    # then the air's pull as in any jump. Slowed as other rises are, it's his top speed out: a jump takes him out
+    # only as fast as gets it the height it needs (as his jumps do, jump_time), no faster than this.
+    JUMP_OUT = rising(0x100 - 0xAA)   # 224 px/s (SMW: $AA is -86 in 1/16 px a frame)
     # SMW's layer-3 water (Mondo's tide and the stationary water of Vanilla Secret 3, Chocolate Island 1's sub
     # area, Cookie Mountain's and Yoshi's Island 4): it has a current, pushing him left, 1 px a frame while he
     # idles swimming and 1/2 on the floor, a walk or swim in it changed by 1/4 (floor) or 1/2 (swimming) of that
@@ -329,6 +335,10 @@ class SMB3(Tuning):
     WADE_DRAG = pull(1)        # 109 px/s/s
     WADE_SINK = pull(0.5)      # 54 px/s/s
     WADE_SINK_CAP = rising(0x20)   # 83 px/s
+    # Out of it (prg008.asm:1595-1625): in the water, in the air and rising, with the head's point clear of
+    # it, his rise is capped at -$0C (3/4 px a frame), and up with A takes him out: -$34 (3.25 px a frame up),
+    # a splash, no longer in the water; then the air's pull. His top speed out, as SMW's.
+    JUMP_OUT = rising(0x34)    # 136 px/s
     GAME = {
         "BULLET_SPEED": slowed(90),    # (SMB3: $18, 1.5 px a frame)
     }
@@ -399,6 +409,7 @@ ABOUT = (
     Value("WET_HEAD", "Water", "x", "wading: how far up him the water has to be to take him in (SMW: his head)"),
     Value("WADE_RISE", "Water", "px/s", "wading: a jump starts as a stroke up out of the water at this"),
     Value("WADE_DRAG", "Water", "px/s/s", "wading: ...slowed by this"),
+    Value("JUMP_OUT", "Water", "px/s", "wading: the fastest he jumps out of the water at its surface (a jump takes only what it needs)"),
     Value("WADE_SINK", "Water", "px/s/s", "wading: sinking back to the floor"),
     Value("WADE_SINK_CAP", "Water", "px/s", "wading: the fastest he sinks"),
     Value("WATERFALL_PULL", "Water", "px/s/s", "under a waterfall: how much harder his jumps and strokes are pulled down"),
