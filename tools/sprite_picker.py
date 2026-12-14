@@ -46,6 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scene_picker import dump  # noqa: E402
 from spriteboard.catalog import VARIANTS, Catalog, game_of, prefix  # noqa: E402
+from spriteboard.mario.levels import LevelCatalog  # noqa: E402
 from spriteboard.sheets import (find_sheet, load_theme, set_sprite, sheet_ids, sprite_diff,  # noqa: E402
                                 sprite_overrides)
 
@@ -204,7 +205,9 @@ def state():
     from spriteboard.mario.enemies.base import PUFF_FRAME
     rates = {g: {"splash": tuning(g).SPLASH_FRAME, "spray": tuning(g).SPRAY_FRAME, "puff": PUFF_FRAME}
              for g in ("SMB1", "SMB3", "SMW")}
+    cat = LevelCatalog()
     return {"entries": entries + effects, "sheets": _sheets(),
+            "sheet_names": {s: n for s in _sheets() if (n := (cat.sheets.get(s) or {}).get("name"))},
             "effects": EFFECTS, "effect_rates": rates, "behaviors": _behaviors(), "families": families,
             "used_in": _used_in(theme),
             "frame_names": [n for n, _ in names.most_common()],

@@ -12,7 +12,9 @@
 // map, over its background, where the stage is see-through). A sheet has an image or it
 // hasn't (sheets.example.json holds this repo's own associations, and yours go over them).
 // Some stage images aren't maps but moving parts of a level (a platform, wall or layer that
-// moves): they're listed under their level, marked, and have no areas.
+// moves): they're listed under their level, marked, and have no areas but a "motion" (how they move
+// over their map: edited here, saved to games.json or games.example.json). A moving part is shown over
+// its map at an offset set with a slider; a map that has one can draw it at its start (the Moving part box).
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -27,6 +29,9 @@
   let D = null;                  // its detail: boxes, candidates
   let shown = null;              // {src, label, file}: what the canvas shows (its file, or one tried)
   let img = null, note = "";
+  let view = null;               // a moving part's picture: {motion, base (its map's image), sky} or a map's {motion, part (its image)}
+  let M = null;                  // the motion being edited (a moving part selected): a copy of its saved one
+  let mvOff = 0;                 // the offset the moving part is shown at, along its axis
   const areas = window.sheetAreas;
   const isStage = (id) => /^(smb1|smb3|smw)\/stages\//.test(id);
   const moving = (s) => !!s && s.role === "moving";
@@ -63,7 +68,7 @@
       && (!q || s.id.includes(q) || s.label.toLowerCase().includes(q) || (s.file || "").toLowerCase().includes(q) || s.uses.toLowerCase().includes(q)));
   }
 
-  // (a sheet's label: a stage image's "name" from games.json / games.example.json, else worked out from its file's name; any other sheet's ID's last part)
+  // (a sheet's label: its "name" from games.json / games.example.json; else, for a stage image, worked out from its file's name; else its ID's last part)
   const byName = (a, b) => a.label.localeCompare(b.label, undefined, { numeric: true });
   const byId = (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true });     // (a level's images: as the files are named)
   // what the form's heading calls it: a level's only image is the level itself, unless it was given a name
@@ -114,7 +119,7 @@
   function row(s) {
     const mark = s.here ? "✓" : s.built ? "·" : "✗";
     return `<div class="side-item sh-item ${s.id === sel ? "on" : ""} ${s.here && !moving(s) ? "" : "missing"}" data-id="${esc(s.id)}"
-      title="${esc(moving(s) ? "A moving part of its level: not used by the board yet" : s.uses || "not used by the board")}"><span><span class="sh-mark">${mark}</span> ${esc(s.label)}${moving(s) ? ` <span class="muted">moving part</span>` : ""}</span>
+      title="${esc(moving(s) ? "A moving part of its level: a scene on its map can have it placed; the board does not animate it" : s.uses || "not used by the board")}"><span><span class="sh-mark">${mark}</span> ${esc(s.label)}${moving(s) ? ` <span class="muted">moving part</span>` : ""}</span>
       <span class="muted">${s.n || ""}</span></div>`;
   }
 
@@ -124,6 +129,8 @@
     D = await (await fetch("api/sheets/detail?id=" + encodeURIComponent(id))).json();
     const s = S.sheets.find((x) => x.id === id);
     if (s && s.level && imagesOf(s.level).length > 1) openLevel = s.level;
+    M = s && moving(s) ? motionDraft(s) : null;
+    mvOff = M && M.start || 0;
     if (!keepShown || !shown) shown = s && s.here ? { src: sheetUrl(id), label: s.file, file: null } : null;
     if (isStage(id) && s && s.here && !moving(s)) { if (!areas.active || !keepShown) await areas.open(id); } else areas.close();
     $("sh-canvas").hidden = false;
@@ -157,12 +164,13 @@
     const lv = s.level && levelOf(s.level);
     const ar = areas.html();                 // (a stage map: its areas first, its image in a fold)
     const part = moving(s)
-      ? `<p class="small note">A moving part of <strong>${esc(lv ? lv.name : s.level || "its level")}</strong>: not used by the board yet.</p>` : "";
+      ? `<p class="small note">A moving part of <strong>${esc(lv ? lv.name : s.level || "its level")}</strong>: the board doesn't animate it, but a scene on its map can have it placed (the Scenes tab's Moving part).</p>` : "";
     $("sh-form").innerHTML = `<div class="sp-form-body">
       <div class="sp-head"><h3>${esc(heading(s))}</h3><span class="muted">${esc(moving(s) ? "Moving part" : S.kinds[s.kind] || s.kind)}</span></div>
       ${part || `<p class="small">${s.uses ? `For ${esc(s.uses)}.` : `<span class="muted">Not used by the board (yet): nothing needs it.</span>`}
         ${lv ? ` It's the map of <strong>${esc(lv.name)}</strong>.` : ""}</p>`}
       ${ar || nameField(s)}
+      ${moving(s) ? motionHtml(s) : ""}
       ${ar ? `<details class="sp-sec" ${trying ? "open" : ""}><summary><strong class="small">Its image</strong></summary>` : ""}
       ${s.built ? `<p class="small">Made here, from the other sheets, by <code>${esc(s.built)}</code>.</p>` : ""}
       <p class="small">${where}</p>
@@ -177,12 +185,13 @@
     areas.render();
   }
 
-  // a stage image's name (its label within its level): the areas' panel has it for a map; a moving part (or an image not here) has this
+  // a sheet's name (a stage image's label within its level, any other sheet's display name): the areas' panel has it for a map; every other sheet (a moving part, an image not here) has this
   function nameField(s) {
-    if (!isStage(s.id)) return "";
+    const stage = isStage(s.id);
     const to = localStorage.getItem("levelsSaveTo") || "mine";
     return `<div class="sp-sec"><strong class="small">Name</strong>
-      <p class="small muted">What this image is called within its level (Sheets, Scenes and Live lists): '(1/3)', 'Sub area'. Empty: worked out from the file's name.</p>
+      <p class="small muted">${stage ? "What this image is called within its level (Sheets, Scenes and Live lists): '(1/3)', 'Sub area'. Empty: worked out from the file's name."
+        : "What this sheet is called (the Sheets list and heading, the Games tab, the Sprites tab's sheet menu). Empty: the last part of its ID."}</p>
       <div class="row"><input type="text" id="sh-name" value="${esc(s.name)}" placeholder="${esc(s.label)}">
         <button id="sh-name-save" class="primary" disabled>Save name</button>
         <label class="small" for="sh-name-to">to</label>
@@ -190,10 +199,135 @@
           <option value="repo" ${to === "repo" ? "selected" : ""}>the repo's games.example.json</option></select></div></div>`;
   }
 
+  const loadImg = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  const sheetOf = (id) => S.sheets.find((x) => x.id === id);
+
+  // what goes with the image: a moving part is shown on its map; a map that has a moving part can show it
+  async function loadView() {
+    view = null;
+    const s = sheetOf(sel);
+    if (!s) return;
+    if (moving(s) && M && M.of) {
+      const map = sheetOf(M.of);
+      view = { motion: M, base: map && map.here ? await loadImg(sheetUrl(M.of)) : null, sky: (map && map.of_sky) || [0, 96, 184] };
+    } else if (s.part && sheetOf(s.part) && sheetOf(s.part).here) {
+      const p = sheetOf(s.part);
+      view = { motion: p.motion, part: await loadImg(sheetUrl(p.id)) };
+    }
+    $("sh-mv-lbl").hidden = !(view && view.part);
+  }
+
+  // --- a moving part's motion ---------------------------------------------------------------
+
+  const MOTION_KEYS = ["of", "kind", "layer", "axis", "range", "start", "path", "about"];
+  const ordered = (m) => Object.fromEntries(MOTION_KEYS.filter((k) => m[k] !== undefined).map((k) => [k, m[k]]));
+  function motionDraft(s) {
+    if (s.motion) return JSON.parse(JSON.stringify(s.motion));
+    const mine = S.sheets.find((x) => x.game === s.game && x.kind === "stages" && !moving(x) && x.level === s.level);
+    return { of: mine ? mine.id : "", kind: "slide", layer: "behind", axis: "y", range: [0, 0], start: 0, about: "" };
+  }
+  // the draft as it would be saved (a still has no axis, range or start)
+  function motionOut() {
+    const m = { ...M };
+    if (m.kind === "still") { delete m.axis; delete m.range; delete m.start; delete m.path; }
+    if (!m.path || !m.path.length) delete m.path;
+    if (!(m.about || "").trim()) delete m.about; else m.about = m.about.trim().replace(/\s+/g, " ");
+    return ordered(m);
+  }
+  const motionDirty = () => { const s = sheetOf(sel); return !!M && JSON.stringify(motionOut()) !== JSON.stringify(ordered(s.motion || {})); };
+  function motionError() {
+    if (!M.of) return "Pick the map it moves over.";
+    if (M.kind === "still") return "";
+    const [lo, hi] = M.range;
+    if (![lo, hi, M.start].every(Number.isFinite)) return "The range and start are numbers.";
+    if (lo > hi) return "The range's smallest offset is more than its largest.";
+    if (M.start < lo || M.start > hi) return "Start is outside the range.";
+    return "";
+  }
+  function motionHtml(s) {
+    const to = localStorage.getItem("levelsSaveTo") || "mine", still = M.kind === "still";
+    const maps = S.sheets.filter((x) => x.game === s.game && x.kind === "stages" && !moving(x) && (x.level === s.level || x.id === M.of)).sort(byId);
+    const sel_ = (id, pairs, v) => `<select id="${id}">${pairs.map(([k, l]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+    const [lo, hi] = M.range || [0, 0];
+    return `<div class="sp-sec" id="mv-sec"><strong class="small">Motion</strong>
+      <p class="small muted">How this part moves over its map: the whole image shifts together along one axis. A scene (Scenes tab) picks one offset in the range; the board doesn't animate it.</p>
+      <div class="sp-grid">
+        <label for="mv-of">Moves over</label>
+        <div>${sel_("mv-of", [["", "(pick a map)"], ...maps.map((m) => [m.id, m.label])], M.of)}
+          ${M.of && sheetOf(M.of) ? `<a href="#sheets" class="small" id="mv-goto">open the map</a>` : ""}</div>
+        <label for="mv-kind">Kind</label>
+        ${sel_("mv-kind", [["slide", "slide: a solid stage part that shifts"], ["tide", "tide: water that rises and falls"], ["still", "still: never moves"]], M.kind)}
+        <label for="mv-layer">Drawn</label>
+        ${sel_("mv-layer", [["behind", "behind the stage, over the background"], ["front", "in front of everything"]], M.layer)}
+        ${still ? "" : `<label for="mv-axis">Axis</label>
+        ${sel_("mv-axis", [["x", "across (x)"], ["y", "down (y)"]], M.axis)}
+        <label>Range</label>
+        <div class="sp-xywh"><label>from <input type="number" id="mv-min" value="${lo}"></label><label>to <input type="number" id="mv-max" value="${hi}"></label></div>
+        <label for="mv-start">Start</label>
+        <input type="number" id="mv-start" value="${M.start ?? 0}" title="Where the game has it when the level loads: a scene's default">
+        <label for="mv-path">Path</label>
+        <textarea id="mv-path" rows="3" placeholder="optional: [[camera x, offset], ...]" title="The game's offset by the camera's left edge (a scene at x is at camera x - 96); the Scenes tab's 'The game's, here'">${esc(M.path ? JSON.stringify(M.path) : "")}</textarea>`}
+        <label for="mv-about">About</label>
+        <textarea id="mv-about" rows="3" placeholder="one plain sentence: what the player sees and how it moves">${esc(M.about || "")}</textarea>
+      </div>
+      ${still ? `<p class="small muted">It never moves: shown at 0, 0 over its map.</p>` : `<div class="row mv-show"><label class="small" for="mv-off">Shown at</label>
+        <input type="range" id="mv-off" min="${lo}" max="${hi}" value="${mvOff}" style="flex:1"><input type="number" id="mv-offn" value="${mvOff}" style="width:64px">
+        <button id="mv-tostart" title="Show it where the game starts it">Start</button></div>`}
+      <p class="small warn" id="mv-err">${esc(motionError())}</p>
+      <div class="row"><button id="mv-save" class="primary" ${motionDirty() && !motionError() ? "" : "disabled"}>Save motion</button>
+        <label class="small" for="mv-to">to</label>
+        <select id="mv-to"><option value="mine" ${to === "mine" ? "selected" : ""}>my games.json</option>
+          <option value="repo" ${to === "repo" ? "selected" : ""}>the repo's games.example.json</option></select>
+        <button id="mv-revert" ${motionDirty() ? "" : "disabled"}>Revert</button></div>
+    </div>`;
+  }
+  // a field changed: the draft takes it; the picture (and the buttons) follow
+  function motionEdited(ev) {
+    const id = ev.target.id, v = ev.target.value;
+    if (id === "mv-min") M.range = [parseInt(v, 10), M.range[1]];
+    else if (id === "mv-max") M.range = [M.range[0], parseInt(v, 10)];
+    else if (id === "mv-start") M.start = parseInt(v, 10);
+    else if (id === "mv-about") M.about = v;
+    else if (id === "mv-path") {
+      try { const p = JSON.parse(v || "[]"); if (Array.isArray(p)) M.path = p; } catch (e) { return; }
+    } else if (id === "mv-off" || id === "mv-offn") {
+      mvOff = parseInt(v, 10) || 0;
+      if ($("mv-off") && $("mv-off").value !== String(mvOff)) $("mv-off").value = mvOff;
+      if ($("mv-offn") && $("mv-offn").value !== String(mvOff) && id === "mv-off") $("mv-offn").value = mvOff;
+      return paint();
+    } else return;
+    if ($("mv-off") && Number.isFinite(M.range[0]) && Number.isFinite(M.range[1])) { $("mv-off").min = M.range[0]; $("mv-off").max = M.range[1]; }
+    motionButtons(); paint();
+  }
+  function motionButtons() {
+    $("mv-err").textContent = motionError();
+    $("mv-save").disabled = !motionDirty() || !!motionError();
+    $("mv-revert").disabled = !motionDirty();
+  }
+  async function motionPicked(ev) {                       // a menu changed: the form may change shape
+    const id = ev.target.id, v = ev.target.value;
+    if (id === "mv-of") M.of = v;
+    else if (id === "mv-kind") { M.kind = v; if (v !== "still") { M.axis ||= "y"; M.range ||= [0, 0]; M.start ??= 0; } }
+    else if (id === "mv-layer") M.layer = v;
+    else if (id === "mv-axis") M.axis = v;
+    else return;
+    if (id === "mv-of") await loadView();
+    renderForm(); paint();
+  }
+  async function motionSave() {
+    const to = $("mv-to").value;
+    localStorage.setItem("levelsSaveTo", to);
+    const out = await (await fetch("api/sheets/motion/save", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sheet: sel, motion: motionOut(), to }) })).json();
+    note = out.ok ? `Saved its motion to ${to === "mine" ? "games.json" : "games.example.json"}.${out.rebuild ? " Build scenes (Scenes tab) to put it in the built scenes." : ""}${out.note ? " " + out.note : ""}` : out.error;
+    if (out.ok) await load(); else renderForm();
+  }
+
   async function drawShown() {
     const c = $("sh-canvas");
     if (!shown) { c.width = c.height = 0; img = null; return; }
-    img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = shown.src; });
+    img = await loadImg(shown.src);
+    await loadView();
     paint();
     if (!img) return;
     const z = +$("sh-zoom").value;
@@ -206,10 +340,24 @@
     const c = $("sh-canvas"), cx = c.getContext("2d");
     if (!img) { c.width = c.height = 0; return; }
     const z = +$("sh-zoom").value;
-    c.width = Math.round(img.width * z); c.height = Math.round(img.height * z);
+    // a moving part is drawn over its map (the map's size, the part at its offset); a map with a moving part has it at its start
+    const over = view && view.base !== undefined ? view : null;
+    const mv = view && (over ? { part: img, off: +mvOff } : $("sh-mv").checked ? { part: view.part, off: view.motion.start || 0 } : null);
+    const base = over ? over.base || img : img;
+    c.width = Math.round(base.width * z); c.height = Math.round(base.height * z);
     cx.imageSmoothingEnabled = false;
-    if ($("sh-bg").checked) areas.drawBackground(cx, z, img);       // (an SMW map: behind it, where it's see-through)
-    cx.drawImage(img, 0, 0, c.width, c.height);
+    if (over) { if ($("sh-bg").checked) { cx.fillStyle = `rgb(${over.sky})`; cx.fillRect(0, 0, c.width, c.height); } }
+    else if ($("sh-bg").checked) areas.drawBackground(cx, z, img);       // (an SMW map: behind it, where it's see-through)
+    const put = () => {
+      if (!mv || !mv.part) return;
+      const m = view.motion;
+      cx.drawImage(mv.part, (m.axis === "x" ? mv.off : 0) * z, (m.axis === "y" ? mv.off : 0) * z, mv.part.width * z, mv.part.height * z);
+    };
+    const front = view && view.motion.layer === "front";
+    if (!front) put();
+    cx.drawImage(base, 0, 0, base.width * z, base.height * z);
+    if (front) put();
+    if (over) return;
     if (areas.active) return areas.draw(cx, z, img);
     areas.draw(cx, z, img);
     cx.lineWidth = Math.max(1, Math.min(2, z));
@@ -276,7 +424,19 @@
     const s = S.sheets.find((x) => x.id === sel);
     $("sh-name-save").disabled = e.target.value.trim() === (s ? s.name : "");
   });
+  $("sh-form").addEventListener("input", (e) => { if (M && e.target.closest("#mv-sec")) motionEdited(e); });
+  $("sh-form").addEventListener("change", (e) => {
+    if (!M || !e.target.closest("#mv-sec")) return;
+    if (e.target.id === "mv-offn") return motionEdited(e);
+    if (e.target.tagName === "SELECT" && e.target.id !== "mv-to") motionPicked(e);
+    else if (e.target.id === "mv-min" || e.target.id === "mv-max") renderForm();
+  });
+  $("sh-mv").onchange = paint;
   $("sh-form").addEventListener("click", async (e) => {
+    if (e.target.id === "mv-save") return motionSave();
+    if (e.target.id === "mv-revert") { M = motionDraft(sheetOf(sel)); mvOff = M.start || 0; await loadView(); renderForm(); return paint(); }
+    if (e.target.id === "mv-tostart") { mvOff = M.start || 0; renderForm(); return paint(); }
+    if (e.target.id === "mv-goto") { e.preventDefault(); const to = M.of; note = ""; return pick(to); }
     if (e.target.id === "sh-choose") {
       const s = S.sheets.find((x) => x.id === sel);
       return window.studioImages.modal({ game: s ? s.game : GAME, title: `An image for ${sel}`, onPick: tryFile });

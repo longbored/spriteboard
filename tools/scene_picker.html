@@ -43,6 +43,13 @@
   #all figcaption { color:var(--dim); font-size:11px; margin-top:2px; }
   #all figure.off { cursor:default; opacity:.8; }
   #all figure.off:hover img { border-color:transparent; }
+  #movingRow { margin:10px 0 6px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; }
+  #movingRow .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:4px 0; }
+  #movingRow input[type=range] { flex:1; min-width:120px; }
+  #mvTicks { position:relative; height:26px; margin:0 56px 0 56px; font-size:10px; color:var(--dim); }
+  #mvTicks i { position:absolute; top:0; width:1px; height:6px; background:var(--dim); }
+  #mvTicks span { position:absolute; top:7px; transform:translateX(-50%); white-space:nowrap; }
+  #mvTicks i.start { background:var(--pick); height:9px; } #mvTicks span.start { color:var(--pick); }
   .skies .swatch { cursor:pointer; width:20px; height:20px; }
   .skies .swatch.on { outline:2px solid var(--pick); outline-offset:1px; }
     .smw-only { display:none; }
@@ -59,6 +66,7 @@
     <label>Zoom <select id="zoom"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
     <label><input type="checkbox" id="snap" checked> Snap to surface</label>
     <label><input type="checkbox" id="others" checked> Show other scenes</label>
+    <label id="movingOnLbl" hidden title="Draw this map's moving part over it (the selected scene's, else where the game starts it)"><input type="checkbox" id="movingOn" checked> Moving part</label>
     <span id="dirty"></span>
     <button class="primary" id="save" disabled>Save</button>
     <button id="discard" disabled title="Go back to this level as last saved">Discard</button>
@@ -124,6 +132,16 @@
         <option value="black">black</option><option value="teal">dark teal (a dark area)</option>
       </select>
     </div>
+    <div id="movingRow" hidden>
+      <div class="row"><strong id="mvName">Moving part</strong><label><input type="checkbox" id="mvShow"> Show it</label></div>
+      <div id="mvCtl">
+        <div class="row"><label id="mvAxis">across</label><input type="range" id="mvSlider"><input type="number" id="mvNum" title="Its offset, px"></div>
+        <div id="mvTicks"></div>
+      </div>
+      <div class="row"><button id="mvStart" title="Where the game has it when the level loads">Where the game starts it</button>
+        <button id="mvPath" title="Where the game has it when its camera is here (its path: the offset by the camera's x)">The game's, here</button></div>
+      <p class="help" id="mvAbout"></p>
+    </div>
     <p class="help">Wading: the water's surface is the cyan line in the preview; he jumps out of it, slowly, and sinks back in.
       A waterfall pushes him down hard (strokes up, no bubbles). Ice is the cyan along the floor.
       These are each scene's own; a new scene starts with the selected one's.</p>
@@ -147,6 +165,7 @@ let bgId = "S00", bgShift = [0, 0];   // SMW: the level's background and its nud
 const bgImages = {};       // SMW background sheets, by path
 let anim = null;           // timer for animated backgrounds in the preview
 let stageTiles = [];       // SMW: [[x, y, name]] of the open stage's animated tiles
+let part = null, partImg = null;   // SMW: the open map's moving part (its motion: games.example.json) and its image
 
 const $ = id => document.getElementById(id);
 const map = $("map"), ctx = map.getContext("2d");
@@ -160,7 +179,7 @@ async function load() {
   S = await (await fetch("api/state")).json();
   const g = S.games[GAME];
   const groups = {};
-  // grouped by world (its Stages/ folder: 'World 1', 'World 1 - Grass Land', 'Yoshi's Island')
+  // grouped by world (the Games catalog's, in the Games tab's order: S.games[GAME].tree)
   const el = $("maps"); el.innerHTML = "";
   const tabs = document.createElement("div"); tabs.className = "side-games";
   for (const name of Object.keys(S.games)) {
@@ -221,6 +240,41 @@ function image(src) {
 }
 // sprite paths can hold "#", "&" and spaces (SMW's "#1 Iggy's Castle")
 const spriteUrl = path => "sprites/" + path.split("/").map(encodeURIComponent).join("/");
+
+// ---- SMW: the map's moving part (games.example.json "motion"; a scene's "moving": a number, false, or nothing = "start") ----
+function movingOf(v) {                 // what mario.json says, as a scene keeps it: a number, false, or undefined
+  if (part && v && typeof v === "object") v = v[part.sheet];
+  return typeof v === "number" || v === false ? v : undefined;
+}
+const clampMoving = n => part.kind === "still" || !part.range ? 0 : Math.max(Math.min(...part.range), Math.min(Math.max(...part.range), Math.round(n)));
+// the scene's offset along the part's axis, or null when it leaves the part out
+function partOffset(p) {
+  if (!part || !p || p.moving === false) return null;
+  if (part.kind === "still") return 0;
+  return typeof p.moving === "number" ? clampMoving(p.moving) : part.start ?? 0;
+}
+// what the map view draws: the selected scene's (else where the game starts it), when the toolbar box is on
+function viewOffset() { return !part || !$("movingOn").checked ? null : sel >= 0 ? partOffset(pieces[sel]) : part.start ?? 0; }
+// the part drawn on a canvas context with its map's point (mx, my) at (cx, cy), `off` along its axis
+function drawPart(c, off, cx, cy, z = 1) {
+  if (off === null || !partImg) return;
+  c.drawImage(partImg, (cx + (part.axis === "x" ? off : 0)) * z, (cy + (part.axis === "y" ? off : 0)) * z, partImg.width * z, partImg.height * z);
+}
+// a scene's tag in the lists: where its part is, when that's not where the game starts it
+function movingTag(p) {
+  if (!part || p.moving === undefined) return "";
+  if (p.moving === false) return "no moving part";
+  const o = partOffset(p);
+  return o === (part.start ?? 0) || part.kind === "still" ? "" : `moving ${o > 0 ? "+" : ""}${o}`;
+}
+// the offset the game has the part at where the camera is when a scene at x is on screen (its "path"; the camera is 96 px left of the scene's left edge)
+function pathOffset(x) {
+  const pts = [...part.path].sort((a, b) => a[0] - b[0]), cam = x - 96;
+  if (cam <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++)
+    if (cam <= pts[i][0]) return Math.round(pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (cam - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]));
+  return pts[pts.length - 1][1];
+}
 
 // ---- SMW: backgrounds ----
 const isSMW = () => GAME === "SMW";
@@ -303,7 +357,7 @@ function renderMaps() {
   if (!S || !$("mapList")) return;
   // (in the words the Live list uses; it also says what the board works out, like night and indoor)
   const tag = p => [p.water !== "none" && p.water, p.ice === true ? "ice" : Array.isArray(p.ice) && p.ice.length ? "ice " + p.ice.map(([a, b]) => `${a}-${b}`).join(" ") : null,
-                    p.outlines === "teal" && "teal outlines"].filter(Boolean).join(", ");
+                    p.outlines === "teal" && "teal outlines", movingTag(p)].filter(Boolean).join(", ");
   const levels = listLevels(), mine = cur && levels.find(l => l.maps.includes(cur));
   const several = mine && mine.maps.length > 1;
   sceneList.render($("mapList"), {
@@ -320,6 +374,10 @@ async function open(m) {
   cur = m; openLevel = null;
   renderMaps(); sceneList.reveal($("mapList"));
   img = await image(spriteUrl(m.sheet));
+  part = isSMW() && m.moving ? m.moving : null;
+  partImg = part ? await image(spriteUrl(part.sheet)).catch(() => null) : null;
+  if (!partImg) part = null;
+  $("movingOnLbl").hidden = !part;
   stageTiles = isSMW() ? await (await fetch("api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
   const cc = c.getContext("2d"); cc.drawImage(img, 0, 0);
@@ -330,7 +388,7 @@ async function open(m) {
     const surface = o.surface ?? L.surface, fall = o.waterfall ?? L.waterfall;
     const water = fall ? "waterfall" : surface != null ? "wading" : (o.underwater ?? L.underwater) ? "underwater" : "none";
     return { x, lo, hi, top: top ?? L.top, water, surface: surface ?? 8, ice: o.ice ?? L.ice ?? (L.slippery ? true : null),
-             outlines: o.outlines ?? L.outlines ?? "black", enemies: o.enemies, no_enemies: o.no_enemies, group: o.group };   // (its own enemies, held back and group: kept as they are)
+             outlines: o.outlines ?? L.outlines ?? "black", moving: movingOf(o.moving), enemies: o.enemies, no_enemies: o.no_enemies, group: o.group };   // (its own enemies, held back and group: kept as they are)
   }) : [];
   // (an SMW map's sky, background and nudge are its image's, as the server resolved them: m)
   sky = isSMW() ? (m.sky || S.smw.skies[2]).slice() : L ? L.sky.slice() : guessSky();
@@ -380,7 +438,10 @@ function draw() {
   ctx.imageSmoothingEnabled = false;
   if (isSMW()) { ctx.fillStyle = `rgb(${sky})`; ctx.fillRect(0, 0, map.width, map.height); drawBackdrop(z); }
   else ctx.clearRect(0, 0, map.width, map.height);
+  const mv = viewOffset(), front = part && part.layer === "front";
+  if (!front) drawPart(ctx, mv, 0, 0, z);                  // (behind the stage, over the background)
   ctx.drawImage(img, 0, 0, img.width * z, img.height * z);
+  if (front) drawPart(ctx, mv, 0, 0, z);
   // other levels' scenes on the same map don't exist; "others" means the rest of this level's
   pieces.forEach((p, i) => {
     if (i !== sel && !$("others").checked) return;
@@ -488,6 +549,8 @@ function smwPreview(p) {
     const [bx, by] = bgWindow(p);
     pctx.fillStyle = `rgb(${panelSky})`; pctx.fillRect(0, 0, W, H);
     tileAt(pctx, fr, bx, by, 0, 0, W, H);
+    const mv = partOffset(p);
+    if (part && part.layer !== "front") drawPart(pctx, mv, -p.x, -p.top);      // (behind the stage, over the background)
     // the stage: each animated tile fills its cell, so clear the still frame and draw this step's
     stc.clearRect(0, 0, W, H);
     stc.drawImage(img, p.x, p.top, W, H, 0, 0, W, H);
@@ -498,6 +561,7 @@ function smwPreview(p) {
       stc.drawImage(ts, fx, fy, w, h, x - p.x, y - p.top, w, h);
     }
     pctx.drawImage(stage, 0, 0);
+    if (part && part.layer === "front") drawPart(pctx, mv, -p.x, -p.top);      // (in front of the stage, as built; the hero is over it)
     const hx = Math.max(p.lo, Math.min(p.hi, +$("heroX").value));
     if (hero) pctx.drawImage(hero, hx, GROUND - hero.height);
     marks(p);
@@ -514,7 +578,7 @@ function list() {
     tr.innerHTML = `<td>${i + 1}</td>` +
       ["x", "top", "lo", "hi"].map(k => `<td><input type="number" data-k="${k}" value="${p[k]}"></td>`).join("") +
       `<td class="help">${[{ underwater: "water", wading: "wading", waterfall: "waterfall" }[p.water],
-                           p.ice && "ice", p.outlines === "teal" && "teal"].filter(Boolean).join(", ")}</td>` +
+                           p.ice && "ice", p.outlines === "teal" && "teal", movingTag(p)].filter(Boolean).join(", ")}</td>` +
       `<td><button title="Remove">✕</button></td>`;
     tr.onclick = e => { if (e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { select(i); scrollTo(i); } };
     tr.querySelectorAll("input").forEach(inp => {
@@ -547,7 +611,29 @@ function flags() {
   if (document.activeElement !== $("iceSpans")) $("iceSpans").value = spansText(p.ice);
   $("outlineRow").style.display = GAME === "SMB3" ? "" : "none";
   $("outlines").value = p.outlines || "black";
+  movingForm(p);
 }
+
+// the "Moving part" row: its offset for the selected scene
+function movingForm(p) {
+  $("movingRow").hidden = !part;
+  if (!part) return;
+  const [lo, hi] = part.range || [0, 0], on = p.moving !== false, off = partOffset(p) ?? part.start ?? 0, still = part.kind === "still";
+  $("mvName").textContent = "Moving part: " + part.name;
+  $("mvShow").checked = on;
+  $("mvCtl").hidden = still;
+  $("mvAxis").textContent = part.axis === "x" ? "across" : "down";
+  for (const id of ["mvSlider", "mvNum"]) { const e = $(id); e.min = Math.min(lo, hi); e.max = Math.max(lo, hi); e.disabled = !on; }
+  $("mvSlider").value = $("mvNum").value = off;
+  $("mvPath").hidden = !(part.path && part.path.length);
+  $("mvAbout").textContent = part.about + (still ? "" : ` ${part.layer === "front" ? "Drawn over the stage" : "Drawn behind the stage"}; the game starts it at ${part.start ?? 0}.`);
+  // ticks at the ends and at "start"
+  const a = Math.min(lo, hi), b = Math.max(lo, hi), at = v => b === a ? 0 : (v - a) / (b - a) * 100;
+  const ticks = [[a, ""], [b, ""], [part.start ?? 0, "start"]];
+  $("mvTicks").innerHTML = ticks.map(([v, c]) => `<i class="${c}" style="left:${at(v)}%"></i><span class="${c}" style="left:${at(v)}%">${c ? "start " : ""}${v > 0 && !c ? "+" : ""}${v}</span>`).join("");
+}
+// (the selected scene's part changed: the map view, the preview, the lists)
+function movingChanged() { setDirty(true); draw(); movingForm(pieces[sel]); renderMaps(); list(); }
 
 const spansText = (ice) => ice && ice !== true ? ice.map(([a, b]) => `${a}-${b}`).join(", ") : "";
 // "32-64, 0-16" as [[32, 64], [0, 16]] (each within the panel, from < to)
@@ -627,7 +713,7 @@ function addAt(mx, my, free) {
   const p = { x: tileX(mx - W / 2), top: Math.max(0, Math.min(img.height - H, Math.round(my - GROUND))), lo: 0, hi: 48,
               water: like.water || "none", surface: like.surface ?? 8,
               ice: pieces.length ? like.ice ?? null : (cur.slippery ? true : null),
-              outlines: like.outlines || "black" };
+              outlines: like.outlines || "black", moving: like.moving };
   if ($("snap").checked && !free) snap(p);
   pieces.push(p); sel = pieces.length - 1; setDirty(true); draw(); list();
 }
@@ -682,6 +768,17 @@ $("iceSpans").onchange = () => {
   p.ice = spans.length ? spans : null; sceneChanged();
 };
 $("outlines").onchange = () => { if (!pieces[sel]) return; pieces[sel].outlines = $("outlines").value; sceneChanged(); };
+$("movingOn").onchange = draw;
+$("mvShow").onchange = () => {
+  const p = pieces[sel]; if (!p || !part) return;
+  if ($("mvShow").checked) { p.moving = p.kept; delete p.kept; } else { p.kept = p.moving; p.moving = false; }
+  movingChanged();
+};
+const moveTo = v => { const p = pieces[sel]; if (!p || !part || p.moving === false) return; p.moving = clampMoving(+v); movingChanged(); };
+$("mvSlider").oninput = () => moveTo($("mvSlider").value);
+$("mvNum").onchange = () => moveTo($("mvNum").value);
+$("mvStart").onclick = () => { const p = pieces[sel]; if (!p || !part) return; p.moving = undefined; delete p.kept; movingChanged(); };
+$("mvPath").onclick = () => { const p = pieces[sel]; if (p && part && part.path) { p.moving = clampMoving(pathOffset(p.x)); movingChanged(); } };
 $("pickSky").onclick = () => { pickingSky = !pickingSky; $("pickSky").classList.toggle("on", pickingSky); status(pickingSky ? "Click a sky pixel on the map." : ""); };
 $("save").onclick = save;
 $("discard").onclick = () => {
@@ -703,7 +800,7 @@ async function save() {
   if (!cur) return;
   if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
   const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky,
-                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, enemies: p.enemies, no_enemies: p.no_enemies, group: p.group }]) };
+                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, moving: p.moving, enemies: p.enemies, no_enemies: p.no_enemies, group: p.group }]) };
   const r = await (await fetch("api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }
   setDirty(false);

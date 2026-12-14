@@ -171,10 +171,11 @@ class Board:
         level_of = level_editor.sheet_levels(cat)
         for game in self.games:
             self.stages[game] = stages.level_tree(game, level_of, cat)
-            for n, (sheet, folder, title) in enumerate(stages.stages_in_order(game)):
-                self.stage_at[sheet] = (n, stages.world(game, folder), sheet)
+            worlds = stages.world_names(game, cat)           # (a map's world: its catalog level's, in the Games tab's order)
+            for n, (sheet, folder, title) in enumerate(stages.stages_in_order(game, level_of, cat)):
+                self.stage_at[sheet] = (n, worlds.get(level_of.get(sheet), "Other maps"), sheet)
         sheet_of = {(lv.get("game", "SMB1"), lv.get("name", "")): lv.get("sheet") for lv in self.theme.get("levels", [])}
-        self.level_stage = [self.stage_at.get(sheet_of.get((lv["game"], lv["name"])), (len(self.stage_at), "Other", None))
+        self.level_stage = [self.stage_at.get(sheet_of.get((lv["game"], lv["name"])), (len(self.stage_at), "Other maps", None))
                             for lv in self.scene.levels]
 
         def natural(text):
@@ -1049,11 +1050,12 @@ class Handler(SimpleHTTPRequestHandler):
             with self.board.lock:                       # the board, with the sheets as they are now
                 self.board.control({"action": "reload"})
             return self._json(out)
-        if urlparse(self.path).path in ("/api/sheets/areas/save", "/api/sheets/map/save", "/api/sheets/name/save"):
+        if urlparse(self.path).path in ("/api/sheets/areas/save", "/api/sheets/map/save", "/api/sheets/name/save",
+                                        "/api/sheets/motion/save"):
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             try:
                 out = {"/api/sheets/areas/save": level_editor.save_areas, "/api/sheets/map/save": level_editor.save_map,
-                       "/api/sheets/name/save": level_editor.save_name}[urlparse(self.path).path](req)
+                       "/api/sheets/name/save": level_editor.save_name, "/api/sheets/motion/save": level_editor.save_motion}[urlparse(self.path).path](req)
             except (KeyError, ValueError, TypeError) as err:
                 return self._json({"ok": False, "error": str(err)}, 400)
             with self.board.lock:                       # the board, with the areas and map as saved

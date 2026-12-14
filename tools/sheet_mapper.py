@@ -35,12 +35,16 @@ def state():
     mapped = sheet_map()
     cat = LevelCatalog()
     level_of = level_editor.sheet_levels(cat)
-    labels = {}                     # (a stage image's name: its own, else the one stages.py works out)
+    labels = {}                     # (a stage image's label: its own name, else the one stages.py works out)
     for game in GAMES:
         tree = stages.level_tree(game, level_of, cat)
         for im in [i for lv in tree["levels"] for i in lv["images"]] + tree["other"]:
             labels[im["sheet"]] = im["label"]
     sheets = []
+    part_of = {}                    # (a map's moving part, if it has one: {map sheet: part sheet})
+    for sid, have in sorted(cat.sheets.items()):
+        if have.get("role") == "moving" and (have.get("motion") or {}).get("of"):
+            part_of.setdefault(have["motion"]["of"], sid)
     for sid in sorted(set(example) | set(mapped)):
         game, kind = game_of(sid), sid.split("/")[1]
         sheets.append({"id": sid, "game": game, "kind": kind, "name": (cat.sheets.get(sid) or {}).get("name", ""),
@@ -48,7 +52,10 @@ def state():
                        "file": mapped.get(sid), "here": bool(find_sheet(sid)),
                        "uses": unlocks(u.uses.get(sid, [])), "n": len(u.uses.get(sid, [])),
                        "built": BUILT.get(sid), "level": level_of.get(sid), "role": cat.role(sid),
-                       "areas": len(cat.areas(sid))})
+                       "areas": len(cat.areas(sid)),
+                       # a moving part's motion (and the sky of the map it moves over), a map's part
+                       "motion": (cat.sheets.get(sid) or {}).get("motion"), "part": part_of.get(sid),
+                       "of_sky": level_editor.map_facts(sid, cat)["sky"] if sid in part_of else None})
     have = {"level": any(u.level_here(n) for n in u.levels),
             "hero": any(find_sheet(s) for s in u.heroes.values()),
             "enemy": any(find_sheet(s) for s in u.enemies.values())}

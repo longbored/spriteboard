@@ -10,9 +10,11 @@ reorder or remove levels). The file's own _comment says the shape.
 
 Each game has its "name", its "images" folder (in sprites_dir) and its "page" on The Spriters
 Resource, and "sheets": {sheet ID: {"level": the level the whole image is, "name": its short label
-within its level ("(1/3)", "Sub area"; for the studio's lists), "role": "moving" for
-an image that is a moving part of its level (a platform, wall or layer that moves: not a map,
-and not drawn by the board yet), "size": [w, h], for an SMW map "background", "sky" and
+within its level ("(1/3)", "Sub area"; for the studio's lists) or, for any other sheet, its display name
+("Mario & Luigi"), "role": "moving" for
+an image that is a moving part of its level (a platform, wall or layer that moves: not a map;
+the board draws no animation for it, but a scene can have it placed in its built image, see
+"motion" below), "size": [w, h], for an SMW map "background", "sky" and
 "bg_shift" (the map's own, behind its see-through stage), "bg_repeat" (true: repeat the
 background down even where the map is taller than it, which it otherwise doesn't), "areas": [...]}}, the places drawn
 on a map image in the studio's Sheets tab. An area is {"rect": [x, y, w, h],
@@ -21,6 +23,17 @@ on a map image in the studio's Sheets tab. An area is {"rect": [x, y, w, h],
 "bg_shift", and "bg_repeat" for an area with a "background" of its own}. A scene is in the area that holds the center of its 64x32 window (the
 smallest one, where they overlap). Yours replace the example's areas for a sheet. If the
 image's size isn't the one recorded, its areas are skipped (they'd be in the wrong places).
+
+A moving part's "motion" says how it moves over its map, MOTION_KEYS: "of" (the map's sheet ID;
+the part's image is that map's size, drawn in the map's own coordinates at rest), "kind" ("slide": a
+layer-2 stage part that shifts as a whole; "tide": the rising and falling water; "still": never moves),
+"layer" ("behind": drawn behind the stage's own pixels and over the background; "front": over everything),
+"axis" ("x" or "y", not for a still), "range" [min, max] (the offset in map pixels, positive
+= right / down), "start" (where the game has it when the level loads: a scene's default), "path"
+(optional: [[camera x, offset], ...], the game's offset by the camera's left edge; a scene at x is
+about camera x - 96) and "about" (a plain sentence). A scene says "moving" in its own settings: a number (its
+offset), false (the part left out), or nothing (the part's "start"); it changes nothing but the built image
+(tools/build_scenes.py draws the part into it), the board doesn't read it.
 
 A scene gets each of its facts (facts()) from the first of these that sets it: the
 scene's own settings (the 5th item of a piece in mario.json), its area, its image's entry
@@ -47,6 +60,9 @@ DETAILS = ("name", "images", "page")
 
 # what an area can say about its place, besides its group
 FACTS = ("underwater", "slippery", "night", "indoor", "background", "sky", "bg_shift", "bg_repeat")
+
+# what a moving part's "motion" says (see above), in the order they're written
+MOTION_KEYS = ("of", "kind", "layer", "axis", "range", "start", "path", "about")
 
 # what an SMW map image says of itself (its "sheets" entry), the part of FACTS that's the map's
 MAP_FACTS = ("background", "sky", "bg_shift", "bg_repeat")
@@ -92,6 +108,35 @@ def _merge(example, local):
     return games
 
 
+def moving_offset(part, opts):
+    """Where a scene (opts: its own settings) has its map's moving part (moving_part()): a number
+    (px along the part's axis; 0 for a part that is still), or None if the scene leaves it out.
+    Its "moving": a number, false, or {part sheet: number}; else the part's "start"."""
+    have = (opts or {}).get("moving")
+    if isinstance(have, dict):
+        have = have.get(part["sheet"])
+    if have is False:
+        return None
+    if part.get("kind") == "still":
+        return 0
+    if isinstance(have, (int, float)) and not isinstance(have, bool):
+        lo, hi = part.get("range", [-10 ** 6, 10 ** 6])
+        return max(min(lo, hi), min(max(lo, hi), round(have)))
+    return part.get("start", 0)
+
+
+def path_offset(path, cam_x):
+    """A moving part's offset at the camera's left edge cam_x, from its "path"
+    ([[camera x, offset], ...]): straight lines between the points, the end ones held."""
+    pts = sorted(path)
+    if cam_x <= pts[0][0]:
+        return pts[0][1]
+    for (x0, v0), (x1, v1) in zip(pts, pts[1:]):
+        if cam_x <= x1:
+            return round(v0 + (v1 - v0) * (cam_x - x0) / (x1 - x0))
+    return pts[-1][1]
+
+
 def image_size(sheet):
     """(w, h) of a sheet's file (read from its header), or None if it isn't here."""
     from PIL import Image
@@ -105,7 +150,7 @@ def image_size(sheet):
 class LevelCatalog:
     """The merged catalog: games[game]["groups"] ({id: {"name", "about", "indoor", "enemies"}}),
     games[game]["worlds"] ([{"name", "levels": [{"id", "name", "group"}]}]) and
-    games[game]["sheets"] ({sheet: {"level", "role", "size", "background", "sky", "bg_shift", "areas",
+    games[game]["sheets"] ({sheet: {"level", "role", "size", "background", "sky", "bg_shift", "motion", "areas",
     "from": "repo" or "mine"}}); sheets
     is all the games' together, by sheet ID."""
 
@@ -166,6 +211,15 @@ class LevelCatalog:
         """What an image says of itself, {"background", "sky", "bg_shift"} (only those it has)."""
         have = self.sheets.get(sheet) or {}
         return {k: have[k] for k in MAP_FACTS if have.get(k) is not None}
+
+    def moving_part(self, sheet):
+        """The moving part of a map image, {"sheet": the part's sheet ID, **its motion}, or None.
+        (A map has at most one; the first, by ID, if two say they are its.)"""
+        for sid in sorted(self.sheets):
+            have = self.sheets[sid]
+            if have.get("role") == "moving" and (have.get("motion") or {}).get("of") == sheet:
+                return {"sheet": sid, **have["motion"]}
+        return None
 
     def role(self, sheet):
         """What an image is: "moving" for a moving part of a level, else None (a map)."""

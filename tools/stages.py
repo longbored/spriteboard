@@ -35,28 +35,33 @@ def stage_files(game):
     return sorted(out, key=lambda t: str(find_sheet(t[0])))
 
 
-# SMW's worlds in the order the game goes through them (its folders sort by name)
-SMW_WORLDS = ("Yoshi's Island", "Donut Plains", "Vanilla Dome", "Twin Bridges", "Forest of Illusion",
-              "Chocolate Island", "Valley of Bowser", "Star World", "Special World")
-
-
-def world(game, folder):
-    """A stage's world, numbered, from its folder: 'World 1' (SMB3's 'World 1 - Grass Land'
-    too), or for SMW '1 Yoshi's Island' ('Miscellaneous' and the like as they are)."""
-    name = folder.split(" - ")[0]
-    if game == "SMW" and name in SMW_WORLDS:
-        return f"{SMW_WORLDS.index(name) + 1} {name}"
-    return name
-
-
 def _natural(text):
     return [(0, int(t), "") if t.isdigit() else (1, 0, t.lower()) for t in re.split(r"(\d+)", text)]
 
 
-def stages_in_order(game):
-    """stage_files(game) by world, numbered worlds first and in the game's order, then by
-    title (1-2 before 1-10): the order the Scenes tab and the studio's Live list show."""
-    return sorted(stage_files(game), key=lambda t: (_natural(world(game, t[1])), _natural(t[2])))
+def world_names(game, cat=None):
+    """{catalog level ID: its world's name} for a game, as the Games tab has them (and in its
+    order: the dict is in world order, levels in each world's order)."""
+    from spriteboard.mario.levels import LevelCatalog
+    cat = cat or LevelCatalog()
+    return {lv["id"]: w["name"] for w in cat.games.get(game, {}).get("worlds", []) for lv in w["levels"]}
+
+
+def stages_in_order(game, level_of=None, cat=None):
+    """stage_files(game) in the Games catalog's order: by the world each map's level is in (the
+    Games tab's order), then the level's place in it, then by title (1-2 before 1-10); the maps
+    that belong to no catalog level after them, by folder and title. This is the order the Scenes
+    tab and the studio's Live list show. level_of: {sheet: catalog level ID}
+    (level_editor.sheet_levels); without it, only the folders order the maps."""
+    from spriteboard.mario.levels import LevelCatalog
+    cat = cat or LevelCatalog()
+    place = {lid: n for n, lid in enumerate(world_names(game, cat))}
+    level_of = level_of or {}
+
+    def key(t):
+        n = place.get(level_of.get(t[0]))
+        return (0, n, [], _natural(t[2])) if n is not None else (1, 0, _natural(t[1]), _natural(t[2]))
+    return sorted(stage_files(game), key=key)
 
 
 def level_name(game, title):
@@ -77,7 +82,7 @@ def level_tree(game, level_of, cat=None):
     from spriteboard.mario.levels import LevelCatalog
     cat = cat or LevelCatalog()
     by, other = {}, []
-    for sheet, folder, title in stages_in_order(game):
+    for sheet, folder, title in stages_in_order(game, level_of, cat):
         name = level_name(game, title)[len(game) + 1:]
         lid = level_of.get(sheet)
         own = (cat.sheets.get(sheet) or {}).get("name")

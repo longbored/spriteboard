@@ -43,7 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import smw  # noqa: E402
-from spriteboard.mario.levels import LevelCatalog  # noqa: E402
+from spriteboard.mario.levels import LevelCatalog, moving_offset  # noqa: E402
 from spriteboard.sheets import open_sheet, sheet_ids, sheet_map, sheet_path  # noqa: E402
 
 import numpy as np
@@ -103,6 +103,27 @@ def bg_span(level, facts, bg):
     if not have.get("size"):
         return None
     return smw.tall_span(bg, 0, *have["size"], have.get("bg_repeat"))
+
+
+def layer_window(arr, x, y, w, h, dx=0, dy=0):
+    """A moving part's pixels (arr: its RGBA image, on its map's coordinates, drawn dx, dy over the
+    map) at map x..x+w, y..y+h: transparent where the image doesn't reach."""
+    out = np.zeros((h, w, 4), np.uint8)
+    sx, sy = x - dx, y - dy                         # (where the window starts on the image)
+    x0, y0, x1, y1 = max(0, sx), max(0, sy), min(arr.shape[1], sx + w), min(arr.shape[0], sy + h)
+    if x1 > x0 and y1 > y0:
+        out[y0 - sy:y1 - sy, x0 - sx:x1 - sx] = arr[y0:y1, x0:x1]
+    return out
+
+
+def piece_moving(level, row):
+    """A scene's moving part on its map (levels.py: "motion", the scene's own "moving"): None if the
+    map has none or the scene leaves it out, else (the part's sheet ID, its layer, dx, dy)."""
+    part = LEVELS.moving_part(level["sheet"])
+    off = moving_offset(part, row[1] if len(row) > 1 else {}) if part else None
+    if off is None:
+        return None
+    return part["sheet"], part.get("layer", "behind"), off if part.get("axis") == "x" else 0, off if part.get("axis") == "y" else 0
 
 
 def piece_underwater(level, x, row):
@@ -439,7 +460,15 @@ def build_smw(theme):
             sheets[name] = open_sheet(name).convert("RGBA")
         return sheets[name]
 
-    def bg_window(bg, frame, bx, by, fill):
+    layers = {}
+
+    def layer(name):
+        """A moving part's image as RGBA pixels."""
+        if name not in layers:
+            layers[name] = np.asarray(sheet(name))
+        return layers[name]
+
+    def bg_window(bg, frame, bx, by, fill, behind=None):
         """64x32 of a background panel from (bx, by), wrapping around across and
         down; its placeholder sky filled with `fill` (the level's sky color)."""
         x, y, w, h = frame
@@ -450,6 +479,9 @@ def build_smw(theme):
                 out.paste(panel, (ox, oy))
         a = np.array(out)
         a[np.all(a[..., :3] == smw.PLACEHOLDER, axis=2)] = (*fill, 255)
+        if behind is not None:                  # (a moving part behind the stage: over the background, under the stage)
+            shown = behind[..., 3] > 0
+            a[shown] = behind[shown]
         return Image.fromarray(a)
 
     def fish_band(top):
@@ -552,12 +584,33 @@ def build_smw(theme):
             bg = bgs[facts["background"] or "S00"]
             span = bg_span(level, facts, bg)
             bx, by = smw.window({"sheet": level["sheet"], "bg_shift": facts["bg_shift"] or [0, 0]}, x, top, bg, span)
+            moving = piece_moving(level, row)
+            behind = front = None
+            if moving:                  # (the map's moving part, built into the scene: behind into the background, in front into the stage's tiles)
+                if moving[1] == "behind":
+                    behind = layer_window(layer(moving[0]), x, top, W, H, moving[2], moving[3])
+                else:
+                    front = (layer(moving[0]), moving[2], moving[3])
             refs = []
-            for im in [bg_window(bg, f, bx, by, tuple(facts["sky"])) for f in bg["frames"]]:
+            for im in [bg_window(bg, f, bx, by, tuple(facts["sky"]), behind) for f in bg["frames"]]:
                 refs.append([len(cells) % 16 * W, len(cells) // 16 * H])
                 cells.append(im)
             # the scene's "tileset": the sheet most of its tiles are on (those don't name it)
-            grid = [[cell(item) for item in line] for line in grid]
+            def put(item):
+                """A cell of the grid; a tile the moving part (in front) covers is cut from the stage with the part over it."""
+                if item is None or front is None:
+                    return cell(item)
+                _, tx, ty = item
+                over = layer_window(front[0], tx, ty, 16, 16, front[1], front[2])
+                if not over[..., 3].any():
+                    return cell(item)
+                tile = st_rgba[ty:ty + 16, tx:tx + 16].copy()
+                tile[over[..., 3] > 0] = over[over[..., 3] > 0]
+                key = tile.tobytes()
+                if key not in extra:
+                    extra[key] = (len(extra), tile)
+                return [16 * extra[key][0], 0, {"sheet": SMW_EXTRA}]
+            grid = [[put(item) for item in line] for line in grid]
             used = [c[2]["sheet"] for line in grid for c in line if isinstance(c, list)]
             main = max(SMW_SHEETS, key=used.count)
             for c in (c for line in grid for c in line if isinstance(c, list) and c[2]["sheet"] == main):

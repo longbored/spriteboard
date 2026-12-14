@@ -19,6 +19,8 @@
   let dirty = false;
   let sheet = null;          // {img, w, h, data} for M.sheet
   const sheetCache = {};
+  // a sheet's name in the menus: its "name" from the Games catalog, else its ID without the game
+  const sheetName = (id) => (S.sheet_names || {})[id] ? `${gameOf(id)} · ${S.sheet_names[id]}` : id.split("/").slice(1).join("/");
   let zoom = 3, drag = null, active = false;
   let view = null;           // a view in place of an entry: {kind: "oneup"}
 
@@ -694,7 +696,7 @@
             <datalist id="f-families">${S.families.map((n) => `<option>${n}</option>`).join("")}</datalist></div>` : ""}
           <label for="f-sheet">Sheet</label>
           <select id="f-sheet" title="${esc(M.sheet)}">${S.sheets.map((s) =>
-            `<option value="${esc(s)}" ${s === M.sheet ? "selected" : ""}>${esc(s.split("/").slice(1).join("/"))}</option>`).join("")}</select>
+            `<option value="${esc(s)}" ${s === M.sheet ? "selected" : ""}>${esc(sheetName(s))}</option>`).join("")}</select>
           <label for="f-w">Frame size</label>
           <div class="row">
             <input type="number" id="f-w" min="1" value="${M.size[0]}" aria-label="width"> ×

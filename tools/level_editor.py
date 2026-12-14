@@ -20,12 +20,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import smw  # noqa: E402
 from spriteboard.catalog import game_of  # noqa: E402
-from spriteboard.mario.levels import EXAMPLE, FACTS, LOCAL, MAP_FACTS, SMW_SKY, LevelCatalog, image_size  # noqa: E402
+from spriteboard.mario.levels import (EXAMPLE, FACTS, LOCAL, MAP_FACTS, MOTION_KEYS, SMW_SKY, LevelCatalog,  # noqa: E402
+                                      image_size)
 
 THEME = ROOT / "spriteboard" / "sprites" / "mario.json"
 TOGGLES = ("underwater", "slippery", "night", "indoor")      # an area's true / false facts
 AREA_KEYS = ("rect", "level", "part", "group", *FACTS)       # in the order they're written
-SHEET_KEYS = ("level", "name", "role", "size", *MAP_FACTS)           # an image's entry, before its areas, in the order they're written
+SHEET_KEYS = ("level", "name", "role", "size", *MAP_FACTS, "motion")   # an image's entry, before its areas, in the order they're written
 
 
 def target(to):
@@ -115,6 +116,22 @@ def _area_line(area):
     return json.dumps({k: area[k] for k in AREA_KEYS if k in area})
 
 
+def _motion_text(motion):
+    """A moving part's "motion" as text: its numbers on a line, its "path" (a few points to a line)
+    and its "about" on lines of their own."""
+    pad = " " * 7
+    keys = [k for k in MOTION_KEYS if k in motion]
+    plain = [f"{json.dumps(k)}: {json.dumps(motion[k], ensure_ascii=False)}" for k in keys if k not in ("path", "about")]
+    lines = [", ".join(plain)]
+    if "path" in motion:
+        pts = [json.dumps(p) for p in motion["path"]]
+        rows = [", ".join(pts[i:i + 6]) for i in range(0, len(pts), 6)]
+        lines.append('"path": [' + (",\n" + pad + " ").join(rows) + "]")
+    if "about" in motion:
+        lines.append(f'"about": {json.dumps(motion["about"], ensure_ascii=False)}')
+    return "{" + (",\n" + pad).join(lines) + "}"
+
+
 def render_sheets(sheets):
     """The "sheets" value, as the files have it: a sheet to a line, its areas a line each."""
     def natural(s):
@@ -123,7 +140,8 @@ def render_sheets(sheets):
     for sid in sorted(sheets, key=natural):
         have = sheets[sid]
         keys = [k for k in SHEET_KEYS if k in have] + [k for k in have if k not in SHEET_KEYS and k not in ("areas", "from")]
-        parts = [f"{json.dumps(k)}: {json.dumps(have[k], ensure_ascii=False)}" for k in keys]
+        parts = [f'"motion": {_motion_text(have[k])}' if k == "motion" else f"{json.dumps(k)}: {json.dumps(have[k], ensure_ascii=False)}"
+                 for k in keys]
         if "areas" not in have:                  # (yours, saying only the image's own facts)
             rows.append(f"    {json.dumps(sid)}: {{{', '.join(parts)}}}")
             continue
@@ -345,15 +363,15 @@ def save_map(req):
 
 
 def save_name(req):
-    """Save a stage image's name (its short label within its level: '(1/3)', 'Sub area'), the "name" of its
-    entry under "sheets" in games.json ("to": "mine", the default) or games.example.json ("repo"):
+    """Save a sheet's name (a stage image's short label within its level: '(1/3)', 'Sub area'; any other
+    sheet's display name: 'Mario & Luigi'), the "name" of its entry under "sheets" in games.json ("to": "mine", the default) or games.example.json ("repo"):
     {"sheet", "name", "to"}. An empty name takes the key out. In yours, a name that's the repo's own
     is not kept. Only the "sheets" is rewritten, as text. Returns {"ok", "name" (as the board has it now)}."""
     sheet, to = req["sheet"], req.get("to", "mine")
     path = target(to)
     game = game_of(sheet)
-    if sheet.split("/")[1] != "stages":
-        raise ValueError("only a stage image has a name here")
+    if game == "other":
+        raise ValueError(f"{sheet!r} is no game's sheet")
     name = " ".join(str(req.get("name") or "").split())
     sheets = _own_sheets(path, game)
     theirs = _own_sheets(EXAMPLE, game).get(sheet, {}).get("name")
@@ -370,6 +388,90 @@ def save_name(req):
     json.loads(text)                            # (still valid)
     path.write_text(text)
     return {"ok": True, "name": (LevelCatalog().sheets.get(sheet) or {}).get("name", "")}
+
+
+KINDS = ("slide", "tide", "still")
+
+
+def clean_motion(motion, cat, sheet):
+    """A moving part's "motion" as the files keep it (levels.py), or ValueError: its map ("of": a
+    stage map of this game, the part's own size), "kind", "layer", for a part that moves its "axis"
+    and "range" [min, max] (min <= max) with "start" inside it, an optional "path" ([[camera x,
+    offset], ...], by camera x) and its "about"."""
+    game = game_of(sheet)
+    of = motion.get("of")
+    if of not in cat.sheets or game_of(of) != game or (cat.sheets[of].get("role") == "moving") or of == sheet:
+        raise ValueError(f"{of!r} isn't a map of {game}")
+    out = {"of": of}
+    kind = motion.get("kind")
+    if kind not in KINDS:
+        raise ValueError('kind is "slide", "tide" or "still"')
+    out["kind"] = kind
+    if motion.get("layer") not in ("behind", "front"):
+        raise ValueError('layer is "behind" or "front"')
+    out["layer"] = motion["layer"]
+    if kind != "still":
+        if motion.get("axis") not in ("x", "y"):
+            raise ValueError('axis is "x" or "y"')
+        out["axis"] = motion["axis"]
+        try:
+            lo, hi = (int(v) for v in motion["range"])
+            start = int(motion.get("start", 0))
+        except (KeyError, TypeError, ValueError):
+            raise ValueError("range is two numbers, and start a number")
+        if lo > hi:
+            raise ValueError("the range's smallest offset is more than its largest")
+        if not lo <= start <= hi:
+            raise ValueError("start is outside the range")
+        out["range"], out["start"] = [lo, hi], start
+        if motion.get("path"):
+            try:
+                path = [[int(a), int(b)] for a, b in motion["path"]]
+            except (TypeError, ValueError):
+                raise ValueError("path is a list of [camera x, offset]")
+            if sorted(p[0] for p in path) != [p[0] for p in path] or len({p[0] for p in path}) != len(path):
+                raise ValueError("path goes by camera x, each once, in order")
+            out["path"] = path
+    out["about"] = " ".join(str(motion.get("about") or "").split())
+    if not out["about"]:
+        out.pop("about")
+    return out
+
+
+def save_motion(req):
+    """Save a moving part's motion (clean_motion), the "motion" of its entry under "sheets" in
+    games.json ("to": "mine", the default) or games.example.json ("repo"): {"sheet", "motion", "to"}.
+    In yours it's kept only if it differs from the repo's. Only the "sheets" is rewritten, as text.
+    Returns {"ok", "rebuild" (the built scenes show it: out of date), "motion" (as the board has it now)}."""
+    sheet, to = req["sheet"], req.get("to", "mine")
+    path = target(to)
+    game = game_of(sheet)
+    cat = LevelCatalog()
+    if (cat.sheets.get(sheet) or {}).get("role") != "moving":
+        raise ValueError(f"{sheet!r} isn't a moving part of a level")
+    motion = clean_motion(req["motion"], cat, sheet)
+    before = (cat.sheets[sheet] or {}).get("motion")
+    sheets = _own_sheets(path, game)
+    example = _own_sheets(EXAMPLE, game).get(sheet, {})
+    entry = dict(sheets.get(sheet) or {})
+    if not entry and to == "repo":
+        size = image_size(sheet)
+        entry = {"role": "moving", "size": list(size), "areas": []} if size else {"role": "moving"}
+    if to == "mine" and motion == example.get("motion"):
+        entry.pop("motion", None)               # (the repo says the same: nothing of yours)
+    else:
+        entry["motion"] = motion
+    if entry:
+        sheets[sheet] = entry
+    else:
+        sheets.pop(sheet, None)
+    text = set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets))
+    json.loads(text)                            # (still valid)
+    path.write_text(text)
+    after = (LevelCatalog().sheets.get(sheet) or {}).get("motion")
+    other = _own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
+    note = "Your games.json has its own motion for this part too, and it's read over this." if to == "repo" and "motion" in other else ""
+    return {"ok": True, "rebuild": before != after, "motion": after, "note": note}
 
 
 def sheet_levels(cat=None):

@@ -17,6 +17,9 @@ true, "surface": 8 (wading: the water starts at that panel row, 0 at the top),
 "waterfall": true, "ice": true, or "ice": [[32, 64]] (ice only on those
 stretches of the panel, x from 0 to 64). SMB3's dark areas give their enemies teal
 outlines: "outlines": "teal", the same way (the level's, or a scene's own).
+A scene on a map that has a moving part (games.example.json: the part's "motion") can say where it has
+it, "moving": a number (its offset along the part's axis, px) or false (left out); without it the part
+is where the game starts it. Only the built image shows it (tools/build_scenes.py).
 A scene's own "group" (of look-alike levels: games.example.json; a place on the map says
 it in the Sheets tab instead), "enemies" (added to its group's pool: the fish in a level's
 water room) and "no_enemies" (held back), set in mario.json, are kept as they are.
@@ -72,19 +75,24 @@ def state():
     for game in GAMES:
         levels = {l["sheet"]: l for l in theme["levels"] if l.get("game", "SMB1") == game}
         maps = []
-        for sheet, world, title in stages.stages_in_order(game):
-            m = {"sheet": sheet, "title": f"{world} - {title}", "name": stages.level_name(game, title),
-                 "world": stages.world(game, world), "level": levels.get(sheet)}
+        worlds = stages.world_names(game, cat)           # (a map's world: its catalog level's, in the Games tab's order)
+        for sheet, folder, title in stages.stages_in_order(game, level_of, cat):
+            m = {"sheet": sheet, "title": f"{folder} - {title}", "name": stages.level_name(game, title),
+                 "world": worlds.get(level_of.get(sheet), "Other maps"), "level": levels.get(sheet)}
             if game == "SMW":                # its maps are foreground only: a background and sky go behind
-                # (the image's own, else an older mario.json entry's, else the Lunar Magic table's or a guess)
+                # (the image's own, else an older mario.json entry's, else the Lunar Magic table's or a guess by the
+                # folder's world name (smw.py's _WORLD: it only seeds a default, the catalog's worlds aren't used))
                 have, old = cat.map_facts(sheet), levels.get(sheet) or {}
-                m.update({"background": have.get("background") or old.get("background") or smw.default_background(world, title, sheet),
+                m.update({"background": have.get("background") or old.get("background") or smw.default_background(folder, title, sheet),
                           "sky": have.get("sky") or old.get("sky") or smw.default_sky(sheet) or list(SMW_SKY),
                           "bg_shift": have.get("bg_shift") or old.get("bg_shift") or [0, 0],
                           "number": smw.LEVELS.get(sheet, {}).get("level"),
                           "bg_repeat": bool(have.get("bg_repeat")),
                           "bg_y": smw.LEVELS.get(sheet, {}).get("bg_y", 0),
                           "slippery": smw.slippery(sheet)})
+                part = cat.moving_part(sheet)             # (its moving part, if the map has one: its motion, and what it's called)
+                if part:
+                    m["moving"] = {**part, "name": (cat.sheets[part["sheet"]] or {}).get("name") or part["sheet"].rsplit("/", 1)[-1]}
             maps.append(m)
         cast = theme["games"][game]["cast"][0]
         # (the maps by catalog level, as the Sheets tab lists them: the Scenes list's shape)
@@ -146,6 +154,8 @@ def save(req):
             opts["ice"] = v                           # the level isn't icy, this scene (or part of it) is
         if tl and not all(teal):
             opts["outlines"] = "teal"                 # a dark area in a level that isn't all dark
+        if o.get("moving") is False or (isinstance(o.get("moving"), (int, float)) and not isinstance(o.get("moving"), bool)):
+            opts["moving"] = o["moving"] if o["moving"] is False else round(o["moving"])    # (its moving part's offset, or left out)
         for key in ("group", "enemies", "no_enemies"):
             if o.get(key):
                 opts[key] = o[key]                    # its own group, enemies added and held back (set in mario.json), kept

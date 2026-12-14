@@ -292,7 +292,8 @@ now (how it's put together, what's been checked, what's still open), see
     of another level (a castle's movable stage objects, a scrolling water overlay, a
     layer of its background). Their entry says `"role": "moving"` and keeps its `level`:
     the studio lists them under that level, marked "moving part", with no areas; the scene
-    picker and the build never treat them as maps. The board doesn't draw moving parts yet.
+    picker and the build never treat them as maps. The board doesn't animate them (see
+    "Moving parts in scenes" below for how a still scene shows one).
   - `enemies` at the top level: where each enemy's frames are (`walk`, then
     `squished` or `shell`; Dry Bones' `collapse`, `pile` and `shake`), `faces: left` if the sheet draws it facing left,
     `underground` / `castle` for the same frames in those colors, and
@@ -858,9 +859,44 @@ and the picker share:
   are set for the selected scene (a new scene starts with the selected
   one's), so a level can mix them. The preview shows the surface and the
   ice as cyan lines.
+- On a map with a moving part (SMW; see "Moving parts in scenes"), the map view draws
+  the part and the scene's **Moving part** row places it: Show it, a slider, a number.
 - Save writes the level's `pieces`, `top`, `sky` (not SMW's), `underwater` and `slippery` into
   `mario.json` (new levels get goombas and koopas); Build scenes runs
   `tools/build_scenes.py`. Then deploy as usual.
+
+### Moving parts in scenes
+
+Some SMW levels have a layer that moves in the game: stone slabs that slide in and out
+of a castle room, pillars that rise and fall, the tide in Mondo 1-2. Each is a **moving
+part**: an image the same size as its map (`"role": "moving"` in `games.example.json`),
+drawn in the map's own coordinates at rest, that the game shifts as a whole along one
+axis. A still scene needs only one number for it, its offset along that axis. Nothing
+here is animated: the board draws the built scene as it is.
+
+- **Where its motion lives.** The part's own `sheets` entry has a `"motion"`: `of` (the
+  map it moves over), `kind` (`slide`: a solid layer-2 stage part; `tide`: water rising
+  and falling; `still`: never moves, like a backdrop or a water overlay whose surface is
+  fixed), `layer` (`behind`: under the stage's own pixels, over the background; `front`:
+  over everything, as water is), `axis`, `range` and `start` (where the game has it when
+  the level loads), an optional `path` (Donut Plains 2: the game's offset by camera x) and
+  an `about` sentence. The numbers come from the game's disassembly. Edit it in the
+  Sheets tab (select the moving part; Save motion goes to `games.json` or the repo's
+  `games.example.json`, like the map settings).
+- **How a scene places it.** A scene on that map can say `"moving"` in its own settings
+  (the 5th item of its piece in `mario.json`): a number (its offset), `false` (the part
+  left out), or nothing (the part's `start`, which is what the game shows). In the Scenes
+  tab the map view draws the part (toolbar **Moving part** box) and the scene form has a
+  **Moving part** row: **Show it**, a slider over the range with ticks at its ends and at
+  the start, **Where the game starts it**, and, for a part with a path, **The game's,
+  here**. The map view and the 64x32 preview follow the slider; a scene whose part isn't at
+  its start is tagged in the list (`moving +48`).
+- **What the build does.** `tools/build_scenes.py` draws the part into the built scene:
+  `behind` into the scene's background (so the stage's opaque pixels still cover it),
+  `front` into the stage's tiles it covers (cut from the map with the part over them). A
+  part that is solid changes where the floor is: set the scene's walk range and top
+  against what you see. Every scene on a map with a part shows it now (at its start)
+  once built again; the board itself reads nothing new.
 
 ## Checking it: the simulations
 
@@ -1082,7 +1118,9 @@ not), then **Use** it. No sheet is required, and nothing guesses file names: wha
 the board hopes for is what the catalog and the sheets name, and an image is
 optionally tied to them. An SMW map is drawn over its background (the toolbar's
 **Background** box), with each area's own over it; a moving part of a level is
-listed under the level and says it isn't used yet.
+listed under the level; selected, it shows its **motion** (below) and is drawn over its
+map at an offset you set with a slider, to check it lines up. A map that has one gets a
+**Moving part** box in the toolbar that draws it at its start.
 
 The studio's **Games** tab keeps each game's details (its name, images folder and
 Spriters Resource page), its worlds and levels in order (rename, add, move, take
