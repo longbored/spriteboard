@@ -1381,6 +1381,9 @@ class Hero:
         prey = self._prey(enemy)
         self.face(1 if prey.x + prey.frame.w / 2 > self.mid else -1, skid=False)
         if edge_gap(self.x, prey.x, prey.frame.w) < -2:
+            if not prey.star_touchable:            # (Magikoopa fading in: not there to touch yet)
+                self.state = "watch"
+                return None
             self.prey, self.state = prey, "hunt"
             return "starkill"
         self.state = "hunt"

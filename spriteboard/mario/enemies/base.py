@@ -328,6 +328,11 @@ class Enemy:
         return self.state == "walk" and self.on_screen
 
     @property
+    def star_touchable(self):
+        """With the star, whether running into it now knocks it out (else he waits at its side)."""
+        return True
+
+    @property
     def steer_onto(self):
         """Whether he steers his jump to come down on it as it moves (a Bullet Bill, a
         shell kicked back at him)."""

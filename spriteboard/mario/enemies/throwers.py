@@ -132,6 +132,19 @@ class Magikoopa(Enemy):
     def stomp(self):
         self.state, self.vy, self.flips, self.still = "fall", 0.0, True, False
 
+    # With the star he runs at him from the moment he starts fading in. The game only lets
+    # him be touched once he's all there (SMW: SubSprSpr_MarioSpr runs in his aiming state,
+    # CODE_01BE6E, not while he fades in or out), and then the star knocks him flipped and
+    # falling, as any other (a cape spin's the same); caught before he casts, no magic.
+    def star_prey(self, current=True):
+        if not current:
+            return False
+        return self.on_screen and self.state in ("appear", "aim", "throw", "walk")
+
+    @property
+    def star_touchable(self):
+        return self.state in ("aim", "throw", "walk")
+
     @property
     def gone(self):
         if self.shots or self.bursts or self.state in ("drop", "appear", "aim", "windup", "throw"):
