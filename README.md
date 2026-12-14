@@ -1230,6 +1230,12 @@ every key), for the Settings page and `tools/site_settings.py`:
   `PI_SSH_HOST_KEY_ALIAS` (only if the Pi's host key is known by another name):
   where to deploy to. ssh has to log in without a password (`ssh-copy-id`).
 - `SERVICE_NAME`: the board's systemd service (`spriteboard`).
+- `DEPLOY_EXCLUDE`: more for deploying to leave out, as rsync patterns
+  separated by commas. It always leaves out this machine's own files, the full
+  level maps and backgrounds, and the overworld and NPC sheets.
+- `DEPLOY_AFTER`: a command the Pi runs in the board's folder after copying and
+  before the restart (installing requirements, say). Since the Pi's shell runs
+  it, only this machine can change it from the Settings page.
 - `STUDIO_TOKEN`: lets other machines on your network change settings (see
   below). It's never shown in the page, only whether it's set.
 

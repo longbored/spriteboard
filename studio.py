@@ -890,7 +890,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _settings_post(self, path):
         env = site_settings.read_env(self.env_path)
-        can, why, _ = site_settings.access(self.client_address[0], self.headers, env)
+        can, why, where = site_settings.access(self.client_address[0], self.headers, env)
         if not site_settings.request_ok(self.headers):
             return self._json({"ok": False, "error": "that didn't come from the studio's own page"}, 403)
         if not can:
@@ -900,7 +900,7 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError:
             return self._json({"ok": False, "error": "not JSON"}, 400)
         if path == "/api/settings/save":
-            return self._settings_save(req)
+            return self._settings_save(req, local=where == "local")
         action = req.get("action")
         mode = site_settings.mode(env)
         actions = {"dev": {"deploy": "deploy", "restart": "restart_remote", "status": "status_remote"},
@@ -924,7 +924,7 @@ class Handler(SimpleHTTPRequestHandler):
         return self._json({"ok": all(st["code"] == 0 for st in steps) and len(steps) == len(argvs) or
                            action == "status", "steps": steps, "mock": self.mock_commands})
 
-    def _settings_save(self, req):
+    def _settings_save(self, req, local=False):
         out = {}
         try:
             changes, now = {}, site_settings.read_env(self.env_path)
@@ -934,6 +934,8 @@ class Handler(SimpleHTTPRequestHandler):
                 if site_settings.is_secret(key) and value == "":
                     continue                        # a secret left blank stays as it was
                 value = site_settings.check_env(key, value)
+                if key in site_settings.LOCAL_ONLY and value != now.get(key, "") and not local:
+                    raise ValueError(f"{key}: only this machine can change it (it runs a command on the Pi)")
                 if value != now.get(key, "") and not (value == "auto" and key == "SPRITEBOARD_MODE" and key not in now):
                     changes[key] = value            # (only what changed: the rest stays as written)
             for key in req.get("clear") or []:      # secrets the page asked to unset

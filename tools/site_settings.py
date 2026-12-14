@@ -16,7 +16,9 @@ service there and shows its status and log. Which one is worked out (a Raspberry
 says so in /proc/device-tree/model) and can be set (SPRITEBOARD_MODE).
 
 Every command is a fixed list of arguments, run without a shell; the values that go
-in it (host, user, folder, service) are checked first. Restarting needs root:
+in it (host, user, folder, service) are checked first. The one exception is
+DEPLOY_AFTER, a command of your own that the Pi's shell runs after copying; only
+this machine (not another on the network, token or not) can change it. Restarting needs root:
 `sudo -n` only, so it fails rather than asks for a password (the README has a
 sudoers rule for just that one command).
 
@@ -44,7 +46,7 @@ CORNERS = ("top-left", "top-right", "bottom-left", "bottom-right", "top-center")
 GPIO_MAPPINGS = ("regular", "adafruit-hat", "adafruit-hat-pwm", "regular-pi1", "classic", "classic-pi1", "compute-module")
 # what deploying leaves out: this machine's own files, and what the board doesn't need
 EXCLUDES = (".venv", "__pycache__", ".git", ".claude", ".env", "emulator_config.json", "/*.png", "Stages/",
-            "Backgrounds/", "config.json", ".playlist.json*")
+            "Backgrounds/", "Overworld/", "NPCs/", "config.json", ".playlist.json*")
 
 DEFAULTS = {"clock": {"size": "small", "corner": "top-left"},
             "panel": {"gpio_mapping": "adafruit-hat", "gpio_slowdown": 4, "brightness": 60}}
@@ -61,8 +63,12 @@ ENV_KEYS = {
     "PI_PATH": ("The board's folder on the Pi (from that user's home, or absolute)", "spriteboard"),
     "PI_SSH_HOST_KEY_ALIAS": ("Optional: the name the Pi's SSH host key is known by, if not PI_HOST", ""),
     "SERVICE_NAME": ("The board's systemd service", "spriteboard"),
+    "DEPLOY_EXCLUDE": ("Optional: more for deploying to leave out, as rsync patterns, separated by commas", ""),
+    "DEPLOY_AFTER": ("Optional: a command to run on the Pi, in its folder, after copying (before the restart)."
+                     " Only this machine can change it", ""),
     "STUDIO_TOKEN": ("Optional: lets other machines on your network change settings (12+ characters)", ""),
 }
+LOCAL_ONLY = ("DEPLOY_AFTER",)                     # .env keys only this machine may change
 SECRET_RE = re.compile(r"TOKEN|PASSWORD|PASSWD|SECRET|KEY(?!_ALIAS)", re.I)
 
 
@@ -129,6 +135,8 @@ def check_env(key, value):
     value = value.strip()
     if "\n" in value or "\r" in value:
         raise ValueError(f"{key}: one line only")
+    if key.startswith("DEPLOY_") and len(value) > 500:
+        raise ValueError(f"{key}: 500 characters at most")
     if value == "":
         return value
     checks = {
@@ -269,6 +277,23 @@ def request_ok(headers):
 
 # --- the commands ------------------------------------------------------------------------
 
+def deploy_excludes(env):
+    """What deploying leaves out: EXCLUDES, then .env's own (DEPLOY_EXCLUDE)."""
+    extra = [e.strip() for e in env.get("DEPLOY_EXCLUDE", "").split(",") if e.strip()]
+    return list(EXCLUDES) + [e for e in extra if e not in EXCLUDES]
+
+
+def after_deploy(env, at, path, ssh):
+    """DEPLOY_AFTER, run over ssh in the board's folder; None when it isn't set. It's a
+    shell command on the Pi by design: only this machine can set it (see studio.py)."""
+    cmd = env.get("DEPLOY_AFTER", "").strip()
+    if not cmd:
+        return None
+    check_env("DEPLOY_AFTER", cmd)
+    folder = path[2:] if path.startswith("~/") else "." if path == "~" else path
+    return ssh + [at, f"cd {shlex.quote(folder)} && {cmd}"]
+
+
 def target(env):
     host, user = env.get("PI_HOST", ""), env.get("PI_USER", "")
     path, service = env.get("PI_PATH", "") or "spriteboard", env.get("SERVICE_NAME", "") or "spriteboard"
@@ -296,11 +321,14 @@ def commands(action, env, config_path=None, dry_run=False, config_too=False):
     at, path, service, ssh = target(env)
     if action == "deploy":
         rsync = ["rsync", "-av"] + (["--dry-run"] if dry_run else [])
-        rsync += [x for e in EXCLUDES for x in ("--exclude", e)]
+        rsync += [x for e in deploy_excludes(env) for x in ("--exclude", e)]
         rsync += ["-e", shlex.join(ssh), f"{HERE}/", f"{at}:{path}/"]
         out = [rsync]
         if config_too and config_path is not None and config_path.exists():
             out.append(["rsync", "-av"] + (["--dry-run"] if dry_run else []) + ["-e", shlex.join(ssh), str(config_path), f"{at}:{path}/config.json"])
+        after = after_deploy(env, at, path, ssh)
+        if after and not dry_run:
+            out.append(after)
         return out
     if action == "restart_remote":
         return [ssh + [at, "sudo", "-n", "systemctl", "restart", service], ssh + [at, "systemctl", "is-active", service]]
@@ -310,8 +338,8 @@ def commands(action, env, config_path=None, dry_run=False, config_too=False):
 
 
 def run(argvs, mock=False, timeout=300):
-    """Runs each command in turn (stopping when a copy or a restart fails; a status
-    check goes on regardless), and gives back what each printed. mock: says what it would run, runs nothing."""
+    """Runs each command in turn (stopping when one fails, but for a status check,
+    which goes on regardless), and gives back what each printed. mock: says what it would run, runs nothing."""
     out = []
     for argv in argvs:
         if mock:
@@ -324,7 +352,7 @@ def run(argvs, mock=False, timeout=300):
             out.append({"cmd": shlex.join(argv), "code": 127, "output": f"{argv[0]} isn't on this machine"})
         except subprocess.TimeoutExpired:
             out.append({"cmd": shlex.join(argv), "code": 124, "output": f"stopped after {timeout} s"})
-        if out[-1]["code"] != 0 and (argv[0] == "rsync" or "restart" in argv):
+        if out[-1]["code"] != 0 and not ("is-active" in argv or "journalctl" in argv):
             break
     return out
 

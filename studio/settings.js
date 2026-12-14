@@ -5,7 +5,8 @@
   const $ = (id) => document.getElementById(id);
   const MODES = { dev: "on your computer", pi: "on the Pi" };
   const LABELS = { SPRITEBOARD_MODE: "Mode", PI_HOST: "Pi host", PI_USER: "Pi user", PI_PATH: "Folder on the Pi",
-                   PI_SSH_HOST_KEY_ALIAS: "Host key alias", SERVICE_NAME: "Service", STUDIO_TOKEN: "Studio token" };
+                   PI_SSH_HOST_KEY_ALIAS: "Host key alias", SERVICE_NAME: "Service", DEPLOY_EXCLUDE: "Also leave out",
+                   DEPLOY_AFTER: "After copying, run", STUDIO_TOKEN: "Studio token" };
   let S = null;            // the server's settings
   let busy = false;
 
@@ -78,7 +79,7 @@
 
     // where it runs
     // (on the Pi, where the Pi is doesn't matter: those stay in the file as they are)
-    const fields = S.env.filter((f) => f.known && !(S.mode === "pi" && f.key.startsWith("PI_"))).map((f) => {
+    const fields = S.env.filter((f) => f.known && !(S.mode === "pi" && /^(PI|DEPLOY)_/.test(f.key))).map((f) => {
       let input;
       if (f.key === "SPRITEBOARD_MODE") {
         input = el("select", { name: f.key }, ["auto", "dev", "pi"].map((m) => el("option", { value: m,
@@ -90,7 +91,8 @@
           ...(f.set ? [el("label", { className: "small" }, [el("input", { type: "checkbox", name: "clear:" + f.key }), "unset"])] : []),
         ]);
       } else {
-        input = el("input", { name: f.key, value: f.value, placeholder: f.default || "", spellcheck: false });
+        input = el("input", { name: f.key, value: f.value, placeholder: f.default || "", spellcheck: false,
+                              readOnly: f.key === "DEPLOY_AFTER" && S.where !== "local" });
       }
       return el("div", { className: "st-field", dataset: { key: f.key } }, [
         el("label", { textContent: LABELS[f.key] || f.key, title: f.key }), input,
@@ -111,7 +113,10 @@
       $("st-run-title").textContent = "Deploy to the Pi";
       const at = env.PI_HOST ? `${env.PI_USER || "?"}@${env.PI_HOST}:${env.PI_PATH || "spriteboard"}` : null;
       $("st-run-what").textContent = at
-        ? `Copies this folder to ${at} with rsync (not the .venv, .git, this .env or your config.json), then restarts ${svc} there over ssh. The dry run lists what would change and copies nothing.`
+        ? `Copies this folder to ${at} with rsync (not the .venv, .git, this .env, your config.json, the full level maps or the sheets the board doesn't use` +
+          (env.DEPLOY_EXCLUDE ? `, nor ${env.DEPLOY_EXCLUDE}` : "") + ")" +
+          (env.DEPLOY_AFTER ? `, runs ${env.DEPLOY_AFTER} in its folder there` : "") +
+          `, then restarts ${svc} there over ssh. The dry run lists what would change and copies and runs nothing.`
         : "Say where the Pi is (host and user) under Where it runs first.";
       for (const id of ["st-dry", "st-deploy", "st-restart-remote", "st-status-remote"]) $(id).disabled = !at || busy;
     } else {
