@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import level_editor  # noqa: E402
+import stages  # noqa: E402
 from sheets import Uses, pages, unlocks  # noqa: E402
 from spriteboard.catalog import GAMES, game_of  # noqa: E402
 from spriteboard.mario.levels import LevelCatalog  # noqa: E402
@@ -34,10 +35,16 @@ def state():
     mapped = sheet_map()
     cat = LevelCatalog()
     level_of = level_editor.sheet_levels(cat)
+    labels = {}                     # (a stage image's name: its own, else the one stages.py works out)
+    for game in GAMES:
+        tree = stages.level_tree(game, level_of, cat)
+        for im in [i for lv in tree["levels"] for i in lv["images"]] + tree["other"]:
+            labels[im["sheet"]] = im["label"]
     sheets = []
     for sid in sorted(set(example) | set(mapped)):
         game, kind = game_of(sid), sid.split("/")[1]
-        sheets.append({"id": sid, "game": game, "kind": kind, "name": sid.split("/", 2)[-1],
+        sheets.append({"id": sid, "game": game, "kind": kind, "name": (cat.sheets.get(sid) or {}).get("name", ""),
+                       "label": (cat.sheets.get(sid) or {}).get("name") or labels.get(sid) or sid.split("/", 2)[-1],
                        "file": mapped.get(sid), "here": bool(find_sheet(sid)),
                        "uses": unlocks(u.uses.get(sid, [])), "n": len(u.uses.get(sid, [])),
                        "built": BUILT.get(sid), "level": level_of.get(sid), "role": cat.role(sid),

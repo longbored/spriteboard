@@ -126,16 +126,36 @@ def default_background(world, title, sheet=None):
     return _WORLD.get(world, "S00")
 
 
-def window(level, x, top, bg):
+TV_W, TV_H = 256, 224          # the game screen, in stage pixels (the background moves with this camera)
+
+
+def tall_span(bg, y0, w, h, repeat=False):
+    """The span [y0, h] of a tall place (a map, or an area with a background of its own) on
+    this background: taller than it, no wider, and not marked "bg_repeat"; else None."""
+    bw, bh = bg["frames"][0][2:]
+    return [y0, h] if h > bh and w <= bw and not repeat else None
+
+
+def window(level, x, top, bg, span=None):
     """Where a scene's 64x32 window sits on its background: [x, y] on the panel.
     As the game draws it (and Lunar Magic's exports show it): the background
     lies on the stage pixel for pixel, repeating every panel width across and
     every panel height down, starting at the top of the stage, or "bg_y" rows
     down it where the game puts it lower (smw_levels.json; a few tall stages).
     So a scene shows exactly the background around it on the map. The level's
-    "bg_shift" [dx, dy] moves it from there."""
+    "bg_shift" [dx, dy] moves it from there.
+    In a tall place (span = tall_span(): [y0, height]) the background doesn't repeat down: it
+    moves with the camera (parallax). The camera is a TV screen, TV_W x TV_H, centered on the
+    scene (kept inside the place); its top shows the background from row
+    round((camera top - y0) / (height - TV_H) * (panel height - TV_H)), the top of the place at
+    the top of the background, the bottom at the bottom; the scene is that far below it."""
     w, h = bg["frames"][0][2:]
     dx, dy = level.get("bg_shift", [0, 0])
+    if span:
+        y0, tall = span
+        cam = max(y0, min(y0 + tall - TV_H, top + 16 - TV_H // 2))
+        off = (2 * (cam - y0) * (h - TV_H) + (tall - TV_H)) // (2 * (tall - TV_H))    # (rounded half up: as the studio's Math.round)
+        return [(x + dx) % w, (max(0, min(h - TV_H, off)) + top - cam + dy) % h]
     y0 = LEVELS.get(level.get("sheet"), {}).get("bg_y", 0)
     return [(x + dx) % w, (top - y0 + dy) % h]
 

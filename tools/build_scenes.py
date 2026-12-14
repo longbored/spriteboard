@@ -92,6 +92,19 @@ def piece_facts(level, x, row):
     return LEVELS.facts(level, x, top, row[1] if len(row) > 1 else {})
 
 
+def bg_span(level, facts, bg):
+    """smw.window's span for a scene: its area's rect when the area sets a background of its
+    own, else the map's whole size (the catalog's), if that place is tall and doesn't repeat."""
+    area = facts["area"]
+    if area and area.get("background"):
+        _, y0, w, h = area["rect"]
+        return smw.tall_span(bg, y0, w, h, area.get("bg_repeat"))
+    have = LEVELS.sheets.get(level["sheet"]) or {}
+    if not have.get("size"):
+        return None
+    return smw.tall_span(bg, 0, *have["size"], have.get("bg_repeat"))
+
+
 def piece_underwater(level, x, row):
     """A scene's "underwater"; None if nothing says."""
     return piece_facts(level, x, row)["underwater"]
@@ -537,7 +550,8 @@ def build_smw(theme):
             # its background, sky and nudge: its own, its area's, its map image's (the catalog's "sheets")
             facts = piece_facts(level, x, row)
             bg = bgs[facts["background"] or "S00"]
-            bx, by = smw.window({"sheet": level["sheet"], "bg_shift": facts["bg_shift"] or [0, 0]}, x, top, bg)
+            span = bg_span(level, facts, bg)
+            bx, by = smw.window({"sheet": level["sheet"], "bg_shift": facts["bg_shift"] or [0, 0]}, x, top, bg, span)
             refs = []
             for im in [bg_window(bg, f, bx, by, tuple(facts["sky"])) for f in bg["frames"]]:
                 refs.append([len(cells) % 16 * W, len(cells) // 16 * H])

@@ -205,9 +205,10 @@
   // --- the sidebar: the games, then the picked one's scenes -----------------------------
   //
   // The same list as the Scenes tab's (scene-list.js): each world, every level in it with
-  // how many scenes it has, and under the playing scene's level its scenes by x. A level
-  // jumps to its first scene; a scene, to it. The game picked is the studio's one choice
-  // (shared.js), kept from page to page; the list doesn't jump to another game by itself:
+  // how many scenes it has, and under the playing scene's level its scenes by x (a level of
+  // several map images lists them, as the Sheets tab does, the playing one's scenes under it).
+  // Only what has scenes is listed. A level or an image jumps to its first scene; a scene, to it.
+  // The game picked is the studio's one choice (shared.js), kept from page to page; the list doesn't jump to another game by itself:
   // the bar's title takes it to the scene playing.
 
   function showScene(i, game) {
@@ -230,6 +231,7 @@
   }
   const levelKey = (sc) => sc.stage || "level:" + sc.level;
 
+  let listFirst = new Map();                     // level or image key -> its first scene (the list's last drawing)
   function setListGame(g) {
     listGame = g;
     window.studioShared.setGame(g);
@@ -251,27 +253,53 @@
         <button data-add="${listGame}">Add ${listGame} to the mix</button></div>`;
       return;
     }
-    // this game's scenes by level; then every stage the Scenes tab has, in its order, and
-    // any level that isn't one of them after
-    const all = sceneList(), byLevel = new Map();
-    all.forEach((sc, i) => { if (sc.game === listGame) { const k = levelKey(sc); if (!byLevel.has(k)) byLevel.set(k, []); byLevel.get(k).push(i); } });
+    // this game's scenes by map image; the levels (the Games catalog's order, as the Sheets tab
+    // lists them) that have any, each with its images that do; then the maps that are no
+    // catalog level's, "Other maps", and any level that isn't a map of the Scenes tab's
+    const all = sceneList(), byImage = new Map();
+    all.forEach((sc, i) => { if (sc.game === listGame) { const k = levelKey(sc); if (!byImage.has(k)) byImage.set(k, []); byImage.get(k).push(i); } });
     const short = (name) => (name.startsWith(listGame + " ") ? name.slice(listGame.length + 1) : name);
-    const levels = ((state.stages || {})[listGame] || []).map((st) => ({ ...st, count: (byLevel.get(st.key) || []).length }));
-    const known = new Set(levels.map((l) => l.key));
-    for (const [k, list] of byLevel) {
-      if (!known.has(k)) levels.push({ key: k, world: all[list[0]].world || "Other", name: short(all[list[0]].level), count: list.length });
-    }
-    for (const lv of levels) if (!lv.count) lv.title = `${lv.name}: no scenes yet (cut some in the Scenes tab)`;
+    const tree = (state.stages || {})[listGame] || { levels: [], other: [] };
     const q = $("lv-filter").value.trim().toLowerCase();
-    const shown = !q ? levels : levels.filter((lv) => `${lv.world} ${lv.name}`.toLowerCase().includes(q)
-      || (byLevel.get(lv.key) || []).some((i) => `x=${all[i].x} ${all[i].tags.join(" ")}`.toLowerCase().includes(q)));
+    const sceneText = (i) => `x=${all[i].x} ${all[i].tags.join(" ")}`.toLowerCase();
+    const levels = [], owner = new Map(), first = new Map();       // (owner: image -> its level's key)
+    const keep = (hit, imgs) => !q || hit.toLowerCase().includes(q) || imgs.some((im) => im.label.toLowerCase().includes(q)
+      || (byImage.get(im.key) || []).some((i) => sceneText(i).includes(q)));
+    const add = (lv, images) => {
+      const total = images.reduce((n, im) => n + im.count, 0);
+      for (const im of images) { owner.set(im.key, lv.key); first.set(im.key, byImage.get(im.key)[0]); }
+      first.set(lv.key, Math.min(...images.map((im) => first.get(im.key))));
+      levels.push({ ...lv, count: total, images });
+    };
+    const known = new Set();
+    for (const lv of tree.levels) {
+      const images = lv.images.map((im) => ({ key: im.sheet, label: im.label, title: im.title, count: (byImage.get(im.sheet) || []).length }));
+      images.forEach((im) => known.add(im.key));
+      const here = images.filter((im) => im.count);
+      const hit = `${lv.world} ${lv.name}`;
+      if (here.length && keep(hit, here)) {
+        const shownImages = !q || hit.toLowerCase().includes(q) ? here : here.filter((im) => keep("", [im]));
+        add({ key: lv.id, world: lv.world, name: lv.name }, shownImages);
+      }
+    }
+    // (a map of no level, and a level of mario.json that isn't a map here: a row of its own)
+    const others = tree.other.map((im) => ({ key: im.sheet, name: im.label, title: im.title }));
+    for (const [k, list] of byImage) if (!known.has(k) && !others.some((o) => o.key === k)) others.push({ key: k, name: short(all[list[0]].level) });
+    for (const o of others) {
+      const im = { key: o.key, label: o.name, title: o.title, count: (byImage.get(o.key) || []).length };
+      if (im.count && keep(`Other maps ${o.name}`, [im])) add({ key: o.key, world: "Other maps", name: o.name, title: o.title }, [im]);
+    }
+    for (const lv of levels) if (lv.images.length < 2) delete lv.images;      // (one image: its scenes list under the level)
+    listFirst = first;
     const cur = curScene === null || curScene === undefined ? null : all[curScene];
-    const open = cur && cur.game === listGame ? levelKey(cur) : null;
+    const openImage = cur && cur.game === listGame ? levelKey(cur) : null;
+    const open = openImage && owner.get(openImage);
     window.sceneList.render($("lv-scenes"), {
-      levels: shown,
+      levels,
       open,
+      openImage,
       // (the tags the Scenes tab sets, as it shows them; night and indoor, which the board works out, are in the title)
-      pieces: open ? byLevel.get(open).map((i) => ({ key: String(i), x: all[i].x, title: state.scenes[i],
+      pieces: open ? (byImage.get(openImage) || []).map((i) => ({ key: String(i), x: all[i].x, title: state.scenes[i],
         tags: all[i].tags.filter((t) => t !== "night" && t !== "indoor").join(", ") })) : [],
       active: open ? String(curScene) : null,
       empty: q ? "Nothing matches." : "Nothing here.",
@@ -290,10 +318,9 @@
     if (add) control({ action: "games", games: [...state.games, add.dataset.add] });
   });
   window.sceneList.listen($("lv-scenes"), {
-    onLevel: (key) => {
-      const i = sceneList().findIndex((sc) => sc.game === listGame && levelKey(sc) === key);
-      if (i >= 0) control({ action: "goto", scene: i });
-    },
+    // (a level or an image jumps to its first scene)
+    onLevel: (key) => { if (listFirst.has(key)) control({ action: "goto", scene: listFirst.get(key) }); },
+    onImage: (key) => { if (listFirst.has(key)) control({ action: "goto", scene: listFirst.get(key) }); },
     onPiece: (i) => control({ action: "goto", scene: +i }),
   });
   $("lv-filter").oninput = renderList;

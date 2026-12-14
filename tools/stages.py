@@ -64,3 +64,39 @@ def level_name(game, title):
     'SMW Yoshi's Island 4 (1/2)')."""
     title = re.sub(r"\((\d)_(\d)", r"(\1/\2", title)
     return f"{game} {title}"
+
+
+def level_tree(game, level_of, cat=None):
+    """The game's maps the way the Sheets tab lists them, for the Scenes tab and the Live list:
+    {"levels": [{"id", "name", "world", "images": [{"sheet", "label", "title"}]}], "other": [image]}.
+    Every catalog level in the catalog's order (an empty "images" if none of its maps is here),
+    each image labeled by its "name" in games.json / games.example.json's "sheets" ('(2/3)',
+    'Sub area'; its title less the level's name if it has none yet), and
+    "other" for the maps that belong to no level of the game. Moving parts aren't maps (stage_files
+    leaves them out). level_of: {sheet: catalog level ID} (level_editor.sheet_levels)."""
+    from spriteboard.mario.levels import LevelCatalog
+    cat = cat or LevelCatalog()
+    by, other = {}, []
+    for sheet, folder, title in stages_in_order(game):
+        name = level_name(game, title)[len(game) + 1:]
+        lid = level_of.get(sheet)
+        own = (cat.sheets.get(sheet) or {}).get("name")
+        image = {"sheet": sheet, "label": name, "named": bool(own), "title": f"{folder} - {title}"}
+        if own:
+            image["label"] = own
+        if lid in cat.levels and cat.levels[lid][0] == game:
+            by.setdefault(lid, []).append(image)
+        else:
+            other.append(image)
+            image.pop("named")
+    levels = []
+    for w in cat.games.get(game, {}).get("worlds", []):
+        for lv in w["levels"]:
+            images = by.get(lv["id"], [])
+            for im in images:
+                if im.pop("named"):
+                    continue
+                rest = im["label"][len(lv["name"]):].strip() if im["label"].startswith(lv["name"]) else ""
+                im["label"] = rest or im["label"]
+            levels.append({"id": lv["id"], "name": lv["name"], "world": w["name"], "images": images})
+    return {"levels": levels, "other": other}

@@ -25,7 +25,7 @@ from spriteboard.mario.levels import EXAMPLE, FACTS, LOCAL, MAP_FACTS, SMW_SKY, 
 THEME = ROOT / "spriteboard" / "sprites" / "mario.json"
 TOGGLES = ("underwater", "slippery", "night", "indoor")      # an area's true / false facts
 AREA_KEYS = ("rect", "level", "part", "group", *FACTS)       # in the order they're written
-SHEET_KEYS = ("level", "role", "size", *MAP_FACTS)           # an image's entry, before its areas, in the order they're written
+SHEET_KEYS = ("level", "name", "role", "size", *MAP_FACTS)           # an image's entry, before its areas, in the order they're written
 
 
 def target(to):
@@ -186,7 +186,7 @@ def areas_state(sheet):
     have = cat.sheets.get(sheet) or {}
     size = image_size(sheet)
     out = {"id": sheet, "game": game, "size": list(size) if size else None, "saved_size": have.get("size"),
-           "from": have.get("from"), "areas": have.get("areas", []), "role": have.get("role"),
+           "from": have.get("from"), "areas": have.get("areas", []), "role": have.get("role"), "name": have.get("name", ""),
            "mismatch": bool(size and have.get("size") and tuple(have["size"]) != size),
            "levels": mario_levels(sheet, cat), "catalog": catalog_state(game, cat)}
     if game == "SMW":
@@ -198,18 +198,20 @@ def areas_state(sheet):
 
 
 def map_facts(sheet, cat=None):
-    """An SMW map's own {"background", "sky", "bg_shift" (or None)} as the board resolves them:
+    """An SMW map's own {"background", "sky", "bg_shift" (or None), "bg_repeat" (true or None)} as the board resolves them:
     the image's entry in the catalog, else its mario.json level's (older files), else S00 on
     SMW's blue."""
     cat = cat or LevelCatalog()
     have, old = cat.map_facts(sheet), next(iter(mario_levels(sheet, cat)), {})
-    return {key: have[key] if key in have else old.get(key, default)
-            for key, default in (("background", "S00"), ("sky", list(SMW_SKY)), ("bg_shift", None))}
+    out = {key: have[key] if key in have else old.get(key, default)
+           for key, default in (("background", "S00"), ("sky", list(SMW_SKY)), ("bg_shift", None), ("bg_repeat", None))}
+    out["bg_repeat"] = True if out["bg_repeat"] else None
+    return out
 
 
 def _fact_key(areas):
     """What a rebuild of the scenes would see in some areas: where, and the facts the build uses."""
-    return sorted(json.dumps([a["rect"], a.get("background"), a.get("sky"), a.get("bg_shift"), a.get("underwater")])
+    return sorted(json.dumps([a["rect"], a.get("background"), a.get("sky"), a.get("bg_shift"), a.get("bg_repeat"), a.get("underwater")])
                   for a in areas)
 
 
@@ -247,6 +249,8 @@ def _clean(area, cat, game, size):
             out["sky"] = [int(c) for c in area["sky"]][:3]
         if area.get("bg_shift"):
             out["bg_shift"] = [int(c) for c in area["bg_shift"]][:2]
+        if area.get("bg_repeat") is True and out.get("background"):
+            out["bg_repeat"] = True             # (only an area with a background of its own: else the map's rule holds)
     return out
 
 
@@ -289,7 +293,7 @@ def save_areas(req):
 def save_map(req):
     """Save an SMW map's own background, sky and nudge, the image's entry under "sheets" in
     games.json ("to": "mine", the default) or games.example.json ("repo"):
-    {"sheet", "background" (id), "sky" [r, g, b], "bg_shift" [across, down] or null, "to"}. Only the
+    {"sheet", "background" (id), "sky" [r, g, b], "bg_shift" [across, down] or null, "bg_repeat" true or null, "to"}. Only the
     "sheets" is rewritten, as text. In yours only what differs from the repo's is kept. Returns {"ok",
     "rebuild" (they changed: the built scenes bake them), "map" (as the board has them now)}."""
     sheet, to = req["sheet"], req.get("to", "mine")
@@ -309,6 +313,7 @@ def save_map(req):
     shift = [int(c) for c in req["bg_shift"]][:2] if req.get("bg_shift") else None
     if shift and (len(shift) != 2 or shift == [0, 0]):
         shift = None
+    repeat = True if req.get("bg_repeat") else None
     before = map_facts(sheet, cat)
     sheets = _own_sheets(path, game)
     example = _own_sheets(EXAMPLE, game).get(sheet, {})
@@ -316,12 +321,12 @@ def save_map(req):
     size = image_size(sheet)
     if not entry and to == "repo":
         entry = {"size": list(size), "areas": []} if size else {}
-    for key, value in (("background", background), ("sky", sky), ("bg_shift", shift)):
+    for key, value in (("background", background), ("sky", sky), ("bg_shift", shift), ("bg_repeat", repeat)):
         theirs = example.get(key)
         if to == "mine" and (value == theirs or (value is None and not theirs)):
             entry.pop(key, None)                # (the repo says the same: nothing of yours)
         elif to == "mine" and value is None:
-            entry[key] = [0, 0]                 # (the repo nudges it, you don't)
+            entry[key] = [0, 0] if key == "bg_shift" else False   # (the repo has it, you don't)
         elif value is None:
             entry.pop(key, None)
         else:
@@ -337,6 +342,34 @@ def save_map(req):
     other = _own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
     note = "Your games.json has its own for this image too, and it's read over these." if to == "repo" and any(k in other for k in MAP_FACTS) else ""
     return {"ok": True, "rebuild": before != after, "map": after, "note": note}
+
+
+def save_name(req):
+    """Save a stage image's name (its short label within its level: '(1/3)', 'Sub area'), the "name" of its
+    entry under "sheets" in games.json ("to": "mine", the default) or games.example.json ("repo"):
+    {"sheet", "name", "to"}. An empty name takes the key out. In yours, a name that's the repo's own
+    is not kept. Only the "sheets" is rewritten, as text. Returns {"ok", "name" (as the board has it now)}."""
+    sheet, to = req["sheet"], req.get("to", "mine")
+    path = target(to)
+    game = game_of(sheet)
+    if sheet.split("/")[1] != "stages":
+        raise ValueError("only a stage image has a name here")
+    name = " ".join(str(req.get("name") or "").split())
+    sheets = _own_sheets(path, game)
+    theirs = _own_sheets(EXAMPLE, game).get(sheet, {}).get("name")
+    entry = dict(sheets.get(sheet) or {})
+    if not name or (to == "mine" and name == theirs):
+        entry.pop("name", None)
+    else:
+        entry["name"] = name
+    if entry:
+        sheets[sheet] = entry
+    else:
+        sheets.pop(sheet, None)
+    text = set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets))
+    json.loads(text)                            # (still valid)
+    path.write_text(text)
+    return {"ok": True, "name": (LevelCatalog().sheets.get(sheet) or {}).get("name", "")}
 
 
 def sheet_levels(cat=None):

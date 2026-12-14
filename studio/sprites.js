@@ -20,7 +20,7 @@
   let sheet = null;          // {img, w, h, data} for M.sheet
   const sheetCache = {};
   let zoom = 3, drag = null, active = false;
-  let view = null;           // a view in place of an entry: {kind: "oneup" | "level", i: its level's index in S.levels}
+  let view = null;           // a view in place of an entry: {kind: "oneup"}
 
   // --- loading ----------------------------------------------------------------------
 
@@ -204,19 +204,12 @@
     $("sp-items").innerHTML = html + viewsHtml(q);
   }
 
-  // the 1-up (what it looks like in each place, and its "1UP") and the levels (the enemies
-  // each uses, as the scene has them: its mix after the stand-ins, and each scene's own)
+  // the 1-up (what it looks like in each place, and its "1UP")
   function viewsHtml(q) {
-    const levels = (S.levels || []).map((lv, i) => ({ lv, i })).filter(({ lv }) => lv.game === GAME
-      && (!q || lv.name.toLowerCase().includes(q)));
     let html = "";
     if (GAME !== "other" && (!q || "1-up".includes(q))) {
       html += `<h4>1-up</h4><div class="side-item in${view && view.kind === "oneup" ? " on" : ""}" data-view="oneup" data-index="0"
         title="The 1-up in each place (overground, underground, under water) and its &quot;1UP&quot;">1-up <span class="muted">${GAME}</span></div>`;
-    }
-    if (levels.length) {
-      html += "<h4>Levels</h4>" + levels.map(({ lv, i }) => `<div class="side-item in${view && view.kind === "level" && view.i === i ? " on" : ""}"
-        data-view="level" data-index="${i}" title="The group this level is in, the enemies it uses, and each scene's own">${esc(lv.name.replace(new RegExp("^" + GAME + " "), ""))} <span class="muted">${lv.scenes.length}</span></div>`).join("");
     }
     return html;
   }
@@ -256,10 +249,9 @@
     setDirty(false);
     sheet = null;
     view = { kind, i };
-    const lv = kind === "level" ? S.levels[i] : null;
-    $("sp-title").textContent = lv ? lv.name : `1-up, ${GAME}`;
+    $("sp-title").textContent = `1-up, ${GAME}`;
     $("sp-title").title = "";
-    const info = kind === "oneup" ? (S.oneups || {})[GAME] : null;
+    const info = (S.oneups || {})[GAME];
     if (info && info.sheet) {
       try { sheet = await loadSheet(info.sheet); } catch (e) { sheet = null; status(e.message, "err"); }
       $("sp-title").title = info.sheet;
@@ -272,7 +264,7 @@
   function renderView() {
     const f = $("sp-form");
     if (!view) { f.innerHTML = ""; return; }
-    const body = view.kind === "level" ? levelHtml(S.levels[view.i]) : oneupHtml();
+    const body = oneupHtml();
     f.innerHTML = `<div class="sp-form-top"><div class="sp-head"><h3>${body.title}</h3></div></div>
       <div class="sp-form-body">${body.html}</div>`;
   }
@@ -296,36 +288,6 @@
       <table class="sp-places"><tbody>${rows}</tbody></table>${where}
       <div class="small">Its "1UP": <img src="${info.label}" alt="1UP" style="height: 16px; image-rendering: pixelated; vertical-align: middle"></div>
       <div class="small dim">Under water it comes in only on a seabed (not wading, a waterfall or a floating level), and only with colors of its own for it.</div>` };
-  }
-
-  // a level's enemy opens its entry (the Sprites tab's own list)
-  $("sp-form").addEventListener("click", (ev) => {
-    const a = ev.target.closest("a[data-enemy]");
-    if (!a) return;
-    ev.preventDefault();
-    const e = S.entries.find((x) => x.kind === "enemy" && x.name === a.dataset.enemy);
-    if (e) open(e);
-  });
-
-  function levelHtml(lv) {
-    // a mix: the group's pool, then what the level or scene adds (marked), and what it holds back
-    const kind = (k, w, adds) => `<a href="#sprites" class="ref" data-enemy="${esc(k)}">${esc(k)}</a>${w !== 1 ? ` <span class="dim">×${w}</span>` : ""}${
-      k in adds ? ' <span class="dim" title="added to the pool of its group by this level or scene (the &quot;enemies&quot; in mario.json)">(added)</span>' : ""}`;
-    const mix = (m, adds, held) => {
-      const ks = Object.entries(m).sort(([a], [b]) => (a in adds) - (b in adds));    // (the pool first)
-      const list = ks.length ? ks.map(([k, w]) => kind(k, w, adds)).join(", ") : '<span class="dim">none</span>';
-      return list + (held.length ? `<div class="small dim">Held back: ${held.map(esc).join(", ")}</div>` : "");
-    };
-    const group = (g, name) => g ? `${esc(name || g)} <span class="dim">(${esc(g)})</span>` : '<span class="dim">none</span>';
-    const plain = lv.scenes.filter((sc) => !sc.own).map((sc) => sc.x);
-    const shared = Object.keys(lv.enemies).length
-      ? `<div class="sp-used">Group: ${group(lv.group, lv.group_name)}</div>
-         <div class="sp-used">Enemies: ${mix(lv.enemies, lv.adds, lv.held)}</div>
-         <div class="small dim">Scenes at x=${plain.join(", ")} use this mix.</div>`
-      : '<div class="small dim">Every scene here has its own mix.</div>';
-    const own = lv.scenes.filter((sc) => sc.own).map((sc) => `<div class="sp-used">x=${sc.x} <span class="dim">its own:</span>
-      ${sc.group !== lv.group ? `${group(sc.group, sc.group_name)}: ` : ""}${mix(sc.enemies, sc.adds, sc.held)}</div>`).join("");
-    return { title: esc(lv.name), html: `${shared}${own}` };
   }
 
   // --- frames -----------------------------------------------------------------------
@@ -608,11 +570,17 @@
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+  // a group's name goes to the Games tab's Groups (games.js reads this on arriving at #games)
+  $("sp-form").addEventListener("click", (ev) => {
+    if (ev.target.closest("a[data-togroups]")) sessionStorage.setItem("gamesSection", "groups");   // (the link goes on to #games)
+  });
+
   // where an enemy comes on: by group (the levels whose scenes are in a group that has it in its pool), and the
   // levels that add it to their own (a level's "enemies" in mario.json; the pools are games.example.json's)
   function usedIn() {
     const uses = (S.used_in || {})[M.name] || [];
-    const list = uses.map((u) => `${esc(u.where)}${!u.added && u.levels > 1 ? ` <span class="dim">(${u.levels} levels)</span>` : ""}${
+    const list = uses.map((u) => `${u.added ? esc(u.where)
+      : `<a href="#games" data-togroups title="This group in the Games tab's Groups">${esc(u.where)}</a>`}${!u.added && u.levels > 1 ? ` <span class="dim">(${u.levels} levels)</span>` : ""}${
       u.weight !== 1 ? ` <span class="dim">×${u.weight}</span>` : ""}${u.added ? ' <span class="dim">(added)</span>' : ""}`).join(", ");
     return `<div class="sp-used" title="Each group of look-alike levels that has it in its pool, and each level that adds it, with its weight there">Used in: ${
       list || '<span class="dim">no group or level yet: it only comes on where the pool of a group or a level lists it</span>'}</div>`;

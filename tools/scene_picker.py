@@ -33,6 +33,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import level_editor  # noqa: E402
 import smw  # noqa: E402
 import stages  # noqa: E402
 from spriteboard.mario.levels import SMW_SKY, LevelCatalog  # noqa: E402
@@ -67,6 +68,7 @@ def state():
     out = {"games": {}, "characters": {}}
     chars = json.loads((SPRITES / "characters.json").read_text())
     cat = LevelCatalog()
+    level_of = level_editor.sheet_levels(cat)
     for game in GAMES:
         levels = {l["sheet"]: l for l in theme["levels"] if l.get("game", "SMB1") == game}
         maps = []
@@ -80,11 +82,13 @@ def state():
                           "sky": have.get("sky") or old.get("sky") or smw.default_sky(sheet) or list(SMW_SKY),
                           "bg_shift": have.get("bg_shift") or old.get("bg_shift") or [0, 0],
                           "number": smw.LEVELS.get(sheet, {}).get("level"),
+                          "bg_repeat": bool(have.get("bg_repeat")),
                           "bg_y": smw.LEVELS.get(sheet, {}).get("bg_y", 0),
                           "slippery": smw.slippery(sheet)})
             maps.append(m)
         cast = theme["games"][game]["cast"][0]
-        out["games"][game] = {"maps": maps, "hero": cast}
+        # (the maps by catalog level, as the Sheets tab lists them: the Scenes list's shape)
+        out["games"][game] = {"maps": maps, "hero": cast, "tree": stages.level_tree(game, level_of, cat)}
         out["characters"][cast] = chars[cast]
     out["smw"] = {"backgrounds": smw.backgrounds(), "skies": smw.SKIES, "placeholder": smw.PLACEHOLDER,
                   "tiles": {"sheet": smw.TILES, "key": smw.TILE_KEY, "fps": smw.TILE_FPS, "anims": smw.TILE_ANIMS}}

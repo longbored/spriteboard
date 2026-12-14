@@ -43,7 +43,7 @@ from main import HERE, load_config, local_zone
 from spriteboard.mario import THEME_FILE, MarioScene
 from spriteboard.mario.common import _visible
 from spriteboard.mario.games import TUNING_LOCAL
-from spriteboard.mario.levels import EXAMPLE as LEVELS_EXAMPLE, LOCAL as LEVELS_LOCAL
+from spriteboard.mario.levels import EXAMPLE as LEVELS_EXAMPLE, LOCAL as LEVELS_LOCAL, LevelCatalog
 from spriteboard.mario.scene import NotEnough
 from spriteboard.mario.touch import touching
 from spriteboard.scene import W, H
@@ -165,14 +165,14 @@ class Board:
         order = {g: i for i, g in enumerate(GAMES)}
         # each level's world and place in it, as the Scenes tab lists them (stages.py)
         # every stage of each game, as the Scenes tab lists them (the Live list shows the same)
+        # (self.stages: each game's maps by catalog level, as the Sheets tab lists them: stages.level_tree)
         self.stage_at, self.stages = {}, {}
+        cat = LevelCatalog()
+        level_of = level_editor.sheet_levels(cat)
         for game in self.games:
-            self.stages[game] = []
+            self.stages[game] = stages.level_tree(game, level_of, cat)
             for n, (sheet, folder, title) in enumerate(stages.stages_in_order(game)):
                 self.stage_at[sheet] = (n, stages.world(game, folder), sheet)
-                self.stages[game].append({"key": sheet, "world": stages.world(game, folder),
-                                          "name": stages.level_name(game, title)[len(game) + 1:],
-                                          "title": f"{folder} - {title}"})
         sheet_of = {(lv.get("game", "SMB1"), lv.get("name", "")): lv.get("sheet") for lv in self.theme.get("levels", [])}
         self.level_stage = [self.stage_at.get(sheet_of.get((lv["game"], lv["name"])), (len(self.stage_at), "Other", None))
                             for lv in self.scene.levels]
@@ -975,7 +975,7 @@ class Handler(SimpleHTTPRequestHandler):
             with b.lock:                                 # the levels and 1-ups as the scene uses them
                 if b.scene is not None:
                     levels = b.level_mixes()
-                    state.update(used_in=enemy_uses(levels), levels=levels, oneups=b.oneups_info())
+                    state.update(used_in=enemy_uses(levels), oneups=b.oneups_info())
             return self._json(state)
         if url.path == "/api/oneup":                     # a 1-up's frame in a place, or its "1UP" label
             with b.lock:
@@ -1049,11 +1049,11 @@ class Handler(SimpleHTTPRequestHandler):
             with self.board.lock:                       # the board, with the sheets as they are now
                 self.board.control({"action": "reload"})
             return self._json(out)
-        if urlparse(self.path).path in ("/api/sheets/areas/save", "/api/sheets/map/save"):
+        if urlparse(self.path).path in ("/api/sheets/areas/save", "/api/sheets/map/save", "/api/sheets/name/save"):
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             try:
-                out = (level_editor.save_areas(req) if urlparse(self.path).path.endswith("/areas/save")
-                       else level_editor.save_map(req))
+                out = {"/api/sheets/areas/save": level_editor.save_areas, "/api/sheets/map/save": level_editor.save_map,
+                       "/api/sheets/name/save": level_editor.save_name}[urlparse(self.path).path](req)
             except (KeyError, ValueError, TypeError) as err:
                 return self._json({"ok": False, "error": str(err)}, 400)
             with self.board.lock:                       # the board, with the areas and map as saved

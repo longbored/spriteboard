@@ -171,7 +171,15 @@ async function load() {
   el.appendChild(tabs);
   const mapList = document.createElement("div"); mapList.id = "mapList"; el.appendChild(mapList);
   sceneList.listen(mapList, {
-    onLevel: (sheet) => { hideAll(); open(S.games[GAME].maps.find(m => m.sheet === sheet)); },
+    onLevel: (key) => {
+      const lv = listLevels().find(l => l.key === key);
+      if (!lv) return;
+      if (lv.maps.length === 0) { status(`${lv.name}: no image for this level yet (pick one in the Games tab's Images).`); return; }
+      if (lv.maps.length === 1) { hideAll(); open(lv.maps[0]); return; }          // (one image: it opens)
+      if (cur && lv.maps.includes(cur)) { openLevel = openLevel === "" ? null : ""; renderMaps(); return; }   // (several: it shuts, and opens again)
+      hideAll(); open(lv.maps[0]);
+    },
+    onImage: (sheet) => { hideAll(); open(S.games[GAME].maps.find(m => m.sheet === sheet)); },
     onPiece: (i) => { select(+i); scrollTo(+i); },
   });
   renderMaps();
@@ -200,7 +208,7 @@ async function switchGame(name, then) {
     setDirty(false);
     GAME = name; localStorage.setItem("pickerGame", name); localStorage.setItem("studioGame", name);
     document.body.classList.toggle("smw", isSMW());
-    cur = null; img = null; pieces = []; sel = -1;
+    cur = null; openLevel = null; img = null; pieces = []; sel = -1;
     ctx.clearRect(0, 0, map.width, map.height); map.width = map.height = 0;
     $("title").textContent = "Pick a map"; $("add").disabled = true; list(); preview();
     await load();
@@ -248,8 +256,17 @@ async function bgFrame(id, f) {
 // as tools/smw.py's window(): where a scene's window sits on the background. It lies on the
 // stage pixel for pixel (repeating across and down), from cur.bg_y rows down, plus the nudge.
 const mod = (a, n) => ((a % n) + n) % n;
+// A map taller than its background (and no wider) doesn't repeat it down, unless it says "bg_repeat": it moves with
+// the camera, a 256x224 TV screen centered on the scene (kept on the map): the camera's top shows the background from
+// row round(camera top / (map height - 224) * (background height - 224)); the scene is that far below it.
 function bgWindow(p) {
   const [, , w, h] = S.smw.backgrounds[bgId].frames[0];
+  const mw = img.width, mh = img.height;
+  if (mh > h && mw <= w && !cur.bg_repeat) {
+    const cam = Math.max(0, Math.min(mh - 224, Math.round(p.top + 16 - 112)));
+    const off = Math.max(0, Math.min(h - 224, Math.floor((2 * cam * (h - 224) + (mh - 224)) / (2 * (mh - 224)))));
+    return [mod(p.x + bgShift[0], w), mod(off + p.top - cam + bgShift[1], h)];
+  }
   return [mod(p.x + bgShift[0], w), mod(p.top - (cur.bg_y || 0) + bgShift[1], h)];
 }
 // draw a background frame repeated so that panel point (bx, by) lands at (dx, dy), clipped to dw x dh
@@ -266,24 +283,41 @@ function smwPanel() {
   $("bgInfo").textContent = `${bgId} · ${bg.name}` + (bgShift[0] || bgShift[1] ? `, nudged ${bgShift.join(", ")}` : "");
 }
 
-// the game's maps by world (the studio's shared list, scene-list.js): the open one with its scenes
+// the game's maps by catalog level, as the Sheets tab lists them (the studio's shared list,
+// scene-list.js): every level of the Games catalog, in its order, with its scene count ("–": none yet);
+// a level with one map image opens to its scenes, one with several opens to its images and
+// each image to its scenes; then "Other maps", the images that belong to no level
+let openLevel = null;      // "" when the open map's level (it has several images) is shut; else it follows the open map
+function listLevels() {
+  const g = S.games[GAME], tree = g.tree, by = Object.fromEntries(g.maps.map(m => [m.sheet, m]));
+  const n = m => cur && m.sheet === cur.sheet ? pieces.length : m.level ? m.level.pieces.length : 0;
+  const row = (key, world, name, title, imgs) => {
+    const maps = imgs.map(i => by[i.sheet]);
+    return { key, world, name, title, maps, count: maps.reduce((t, m) => t + n(m), 0),
+             images: imgs.map(i => ({ key: i.sheet, label: i.label, title: i.title, count: n(by[i.sheet]) })) };
+  };
+  return [...tree.levels.map(lv => row(lv.id, lv.world, lv.name, lv.images.length ? "" : "No image for this level yet", lv.images)),
+          ...tree.other.map(im => row(im.sheet, "Other maps", im.label, im.title, [im]))];
+}
 function renderMaps() {
   if (!S || !$("mapList")) return;
   // (in the words the Live list uses; it also says what the board works out, like night and indoor)
   const tag = p => [p.water !== "none" && p.water, p.ice === true ? "ice" : Array.isArray(p.ice) && p.ice.length ? "ice " + p.ice.map(([a, b]) => `${a}-${b}`).join(" ") : null,
                     p.outlines === "teal" && "teal outlines"].filter(Boolean).join(", ");
+  const levels = listLevels(), mine = cur && levels.find(l => l.maps.includes(cur));
+  const several = mine && mine.maps.length > 1;
   sceneList.render($("mapList"), {
-    levels: S.games[GAME].maps.map(m => ({ key: m.sheet, world: m.world || m.title.split(" - ")[0], name: m.name.replace(GAME + " ", ""),
-                                           title: m.title, count: cur && m.sheet === cur.sheet ? pieces.length : m.level ? m.level.pieces.length : 0 })),
-    open: cur && cur.sheet,
+    levels: levels.map(l => ({ ...l, images: l.maps.length > 1 ? l.images : undefined })),
+    open: mine && !(several && openLevel === "") ? mine.key : null,
+    openImage: cur && cur.sheet,
     pieces: cur ? pieces.map((p, i) => ({ key: String(i), x: p.x, tags: tag(p), title: `Scene ${i + 1}` })).sort((a, b) => a.x - b.x) : [],   // (by x, as on Live)
-    active: cur ? (sel >= 0 ? String(sel) : cur.sheet) : null,
+    active: cur ? (sel >= 0 ? String(sel) : several && openLevel !== "" ? cur.sheet : mine ? mine.key : cur.sheet) : null,
   });
 }
 
 async function open(m) {
   if (dirty && !confirm("Discard unsaved changes to " + cur.name + "?")) return;
-  cur = m;
+  cur = m; openLevel = null;
   renderMaps(); sceneList.reveal($("mapList"));
   img = await image(spriteUrl(m.sheet));
   stageTiles = isSMW() ? await (await fetch("api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];

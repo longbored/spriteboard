@@ -60,15 +60,22 @@
     const missing = $("sh-missing").checked;
     return S.sheets.filter((s) => s.game === GAME
       && (!missing || (!s.here && !s.built))
-      && (!q || s.id.includes(q) || (s.file || "").toLowerCase().includes(q) || s.uses.toLowerCase().includes(q)));
+      && (!q || s.id.includes(q) || s.label.toLowerCase().includes(q) || (s.file || "").toLowerCase().includes(q) || s.uses.toLowerCase().includes(q)));
   }
 
-  const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
+  // (a sheet's label: a stage image's "name" from games.json / games.example.json, else worked out from its file's name; any other sheet's ID's last part)
+  const byName = (a, b) => a.label.localeCompare(b.label, undefined, { numeric: true });
+  const byId = (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true });     // (a level's images: as the files are named)
+  // what the form's heading calls it: a level's only image is the level itself, unless it was given a name
+  const heading = (s) => {
+    const lv = s.level && levelOf(s.level);
+    return lv && !s.name && imagesOf(s.level).length === 1 ? lv.name : s.label;
+  };
   const levelList = () => (S.worlds[GAME] || []).flatMap((w) => w.levels.map((lv) => ({ ...lv, world: w.name })));
   const levelOf = (id) => levelList().find((l) => l.id === id);
   // (a level's images: its maps by name, then its moving parts)
   const imagesOf = (lid, list = S.sheets.filter((s) => s.game === GAME)) => list.filter((s) => s.kind === "stages" && s.level === lid)
-    .sort((a, b) => moving(a) - moving(b) || byName(a, b));
+    .sort((a, b) => moving(a) - moving(b) || byId(a, b));
 
   // the stage maps by level, as the Scenes tab lists scenes; then the rest of the sheets by kind
   function renderList() {
@@ -76,13 +83,13 @@
     const known = new Set(levelList().map((l) => l.id));
     const levels = levelList().map((lv) => ({ key: lv.id, world: lv.world, name: lv.name, count: imagesOf(lv.id, mine).length,
       title: imagesOf(lv.id).length ? "" : "No image for this level yet" })).filter((lv) => !filtered || lv.count);
-    const stages = mine.filter((s) => s.kind === "stages" && !known.has(s.level)).sort(byName);
+    const stages = mine.filter((s) => s.kind === "stages" && !known.has(s.level)).sort(byId);
     const them = imagesOf(openLevel, mine);
     const selLevel = sel && (S.sheets.find((x) => x.id === sel) || {}).level;
     const one = selLevel && imagesOf(selLevel, mine).length === 1;
     window.sceneList.render($("sh-levels"), {
       levels, open: openLevel && them.length > 1 ? openLevel : null,
-      pieces: them.map((s) => ({ key: s.id, label: s.name, muted: moving(s), title: s.id,
+      pieces: them.map((s) => ({ key: s.id, label: s.label, muted: moving(s), title: s.id,
         tags: moving(s) ? "moving part" : s.here ? "" : s.built ? "" : "no file" })),
       active: noImage || (one ? selLevel : sel), empty: "",
     });
@@ -107,7 +114,7 @@
   function row(s) {
     const mark = s.here ? "✓" : s.built ? "·" : "✗";
     return `<div class="side-item sh-item ${s.id === sel ? "on" : ""} ${s.here && !moving(s) ? "" : "missing"}" data-id="${esc(s.id)}"
-      title="${esc(moving(s) ? "A moving part of its level: not used by the board yet" : s.uses || "not used by the board")}"><span><span class="sh-mark">${mark}</span> ${esc(s.name)}${moving(s) ? ` <span class="muted">moving part</span>` : ""}</span>
+      title="${esc(moving(s) ? "A moving part of its level: not used by the board yet" : s.uses || "not used by the board")}"><span><span class="sh-mark">${mark}</span> ${esc(s.label)}${moving(s) ? ` <span class="muted">moving part</span>` : ""}</span>
       <span class="muted">${s.n || ""}</span></div>`;
   }
 
@@ -152,10 +159,10 @@
     const part = moving(s)
       ? `<p class="small note">A moving part of <strong>${esc(lv ? lv.name : s.level || "its level")}</strong>: not used by the board yet.</p>` : "";
     $("sh-form").innerHTML = `<div class="sp-form-body">
-      <div class="sp-head"><h3>${esc(s.name)}</h3><span class="muted">${esc(moving(s) ? "Moving part" : S.kinds[s.kind] || s.kind)}</span></div>
+      <div class="sp-head"><h3>${esc(heading(s))}</h3><span class="muted">${esc(moving(s) ? "Moving part" : S.kinds[s.kind] || s.kind)}</span></div>
       ${part || `<p class="small">${s.uses ? `For ${esc(s.uses)}.` : `<span class="muted">Not used by the board (yet): nothing needs it.</span>`}
         ${lv ? ` It's the map of <strong>${esc(lv.name)}</strong>.` : ""}</p>`}
-      ${ar}
+      ${ar || nameField(s)}
       ${ar ? `<details class="sp-sec" ${trying ? "open" : ""}><summary><strong class="small">Its image</strong></summary>` : ""}
       ${s.built ? `<p class="small">Made here, from the other sheets, by <code>${esc(s.built)}</code>.</p>` : ""}
       <p class="small">${where}</p>
@@ -168,6 +175,19 @@
       ${ar ? `</details>` : ""}
     </div><div class="sp-actions" id="ar-actions" hidden></div>`;
     areas.render();
+  }
+
+  // a stage image's name (its label within its level): the areas' panel has it for a map; a moving part (or an image not here) has this
+  function nameField(s) {
+    if (!isStage(s.id)) return "";
+    const to = localStorage.getItem("levelsSaveTo") || "mine";
+    return `<div class="sp-sec"><strong class="small">Name</strong>
+      <p class="small muted">What this image is called within its level (Sheets, Scenes and Live lists): '(1/3)', 'Sub area'. Empty: worked out from the file's name.</p>
+      <div class="row"><input type="text" id="sh-name" value="${esc(s.name)}" placeholder="${esc(s.label)}">
+        <button id="sh-name-save" class="primary" disabled>Save name</button>
+        <label class="small" for="sh-name-to">to</label>
+        <select id="sh-name-to"><option value="mine" ${to === "mine" ? "selected" : ""}>my games.json</option>
+          <option value="repo" ${to === "repo" ? "selected" : ""}>the repo's games.example.json</option></select></div></div>`;
   }
 
   async function drawShown() {
@@ -251,10 +271,23 @@
     zoomWas = z; paint();
     el.scrollTo({ left: mid[0] * z - el.clientWidth / 2, top: mid[1] * z - el.clientHeight / 2 }); };
   let zoomWas = +$("sh-zoom").value;
-  $("sh-form").addEventListener("click", (e) => {
+  $("sh-form").addEventListener("input", (e) => {
+    if (e.target.id !== "sh-name") return;
+    const s = S.sheets.find((x) => x.id === sel);
+    $("sh-name-save").disabled = e.target.value.trim() === (s ? s.name : "");
+  });
+  $("sh-form").addEventListener("click", async (e) => {
     if (e.target.id === "sh-choose") {
       const s = S.sheets.find((x) => x.id === sel);
       return window.studioImages.modal({ game: s ? s.game : GAME, title: `An image for ${sel}`, onPick: tryFile });
+    }
+    if (e.target.id === "sh-name-save") {
+      const to = $("sh-name-to").value;
+      localStorage.setItem("levelsSaveTo", to);
+      const out = await (await fetch("api/sheets/name/save", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sheet: sel, name: $("sh-name").value, to }) })).json();
+      note = out.ok ? `Saved the name to ${to === "mine" ? "games.json" : "games.example.json"}.` : out.error;
+      return load();
     }
     if (e.target.id === "sh-togames") { sessionStorage.setItem("gamesSection", "images"); return; }
     if (e.target.id === "sh-use") return choose(shown.file);

@@ -266,6 +266,7 @@
       const part = s.role === "moving", home = (s.levels.find((l) => l.id === s.primary) || s.levels[0] || {}).name;
       return `<div class="ga-sheet"><div><strong>${esc(s.id)}</strong>
         <a data-sheet="${esc(s.id)}" title="Open it in the Sheets tab">Open in Sheets ↗</a></div>
+      ${s.name ? `<div class="small">Called <strong>${esc(s.name)}</strong> within its level <span class="muted">(edit the name in the Sheets tab)</span></div>` : ""}
       <div class="small">${part ? `A moving part of ${esc(home || "its level")}: not used by the board yet.`
         : s.uses ? `For ${esc(s.uses)}.` : "Not used by the board (yet): nothing needs it."}</div>
       ${part ? "" : s.levels.length ? `<div class="small">Level${s.levels.length > 1 ? "s" : ""}: ${s.levels.map((l) => esc(l.name)).join(", ")}${s.areas ? ` · ${s.areas} area${s.areas > 1 ? "s" : ""}` : ""}</div>`

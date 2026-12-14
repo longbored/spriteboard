@@ -153,7 +153,7 @@ label { display: inline-flex; gap: 6px; align-items: center; }
 .scene-list .sl-world { margin: 12px 0 4px; }
 .scene-list .sl-world:first-child { margin-top: 4px; }
 .scene-list .n.has { color: #8fd18f; }
-.sl-level.open:not(.on) { color: #ffe9a6; }
+.sl-level.open:not(.on), .sl-image.open:not(.on) { color: #ffe9a6; }
 .sl-pieces { display: flex; flex-direction: column; gap: 1px; margin-bottom: 4px; }
 .sl-piece .x { font-variant-numeric: tabular-nums; }
 .sl-piece .tags { color: var(--muted); font-size: 12px; }

@@ -9,14 +9,16 @@ same name (a group's keys one by one, a level by its "id"), unless a game of you
 reorder or remove levels). The file's own _comment says the shape.
 
 Each game has its "name", its "images" folder (in sprites_dir) and its "page" on The Spriters
-Resource, and "sheets": {sheet ID: {"level": the level the whole image is, "role": "moving" for
+Resource, and "sheets": {sheet ID: {"level": the level the whole image is, "name": its short label
+within its level ("(1/3)", "Sub area"; for the studio's lists), "role": "moving" for
 an image that is a moving part of its level (a platform, wall or layer that moves: not a map,
 and not drawn by the board yet), "size": [w, h], for an SMW map "background", "sky" and
-"bg_shift" (the map's own, behind its see-through stage), "areas": [...]}}, the places drawn
+"bg_shift" (the map's own, behind its see-through stage), "bg_repeat" (true: repeat the
+background down even where the map is taller than it, which it otherwise doesn't), "areas": [...]}}, the places drawn
 on a map image in the studio's Sheets tab. An area is {"rect": [x, y, w, h],
 "level": a catalog level, "part": "bonus room", "group": ..., and any of "underwater",
 "slippery", "night", "indoor" (true or false), and for SMW "background", "sky",
-"bg_shift"}. A scene is in the area that holds the center of its 64x32 window (the
+"bg_shift", and "bg_repeat" for an area with a "background" of its own}. A scene is in the area that holds the center of its 64x32 window (the
 smallest one, where they overlap). Yours replace the example's areas for a sheet. If the
 image's size isn't the one recorded, its areas are skipped (they'd be in the wrong places).
 
@@ -44,10 +46,10 @@ LOCAL = ROOT / "games.json"
 DETAILS = ("name", "images", "page")
 
 # what an area can say about its place, besides its group
-FACTS = ("underwater", "slippery", "night", "indoor", "background", "sky", "bg_shift")
+FACTS = ("underwater", "slippery", "night", "indoor", "background", "sky", "bg_shift", "bg_repeat")
 
 # what an SMW map image says of itself (its "sheets" entry), the part of FACTS that's the map's
-MAP_FACTS = ("background", "sky", "bg_shift")
+MAP_FACTS = ("background", "sky", "bg_shift", "bg_repeat")
 SMW_SKY = [0, 96, 184]            # the sky of an SMW map that says none (SMW's blue), and its background S00
 
 

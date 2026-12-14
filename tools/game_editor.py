@@ -323,7 +323,7 @@ def images(game):
 
 def image_info(path):
     """What an image is for: its size, and each sheet ID that points at it (what that sheet is for,
-    its level(s), its areas, and its role: "moving" for a moving part of its level)."""
+    its level(s), its areas, its "name" within its level (if it has one), and its role: "moving" for a moving part of its level)."""
     found = sheet_mapper.file_path(path)
     if found is None:
         raise ValueError(f"no image {path!r} in {sprites_dir()}")
@@ -340,7 +340,7 @@ def image_info(path):
     for sid in _files_of().get(str(found.resolve()), []):
         have = cat.sheets.get(sid) or {}
         levels = ([primary[sid]] if sid in primary else []) + [a["level"] for a in have.get("areas", []) if a.get("level")]
-        sheets.append({"id": sid, "game": game_of(sid), "kind": sid.split("/")[1], "name": sid.split("/", 2)[-1],
+        sheets.append({"id": sid, "game": game_of(sid), "kind": sid.split("/")[1], "name": have.get("name", ""),
                        "uses": unlocks(u.uses.get(sid, [])), "n": len(u.uses.get(sid, [])), "role": have.get("role"),
                        "areas": len(have.get("areas", [])),
                        "levels": [level(lid) for lid in dict.fromkeys(levels)], "primary": primary.get(sid)})
