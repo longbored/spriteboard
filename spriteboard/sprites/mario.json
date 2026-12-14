@@ -290,7 +290,7 @@
             "sky": [146, 144, 255],
             "top": 152,
             "pieces": [
-                [928, 0, 48, 152, {"enemies": {"smb3_cheep_green": 1}}],
+                [928, 0, 48, 152, {"enemies": {"smb3_cheep_green": 1}, "no_enemies": ["smb3_paratroopa_green_fly"]}],
                 [16, 0, 48, 136]
             ],
             "enemies": {
