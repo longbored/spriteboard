@@ -609,7 +609,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   // where an enemy comes on: by group (the levels whose scenes are in a group that has it in its pool), and the
-  // levels that add it to their own (a level's "enemies" in mario.json; the pools are levels.example.json's)
+  // levels that add it to their own (a level's "enemies" in mario.json; the pools are games.example.json's)
   function usedIn() {
     const uses = (S.used_in || {})[M.name] || [];
     const list = uses.map((u) => `${esc(u.where)}${!u.added && u.levels > 1 ? ` <span class="dim">(${u.levels} levels)</span>` : ""}${

@@ -251,10 +251,12 @@ now (how it's put together, what's been checked, what's still open), see
     things the window cuts off, like palm trunks whose fronds sit above it).
   - `games`: each game's `cast` (characters from `characters.json`), and its
     own items (1-up, star, bubble, SMB3's splash and spray).
-  - **The level catalog** (`levels.example.json`; your own `levels.json`, not committed,
+  - **The game catalog** (`games.example.json`; your own `games.json`, not committed,
     goes over it the way `sheets.json` goes over `sheets.example.json`: its groups and
-    levels are added, or replace the example's of the same name): each game's
-    levels by world, each with a stable `id` that mario.json's levels point to
+    levels are added, or replace the example's of the same name, and a game of yours
+    that says `"arranged": true` has its worlds as all of them): each game's `name`,
+    its `images` folder (inside `sprites_dir`: the studio's image browser looks there),
+    its `page` on The Spriters Resource, its levels by world, each with a stable `id` that mario.json's levels point to
     (`"level": "smb3-1-1"`), and its groups of look-alike levels (SMB3's plains,
     fortress, water, sky...), each with a pool of enemies, `{kind: weight}`. A
     scene's group is the first of its own `group`, its area's (below), its level's
@@ -269,19 +271,28 @@ now (how it's put together, what's been checked, what's still open), see
     each enemy's groups.
 
     **Areas:** one map image often holds several kinds of place (SMB3's bonus rooms,
-    a flooded stretch of a cave). Each game's `sheets` in the catalog has, per image
-    (by its sheet ID), `{"size": [w, h], "areas": [{"rect": [x, y, w, h], "level": id,
+    a flooded stretch of a cave). Each game's `sheets` in the catalog has, per stage image
+    (by its sheet ID), `{"level": the level the whole image is (for an image mario.json doesn't list; mario.json's own `level` comes first), "role": "moving" (see below), "size": [w, h],
+    for an SMW map "background", "sky" and "bg_shift" (its own, see below),
+    "areas": [{"rect": [x, y, w, h], "level": id,
     "part": "bonus room", "group": ..., "underwater" / "slippery" / "night" /
     "indoor": true or false, and for SMW "background", "sky", "bg_shift"}]}`. They're
     drawn in the studio's Sheets tab (pick a stage map), which saves them to your
-    `levels.json` (your areas for an image replace the example's) or to
-    `levels.example.json`. A scene is in the smallest area that holds the center of its
+    `games.json` (your areas for an image replace the example's) or to
+    `games.example.json`. A scene is in the smallest area that holds the center of its
     64×32 window, and takes each of those facts from the first that sets it: its own
-    settings, its area, its level in mario.json, then the catalog. So an image with no
+    settings, its area, its image's own (an SMW map's background, sky and nudge), its
+    level in mario.json (older files), then the catalog. So an image with no
     areas works as it always did. If the image isn't the size the areas were drawn on,
     the board skips them (and says so in the log, and the tab). `tools/build_scenes.py`
     uses the same resolution, so an area's SMW background is what gets built: after
     changing a background or water, the tab offers to build the scenes again.
+
+    **Moving parts:** some SMW stage images aren't maps but the moving elements or layers
+    of another level (a castle's movable stage objects, a scrolling water overlay, a
+    layer of its background). Their entry says `"role": "moving"` and keeps its `level`:
+    the studio lists them under that level, marked "moving part", with no areas; the scene
+    picker and the build never treat them as maps. The board doesn't draw moving parts yet.
   - `enemies` at the top level: where each enemy's frames are (`walk`, then
     `squished` or `shell`; Dry Bones' `collapse`, `pile` and `shake`), `faces: left` if the sheet draws it facing left,
     `underground` / `castle` for the same frames in those colors, and
@@ -327,7 +338,10 @@ and the picker share:
   the sheet's notes say to replace with one of 8 sky colors. It's filled
   with the level's `sky` color, so every SMW scene looks as the game draws
   it.
-- **Which background:** a level names its own in `background`. The sheets
+- **Which background:** a map names its own: its image's entry under `sheets` in
+  `games.example.json` has the `background`, `sky` and `bg_shift` of every SMW map
+  (from `smw_levels.json` where it knows them, else a guess below; `games.json`
+  can change them, and an area can set its own). The sheets
   don't say which goes where, but a Lunar Magic export of every level does
   (whole levels as the game draws them, named by level number: `105.png` is
   Yoshi's Island 1). `tools/lunar_magic.py` matches each stage sheet to its
@@ -340,10 +354,9 @@ and the picker share:
 
   It finds 121 of the 183 stages' backgrounds (about 4 minutes). The rest
   (some castles, boss rooms, sub-areas) draw theirs on the stage's own layer
-  or have no export. For a new level the picker starts from the table's
-  background and sky (the title shows the level number), else from a guess by
-  world and kind of stage (ghost houses get the ghost lights, castles the
-  pillars...). The export folder isn't needed after that.
+  or have no export. Where it's missing, the guess is by world and kind of
+  stage (ghost houses get the ghost lights, castles the pillars...) on SMW's
+  blue sky; change any in the Sheets tab. The export folder isn't needed after that.
 
   Lunar Magic's saved levels (`Levels/a 105.mwl`...) add where the game puts
   each enemy, read from the level's sprite list. The table gets
@@ -365,7 +378,7 @@ and the picker share:
   across and down, from the top of the stage, or from `bg_y` rows down it for
   the few tall stages where the game puts it lower (`smw_levels.json`). So a
   scene shows just the background around it on the map, and the picker's map,
-  preview and the panel agree. A level's `bg_shift` `[dx, dy]` nudges it.
+  preview and the panel agree. A map's (or an area's) `bg_shift` `[dx, dy]` nudges it.
 - **The fish:** the still sheet's "Stars" panel (`S82`) is really SMW's layer 3
   fish: the whole 512×512 layer 3 tilemap of little fish, as the game draws
   it. The game shows it in three levels (tileset 9 with layer 3 setting 3,
@@ -835,17 +848,17 @@ and the picker share:
 - Walk from / to set where Mario may wander in the window (0–48).
 - For a new map, check the map sky (the color made see-through and drawn
   behind the scenes: pick the open sky, not water).
-- SMW maps have no map sky to pick: the level's background, sky color and nudge
-  are shown here, and changed in the Sheets tab, per place on the map (an area's
-  background, sky and nudge, with a small preview). The preview here animates
+- SMW maps have no map sky to pick: the map's background, sky color and nudge
+  are shown here, and changed in the Sheets tab ("This map", and per place on the map:
+  an area's background, sky and nudge, with a small preview; "Pick from the
+  backgrounds…" shows each background whole). The preview here animates
   animated backgrounds.
 - Water (none, under water, wading with the row its surface is at, or in a
   waterfall) and ice (none, all the floor, or stretches like `32-64, 0-16`)
   are set for the selected scene (a new scene starts with the selected
   one's), so a level can mix them. The preview shows the surface and the
   ice as cyan lines.
-- Save writes the level's `pieces`, `top`, `sky`, `underwater` and `slippery` (and SMW's
-  `background` and `bg_shift`) into
+- Save writes the level's `pieces`, `top`, `sky` (not SMW's), `underwater` and `slippery` into
   `mario.json` (new levels get goombas and koopas); Build scenes runs
   `tools/build_scenes.py`. Then deploy as usual.
 
@@ -899,15 +912,15 @@ sudo systemctl start spriteboard
 |---|---|
 | `main.py` | Entry point: panel or emulator, clock, main loop |
 | `demo.py` | Test program: every scene numbered, every enemy's defeat |
-| `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live), pick scenes (Scenes), place frames (Sprites), say which file is which sheet (Sheets), tune each game (Moves), and set up, deploy and restart the board (Settings, the gear) |
+| `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live), pick scenes (Scenes), place frames (Sprites), say which file is which sheet (Sheets), arrange each game and browse its images (Games), tune each game (Moves), and set up, deploy and restart the board (Settings, the gear) |
 | `spriteboard/sprites.py` | `Sprite`: an image, drawn as it is or mirrored |
 | `spriteboard/catalog.py` | Every sprite by name (`smb1_mario`, `smw_koopa_red`): one lookup for the characters and the enemies, and their frames cut from the sheets |
 | `spriteboard/sheets.py` | Finds a sheet by its ID (through `sheets.example.json` and `sheets.json`) and cuts characters out of it |
 | `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
 | `sheets.example.json` | Which file each sheet ID is, as named here; your own `sheets.json` goes over it |
-| `levels.example.json` | Each game's levels and its groups of look-alike levels, with their enemy pools; your own `levels.json` goes over it |
-| `spriteboard/mario/levels.py` | Reads the level catalog (`levels.example.json`, then `levels.json`) and its areas, and says what a scene is like (its group and facts) |
-| `tools/level_editor.py` | The studio's Sheets tab, the places on a map: saves a stage's areas and the catalog's levels into `levels.json` or `levels.example.json` as text, leaving the rest of the file alone |
+| `games.example.json` | Each game's name, images folder and page, its levels by world and its groups of look-alike levels, with their enemy pools; your own `games.json` goes over it |
+| `spriteboard/mario/levels.py` | Reads the level catalog (`games.example.json`, then `games.json`) and its areas, and says what a scene is like (its group and facts) |
+| `tools/level_editor.py` | The studio's Sheets tab, the places on a map: saves a stage's areas into `games.json` or `games.example.json` as text (leaving the rest of the file alone), and an SMW map's own background, sky and nudge into the image's entry in the same files |
 | `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets (not in the repo), laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (only needed where you cut scenes). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png`, `SMB3/scene-tiles.png` (and `SMW/scene-tiles.png`, if a stage tile is on no sheet) |
 | `spriteboard/scene.py` | The base scene: the panel's size and the clock |
 | `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behavior), the planners, each game's tuning (see docs/DEVELOPING.md) |
@@ -916,6 +929,7 @@ sudo systemctl start spriteboard
 | `tools/scene_picker.py` | Local web tool for choosing scenes by dragging boxes over a map |
 | `tools/sheets.py` | What sheets are here and what each adds; opens the games' pages |
 | `tools/sheet_mapper.py` | The studio's Sheets tab: which file is which sheet |
+| `tools/game_editor.py` | The studio's Games tab: a game's details, worlds, levels and groups saved into `games.json` or `games.example.json` as text, the image browser's data, and giving an image a place |
 | `tools/sprite_picker.py` | The studio's Sprites tab: reads and writes where frames are on the sheets, and replays an enemy |
 | `tools/tuning_editor.py` | The studio's Moves tab: each game's tuning, yours and the repo's over the code's |
 | `tools/impact.py` | What a change would do (a game's value, an enemy's entry): every run it reaches, before and after, on all cores |
@@ -1050,19 +1064,34 @@ The board's JSON never names a file. Every sheet has an ID
 and a map says which file each one is, by its path in your sprites folder
 (`spriteboard/sprites/`, or `sprites_dir`; see Settings):
 
-- `sheets.example.json` is this repo's map: the names and layout used here (each
+- `sheets.example.json` is this repo's associations: the names and layout used here (each
   game's folder, then the sheet's kind as the downloads are grouped, then the
   stage maps by world). It's the layout to follow.
 - `sheets.json` (not committed) is yours, read over it: only the sheets you've
-  named differently, or keep somewhere else.
+  named differently, or keep somewhere else (a `null` says a sheet has no image). A
+  sheet ID has an image or it hasn't.
 
-The studio's **Sheets** tab writes `sheets.json` for you. It lists every sheet by
-game and kind, whether it's here and what it adds (heroes, enemies, levels).
-Pick one and it shows the files in your sprites folder whose names fit it best;
-click one to see it with the boxes the board cuts from that sheet drawn over it
-(on the sprites if it's the right file, off them if not), then **Use** it. Any
-file in the folder can be picked by name. **Auto-match** gives each missing sheet
-the file whose name clearly fits it best, and leaves the unclear ones to you.
+The studio's **Sheets** tab writes `sheets.json` for you. It lists the stage maps by
+level (a level with several images opens to list them; one with none says so),
+then every other sheet by kind, with whether it's here and what it adds (heroes,
+enemies, levels). Pick one and it shows its image (or "No image yet") with **Choose an image…** and **Remove** buttons:
+the image browser (the same one as the Games tab's) shows the game's images
+folder as a tree of thumbnails. Pick one to see it with the boxes the board cuts
+from that sheet drawn over it (on the sprites if it's the right file, off them if
+not), then **Use** it. No sheet is required, and nothing guesses file names: what
+the board hopes for is what the catalog and the sheets name, and an image is
+optionally tied to them. An SMW map is drawn over its background (the toolbar's
+**Background** box), with each area's own over it; a moving part of a level is
+listed under the level and says it isn't used yet.
+
+The studio's **Games** tab keeps each game's details (its name, images folder and
+Spriters Resource page), its worlds and levels in order (rename, add, move, take
+out: a level that mario.json or an image uses stays), its groups of look-alike
+levels and their enemy pools, a read-only list of its enemies and heroes, and the
+image browser, where clicking an image says what it's for. An image can be
+given to a sheet ID (`sheets.json`), or made the map of a level that has none:
+that makes a sheet ID (`smb3/stages/<level id>`) and notes the level in the
+catalog's `sheets`.
 
 A sheet of yours that isn't laid out like the one here (Luigi on his own, a
 Goomba without the Bob-omb, another site's rip) needs its sprites described

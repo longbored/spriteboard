@@ -24,15 +24,27 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from spriteboard.catalog import GAMES, game_of  # noqa: E402
+from spriteboard.mario.levels import LevelCatalog  # noqa: E402
 from spriteboard.sheets import (BUILT, SPRITES_DIR, find_sheet, load_characters, load_theme, sheet_map,  # noqa: E402
                                 use_sheets)
 
-PAGES = {"SMB1": "https://www.spriters-resource.com/nes/supermariobros/",
-         "SMB3": "https://www.spriters-resource.com/nes/supermariobros3/",
-         "SMW": "https://www.spriters-resource.com/snes/smarioworld/"}
+# each game's page on The Spriters Resource is in games.example.json (its "page"); these are for if it's gone
+FALLBACK_PAGES = {"SMB1": "https://www.spriters-resource.com/nes/supermariobros/",
+                  "SMB3": "https://www.spriters-resource.com/nes/supermariobros3/",
+                  "SMW": "https://www.spriters-resource.com/snes/smarioworld/"}
 SHOWN = 8                # missing sheets listed per game, most useful first (--all: every one)
 WORDS = {"hero": ("hero", "heroes"), "enemy": ("enemy", "enemies"), "level": ("level map", "level maps"),
          "scenes": ("level's scenes", "levels' scenes"), "extra": ("extra", "extras")}
+
+
+def pages():
+    """{game: its page on The Spriters Resource}: the game catalog's (games.json over
+    games.example.json), else the built-in one."""
+    try:
+        found = {g: spec["page"] for g, spec in LevelCatalog().games.items() if spec.get("page")}
+    except (OSError, ValueError):
+        found = {}
+    return {**FALLBACK_PAGES, **found}
 
 
 def sheets_in(obj):
@@ -109,6 +121,7 @@ def unlocks(uses):
 
 
 def status(u, show_all):
+    page = pages()
     have = {"level": False, "hero": False, "enemy": False}
     for game in GAMES:
         heroes = [n for n, s in u.heroes.items() if game_of(s) == game]
@@ -123,7 +136,7 @@ def status(u, show_all):
         sheets = sorted((s for s in u.uses if s not in BUILT and game_of(s) == game),
                         key=lambda s: (-len(u.uses[s]), s))
         present = [s for s in sheets if find_sheet(s)]
-        print(f"{game}  {PAGES[game]}")
+        print(f"{game}  {page.get(game, '')}")
         print(f"  {len(present)} of {len(sheets)} sheets: {h}/{len(heroes)} heroes, {e}/{len(enemies)} enemies, "
               f"{lv}/{len(levels)} levels")
         listed = sheets if show_all else [s for s in sheets if not find_sheet(s)][:SHOWN]
@@ -153,12 +166,15 @@ def main():
     args = ap.parse_args()
 
     if args.command == "open":
+        cfg = json.loads(args.config.read_text()) if args.config.exists() else {}
+        use_sheets(cfg.get("sprites_dir"))
+        page = pages()
         games = [g.upper() for g in args.games] or list(GAMES)
-        if set(games) - set(PAGES):
-            sys.exit(f"no page for {', '.join(sorted(set(games) - set(PAGES)))}: SMB1, SMB3 or SMW")
+        if set(games) - set(page):
+            sys.exit(f"no page for {', '.join(sorted(set(games) - set(page)))}: SMB1, SMB3 or SMW")
         for game in games:
-            print(f"opening {PAGES[game]}")
-            webbrowser.open(PAGES[game])
+            print(f"opening {page[game]}")
+            webbrowser.open(page[game])
         return
     cfg = json.loads(args.config.read_text()) if args.config.exists() else {}
     use_sheets(cfg.get("sprites_dir"))

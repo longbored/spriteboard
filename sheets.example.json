@@ -1,5 +1,5 @@
 {
- "_comment": "Which file is which sprite sheet: sheet ID (what mario.json, characters.json and scenes.json call it) -> the file, relative to the config's sprites_dir (spriteboard/sprites if it has none), or a full path. These are this repo's own names and layout, the suggested ones. Your own names go in sheets.json (not committed), the same shape: only the sheets you name there, the rest as here. The studio's Sheets tab writes it. A sheet that isn't there is left out.",
+ "_comment": "Which file is which sprite sheet: sheet ID (what mario.json, characters.json and scenes.json call it) -> the file, relative to the config's sprites_dir (spriteboard/sprites if it has none), or a full path. These are this repo's own associations (names and layout). Your own go in sheets.json (not committed), the same shape: only the sheets you name there, the rest as here; a null says a sheet has no image. A sheet ID has an image or it hasn't. The studio's Sheets tab writes it. A sheet that isn't there is left out.",
  "sheets": {
   "smb1/characters/mario-luigi": "SMB1/Playable Characters/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
   "smb1/enemies/enemies-bosses": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",

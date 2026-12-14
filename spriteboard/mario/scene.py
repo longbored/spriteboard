@@ -83,8 +83,8 @@ class MarioScene(Scene):
         """playlist_file: where to keep the shuffled run through the scenes, so a
         restart carries on with it instead of starting a fresh shuffle.
         games: only these games' levels (["SMW"]); all of them if None.
-        level_files: (the example's, yours) of the level catalog; levels.example.json
-        and levels.json if None."""
+        level_files: (the example's, yours) of the level catalog; games.example.json
+        and games.json if None."""
         super().__init__(**kw)
         self.base_clock_size = self.clock_size
         theme = load_theme(theme_file)               # (with your sprites.json over it)

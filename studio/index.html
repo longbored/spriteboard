@@ -15,6 +15,7 @@
     <a class="tab" href="#scenes">Scenes</a>
     <a class="tab" href="#sprites">Sprites</a>
     <a class="tab" href="#sheets">Sheets</a>
+    <a class="tab" href="#games">Games</a>
     <a class="tab" href="#moves">Moves</a>
   </nav>
   <a class="tab tab-gear" href="#settings" title="Settings: this board's own settings, deploying and restarting" aria-label="Settings">
@@ -42,7 +43,9 @@
       <a class="home-card" href="#sprites"><h3>Sprites</h3>
         <p>Place each character's, enemy's and effect's frames on its sheet, and set how each enemy behaves.</p></a>
       <a class="home-card" href="#sheets"><h3>Sheets</h3>
-        <p>Say which of your image files is which sprite sheet, and see the board's boxes on it before you pick.</p></a>
+        <p>Say which of your image files is which sprite sheet, see the board's boxes on it before you pick, and draw the places on each level's map.</p></a>
+      <a class="home-card" href="#games"><h3>Games</h3>
+        <p>Each game's worlds and levels in order, its groups of look-alike levels, its enemies, and a browser of its images and what each is for.</p></a>
       <a class="home-card" href="#moves"><h3>Moves</h3>
         <p>How each game moves, side by side: walk and run speeds, jumps, gravity, water, ice, the enemies and the star.</p></a>
       <a class="home-card" href="#settings"><h3>Settings</h3>
@@ -344,8 +347,8 @@
     <input id="sh-filter" type="search" placeholder="Filter">
     <div class="row">
       <label class="check"><input type="checkbox" id="sh-missing"> Missing only</label>
-      <button id="sh-auto" title="Give each missing sheet the file whose name clearly fits it best">Auto-match</button>
     </div>
+    <div id="sh-levels"></div>
     <div id="sh-items" class="side-list"></div>
   </aside>
 
@@ -358,16 +361,40 @@
           <option value="2">2</option><option value="3">3</option>
         </select>
       </label>
+      <label class="check" title="An SMW map is see-through where its background shows: draw the background (and sky) behind it"><input type="checkbox" id="sh-bg" checked> Background</label>
     </div>
     <div class="sp-stage">
       <div class="sp-scroll" id="sh-scroll"><canvas id="sh-canvas"></canvas></div>
     </div>
     <div class="help-bar">The boxes are what the board cuts from this sheet: with the right file, they sit on its sprites.
       If they don't, the frames can be moved in the Sprites tab. On a stage map the thin outlines are its scenes, and you draw its areas:
-      the bonus rooms, the flooded parts, each with its own level, group and facts.</div>
+      the bonus rooms, the flooded parts, each with its own level, group and facts. An SMW map shows its background behind it (the Background box turns that off).</div>
   </section>
 
   <aside class="form sp-form" id="sh-form"></aside>
+</main>
+
+<main id="games" class="view layout" hidden>
+  <aside class="side">
+    <div id="ga-games" class="side-games"></div>
+    <div id="ga-sections" class="side-list"></div>
+    <div class="small muted ga-legend">Everything about a game in one place. Nothing here is required:
+      the board uses what the catalog and the sheets name, and an image is only ever one that goes with them.</div>
+  </aside>
+  <section class="work">
+    <div class="bar">
+      <strong id="ga-title" class="bar-title">Games</strong>
+      <span class="status" id="ga-status"></span>
+      <span class="ga-save" id="ga-savebar" hidden>
+        <label for="ga-to">Save to</label>
+        <select id="ga-to" title="games.json: yours, not committed, read over the repo's. games.example.json: the repo's own.">
+          <option value="mine">my games.json</option><option value="repo">the repo's games.example.json</option></select>
+        <button id="ga-revert" title="Go back to what's saved">Revert</button>
+        <button id="ga-save" class="primary">Save</button>
+      </span>
+    </div>
+    <div class="work-body ga-main" id="ga-main"></div>
+  </section>
 </main>
 
 <main id="moves" class="view layout games" hidden>
@@ -396,8 +423,10 @@
 <script src="export.js"></script>
 <script src="live.js"></script>
 <script src="sprites.js"></script>
+<script src="images.js"></script>
 <script src="areas.js"></script>
 <script src="sheets.js"></script>
+<script src="games.js"></script>
 <script src="impact.js"></script>
 <script src="moves.js"></script>
 <script src="settings.js"></script>

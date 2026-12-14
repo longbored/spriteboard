@@ -96,8 +96,8 @@
   </div>
   <div class="smw-only">
     <div class="row"><label>Background</label><span class="swatch" id="bgSky"></span><span id="bgInfo"></span></div>
-    <p class="help">The background, its sky color and its nudge are set per place on the map, in the
-      <a href="../#sheets" id="toSheets">Sheets tab</a>, where a map's places are drawn. What's behind the map here is the level's own.</p>
+    <p class="help">The background, its sky color and its nudge belong to the map image, and to each place on it: they're set in the
+      <a href="../#sheets" id="toSheets">Sheets tab</a>, where a map's places are drawn. What's behind the map here is the map's own.</p>
   </div>
   <h4>Scenes</h4>
   <table>
@@ -298,9 +298,10 @@ async function open(m) {
     return { x, lo, hi, top: top ?? L.top, water, surface: surface ?? 8, ice: o.ice ?? L.ice ?? (L.slippery ? true : null),
              outlines: o.outlines ?? L.outlines ?? "black", enemies: o.enemies, no_enemies: o.no_enemies, group: o.group };   // (its own enemies, held back and group: kept as they are)
   }) : [];
-  sky = L ? L.sky.slice() : isSMW() ? (m.sky || S.smw.skies[2]).slice() : guessSky();
-  bgId = (L && L.background) || m.background || "S00";
-  bgShift = (L && L.bg_shift) ? L.bg_shift.slice() : [0, 0];
+  // (an SMW map's sky, background and nudge are its image's, as the server resolved them: m)
+  sky = isSMW() ? (m.sky || S.smw.skies[2]).slice() : L ? L.sky.slice() : guessSky();
+  bgId = m.background || "S00";
+  bgShift = m.bg_shift ? m.bg_shift.slice() : [0, 0];
   if (isSMW()) smwPanel();
   $("name").value = L ? L.name : m.name;
   $("name").disabled = !!L;
@@ -667,7 +668,7 @@ window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); 
 async function save() {
   if (!cur) return;
   if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
-  const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky, background: bgId, bg_shift: bgShift,
+  const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky,
                  pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, enemies: p.enemies, no_enemies: p.no_enemies, group: p.group }]) };
   const r = await (await fetch("api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }

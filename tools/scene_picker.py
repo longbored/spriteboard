@@ -4,11 +4,11 @@ dragging boxes over its map.
     .venv/bin/python tools/scene_picker.py        # then open http://localhost:8765
 
 It reads and writes spriteboard/sprites/mario.json (only the "pieces", "top",
-"sky", "underwater" and "slippery" of the level being saved, adding the level if it's
-new) and can run tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps. An SMW
-level's background, sky and nudge are set in the studio's Sheets tab, per place on the
-map (levels.json: its areas), so a save here starts them only for a level that's new,
-and leaves the level's own as they are.
+"sky" (not SMW's), "underwater" and "slippery" of the level being saved, adding the level if
+it's new) and can run tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps. An SMW
+map's background, sky and nudge belong to its image: they're set in the studio's Sheets tab
+(the image's entry in games.example.json or games.json, and per place on it: its areas), so
+a save here never writes them; a map without them is drawn on SMW's blue sky and S00.
 
 The water and the ice are set per scene. Where all of a level's scenes agree, the
 level says it ("underwater": true, "slippery": true); where they don't, a scene
@@ -17,7 +17,7 @@ true, "surface": 8 (wading: the water starts at that panel row, 0 at the top),
 "waterfall": true, "ice": true, or "ice": [[32, 64]] (ice only on those
 stretches of the panel, x from 0 to 64). SMB3's dark areas give their enemies teal
 outlines: "outlines": "teal", the same way (the level's, or a scene's own).
-A scene's own "group" (of look-alike levels: levels.example.json; a place on the map says
+A scene's own "group" (of look-alike levels: games.example.json; a place on the map says
 it in the Sheets tab instead), "enemies" (added to its group's pool: the fish in a level's
 water room) and "no_enemies" (held back), set in mario.json, are kept as they are.
 """
@@ -35,6 +35,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import smw  # noqa: E402
 import stages  # noqa: E402
+from spriteboard.mario.levels import SMW_SKY, LevelCatalog  # noqa: E402
 from spriteboard.sheets import find_sheet, open_sheet  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,6 +66,7 @@ def state():
     theme = json.loads(THEME.read_text())
     out = {"games": {}, "characters": {}}
     chars = json.loads((SPRITES / "characters.json").read_text())
+    cat = LevelCatalog()
     for game in GAMES:
         levels = {l["sheet"]: l for l in theme["levels"] if l.get("game", "SMB1") == game}
         maps = []
@@ -72,8 +74,12 @@ def state():
             m = {"sheet": sheet, "title": f"{world} - {title}", "name": stages.level_name(game, title),
                  "world": stages.world(game, world), "level": levels.get(sheet)}
             if game == "SMW":                # its maps are foreground only: a background and sky go behind
-                m.update({"background": smw.default_background(world, title, sheet),
-                          "sky": smw.default_sky(sheet), "number": smw.LEVELS.get(sheet, {}).get("level"),
+                # (the image's own, else an older mario.json entry's, else the Lunar Magic table's or a guess)
+                have, old = cat.map_facts(sheet), levels.get(sheet) or {}
+                m.update({"background": have.get("background") or old.get("background") or smw.default_background(world, title, sheet),
+                          "sky": have.get("sky") or old.get("sky") or smw.default_sky(sheet) or list(SMW_SKY),
+                          "bg_shift": have.get("bg_shift") or old.get("bg_shift") or [0, 0],
+                          "number": smw.LEVELS.get(sheet, {}).get("level"),
                           "bg_y": smw.LEVELS.get(sheet, {}).get("bg_y", 0),
                           "slippery": smw.slippery(sheet)})
             maps.append(m)
@@ -147,7 +153,7 @@ def save(req):
         levels.append(level)
     else:
         level = levels[i]
-    if game != "SMW" or "sky" not in level:      # (SMW's is the Sheets tab's: kept as it is)
+    if game != "SMW":                            # (SMW's sky, background and nudge are its image's: the Sheets tab's)
         level["sky"] = [int(c) for c in req["sky"]]
     level["top"] = top
     level["pieces"] = rows
@@ -165,8 +171,6 @@ def save(req):
         level["slippery"] = True             # an ice level: Mario slides
     else:
         level.pop("slippery", None)
-    if game == "SMW" and "background" not in level:      # (a new level's: the Sheets tab changes it)
-        level["background"] = req["background"]
     level.pop("day_sky", None)               # (the level's sky is always drawn now)
     for k in ("surface", "waterfall", "ice"):
         level.pop(k, None)                   # (each scene says its own)

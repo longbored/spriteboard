@@ -1,9 +1,11 @@
 """The studio's Sheets tab, the places on a map: each stage image's areas (rectangles
 saying which level, part, group and facts a scene there has) and the game's level
-catalog (spriteboard/mario/levels.py has the shape and how a scene takes its facts).
+catalog (spriteboard/mario/levels.py has the shape and how a scene takes its facts). An SMW
+map's own background, sky and nudge belong to its image: keys of its entry under "sheets"
+(save_map), saved where the areas are.
 
-Saved to levels.json (yours, not committed: "to": "mine", the default) or to the repo's
-levels.example.json ("to": "repo"). Neither file is re-dumped: only the "sheets" (or a
+Saved to games.json (yours, not committed: "to": "mine", the default) or to the repo's
+games.example.json ("to": "repo"). Neither file is re-dumped: only the "sheets" (or a
 game's "worlds") is written, as text, in the layout the files already have, so the rest
 (their comments, the groups' lines) stays as it is.
 """
@@ -18,17 +20,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import smw  # noqa: E402
 from spriteboard.catalog import game_of  # noqa: E402
-from spriteboard.mario.levels import EXAMPLE, FACTS, LOCAL, LevelCatalog, image_size  # noqa: E402
+from spriteboard.mario.levels import EXAMPLE, FACTS, LOCAL, MAP_FACTS, SMW_SKY, LevelCatalog, image_size  # noqa: E402
 
 THEME = ROOT / "spriteboard" / "sprites" / "mario.json"
 TOGGLES = ("underwater", "slippery", "night", "indoor")      # an area's true / false facts
 AREA_KEYS = ("rect", "level", "part", "group", *FACTS)       # in the order they're written
+SHEET_KEYS = ("level", "role", "size", *MAP_FACTS)           # an image's entry, before its areas, in the order they're written
 
 
 def target(to):
-    """The file a save goes to: levels.json ("mine") or levels.example.json ("repo")."""
+    """The file a save goes to: games.json ("mine") or games.example.json ("repo")."""
     if to not in ("mine", "repo"):
-        raise ValueError('save "to" is "mine" (levels.json) or "repo"')
+        raise ValueError('save "to" is "mine" (games.json) or "repo"')
     return LOCAL if to == "mine" else EXAMPLE
 
 
@@ -118,15 +121,20 @@ def render_sheets(sheets):
         return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"(\d+)", s)]
     rows = []
     for sid in sorted(sheets, key=natural):
-        areas = sheets[sid].get("areas", [])
-        head = f'    {json.dumps(sid)}: {{"size": {json.dumps(sheets[sid]["size"])}, "areas": ['
-        lines = ",\n".join("     " + _area_line(a) for a in areas)
-        rows.append(head + ("\n" + lines if areas else "") + "]}")
+        have = sheets[sid]
+        keys = [k for k in SHEET_KEYS if k in have] + [k for k in have if k not in SHEET_KEYS and k not in ("areas", "from")]
+        parts = [f"{json.dumps(k)}: {json.dumps(have[k], ensure_ascii=False)}" for k in keys]
+        if "areas" not in have:                  # (yours, saying only the image's own facts)
+            rows.append(f"    {json.dumps(sid)}: {{{', '.join(parts)}}}")
+            continue
+        head = f'    {json.dumps(sid)}: {{{"".join(p + ", " for p in parts)}"areas": ['
+        lines = ",\n".join("     " + _area_line(a) for a in have["areas"])
+        rows.append(head + ("\n" + lines if have["areas"] else "") + "]}")
     return "{\n" + ",\n".join(rows) + "\n   }" if rows else "{}"
 
 
 def render_worlds(worlds):
-    """A game's "worlds" value, as levels.example.json has it."""
+    """A game's "worlds" value, as games.example.json has it."""
     rows = []
     for w in worlds:
         levels = ",\n".join("     " + json.dumps(lv) for lv in w["levels"])
@@ -155,15 +163,17 @@ def catalog_state(game, cat=None):
             "worlds": [w["name"] for w in spec["worlds"]]}
 
 
-def mario_levels(sheet):
-    """The entries of mario.json for this image: [{"name", "level", "group", the facts, "scenes"}]."""
+def mario_levels(sheet, cat=None):
+    """The entries of mario.json for this image: [{"name", "level", "group", the facts, "scenes"}]
+    (its level: its own, else the catalog's for the image)."""
+    cat = cat or LevelCatalog()
     out = []
     for lv in json.loads(THEME.read_text())["levels"]:
         if lv.get("sheet") != sheet:
             continue
         scenes = [{"x": x, "top": row[0] if row else lv["top"], "lo": lo, "hi": hi,
                    "opts": sorted(row[1]) if len(row) > 1 else []} for x, lo, hi, *row in lv["pieces"]]
-        out.append({"name": lv.get("name"), "level": lv.get("level"), "group": lv.get("group"), "scenes": scenes,
+        out.append({"name": lv.get("name"), "level": cat.level_id(lv), "group": lv.get("group"), "scenes": scenes,
                     **{k: lv[k] for k in (*FACTS, "outlines") if k in lv}})
     return out
 
@@ -176,14 +186,25 @@ def areas_state(sheet):
     have = cat.sheets.get(sheet) or {}
     size = image_size(sheet)
     out = {"id": sheet, "game": game, "size": list(size) if size else None, "saved_size": have.get("size"),
-           "from": have.get("from"), "areas": have.get("areas", []),
+           "from": have.get("from"), "areas": have.get("areas", []), "role": have.get("role"),
            "mismatch": bool(size and have.get("size") and tuple(have["size"]) != size),
-           "levels": mario_levels(sheet), "catalog": catalog_state(game, cat)}
+           "levels": mario_levels(sheet, cat), "catalog": catalog_state(game, cat)}
     if game == "SMW":
         info = smw.LEVELS.get(sheet, {})
         out["smw"] = {"backgrounds": smw.backgrounds(), "skies": smw.SKIES, "placeholder": smw.PLACEHOLDER,
                       "bg_y": info.get("bg_y", 0)}
+        out["map"] = map_facts(sheet, cat)
     return out
+
+
+def map_facts(sheet, cat=None):
+    """An SMW map's own {"background", "sky", "bg_shift" (or None)} as the board resolves them:
+    the image's entry in the catalog, else its mario.json level's (older files), else S00 on
+    SMW's blue."""
+    cat = cat or LevelCatalog()
+    have, old = cat.map_facts(sheet), next(iter(mario_levels(sheet, cat)), {})
+    return {key: have[key] if key in have else old.get(key, default)
+            for key, default in (("background", "S00"), ("sky", list(SMW_SKY)), ("bg_shift", None))}
 
 
 def _fact_key(areas):
@@ -244,62 +265,88 @@ def save_areas(req):
     before = cat.areas(sheet)
     sheets = _own_sheets(path, game)
     other = _own_sheets(EXAMPLE if to == "mine" else LOCAL, game)
+    mine = sheets.get(sheet, {})
+    keep = {k: mine[k] for k in SHEET_KEYS if k in mine and k != "size"}      # (the image's own facts: not the areas' to drop)
+    example = _own_sheets(EXAMPLE, game).get(sheet, {})
     note = ""
-    if not areas and (to == "repo" or sheet not in _own_sheets(EXAMPLE, game)):
-        sheets.pop(sheet, None)                 # (nothing to say, and nothing to take back)
-    elif to == "mine" and areas == _own_sheets(EXAMPLE, game).get(sheet, {}).get("areas") and \
-            list(size) == _own_sheets(EXAMPLE, game).get(sheet, {}).get("size"):
-        sheets.pop(sheet, None)                 # (the same as the repo's: nothing of yours)
+    if to == "mine" and areas == example.get("areas", []) and (not example or list(size) == example.get("size")):
+        new = keep                              # (the areas are the repo's: nothing of yours to say about them)
+    elif to == "repo" and not areas and not keep:
+        new = None                              # (nothing to say, and nothing to take back)
     else:
-        sheets[sheet] = {"size": list(size), "areas": areas}
-    if to == "repo" and sheet in other:
-        note = "Your levels.json has areas for this image too, and they're read over these."
+        new = {**keep, "size": list(size), "areas": areas}
+    if new:
+        sheets[sheet] = new
+    else:
+        sheets.pop(sheet, None)
+    if to == "repo" and sheet in other and "areas" in other[sheet]:
+        note = "Your games.json has areas for this image too, and they're read over these."
     path.write_text(set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets)))
     after = LevelCatalog().areas(sheet)
     return {"ok": True, "areas": after, "note": note, "rebuild": _fact_key(before) != _fact_key(after)}
 
 
-def save_levels(req):
-    """Save changes to a game's levels: {"game", "levels": [{"id", "name", "group", "world"}], "to"}:
-    each one is added, or changes the catalog's level of that id (its name, group, world)."""
-    game, to, changes = req["game"], req.get("to", "mine"), req["levels"]
+def save_map(req):
+    """Save an SMW map's own background, sky and nudge, the image's entry under "sheets" in
+    games.json ("to": "mine", the default) or games.example.json ("repo"):
+    {"sheet", "background" (id), "sky" [r, g, b], "bg_shift" [across, down] or null, "to"}. Only the
+    "sheets" is rewritten, as text. In yours only what differs from the repo's is kept. Returns {"ok",
+    "rebuild" (they changed: the built scenes bake them), "map" (as the board has them now)}."""
+    sheet, to = req["sheet"], req.get("to", "mine")
     path = target(to)
+    game = game_of(sheet)
+    if game != "SMW":
+        raise ValueError("only an SMW map has a background")
     cat = LevelCatalog()
-    groups = cat.games.get(game, {"groups": {}})["groups"]
-    for c in changes:
-        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", c.get("id", "")) or not c.get("name", "").strip() or not c.get("world", "").strip():
-            raise ValueError("a level needs an id (lowercase letters, digits, dashes), a name and a world")
-        if c.get("group") and c["group"] not in groups:
-            raise ValueError(f"no {game} group {c['group']!r}")
-        if c["id"] in cat.levels and cat.levels[c["id"]][0] != game:
-            raise ValueError(f"{c['id']} is a level of another game")
-    own = json.loads(_read(path)).get("games", {}).get(game, {}).get("worlds", [])
-    worlds = own
-    for c in changes:
-        new = {"id": c["id"], "name": c["name"].strip()}
-        if c.get("group"):
-            new["group"] = c["group"]
-        elif to == "mine" and cat.levels.get(c["id"], (None, {}))[1].get("group"):
-            new["group"] = None                 # (yours takes its group off: the merge reads null that way)
-        home = next((w for w in worlds if any(lv["id"] == c["id"] for lv in w["levels"])), None)
-        if home is not None and home["name"] == c["world"]:      # (changed where it is)
-            home["levels"] = [new if lv["id"] == c["id"] else lv for lv in home["levels"]]
-            continue
-        if home is not None:                    # (moved to another world: last in it)
-            home["levels"] = [lv for lv in home["levels"] if lv["id"] != c["id"]]
-        world = next((w for w in worlds if w["name"] == c["world"]), None)
-        if world is None:
-            world = {"name": c["world"], "levels": []}
-            worlds.append(world)
-        world["levels"].append(new)
-    if to == "mine":                            # (yours holds only what differs from the repo's)
-        base = {lv["id"]: (w["name"], lv) for w in _example_worlds(game) for lv in w["levels"]}
-        for w in worlds:                        # (what's now the same as the repo's isn't kept)
-            w["levels"] = [lv for lv in w["levels"] if base.get(lv["id"]) != (w["name"], lv)]
-        worlds = [w for w in worlds if w["levels"]]
-    path.write_text(set_path(_read(path), ["games", game, "worlds"], render_worlds(worlds)))
-    return {"ok": True, "catalog": catalog_state(game)}
+    if (cat.sheets.get(sheet) or {}).get("role") == "moving":
+        raise ValueError("a moving part of a level has no background of its own")
+    background = req.get("background") or "S00"
+    if background not in smw.backgrounds():
+        raise ValueError(f"no background {background!r}")
+    sky = [max(0, min(255, int(c))) for c in req["sky"]][:3]
+    if len(sky) != 3:
+        raise ValueError("a sky is three numbers")
+    shift = [int(c) for c in req["bg_shift"]][:2] if req.get("bg_shift") else None
+    if shift and (len(shift) != 2 or shift == [0, 0]):
+        shift = None
+    before = map_facts(sheet, cat)
+    sheets = _own_sheets(path, game)
+    example = _own_sheets(EXAMPLE, game).get(sheet, {})
+    entry = dict(sheets.get(sheet) or {})
+    size = image_size(sheet)
+    if not entry and to == "repo":
+        entry = {"size": list(size), "areas": []} if size else {}
+    for key, value in (("background", background), ("sky", sky), ("bg_shift", shift)):
+        theirs = example.get(key)
+        if to == "mine" and (value == theirs or (value is None and not theirs)):
+            entry.pop(key, None)                # (the repo says the same: nothing of yours)
+        elif to == "mine" and value is None:
+            entry[key] = [0, 0]                 # (the repo nudges it, you don't)
+        elif value is None:
+            entry.pop(key, None)
+        else:
+            entry[key] = value
+    if entry:
+        sheets[sheet] = entry
+    else:
+        sheets.pop(sheet, None)
+    text = set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets))
+    json.loads(text)                            # (still valid)
+    path.write_text(text)
+    after = map_facts(sheet, LevelCatalog())
+    other = _own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
+    note = "Your games.json has its own for this image too, and it's read over these." if to == "repo" and any(k in other for k in MAP_FACTS) else ""
+    return {"ok": True, "rebuild": before != after, "map": after, "note": note}
 
 
-def _example_worlds(game):
-    return json.loads(EXAMPLE.read_text()).get("games", {}).get(game, {}).get("worlds", [])
+def sheet_levels(cat=None):
+    """{sheet ID: the catalog level its whole image is}: its entry in mario.json's "level",
+    else the catalog's for the sheet (an image mario.json doesn't list)."""
+    cat = cat or LevelCatalog()
+    out = {sid: have["level"] for sid, have in cat.sheets.items() if have.get("level")}
+    for lv in json.loads(THEME.read_text())["levels"]:
+        lid = cat.level_id(lv)
+        if lid:
+            out[lv["sheet"]] = lid
+    return out
+

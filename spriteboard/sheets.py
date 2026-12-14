@@ -102,12 +102,13 @@ def local_map():
 
 def set_sheet(sheet, name):
     """Save which file is this sheet in sheets.json (name relative to sprites_dir, or
-    a full path); None takes it out of sheets.json, back to sheets.example.json's."""
+    a full path); None says it has none: a null where sheets.example.json names a file for it
+    (so it's none, not that one), else its entry is taken out."""
     local = _where["local"]
     data = json.loads(local.read_text()) if local.exists() else {
         "_comment": "Which file is which sprite sheet, as you've named them (see sheets.example.json)."}
     data.setdefault("sheets", {})[sheet] = name
-    if name is None:
+    if name is None and not (MAP_EXAMPLE.exists() and json.loads(MAP_EXAMPLE.read_text()).get("sheets", {}).get(sheet)):
         del data["sheets"][sheet]
     data["sheets"] = dict(sorted(data["sheets"].items()))
     local.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")

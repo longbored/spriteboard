@@ -4,13 +4,16 @@
 // flooded stretch). Drawing a rectangle over each says which level it is, its part, its
 // group (water, cave, castle...) and facts about it (water, ice, night, indoor; for SMW
 // its background, sky and nudge). A scene takes them from the area holding the center of
-// its 64x32 window (the smallest, where they overlap). Saved to levels.json (yours) or
-// levels.example.json (the repo's): spriteboard/mario/levels.py has the shape. The
-// level catalog (each game's levels, by world) is edited here too.
+// its 64x32 window (the smallest, where they overlap). Saved to games.json (yours) or
+// games.example.json (the repo's): spriteboard/mario/levels.py has the shape. An SMW map's
+// own background, sky and nudge ("This map") belong to the image: its entry under "sheets" in
+// the same file, saved where the areas are. The level catalog (each game's levels, by world)
+// is edited in the Games tab.
 //
 // sheets.js hands over the stage that's picked (open), puts #ar-root in the form and the
 // sheet's canvas in draw(); this draws the areas over it, takes the mouse and keys, and
-// fills #ar-root and #ar-actions.
+// fills #ar-root and #ar-actions. An SMW map is see-through where its background shows:
+// drawBackground() paints that behind it (the map's, and each area's own over it) first.
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -23,15 +26,21 @@
   let drag = null;
   let status = { text: "", kind: "" };
   let build = false;             // the built scenes are out of date
-  let LV = { edits: {}, filter: "", note: "" };     // the catalog's levels edited (by id), not saved yet
   const images = {};
 
   const zoom = () => +$("sh-zoom").value;
   const saveTo = () => localStorage.getItem("levelsSaveTo") || "mine";
   const cat = () => A.S.catalog;
-  const entry = () => A.S.levels[0] || null;                // the mario.json entry of this image
+  const saved = () => A.S.levels[0] || null;                 // the mario.json entry of this image, as saved (its scenes)
+  const entry = () => A.S.smw ? { ...(saved() || {}), ...A.map } : saved();   // (an SMW map's facts: this map's, with its edits)
   const levelOf = (id) => cat().levels.find((l) => l.id === id);
-  const editedLevels = () => cat().levels.map((l) => LV.edits[l.id] || l).concat(Object.values(LV.edits).filter((e) => !levelOf(e.id)));
+  const mapOf = () => {                                      // (this map's, as saved; no nudge: none, or 0, 0)
+    const m = {}, v = A.S.map || {};
+    for (const k of ["background", "sky", "bg_shift"]) if (v[k] && !(k === "bg_shift" && !v[k][0] && !v[k][1])) m[k] = JSON.parse(JSON.stringify(v[k]));
+    return m;
+  };
+  const mapChanged = () => !!A && !!A.map && JSON.stringify(A.map) !== JSON.stringify(mapOf());
+  const anyDirty = () => !!A && (A.dirty || mapChanged());
 
   // --- what an area is, and what lies in it -----------------------------------------------
 
@@ -68,18 +77,78 @@
     A = null;
     const S = await (await fetch("api/sheets/areas?id=" + encodeURIComponent(id))).json();
     if (S.error) return;
-    A = { id, S, areas: JSON.parse(JSON.stringify(S.areas)), sel: -1, dirty: false, live: true };
+    A = { id, S, areas: JSON.parse(JSON.stringify(S.areas)), sel: -1, dirty: false, live: true, map: null };
+    A.map = mapOf();
     status = { text: "", kind: "" };
     build = false;
-    LV = { edits: {}, filter: "", note: "" };
   }
 
   const close = () => { A = null; };
   const on = () => !!A && A.live;
 
+  // --- the background behind a see-through SMW map -----------------------------------------------
+
+  const mod = (v, m) => ((v % m) + m) % m;
+  const panels = new Map();                 // "id|sky" -> a background's first frame, its sky filled in (a promise)
+  const tiles = new Map();                  // "id|sky|shift|WxH" -> the panel repeated over a whole image (canvas, or null while it's made)
+  const KEEP = 8;                           // (a long map is a few MB at 1x: only the latest few are kept)
+
+  const panelFor = (id, sky) => {
+    const k = id + "|" + sky;
+    if (!panels.has(k)) panels.set(k, bgPanel(id, sky).then((p) => { if (!p) panels.delete(k); return p; }));
+    return panels.get(k);
+  };
+
+  // the background as it lies on a W x H map (as smw.window(): pixel for pixel, repeating, from bg_y down, plus the nudge);
+  // null (and a redraw when it's ready) the first time
+  function tiled(id, sky, shift, W, H) {
+    const bgY = A.S.smw.bg_y || 0, k = [id, sky, shift, W, H, bgY].join("|");
+    if (tiles.has(k)) { const c = tiles.get(k); tiles.delete(k); tiles.set(k, c); return c; }   // (most recent last)
+    tiles.set(k, null);
+    const sheet = A.id;
+    panelFor(id, sky).then((panel) => {
+      if (!panel) { tiles.delete(k); return; }
+      const c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      const cx = c.getContext("2d"), w = panel.width, h = panel.height;
+      cx.fillStyle = `rgb(${sky})`; cx.fillRect(0, 0, W, H);
+      const bx = mod(shift[0] || 0, w), by = mod((shift[1] || 0) - bgY, h);
+      for (let oy = -by; oy < H; oy += h) for (let ox = -bx; ox < W; ox += w) cx.drawImage(panel, ox, oy);
+      tiles.set(k, c);
+      while (tiles.size > KEEP) tiles.delete(tiles.keys().next().value);
+      if (A && A.id === sheet) redraw();
+    });
+    return null;
+  }
+
+  // the sky and the background under the map: the map's own everywhere, then each area's over its rectangle
+  // (the smallest last, as a scene takes the smallest holding its center); an area that says nothing of
+  // its own is drawn too where it lies over one that does, as a scene there takes the map's
+  function drawBackground(cx, z, img) {
+    if (!on() || !A.S.smw) return;
+    const W = img.width, H = img.height, m = A.map;
+    cx.save();
+    cx.imageSmoothingEnabled = false;
+    const whole = tiled(m.background || "S00", m.sky || A.S.smw.skies[2], m.bg_shift || [0, 0], W, H);
+    if (whole) cx.drawImage(whole, 0, 0, W * z, H * z);
+    const order = A.areas.map((a, i) => i).sort((p, q) => A.areas[q].rect[2] * A.areas[q].rect[3] - A.areas[p].rect[2] * A.areas[p].rect[3]);
+    const lit = [];                                          // the rectangles drawn their own
+    for (const i of order) {
+      const a = A.areas[i], [x, y, w, h] = a.rect;
+      const own = !!(a.background || a.sky || a.bg_shift);
+      if (!own && !lit.some(([lx, ly, lw, lh]) => x < lx + lw && lx < x + w && y < ly + lh && ly < y + h)) continue;
+      const t = tiled(a.background || m.background || "S00", a.sky || m.sky || A.S.smw.skies[2], a.bg_shift || m.bg_shift || [0, 0], W, H);
+      if (own) lit.push(a.rect);
+      if (t) cx.drawImage(t, x, y, w, h, x * z, y * z, w * z, h * z);
+    }
+    cx.restore();
+  }
+
   function draw(cx, z, img) {
+    const fresh = img !== stage;
     stage = img;
     if (!on()) return;
+    if (fresh && A.S.smw) { previewMap(); preview(); }   // (the previews waited for this map's image)
     cx.save();
     cx.lineWidth = 1;
     const order = A.areas.map((a, i) => i).sort((p, q) => A.areas[q].rect[2] * A.areas[q].rect[3] - A.areas[p].rect[2] * A.areas[p].rect[3]);
@@ -248,6 +317,12 @@
     redraw();
   }
 
+  // this map's own background, sky or nudge was edited: its areas' "inherit" follow
+  function mapEdited() {
+    status = { text: mapChanged() ? "Not saved yet." : "", kind: "" };
+    renderMap(); renderAreaForm(); renderActions(); redraw();
+  }
+
   function changed() {
     A.dirty = true;
     status = { text: "Not saved yet.", kind: "" };
@@ -262,24 +337,24 @@
       if ($("ar-actions")) $("ar-actions").hidden = true;
       return;
     }
-    const e = entry(), S = A.S;
-    const where = S.from ? (S.from === "mine" ? "your levels.json" : "the repo's levels.example.json") : "";
+    const S = A.S;
+    const where = S.from ? (S.from === "mine" ? "your games.json" : "the repo's games.example.json") : "";
     $("ar-root").innerHTML = `
+      ${S.smw ? `<div class="sp-sec ar-sec"><strong class="small">This map</strong><div id="ar-map"></div></div>` : ""}
       <div class="sp-sec ar-sec">
         <strong class="small">Places on this map</strong>
-        <p class="small">Drag on the map to draw one. Click to select; drag to move, drag its edges to resize; Delete removes it.
+        <p class="small">${S.smw ? `SMW backgrounds are set here: for the whole map (above) and per area (below).` : ""}
+          Drag on the map to draw one. Click to select; drag to move, drag its edges to resize; Delete removes it.
           A scene (a thin outline; its dot is its center) takes its facts from the smallest area holding that dot.
           ${where ? `Saved in ${esc(where)}.` : `None saved yet.`}</p>
         ${S.mismatch ? `<p class="small warn">This file is ${S.size.join("×")}, but the areas were drawn on ${S.saved_size.join("×")}: the board skips
           them until you save again (saving records this size). Check they still sit where they should.</p>` : ""}
-        ${!e ? `<p class="small muted">This image isn't in mario.json (no scenes cut from it yet), so it has no level facts to inherit.</p>` : ""}
         <div id="ar-areaform"></div>
       </div>
-      <div class="sp-sec ar-sec"><div id="ar-list"></div></div>
-      <details class="sp-sec ar-sec" id="ar-lv" ${LV.open ? "open" : ""}><summary><strong class="small">Levels of ${esc(S.game)}</strong></summary><div id="ar-levels"></div></details>`;
+      <div class="sp-sec ar-sec"><div id="ar-list"></div></div>`;
+    renderMap();
     renderAreaForm();
     renderList();
-    renderLevels();
     renderActions();
   }
 
@@ -302,7 +377,7 @@
     }
     const e = entry(), S = A.S;
     const byWorld = {};
-    for (const l of editedLevels()) (byWorld[l.world] ||= []).push(l);
+    for (const l of cat().levels) (byWorld[l.world] ||= []).push(l);
     const levelSel = `<select id="ar-level" data-k="level"><option value="">(none)</option>${Object.entries(byWorld).map(([w, ls]) =>
       `<optgroup label="${esc(w)}">${options(ls.map((l) => [l.id, l.name]), a.level || "")}</optgroup>`).join("")}</select>`;
     const own = (levelOf(a.level) || {}).group;
@@ -313,23 +388,24 @@
       <select id="ar-${k}" data-k="${k}">${options([["", `inherit (${inheritFact(k)})`], ["1", "on"], ["0", "off"]], state(k))}</select>`).join("");
     let smw = "";
     if (S.smw) {
-      const bgs = S.smw.backgrounds, lvBg = (e && e.background) || "S00";
+      const bgs = S.smw.backgrounds, lvBg = e.background || "S00";
       const shift = a.bg_shift || [];
       const skies = S.smw.skies.map((c) => c.slice());
-      for (const c of [e && e.sky, a.sky]) if (c && !skies.some((s) => s.join() === c.join())) skies.push(c);
+      for (const c of [e.sky, a.sky]) if (c && !skies.some((s) => s.join() === c.join())) skies.push(c);
       smw = `<label for="ar-bg">Background</label>
-        <select id="ar-bg" data-k="background">${options([["", `inherit (${lvBg} · ${(bgs[lvBg] || {}).name || ""})`],
+        <select id="ar-bg" data-k="background">${options([["", `inherit (this map: ${lvBg} · ${(bgs[lvBg] || {}).name || ""})`],
           ...Object.entries(bgs).map(([id, b]) => [id, `${id} · ${b.name}${b.fps ? " (animated)" : ""}`])], a.background || "")}</select>
         <label>Sky</label>
-        <div class="ar-skies"><span class="ar-swatch ar-sky inherit ${a.sky ? "" : "on"}" data-sky="" title="inherit${e && e.sky ? " (level: " + e.sky.join(", ") + ")" : ""}"
-            style="background:rgb(${(e && e.sky || [0, 0, 0]).join(",")})">↺</span>${skies.map((c) =>
+        <div class="ar-skies"><span class="ar-swatch ar-sky inherit ${a.sky ? "" : "on"}" data-sky="" title="inherit${e.sky ? " (this map: " + e.sky.join(", ") + ")" : ""}"
+            style="background:rgb(${(e.sky || [0, 0, 0]).join(",")})">↺</span>${skies.map((c) =>
           `<span class="ar-swatch ar-sky ${a.sky && a.sky.join() === c.join() ? "on" : ""}" data-sky="${c.join(",")}" title="${c.join(", ")}" style="background:rgb(${c})"></span>`).join("")}</div>
         <label>Nudge</label>
         <div class="sp-xywh"><label>across <input type="number" id="ar-dx" step="8" placeholder="${((e && e.bg_shift) || [0, 0])[0]}" value="${shift.length ? shift[0] : ""}"></label>
-          <label>down <input type="number" id="ar-dy" step="4" placeholder="${((e && e.bg_shift) || [0, 0])[1]}" value="${shift.length ? shift[1] : ""}"></label></div>`;
+          <label>down <input type="number" id="ar-dy" step="4" placeholder="${((e && e.bg_shift) || [0, 0])[1]}" value="${shift.length ? shift[1] : ""}"></label></div>
+        <span></span>${picker("ar-pick", "ar")}`;
     }
     box.innerHTML = `<div class="sp-grid">
-      <label for="ar-level">Level</label>${levelSel}
+      <label for="ar-level">Level</label><div>${levelSel}<div class="small"><a href="#games" id="ar-togames">Edit levels in the Games tab</a></div></div>
       <label for="ar-part">Part</label><input type="text" id="ar-part" data-k="part" value="${esc(a.part || "")}" placeholder="main, bonus room, pipe room...">
       <label for="ar-group">Group</label>
       <select id="ar-group" data-k="group">${options([["", `inherit${inheritGroup ? " (" + ((cat().groups[inheritGroup] || {}).name || inheritGroup) + ")" : ""}`], ...groups], a.group || "")}</select>
@@ -338,7 +414,7 @@
       <div class="sp-xywh"><label>x <input type="number" id="ar-x" value="${a.rect[0]}"></label><label>y <input type="number" id="ar-y" value="${a.rect[1]}"></label>
         <label>w <input type="number" id="ar-w" value="${a.rect[2]}"></label><label>h <input type="number" id="ar-h" value="${a.rect[3]}"></label></div>
     </div>
-    ${S.smw ? `<canvas id="ar-prev" width="256" height="128" title="a scene here: the sky, the background, the stage"></canvas>` : ""}
+    ${S.smw ? `<canvas id="ar-prev" class="ar-prev" width="256" height="128" title="a scene here: the sky, the background, the stage"></canvas>` : ""}
     <div class="row"><button id="ar-del" type="button">Delete this area</button></div>`;
     if (S.smw) preview();
   }
@@ -365,13 +441,13 @@
     if (!el) return;
     el.hidden = false;
     el.innerHTML = `<div class="row">
-        <button id="ar-save" class="primary" ${A.dirty ? "" : "disabled"}>Save areas</button>
-        <button id="ar-discard" ${A.dirty ? "" : "disabled"}>Discard</button>
+        <button id="ar-save" class="primary" ${anyDirty() ? "" : "disabled"}>${A.S.smw ? "Save" : "Save areas"}</button>
+        <button id="ar-discard" ${anyDirty() ? "" : "disabled"}>Discard</button>
         <span class="grow"></span>
         <label class="small" for="ar-to">Save to</label>
-        <select id="ar-to" title="levels.json: yours, not committed, read over the repo's. The repo's: levels.example.json itself.">
-          <option value="mine" ${saveTo() === "mine" ? "selected" : ""}>my levels.json</option>
-          <option value="repo" ${saveTo() === "repo" ? "selected" : ""}>the repo's levels.example.json</option></select></div>
+        <select id="ar-to" title="games.json: yours, not committed, read over the repo's. The repo's: games.example.json itself.">
+          <option value="mine" ${saveTo() === "mine" ? "selected" : ""}>my games.json</option>
+          <option value="repo" ${saveTo() === "repo" ? "selected" : ""}>the repo's games.example.json</option></select></div>
       <div class="status ${status.kind}" id="ar-status">${esc(status.text)}</div>
       ${build ? `<div class="row small"><span class="warn">Backgrounds or water changed: the built scenes need a rebuild.</span>
         <button id="ar-build">Build scenes</button></div>` : ""}`;
@@ -416,11 +492,16 @@
   async function preview() {
     const a = A.areas[A.sel], c = $("ar-prev");
     if (!a || !c || !stage) return;
-    const e = entry() || {}, smw = A.S.smw;
-    const id = a.background || e.background || "S00", sky = a.sky || e.sky || smw.skies[2], shift = a.bg_shift || e.bg_shift || [0, 0];
+    const e = entry() || {};
+    const id = a.background || e.background || "S00", sky = a.sky || e.sky || A.S.smw.skies[2], shift = a.bg_shift || e.bg_shift || [0, 0];
     const spot = scenes().find((s) => areaAt(s.x + 32, s.top + 16) === A.sel) || { x: Math.round(a.rect[0] + a.rect[2] / 2 - 32), top: Math.round(a.rect[1] + a.rect[3] / 2 - 16) };
-    const panel = await bgPanel(id, sky);
-    if (!panel || A.areas[A.sel] !== a || $("ar-prev") !== c) return;
+    await paint(c, id, sky, shift, spot, () => A.areas[A.sel] === a);
+  }
+
+  // a 64x32 scene at `spot` (x, top) on the stage, over the sky and the background panel, on canvas c
+  async function paint(c, id, sky, shift, spot, still = () => true) {
+    const smw = A.S.smw, panel = await bgPanel(id, sky);
+    if (!panel || !still() || !c.isConnected) return;
     const small = document.createElement("canvas"); small.width = 64; small.height = 32;
     const cx = small.getContext("2d"), w = panel.width, h = panel.height;
     cx.fillStyle = `rgb(${sky})`; cx.fillRect(0, 0, 64, 32);
@@ -434,41 +515,60 @@
     out.drawImage(small, 0, 0, c.width, c.height);
   }
 
-  // --- the levels of the catalog ---------------------------------------------------------------
+  // --- this map: its own background, sky and nudge (the mario.json level) ----------------------
 
-  function renderLevels() {
-    const box = $("ar-levels");
-    if (!box) return;
-    const q = LV.filter.toLowerCase(), groups = Object.entries(cat().groups).map(([g, v]) => [g, v.name]);
-    const worlds = [...new Set([...cat().worlds, ...Object.values(LV.edits).map((l) => l.world)])];
-    const rows = editedLevels().filter((l) => !q || l.id.includes(q) || l.name.toLowerCase().includes(q) || (l.world || "").toLowerCase().includes(q)).slice(0, 60);
-    box.innerHTML = `<p class="small">Each level of the game (what an area's Level menu lists, and mario.json's "level" points to by its id).
-        Rename one, move it to another world or give it another group. Saved to the same place as the areas.</p>
-      <input type="search" id="lv-filter" placeholder="Filter" value="${esc(LV.filter)}">
-      <div class="ar-lvs">${rows.map((l) => `<div class="ar-lv ${LV.edits[l.id] ? "edited" : ""}" data-id="${esc(l.id)}">
-        <input type="text" data-f="name" value="${esc(l.name)}" title="${esc(l.id)}">
-        <select data-f="world">${options(worlds.map((w) => [w, w]), l.world)}</select>
-        <select data-f="group">${options([["", "(no group)"], ...groups], l.group || "")}</select></div>`).join("")}
-        ${editedLevels().length > rows.length ? `<p class="small muted">${editedLevels().length - rows.length} more: use the filter.</p>` : ""}</div>
-      <div class="sp-sec"><strong class="small">Add a level</strong>
-        <div class="sp-grid">
-          <label for="lv-name">Name</label><input type="text" id="lv-name" placeholder="1-1, Bonus Room...">
-          <label for="lv-id">Id</label><input type="text" id="lv-id" placeholder="${esc(A.S.game.toLowerCase())}-...">
-          <label for="lv-world">World</label><input type="text" id="lv-world" list="lv-worlds" placeholder="World 1">
-          <datalist id="lv-worlds">${worlds.map((w) => `<option value="${esc(w)}">`).join("")}</datalist>
-          <label for="lv-group">Group</label><select id="lv-group">${options([["", "(no group)"], ...groups], "")}</select></div>
-        <div class="row"><button id="lv-add" type="button">Add</button></div></div>
-      <div class="row"><button id="lv-save" class="primary" ${Object.keys(LV.edits).length ? "" : "disabled"}>Save levels</button>
-        <button id="lv-discard" ${Object.keys(LV.edits).length ? "" : "disabled"}>Discard</button></div>
-      <div class="status" id="lv-status">${esc(LV.note)}</div>`;
+  // "Pick from the backgrounds…": a fold, closed until asked for, showing each background whole (its first
+  // frame with the sky filled in), as the Scenes tab's picker did; the pictures are drawn when it opens
+  const picker = (id, kind) => `<details id="${id}" class="bgp" data-kind="${kind}"><summary class="small">Pick from the backgrounds…</summary>
+    <div class="bgp-grid"></div></details>`;
+
+  async function fillPicker(box) {
+    const grid = box.querySelector(".bgp-grid"), kind = box.dataset.kind, bgs = A.S.smw.backgrounds;
+    const a = A.areas[A.sel], sky = (kind === "ar" ? a && a.sky : null) || A.map.sky || A.S.smw.skies[2];
+    const now = kind === "ar" ? (a && a.background) || "" : A.map.background || "S00";
+    grid.innerHTML = Object.entries(bgs).map(([id, b]) => {
+      const [, , w, h] = b.frames[0];
+      return `<button type="button" class="bgp-item ${id === now ? "on" : ""}" data-id="${id}" title="${esc(b.name)}">
+        <canvas width="128" height="${Math.round(h / 4)}" data-id="${id}"></canvas>
+        <span class="small">${esc(b.name)}</span><span class="small muted">${id}${b.fps ? " · animated" : ""}</span></button>`;
+    }).join("");
+    for (const cv of grid.querySelectorAll("canvas")) {
+      const panel = await panelFor(cv.dataset.id, sky);
+      if (!panel || !cv.isConnected) continue;
+      const cx = cv.getContext("2d");
+      cx.imageSmoothingEnabled = true;
+      cx.drawImage(panel, 0, 0, cv.width, cv.height);
+    }
   }
 
-  async function saveLevels() {
-    const out = await post("api/levels/save", { game: A.S.game, to: saveTo(), levels: Object.values(LV.edits) });
-    if (!out.ok) { LV.note = out.error; renderLevels(); return; }
-    A.S.catalog = out.catalog;
-    LV = { edits: {}, filter: LV.filter, note: `Saved to ${saveTo() === "mine" ? "levels.json" : "levels.example.json"}.`, open: true };
-    render();
+  function renderMap() {
+    const box = $("ar-map");
+    if (!box) return;
+    const bgs = A.S.smw.backgrounds, m = A.map;
+    const skies = A.S.smw.skies.map((c) => c.slice());
+    if (m.sky && !skies.some((c) => c.join() === m.sky.join())) skies.push(m.sky);
+    const sh = m.bg_shift || [0, 0];
+    box.innerHTML = `<p class="small">This map's background, sky and nudge, kept with the image; an area can set its own.</p>
+      <div class="sp-grid">
+        <label for="mp-bg">Background</label>
+        <select id="mp-bg">${options(Object.entries(bgs).map(([id, b]) => [id, `${id} · ${b.name}${b.fps ? " (animated)" : ""}`]), m.background || "S00")}</select>
+        <span></span>${picker("mp-pick", "mp")}
+        <label>Sky</label>
+        <div class="ar-skies">${skies.map((c) => `<span class="ar-swatch mp-sky ${m.sky && m.sky.join() === c.join() ? "on" : ""}" data-sky="${c.join(",")}"
+          title="${c.join(", ")}" style="background:rgb(${c})"></span>`).join("")}</div>
+        <label>Nudge</label>
+        <div class="sp-xywh"><label>across <input type="number" id="mp-dx" step="8" value="${sh[0]}"></label>
+          <label>down <input type="number" id="mp-dy" step="4" value="${sh[1]}"></label></div>
+      </div>
+      <canvas id="mp-prev" class="ar-prev" width="256" height="128" title="a scene on this map: the sky, the background, the stage"></canvas>`;
+    previewMap();
+  }
+
+  async function previewMap() {
+    const c = $("mp-prev"), e = entry();
+    if (!c || !e || !stage) return;
+    const s = scenes()[0] || { x: 0, top: (saved() || {}).top || 0 };
+    await paint(c, e.background || "S00", e.sky || A.S.smw.skies[2], e.bg_shift || [0, 0], s);
   }
 
   async function post(url, body) {
@@ -484,14 +584,24 @@
 
   async function save() {
     setStatus("Saving…");
-    const out = await post("api/sheets/areas/save", { sheet: A.id, areas: A.areas, to: saveTo() });
-    if (!out.ok) { setStatus(out.error || "Couldn't save.", "err"); return; }
-    const sel = A.sel, was = A.areas.length;
+    let mapOut = null, out = { ok: true, rebuild: false };
+    if (mapChanged()) {
+      mapOut = await post("api/sheets/map/save", { sheet: A.id, background: A.map.background || "S00", sky: A.map.sky || A.S.smw.skies[2], bg_shift: A.map.bg_shift || null, to: saveTo() });
+      if (!mapOut.ok) { setStatus(mapOut.error || "Couldn't save.", "err"); return; }
+    }
+    if (A.dirty) {
+      out = await post("api/sheets/areas/save", { sheet: A.id, areas: A.areas, to: saveTo() });
+      if (!out.ok) { setStatus((mapOut ? "This map saved, but the areas didn't: " : "") + (out.error || "Couldn't save."), "err"); return; }
+    }
+    const sel = A.sel, was = A.areas.length, areasSaved = A.dirty;
     await open(A.id);
     A.sel = Math.min(sel, A.areas.length - 1);
-    build = out.rebuild;
-    status = { text: `Saved ${A.areas.length} area${A.areas.length === 1 ? "" : "s"} to ${saveTo() === "mine" ? "levels.json" : "levels.example.json"}. The board has them now.${out.note ? " " + out.note : ""}`, kind: "ok" };
-    if (A.areas.length !== was) status.text += ` (${was - A.areas.length} off the image dropped.)`;
+    build = !!(out.rebuild || (mapOut && mapOut.rebuild));
+    const parts = [];
+    if (mapOut) parts.push(`this map's background to ${saveTo() === "mine" ? "games.json" : "games.example.json"}`);
+    if (areasSaved) parts.push(`${A.areas.length} area${A.areas.length === 1 ? "" : "s"} to ${saveTo() === "mine" ? "games.json" : "games.example.json"}`);
+    status = { text: `Saved ${parts.join(" and ")}. The board has ${parts.length > 1 || !mapOut ? "them" : "it"} now.${out.note || (mapOut && mapOut.note) ? " " + (out.note || mapOut.note) : ""}`, kind: "ok" };
+    if (areasSaved && A.areas.length !== was) status.text += ` (${was - A.areas.length} off the image dropped.)`;
     render();
     redraw();
   }
@@ -511,15 +621,29 @@
 
   form.addEventListener("click", (ev) => {
     if (!on()) return;
-    const t = ev.target, row = t.closest(".ar-row");
+    const t = ev.target, row = t.closest(".ar-row"), pick = t.closest(".bgp-item");
+    if (pick) {                                              // a background from the fold: it's the map's, or the selected area's
+      if (pick.closest("#mp-pick")) { A.map.background = pick.dataset.id; return mapEdited(); }
+      const a = A.areas[A.sel];
+      if (!a) return;
+      a.background = pick.dataset.id;
+      changed(); renderAreaForm(); renderList(); renderActions(); redraw();
+      return;
+    }
     if (row) return select(+row.dataset.i);
+    if (t.id === "ar-togames") { sessionStorage.setItem("gamesSection", "worlds"); return; }   // (the link goes on to #games)
     if (t.id === "ar-del") return remove();
     if (t.id === "ar-save") return save();
     if (t.id === "ar-build") return runBuild();
     if (t.id === "ar-discard") {
-      A.areas = JSON.parse(JSON.stringify(A.S.areas)); A.sel = -1; A.dirty = false;
+      A.areas = JSON.parse(JSON.stringify(A.S.areas)); A.sel = -1; A.dirty = false; A.map = mapOf();
       status = { text: "", kind: "" };
       render(); redraw();
+      return;
+    }
+    if (t.classList.contains("mp-sky")) {
+      A.map.sky = t.dataset.sky.split(",").map(Number);
+      mapEdited();
       return;
     }
     if (t.classList.contains("ar-sky")) {
@@ -528,28 +652,18 @@
       changed(); renderAreaForm(); renderActions(); redraw();
       return;
     }
-    if (t.id === "lv-add") {
-      const name = $("lv-name").value.trim(), world = $("lv-world").value.trim(), group = $("lv-group").value;
-      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const id = $("lv-id").value.trim() || `${A.S.game.toLowerCase()}-${slug}`;
-      if (!name || !world) { LV.note = "A level needs a name and a world."; return renderLevels(); }
-      if (editedLevels().some((l) => l.id === id)) { LV.note = `There's a level ${id} already.`; return renderLevels(); }
-      LV.edits[id] = { id, name, world, group };
-      LV.note = ""; LV.filter = name;
-      renderLevels(); renderAreaForm();
-      return;
-    }
-    if (t.id === "lv-save") return saveLevels();
-    if (t.id === "lv-discard") { LV.edits = {}; LV.note = ""; render(); }
   });
 
-  form.addEventListener("toggle", (ev) => { if (ev.target.id === "ar-lv") LV.open = ev.target.open; }, true);
+  // the fold opens: its backgrounds are drawn then
+  form.addEventListener("toggle", (ev) => {
+    const d = ev.target;
+    if (on() && d.classList && d.classList.contains("bgp") && d.open && A.S.smw) fillPicker(d);
+  }, true);
 
   // text as it's typed (the list and the map follow); the rest on change
   form.addEventListener("input", (ev) => {
     if (!on()) return;
     const t = ev.target;
-    if (t.id === "lv-filter") { LV.filter = t.value; renderLevels(); $("lv-filter").focus(); $("lv-filter").setSelectionRange(t.value.length, t.value.length); return; }
     const a = A.areas[A.sel];
     if (!a || t.id !== "ar-part") return;
     if (t.value.trim()) a.part = t.value; else delete a.part;
@@ -560,16 +674,11 @@
     if (!on()) return;
     const t = ev.target;
     if (t.id === "ar-to") { localStorage.setItem("levelsSaveTo", t.value); return; }
-    const lv = t.closest(".ar-lv");
-    if (lv) {
-      const id = lv.dataset.id, cur = LV.edits[id] || { ...levelOf(id) };
-      cur[t.dataset.f] = t.value.trim();
-      if (t.dataset.f === "name" && !cur.name) return renderLevels();
-      LV.edits[id] = cur;
-      const base = levelOf(id);
-      if (base && base.name === cur.name && base.world === cur.world && (base.group || "") === (cur.group || "")) delete LV.edits[id];
-      renderLevels(); renderAreaForm(); renderList(); redraw();
-      return;
+    if (t.id === "mp-bg") { A.map.background = t.value; return mapEdited(); }
+    if (t.id === "mp-dx" || t.id === "mp-dy") {
+      const dx = Math.round(+$("mp-dx").value) || 0, dy = Math.round(+$("mp-dy").value) || 0;
+      if (dx || dy) A.map.bg_shift = [dx, dy]; else delete A.map.bg_shift;
+      return mapEdited();
     }
     const a = A.areas[A.sel];
     if (!a) return;
@@ -594,9 +703,9 @@
   const focus = () => { const s = A && scenes()[0]; return s ? [s.x, s.top] : null; };
 
   window.sheetAreas = {
-    open, close, html, render, draw, focus,
+    open, close, html, render, draw, drawBackground, focus,
     get active() { return on(); },
-    get dirty() { return !!A && A.dirty; },
+    get dirty() { return anyDirty(); },
     get live() { return A ? A.live : false; },
     set live(v) { if (A) A.live = v; },
   };

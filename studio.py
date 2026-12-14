@@ -52,6 +52,7 @@ from spriteboard.sheets import (MANIFEST, MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL,
                                 sheet_path, sprites_dir, use_sheets)
 
 sys.path.insert(0, str(HERE / "tools"))
+import game_editor  # noqa: E402
 import level_editor  # noqa: E402
 import scene_picker as picker  # noqa: E402
 import sheet_mapper  # noqa: E402
@@ -124,8 +125,8 @@ class Board:
     @staticmethod
     def _files_stamp():
         """When the theme's files last changed (the picker saves mario.json; a build
-        rewrites scenes.json and the scene sheets; the Sheets tab saves sheets.json, and the
-        areas and levels in levels.json or levels.example.json)."""
+        rewrites scenes.json and the scene sheets; the Sheets and Games tabs save sheets.json, and the
+        areas, levels and games in games.json or games.example.json)."""
         folder = THEME_FILE.parent
         built = [sheet_path(s) for s in ("smw/built/scenes", "smw/built/scene-tiles", "smb3/built/scene-tiles")]
         files = list(folder.glob("*.json")) + [f for f in built if f is not None and f.exists()]
@@ -782,6 +783,25 @@ class Impact:
             return dict(self.state)
 
 
+_thumbs = {}
+
+
+def _thumb(path, size):
+    """A PNG of the image no bigger than size (a box), for the image browser's lists."""
+    from PIL import Image
+    key = (str(path), path.stat().st_mtime, size)
+    if key not in _thumbs:
+        if len(_thumbs) > 2000:
+            _thumbs.clear()
+        with Image.open(path) as im:
+            im = im.convert("RGBA")
+            im.thumbnail((size, size), Image.NEAREST if max(im.size) <= size else Image.BILINEAR)
+            buf = io.BytesIO()
+            im.save(buf, "PNG")
+        _thumbs[key] = buf.getvalue()
+    return _thumbs[key]
+
+
 class Handler(SimpleHTTPRequestHandler):
     board: Board = None
     impact = Impact()
@@ -985,7 +1005,16 @@ class Handler(SimpleHTTPRequestHandler):
             found = sheet_mapper.file_path(q.get("path", [""])[0])
             if found is None:
                 return self.send_error(404)
+            if q.get("thumb", [""])[0].isdigit():         # (a small one, for the image browser's lists)
+                return self._png_bytes(_thumb(found, min(int(q["thumb"][0]), 512)))
             return self._png(found)
+        if url.path in ("/api/catalog", "/api/images", "/api/images/info"):    # the Games tab
+            try:
+                return self._json(game_editor.state(q.get("game", ["SMB1"])[0]) if url.path == "/api/catalog"
+                                  else game_editor.images(q.get("game", ["SMB1"])[0]) if url.path == "/api/images"
+                                  else game_editor.image_info(q.get("path", [""])[0]))
+            except ValueError as err:
+                return self._json({"error": str(err)}, 400)
         if url.path == "/api/state":
             with b.lock:
                 return self._json(b.state())
@@ -1007,24 +1036,27 @@ class Handler(SimpleHTTPRequestHandler):
             return self._settings_post(urlparse(self.path).path)
         if urlparse(self.path).path.startswith("/scenes/"):
             return self._picker("do_POST")
-        if urlparse(self.path).path in ("/api/sheets/choose", "/api/sheets/auto"):
+        if urlparse(self.path).path in ("/api/sheets/choose", "/api/catalog/save", "/api/images/associate",
+                                        "/api/images/unassociate"):
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            work = {"/api/sheets/choose": sheet_mapper.choose, "/api/catalog/save": game_editor.save,
+                    "/api/images/associate": game_editor.associate,
+                    "/api/images/unassociate": game_editor.unassociate}[urlparse(self.path).path]
             try:
-                out = (sheet_mapper.choose(req) if urlparse(self.path).path.endswith("/choose")
-                       else sheet_mapper.auto())
+                out = work(req)
             except (KeyError, ValueError, TypeError) as err:
                 return self._json({"ok": False, "error": str(err)}, 400)
             with self.board.lock:                       # the board, with the sheets as they are now
                 self.board.control({"action": "reload"})
             return self._json(out)
-        if urlparse(self.path).path in ("/api/sheets/areas/save", "/api/levels/save"):
+        if urlparse(self.path).path in ("/api/sheets/areas/save", "/api/sheets/map/save"):
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             try:
                 out = (level_editor.save_areas(req) if urlparse(self.path).path.endswith("/areas/save")
-                       else level_editor.save_levels(req))
+                       else level_editor.save_map(req))
             except (KeyError, ValueError, TypeError) as err:
                 return self._json({"ok": False, "error": str(err)}, 400)
-            with self.board.lock:                       # the board, with the areas and levels as saved
+            with self.board.lock:                       # the board, with the areas and map as saved
                 self.board.control({"action": "reload"})
             return self._json(out)
         if urlparse(self.path).path == "/api/impact":

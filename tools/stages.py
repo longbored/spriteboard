@@ -12,16 +12,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from spriteboard.sheets import find_sheet, sheet_ids  # noqa: E402
 
-# Not stages to pick from: layers drawn over another stage, and Japanese versions (SMW's).
+# Not stages to pick from: the moving parts of a level (games.example.json marks each image
+# "role": "moving"; these names catch one not marked yet), and Japanese versions (SMW's).
 SKIP = ("movable-stage-object", "scrolling-water-overlay", "jpn", "-background")
+
+
+def moving_parts():
+    """The sheet IDs the level catalog says are moving parts of a level, not maps."""
+    from spriteboard.mario.levels import LevelCatalog
+    return {sid for sid, have in LevelCatalog().sheets.items() if have.get("role") == "moving"}
 
 
 def stage_files(game):
     """[(sheet ID, world, title)] for every pickable stage of a game that's here."""
-    out = []
+    out, moving = [], moving_parts()
     for sheet in sheet_ids(f"{game.lower()}/stages/"):
         p = find_sheet(sheet)
-        if p is None or any(s in sheet.split("/")[-1] for s in SKIP):
+        if p is None or sheet in moving or any(s in sheet.split("/")[-1] for s in SKIP):
             continue
         title = p.stem.split(" Stages - ", 1)[-1]
         out.append((sheet, p.parent.name, title))

@@ -81,7 +81,7 @@ def save(img, sheet, **kw):
     img.save(path, **kw)
 
 
-LEVELS = LevelCatalog()           # the places drawn on the maps (levels.json: the Sheets tab)
+LEVELS = LevelCatalog()           # the places drawn on the maps (games.json: the Sheets tab)
 
 
 def piece_facts(level, x, row):
@@ -534,7 +534,7 @@ def build_smw(theme):
             anims = [[ax - x, ay - top, name] for ax, ay, name in found[level["sheet"]]
                      if ax - x < W and ay - top < H
                      and ax - x + smw.TILE_ANIMS[name][0][2] > 0 and ay - top + smw.TILE_ANIMS[name][0][3] > 0]
-            # its background, sky and nudge: its own, its area's, its level's
+            # its background, sky and nudge: its own, its area's, its map image's (the catalog's "sheets")
             facts = piece_facts(level, x, row)
             bg = bgs[facts["background"] or "S00"]
             bx, by = smw.window({"sheet": level["sheet"], "bg_shift": facts["bg_shift"] or [0, 0]}, x, top, bg)

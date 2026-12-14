@@ -583,9 +583,8 @@
 
   // --- tabs -------------------------------------------------------------------------
 
-  const TABS = ["home", "live", "scenes", "sprites", "sheets", "moves", "settings"];
+  const TABS = ["home", "live", "scenes", "sprites", "sheets", "games", "moves", "settings"];
   function showTab() {
-    if (location.hash === "#games") { location.replace("#moves"); return; }   // (its old name)
     tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
     document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== tab; });
     document.querySelectorAll("header .tab").forEach((a) => a.classList.toggle("on", a.hash === "#" + tab));
