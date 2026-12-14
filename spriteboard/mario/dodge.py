@@ -138,14 +138,14 @@ def plans(hero, still=False):
             to = min(max(x0 + d * r, STAND_MIN), STAND_MAX)
             if abs(to - x0) < r - 0.5:
                 continue
-            out.append((("step", to), lambda t, to=to, d=d: (x0 + d * min(walk * t, abs(to - x0)) + hero.belt_drift(t), 0.0, stand)))
+            out.append((("step", to), lambda t, to=to, d=d: (x0 + d * min(walk * t, abs(to - x0)) + hero.belt_drift(t, walking=True), 0.0, stand)))
         if hero.can("run"):
             run = run_distance(hero, walk)
             for r in RUN_REACH:
                 to = min(max(x0 + d * r, STAND_MIN), STAND_MAX)
                 if abs(to - x0) < r - 0.5:
                     continue
-                out.append((("run", to), lambda t, to=to, d=d: (x0 + d * min(run(t), abs(to - x0)) + hero.belt_drift(t), 0.0, stand)))
+                out.append((("run", to), lambda t, to=to, d=d: (x0 + d * min(run(t), abs(to - x0)) + hero.belt_drift(t, walking=True), 0.0, stand)))
     # (the floor he can come down on, and where he is now, if he's stood past it)
     lo, hi = min(max(hero.lo, STAND_MIN), x0), max(min(hero.hi, STAND_MAX), x0)
     for over in STILL_HOPS if still else HOPS:

@@ -33,6 +33,12 @@ DONUT_STILL = 0.3     # chance, on donut lifts with no floor to go to, he hops w
 DONUT_FAR = 24        # px along at least he runs to, on donut lifts with no floor (not the next one over)
 DONUT_PAUSE = 0.2     # s he's on one before he moves on, on donut lifts with no floor
 FEET = (4, 12)        # what of his 16 px frame stands on the floor (4 px of it is blank either side)
+SKIM = 2.0            # px of water over the point that counts him in it, at least (less is only a ripple on a hop
+                      # that grazes the surface: he stays dry, or in, rather than flicker in and out of it)
+# SMW's current (SMWDisX bank_00.asm:10636-10675), in px a frame of tune.CURRENT_SPEED: what pushes him left in the water,
+# standing still (on the floor, swimming) and what a walk or swim in it is changed by
+CURRENT_IDLE = (0.5, 1.0)
+CURRENT_MOVING = (0.25, 0.5)
 BELT_STATES = ("walk", "idle", "watch", "hunt", "kick")   # on the floor, where a belt carries him (not entering,
                                                           # leaving by a door or pipe, or stepping over)
 
@@ -113,10 +119,12 @@ class Hero:
         self.ice = None            # the ice underfoot: True (all of it), [(x0, x1), ...] (the
                                    # stretches of the panel that are), or None
         self.belt = 0.0            # a conveyor belt underfoot: px/s it carries him across (negative: left), or 0
+        self.current = 0.0         # the water's current (SMW): px/s it pushes him at 1 px a frame of it (negative: left), or 0
+        self.soaked = False        # he was in the water last frame (it takes him in at his head, keeps him to his middle)
         self.sink_v = 0.0          # px/s down, sinking back to the floor after landing in the water
         self.splashes = []         # going in or out of the water's surface: [x, age, pick]
         self._wet = None           # whether he was in the water last frame (for the splash)
-        self._wet_at = (None, 0.0)  # (his look, how far up him the game checks for water)
+        self._wet_at = (None, 0.0, 0.0)  # (his look, how far up him the game checks for water: his middle, his head)
         self.vx = 0.0              # px/s across (on ice, where it carries over)
         self.moved = False         # walked this frame
         self.running = False       # ...at a run (or picking up speed to it): his run pose
@@ -195,23 +203,58 @@ class Hero:
 
     # --- the water and the ice -------------------------------------------------------
 
+    def _wet_points(self):
+        if self._wet_at[0] is not self.look:
+            tall = art_height(self.look.stand)
+            self._wet_at = (self.look, tall * self.tune.WET_AT, tall * self.tune.WET_HEAD)
+        return self._wet_at
+
     @property
     def wet_at(self):
-        """How far up him the game looks for water (SMB3: 12 px up a 16 px Mario)."""
-        if self._wet_at[0] is not self.look:
-            self._wet_at = (self.look, art_height(self.look.stand) * self.tune.WET_AT)
-        return self._wet_at[1]
+        """How far up him the game looks for water, to keep him in it (SMB3: 12 px up a 16 px Mario; SMW's: his middle)."""
+        return self._wet_points()[1]
+
+    @property
+    def head_at(self):
+        """...and to take him in (SMW: his head; SMB3's the same point)."""
+        return self._wet_points()[2]
+
+    def _deep(self, at):
+        """How far off the floor he is when the water's surface is at `at` px up him: the water's depth over that
+        point of him on the floor (0 if it isn't, or only by a ripple, SKIM)."""
+        depth = self.water_top - at
+        return depth if depth >= SKIM else 0.0
+
+    @property
+    def in_at(self):
+        """How far off the floor he's in the water's reach, rising or coming down (math.inf under water from top
+        to bottom; None if dry): the water takes him in when it's over his head, SMW's (SMB3's one point)."""
+        if self.water_top is None:
+            return None
+        return self._deep(self.head_at)
 
     @property
     def out_at(self):
-        """How far off the floor he's out of the water (math.inf under water; None if dry)."""
+        """How far off the floor he's out of the water, once in it (math.inf under water; None if dry)."""
         if self.water_top is None:
             return None
-        return max(0.0, self.water_top - self.wet_at)
+        return max(self._deep(self.wet_at), self.in_at)
 
     @property
     def in_water(self):
-        return self.water_top is not None and self.lift < self.out_at
+        """In the water: it's over his head, or (SMW) it's over his middle and he was in it already. A hop that
+        peaks only a little over the surface (SKIM) doesn't come out of it."""
+        if self.water_top is None:
+            return False
+        if self.lift < self.in_at or (self.soaked and self.lift < self.out_at):
+            return True
+        return self._skims()
+
+    def _skims(self):
+        """In a jump from the water that only grazes its surface: he stays in the water throughout."""
+        if self.state != "jump" or not self.soaked:
+            return False
+        return not self._wades(self.jump_h + self.clearance + self.extra_clear)
 
     @property
     def swimming(self):
@@ -281,11 +324,11 @@ class Hero:
 
     def _wade_parts(self, peak):
         """A wading jump peaking `peak` px up: (stroke up, air one way, sinking back), in s."""
-        s = self.out_at
+        s = self.in_at
         return self._stroke_time(s), math.sqrt(2 * (peak - s) / self._gravity()), self._sink_time(s)
 
     def _wades(self, peak):
-        return self.wading and peak > self.out_at + 1
+        return self.wading and peak > self.in_at + SKIM
 
     def _climb(self, peak):
         """A jump in a waterfall, up to `peak` px: its strokes, [(when, from how high, speed
@@ -322,7 +365,7 @@ class Hero:
     def _rise_time(self, height, peak):
         """Seconds from take-off till he's `height` px up, going up."""
         if self._wades(peak):
-            s = self.out_at
+            s = self.in_at
             if height <= s:
                 return self._stroke_time(height)
             a, b, _ = self._wade_parts(peak)
@@ -338,7 +381,7 @@ class Hero:
     def _land_time(self, height, peak):
         """Seconds from take-off till he comes down to `height` px up."""
         if self._wades(peak):
-            s = self.out_at
+            s = self.in_at
             a, b, _ = self._wade_parts(peak)
             if height >= s:
                 return a + b + math.sqrt(2 * (peak - height) / self._gravity())
@@ -357,7 +400,7 @@ class Hero:
     def _jump_lift(self, t, peak):
         """How high he is t s into a jump peaking `peak` px up."""
         if self._wades(peak):
-            s = self.out_at
+            s = self.in_at
             a, b, _ = self._wade_parts(peak)
             if t < a:
                 v, g = self.tune.WADE_RISE, self.tune.WADE_DRAG
@@ -514,23 +557,35 @@ class Hero:
         if (self.x - edge) * self.vx >= 0:
             self.x, self.vx = edge, 0.0
 
+    def _carried(self, walking=False):
+        """px/s the floor's belt and the water's current carry him (negative: left): the belt standing on the floor,
+        the current in the water (SMW's), on the floor or afloat, a walk or swim in it changed by less than standing."""
+        on_floor = not self.airborne and self.state in BELT_STATES
+        v = self.belt if on_floor else 0.0
+        if self.current and self.in_water and (on_floor or self.state == "sink"):
+            v += self.current * (CURRENT_MOVING if walking else CURRENT_IDLE)[self.lift > 0.5 or self.stroking]
+        return v
+
     def _belt_heels(self, enemy):
-        """On a belt, with something close just ahead of him in the way it carries him: he digs his
-        heels in (as on ice: _heels_in), rather than be carried into it."""
-        if not self.belt or enemy is None or not enemy.on_screen:
+        """Carried by a belt or the current, with something close just ahead of him in the way it carries him: he
+        digs his heels in (as on ice: _heels_in), rather than be carried into it."""
+        carried = self._carried(self.moved)
+        if not carried or enemy is None or not enemy.on_screen:
             return False
-        ahead = (enemy.x + enemy.frame.w / 2 - self.mid) * self.belt > 0
+        ahead = (enemy.x + enemy.frame.w / 2 - self.mid) * carried > 0
         return ahead and edge_gap(self.x, enemy.x, enemy.frame.w) < SAFE_GAP
 
-    def belt_drift(self, t, x=None):
-        """How far (px, across) a belt carries him standing on the floor for t s, from x (default:
-        where he is): none off a belt or in the air, and held at the floor's ends, as on ice."""
-        if not self.belt or self.airborne or self.state not in BELT_STATES:
+    def belt_drift(self, t, x=None, walking=False):
+        """How far (px, across) a belt (or SMW's water: a current) carries him standing on the floor for t s, from x
+        (default: where he is; walking: a walk or swim in the current, not standing): none off a belt or out of
+        the water or in the air, and held at the floor's ends, as on ice."""
+        v = self._carried(walking)
+        if not v:
             return 0.0
         x = self.x if x is None else x
         lo, hi = self._walk_span()
-        to = x + self.belt * t
-        if self.belt < 0:
+        to = x + v * t
+        if v < 0:
             to = max(to, min(lo, x))           # (a man already past the end is not pulled back to it)
         else:
             to = min(to, max(hi, x))
@@ -548,11 +603,11 @@ class Hero:
 
     def _into_water(self):
         """Come down into the water's surface (wading): it stops him there (SMB3), and he sinks."""
-        self.state, self.air_t, self.lift, self.sink_v = "sink", 0.0, self.out_at, 0.0
+        self.state, self.air_t, self.lift, self.sink_v = "sink", 0.0, self.in_at, 0.0
 
     def _dropped_in(self):
         """Wading, coming down off something into the water: into it he goes (True), or not yet."""
-        if self.wading and self.lift < self.out_at <= self.jump_h:
+        if self.wading and self.lift < self.in_at <= self.jump_h:
             self._into_water()
             return True
         return False
@@ -735,7 +790,7 @@ class Hero:
                 self.state, self.air_t, self.lift, self.jump_h = "bounce", 0.0, h, h
                 event = "stomp"
             elif (self._wades(peak) and self.air_t >= total - self._wade_parts(peak)[2]
-                  and not (target and h < self.out_at)):
+                  and not (target and h < self.in_at)):
                 # back down to the surface: it stops him there (coming down on something under
                 # the surface, deep water, he sinks onto it still in the jump: _jump_lift has it)
                 self._into_water()
@@ -839,8 +894,9 @@ class Hero:
         self._slide(dt, enemy)
         self._swim(dt, enemy)
         self._splash(dt)
+        self.soaked = self.in_water
         if not self._belt_heels(enemy):
-            self.x += self.belt_drift(dt)           # (a conveyor belt, SMB3 6-F3: carried along on the floor)
+            self.x += self.belt_drift(dt, walking=self.moved)   # (a conveyor belt, SMB3 6-F3, or SMW's current: carried along)
         self._keep_off_holes(x_was)                 # (on foot, never over a donut lift that's gone or falling)
         if self.state not in ("enter", "exit"):
             self.x = clamp(self.x, STAND_MIN, STAND_MAX)

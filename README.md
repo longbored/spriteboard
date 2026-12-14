@@ -296,6 +296,9 @@ now (how it's put together, what's been checked, what's still open), see
     the studio lists them under that level, marked "moving part", with no areas; the scene
     picker and the build never treat them as maps. The board keeps them still, except
     water, which drifts and can rise and fall (see "Moving parts in scenes" below).
+    The hero is in that water too, as the game has it: it takes him in once it's over his head and keeps
+    him while it's over his middle (swimming, jumping out with a splash), and its current pushes him left
+    (`CURRENT_SPEED`: idle 1 px a frame swimming, 1/2 on the floor, slowed like belts).
   - `enemies` at the top level: where each enemy's frames are (`walk`, then
     `squished` or `shell`; Dry Bones' `collapse`, `pile` and `shake`), `faces: left` if the sheet draws it facing left,
     `underground` / `castle` for the same frames in those colors, and

@@ -535,11 +535,14 @@ class MarioScene(Scene):
             self._next_rise()
             self.float_t = random.uniform(0, floating.duration(self._rise))
         floor = self.floor
-        if self.level.get("floating"):
+        water = self.overlay
+        if self.level.get("floating") or water:
             self.hero.water_top = self._floating_top()
         else:
             self.hero.water_top = (None if not self.underwater else math.inf if floor["surface"] is None
                                    else float(GROUND_Y - floor["surface"]))
+        if water:                    # (SMW's layer-3 water pushes him the way it drifts: tune.CURRENT_SPEED)
+            self.hero.current = water["drift"] * self.tune.CURRENT_SPEED
         self.hero.waterfall = bool(floor["waterfall"])
         self.hero.ice = True if floor["ice"] is True else [tuple(s) for s in floor["ice"]] if floor["ice"] else None
         self.hero.belt = (floor["belt"] or 0) * self.tune.BELT_SPEED     # (px/s across: negative is left)
@@ -684,10 +687,24 @@ class MarioScene(Scene):
         if not self.floor["tide"]:
             self.float_rise = random.choices(list(floating.RISES), list(floating.RISES.values()))[0]
 
+    @property
+    def overlay(self):
+        """This scene's SMW water overlay (scenes.json "water", drawn in front of everything), or None."""
+        return self.waters.get(self.level["pieces"][self.piece_i][5])
+
+    def _overlay_row(self, water):
+        """The panel row of an SMW water overlay's top now (the top of its wave row: the game's swimmable
+        surface, SMWDisX bank_00.asm:4219, bank_05.asm:1925), at its offset down from where the map has it at
+        rest: the scene's, or the tide's now. Negative: above the panel."""
+        _, x, top = self.level["pieces"][self.piece_i][5]
+        off = tide.offset(water["offset"], *water["tide"], self.on_piece) if "tide" in water else water["offset"]
+        return water["y0"] + off - top
+
     def _floating_top(self):
-        """Hero.water_top on a floating level: px over the ground of the surface now, or None
-        when it's below the floor (he's dry)."""
-        row = self.water_row
+        """Hero.water_top on a floating level or under an SMW water overlay: px over the ground of the surface
+        now, or None when it's below the floor (he's dry)."""
+        water = self.overlay
+        row = self._overlay_row(water) if water else self.water_row
         return float(GROUND_Y - row) if row < GROUND_Y - 1 else None   # (at the blocks' top edge: under his feet)
 
     def _surface_row(self):
@@ -695,6 +712,10 @@ class MarioScene(Scene):
         scene's "surface", or a floating level's water now. None: no water in view."""
         if self.level.get("floating"):
             return self.water_row if self.underwater else None
+        water = self.overlay
+        if water:                    # (SMW's: the splash where he goes in; the water's no scene's "underwater")
+            row = self._overlay_row(water)
+            return row if row < GROUND_Y - 1 else None
         return self.floor["surface"] if self.underwater else None
 
     @property
@@ -1108,7 +1129,7 @@ class MarioScene(Scene):
                 self._clock_pop(now)
         self.hero.others = self.walking_off
         self.hero.exits = self._exits_in_view()
-        if self.level.get("floating") and not self.hero.airborne:
+        if (self.level.get("floating") or self.overlay) and not self.hero.airborne:
             # the water's surface where it is this frame (in a jump, where it was as he set off:
             # the way he worked out to go is the way he goes, the water rising or not)
             self.hero.water_top = self._floating_top()
@@ -1261,9 +1282,8 @@ class MarioScene(Scene):
         _, x, top = self.level["pieces"][self.piece_i][5]
         shift = int(self.t * -water["drift"] * FPS * DRIFT_SCALE)
         phase = (x + shift) % 16
-        off = tide.offset(water["offset"], *water["tide"], self.on_piece) if "tide" in water else water["offset"]
         im = water["wide"].crop((phase, 0, phase + W, water["wide"].height))
-        img.paste(im, (0, water["y0"] + off - top), im)
+        img.paste(im, (0, self._overlay_row(water)), im)
 
     def render(self, now, dt):
         """The next frame, dt seconds on, with the clock showing `now`."""

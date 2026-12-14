@@ -79,19 +79,26 @@ class Tuning:
     SWIM_DRAG = 24.0      # px/s/s it eases off by (so a stroke lifts him SWIM_KICK**2 / 2 / SWIM_DRAG: 3 px)
     SWIM_SINK = 8.0       # px/s at most as he sinks back
     SWIM_TREAD = 2.5      # times slower his strokes treading water
-    # Wading: water up to his chest (a scene's "surface"). The game counts him in the water
-    # while a point WET_AT of the way up him is under its surface (SMB3: 12 px up a 16 px
-    # Mario, at his head's tile), so he walks the floor in the water and his jumps start
-    # as a stroke up out of it: up at WADE_RISE, slowed by WADE_DRAG, then out into the air
-    # (SMB3: -$20 off the floor, 1/16 a frame of drag, then leaping out). Coming back down
-    # into it, the water stops him dead at the surface, across too, and he sinks back to
-    # the floor from a standstill at WADE_SINK (SMB3: 1/16 every other frame, at most $20).
-    # (No other game's scenes wade yet: these are SMB3's.)
-    WET_AT = 0.75
-    WADE_RISE = rising(0x20)   # 83 px/s
-    WADE_DRAG = pull(1)        # 109 px/s/s
+    # Wading: water at the floor, up to part of him (a scene's "surface", or SMW's layer-3 water). The game
+    # counts him in the water by points of him: SMW's, its center (WET_AT of the way up him) and his head
+    # (WET_HEAD): to go in, the water has to cover both; once in he stays while it covers the center, and with
+    # his head out he can't stroke but only jump out (up and jump: out at 5.4 px a frame; he's out of it as his
+    # head clears). So he walks the floor in the water and his jumps start as a stroke up out of it: up at
+    # WADE_RISE, slowed by WADE_DRAG, then out into the air. Coming back down into it, the water stops him dead
+    # (SMW: its vertical speed; here across too) the moment his head's under, and he sinks back to the floor from
+    # a standstill at WADE_SINK. (SMW: stroke off the floor $D0, 3 px a frame up; the water's pull 2/16 every 4th
+    # frame; he sinks at most $40. Its water is the layer-3 overlay's: see CURRENT_SPEED.)
+    WET_AT = 14 / 24           # SMW: 14 px up a 24 px Mario, his center
+    WET_HEAD = 1.0             # ...and his head, the top of him
+    WADE_RISE = rising(0x30)   # 125 px/s
+    WADE_DRAG = pull(0.5)      # 54 px/s/s
     WADE_SINK = pull(0.5)      # 54 px/s/s
-    WADE_SINK_CAP = rising(0x20)   # 83 px/s
+    WADE_SINK_CAP = rising(0x40)   # 167 px/s
+    # SMW's layer-3 water (Mondo's tide and the stationary water of Vanilla Secret 3, Chocolate Island 1's sub
+    # area, Cookie Mountain's and Yoshi's Island 4): it has a current, pushing him left, 1 px a frame while he
+    # idles swimming and 1/2 on the floor, a walk or swim in it changed by 1/4 (floor) or 1/2 (swimming) of that
+    # (SMWDisX bank_00.asm:10636-10675). Slowed as speeds across are; the scene sets it from the water's drift.
+    CURRENT_SPEED = slowed(60)   # 14 px/s for each px a frame
     # A waterfall pours down on him (SMB3: every frame in one, his speed down gains 1.5/16
     # px a frame more, up to $3C, and a spray splashes on his head): his jumps and strokes
     # are pulled down that much harder, and he sinks back faster.
@@ -312,6 +319,16 @@ class SMB3(Tuning):
     # prg008.asm:6343-6360 while Player_InAir is 0), applies it, and takes it out again (1828-1852):
     # so it's on top of his own walk, even standing still. Slowed as speeds across are.
     BELT_SPEED = slowed(60)    # 14 px/s (SMB3: 1 px a frame)
+    # Wading (3-Hammer Brother 2 & 3, 7-2, 3-8's floating water): the game counts him in the water while a point
+    # 12 px up a 16 px Mario, at his head's tile, is under its surface (the one point: no head test as SMW's). He
+    # starts a jump as a stroke off the floor (-$20), 1/16 a frame of drag, and sinks back from a standstill
+    # (1/16 every other frame, at most $20).
+    WET_AT = 0.75
+    WET_HEAD = 0.75
+    WADE_RISE = rising(0x20)   # 83 px/s
+    WADE_DRAG = pull(1)        # 109 px/s/s
+    WADE_SINK = pull(0.5)      # 54 px/s/s
+    WADE_SINK_CAP = rising(0x20)   # 83 px/s
     GAME = {
         "BULLET_SPEED": slowed(90),    # (SMB3: $18, 1.5 px a frame)
     }
@@ -378,13 +395,15 @@ ABOUT = (
     Value("WATER_GRAVITY", "Water", "px/s/s", "things falling in water"),
     Value("WATER_PACE", "Water", "x", "things in water go across at this times their speed"),
     Value("WATER_FALL_CAP", "Water", "px/s", "as fast as things fall in water"),
-    Value("WET_AT", "Water", "x", "wading: how far up him the water has to be to count him in it"),
+    Value("WET_AT", "Water", "x", "wading: how far up him the water has to be to keep him in it (SMW: his center)"),
+    Value("WET_HEAD", "Water", "x", "wading: how far up him the water has to be to take him in (SMW: his head)"),
     Value("WADE_RISE", "Water", "px/s", "wading: a jump starts as a stroke up out of the water at this"),
     Value("WADE_DRAG", "Water", "px/s/s", "wading: ...slowed by this"),
     Value("WADE_SINK", "Water", "px/s/s", "wading: sinking back to the floor"),
     Value("WADE_SINK_CAP", "Water", "px/s", "wading: the fastest he sinks"),
     Value("WATERFALL_PULL", "Water", "px/s/s", "under a waterfall: how much harder his jumps and strokes are pulled down"),
     Value("WATERFALL_SINK", "Water", "x", "under a waterfall: times faster he sinks at most"),
+    Value("CURRENT_SPEED", "Water", "px/s", "a current in the water (SMW's layer 3): each px a frame it pushes him by, standing in it"),
     Value("SPLASH_FRAME", "Water", "s", "each frame of the splash as he goes in or out of the water"),
     Value("SPRAY_FRAME", "Water", "s", "each frame of a waterfall's spray on his head"),
     Value("ICE_SLOW", "Ice", "x", "his progress on ice, times his walk (his feet go twice as fast)"),
