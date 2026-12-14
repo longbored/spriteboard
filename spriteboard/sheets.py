@@ -33,6 +33,7 @@ MAP_EXAMPLE = ROOT / "sheets.example.json"
 MAP_LOCAL = ROOT / "sheets.json"
 # sheets made here from the others, and what makes them (not downloads)
 BUILT = {"smw/built/scenes": "tools/build_scenes.py", "smw/built/scene-tiles": "tools/build_scenes.py",
+         "smw/built/scene-water": "tools/build_scenes.py",
          "smb3/built/scene-tiles": "tools/build_scenes.py"}
 # Your own sprites: sprites.json (not committed) is read over the repo's entries, by
 # name, so any sprite can come from a file of yours laid out your way (its own sheet,

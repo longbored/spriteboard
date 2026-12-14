@@ -128,7 +128,7 @@ class Board:
         rewrites scenes.json and the scene sheets; the Sheets and Games tabs save sheets.json, and the
         areas, levels and games in games.json or games.example.json)."""
         folder = THEME_FILE.parent
-        built = [sheet_path(s) for s in ("smw/built/scenes", "smw/built/scene-tiles", "smb3/built/scene-tiles")]
+        built = [sheet_path(s) for s in ("smw/built/scenes", "smw/built/scene-tiles", "smw/built/scene-water", "smb3/built/scene-tiles")]
         files = list(folder.glob("*.json")) + [f for f in built if f is not None and f.exists()]
         files += [f for f in (MAP_EXAMPLE, MAP_LOCAL, SPRITES_LOCAL, TUNING_LOCAL, LEVELS_EXAMPLE, LEVELS_LOCAL) if f.exists()]
         return tuple(sorted((f.name, f.stat().st_mtime) for f in files))
@@ -330,7 +330,9 @@ class Board:
         if h.waterfall:
             parts.append("in a waterfall")
         elif h.water_top not in (None, float("inf")):
-            rising = f", rising to {s.float_rise} height and falling" if s.level.get("floating") else ""
+            tide = s.floor["tide"]
+            rising = ("" if not s.level.get("floating") else f", rising and falling between map y {tide[0]} and {tide[1]}" if tide
+                      else f", rising to {s.float_rise} height and falling")
             parts.append(f"wading (the water from row {s._surface_row()} down{rising})")
         elif h.water_top is not None:
             parts.append("under water")

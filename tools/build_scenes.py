@@ -34,7 +34,9 @@ colors swapped and a pixel or two set (SMWTiles.near), else in 8x8 quarters
 (SMWTiles.quarters); one on none even so is cut from the stage into
 SMW/scene-tiles.png (today there are none). The animated tiles in view are
 listed for the board to cycle (smw.TILE_ANIMS), and the background window
-(every frame, if it's animated) is cut into SMW/scenes.png.
+(every frame, if it's animated) is cut into SMW/scenes.png. A water overlay (a moving part with a
+"drift") isn't cut into the tiles: its 16 px repeating column goes into SMW/scene-water.png, and the
+scene's "water" says where, for the board to draw.
 """
 import json
 import sys
@@ -43,7 +45,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import smw  # noqa: E402
-from spriteboard.mario.levels import LevelCatalog, moving_offset  # noqa: E402
+from spriteboard.mario.levels import LevelCatalog, is_water, moving_offset, tide_limits  # noqa: E402
 from spriteboard.sheets import open_sheet, sheet_ids, sheet_map, sheet_path  # noqa: E402
 
 import numpy as np
@@ -116,14 +118,52 @@ def layer_window(arr, x, y, w, h, dx=0, dy=0):
     return out
 
 
+def water_column(arr):
+    """A water overlay's (RGBA pixels, its map's size) repeating column, for the board to tile across and
+    drift: (the 16 px wide strip of its rows from the first with any water, on an even row, its pixels
+    of the image's columns 0..15, y0). The image stores the see-through water as a checkerboard
+    (every other pixel); each 2x2 of it, aligned as the image is, becomes one color at half alpha, so
+    the water is smooth and half see-through. The wave's own pixels stay as drawn."""
+    assert (arr[:, :-16] == arr[:, 16:]).all(), "the water doesn't repeat every 16 px"
+    y0 = int(np.nonzero(arr[..., 3].any(axis=1))[0].min()) // 2 * 2
+    col = arr[y0:, :16].copy()
+    out = col.copy()
+    for y in range(0, col.shape[0] - 1, 2):
+        for x in range(0, 16, 2):
+            blk = col[y:y + 2, x:x + 2]
+            a = blk[..., 3] > 0
+            if a.sum() == 2 and a[0, 0] == a[1, 1]:         # (the two corners of a diagonal)
+                out[y:y + 2, x:x + 2, :3] = blk[a][:, :3].mean(axis=0).round().astype(np.uint8)
+                out[y:y + 2, x:x + 2, 3] = 128
+    return out, y0
+
+
 def piece_moving(level, row):
     """A scene's moving part on its map (levels.py: "motion", the scene's own "moving"): None if the
-    map has none or the scene leaves it out, else (the part's sheet ID, its layer, dx, dy)."""
+    map has none or the scene leaves it out or the board draws it itself (a water overlay, piece_water),
+    else (the part's sheet ID, its layer, dx, dy)."""
     part = LEVELS.moving_part(level["sheet"])
-    off = moving_offset(part, row[1] if len(row) > 1 else {}) if part else None
+    off = moving_offset(part, row[1] if len(row) > 1 else {}) if part and not is_water(part) else None
     if off is None:
         return None
     return part["sheet"], part.get("layer", "behind"), off if part.get("axis") == "x" else 0, off if part.get("axis") == "y" else 0
+
+
+def piece_water(level, row):
+    """A scene's water overlay (a moving part the board draws, levels.py is_water): None if the map has none
+    or the scene leaves it out, else (the part, its offset when the scene starts, its tide [upper, lower]
+    or None). A tide holds the start offset between its limits."""
+    part = LEVELS.moving_part(level["sheet"])
+    if not part or not is_water(part):
+        return None
+    opts = row[1] if len(row) > 1 else {}
+    off = moving_offset(part, opts)
+    if off is None:
+        return None
+    tide = tide_limits(part, opts)
+    if tide:
+        off = max(tide[0], min(tide[1], off))
+    return part, off, tide
 
 
 def piece_underwater(level, x, row):
@@ -279,6 +319,7 @@ class Search:
 
 SMW_ATLAS = "smw/built/scenes"
 SMW_EXTRA = "smw/built/scene-tiles"     # stage tiles on none of SMW_SHEETS
+SMW_WATER = "smw/built/scene-water"     # each water overlay's repeating 16 px column, side by side (see water_column)
 _MISC = "smw/misc/"
 # Where SMW stage tiles are looked for: every tileset sheet, then the loose
 # foreground tiles (still and animated), pipes and objects. Each scene takes a
@@ -468,6 +509,15 @@ def build_smw(theme):
             layers[name] = np.asarray(sheet(name))
         return layers[name]
 
+    waters = {}
+
+    def water(part):
+        """A water overlay's column (water_column) as [x in the water atlas, rows, y0], and its pixels."""
+        if part["sheet"] not in waters:
+            col, y0 = water_column(np.asarray(sheet(part["sheet"])))
+            waters[part["sheet"]] = ([16 * len(waters), col.shape[0], y0], col)
+        return waters[part["sheet"]][0]
+
     def bg_window(bg, frame, bx, by, fill, behind=None):
         """64x32 of a background panel from (bx, by), wrapping around across and
         down; its placeholder sky filled with `fill` (the level's sky color)."""
@@ -617,11 +667,17 @@ def build_smw(theme):
                 del c[2]["sheet"]
                 if not c[2]:
                     c.pop()
+            wet = piece_water(level, row)
             scenes.append({"level": level["name"], "image": SMW_ATLAS, "x": x, "top": top,
                            "tileset": main, "dx": x - gx0, "dy": top - gy0, "grid": grid,
                            "bg": refs, "fps": bg["fps"], "bg_at": [bx, by],
                            "background": "black",     # (opaque: the game's own background and sky)
                            "underwater": bool(facts["underwater"])})
+            if wet:             # (a water overlay: the board draws it over everything, drifting, rising and falling)
+                part, off, tide = wet
+                ax, rows, y0 = water(part)
+                scenes[-1]["water"] = {"image": SMW_WATER, "x": ax, "rows": rows, "y0": y0, "offset": off, "drift": part["drift"],
+                                       **({"tide": tide} if tide else {})}
             if smw.fish_layer(level["sheet"]):
                 band = fish_band(top)
                 if band is not None:     # the fish across the whole layer, 8 cells wide
@@ -637,6 +693,13 @@ def build_smw(theme):
         for i, im in enumerate(cells):
             atlas.paste(im, (i % 16 * W, i // 16 * H))
         save(atlas, SMW_ATLAS, optimize=True)
+        if waters:
+            out = Image.new("RGBA", (16 * len(waters), max(c.shape[0] for _, c in waters.values())))
+            for (at, col) in waters.values():
+                out.paste(Image.fromarray(col), (at[0], 0))
+            save(out, SMW_WATER, optimize=True)
+        else:
+            sheet_path(SMW_WATER).unlink(missing_ok=True)
         if extra:
             out = Image.new("RGBA", (16 * len(extra), 16))
             for i, a in extra.values():
@@ -650,7 +713,8 @@ def build_smw(theme):
               f"({n_swapped} with colors swapped or pixels set, {n_quarters} in 8x8 quarters), "
               f"{n_fill} plain color, "
               f"{len(extra)} distinct tiles cut from the stages into {SMW_EXTRA}; "
-              f"{whole} scenes all from sheets; backgrounds in {SMW_ATLAS}")
+              f"{whole} scenes all from sheets; backgrounds in {SMW_ATLAS}; "
+              f"{len(waters)} water overlays in {SMW_WATER}")
     return scenes
 
 

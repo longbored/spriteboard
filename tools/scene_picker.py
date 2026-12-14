@@ -19,7 +19,11 @@ stretches of the panel, x from 0 to 64). SMB3's dark areas give their enemies te
 outlines: "outlines": "teal", the same way (the level's, or a scene's own).
 A scene on a map that has a moving part (games.example.json: the part's "motion") can say where it has
 it, "moving": a number (its offset along the part's axis, px) or false (left out); without it the part
-is where the game starts it. Only the built image shows it (tools/build_scenes.py).
+is where the game starts it. Only the built image shows it (tools/build_scenes.py), except SMW's water overlays,
+which the board draws itself, drifting; for a part that is a "tide" (Mondo 1-2's water) a scene can also say
+"tide": [upper, lower] (offsets in the part's range: the water rises and falls between them). A scene of
+a level with "floating": true (SMB3 3-8) can say "tide": [upper, lower] too, the map y of the water's surface at its
+highest and lowest (floating.py); without it the water rises to random heights.
 A scene's own "group" (of look-alike levels: games.example.json; a place on the map says
 it in the Sheets tab instead), "enemies" (added to its group's pool: the fish in a level's
 water room) and "no_enemies" (held back), set in mario.json, are kept as they are.
@@ -141,6 +145,8 @@ def save(req):
     tops = [p[3] for p in pieces]
     top = max(set(tops), key=tops.count)
     rows = []
+    part = LevelCatalog().moving_part(sheet) if game == "SMW" else None
+    floating = bool(i is not None and levels[i].get("floating"))
     all_ice = all(v is True for v in ice)
     for p, o, w, sk, v, tl in zip(pieces, opts_in, water, sunk, ice, teal):
         opts = {}
@@ -156,6 +162,15 @@ def save(req):
             opts["outlines"] = "teal"                 # a dark area in a level that isn't all dark
         if o.get("moving") is False or (isinstance(o.get("moving"), (int, float)) and not isinstance(o.get("moving"), bool)):
             opts["moving"] = o["moving"] if o["moving"] is False else round(o["moving"])    # (its moving part's offset, or left out)
+        tide = o.get("tide")
+        if (isinstance(tide, list) and len(tide) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in tide)
+                and (floating or (part and part.get("kind") == "tide"))):
+            tide = sorted(round(v) for v in tide)
+            if part and not floating:
+                lo, hi = part.get("range", tide)
+                tide = [max(min(lo, hi), min(max(lo, hi), v)) for v in tide]
+            if tide[0] < tide[1]:
+                opts["tide"] = tide                   # (its water rises and falls between these: a tide part's offsets, or a floating level's map y)
         for key in ("group", "enemies", "no_enemies"):
             if o.get(key):
                 opts[key] = o[key]                    # its own group, enemies added and held back (set in mario.json), kept

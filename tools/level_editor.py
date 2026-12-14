@@ -397,7 +397,8 @@ def clean_motion(motion, cat, sheet):
     """A moving part's "motion" as the files keep it (levels.py), or ValueError: its map ("of": a
     stage map of this game, the part's own size), "kind", "layer", for a part that moves its "axis"
     and "range" [min, max] (min <= max) with "start" inside it, an optional "path" ([[camera x,
-    offset], ...], by camera x) and its "about"."""
+    offset], ...], by camera x), an optional "drift" (px a game frame its texture slides across, a
+    front part's) and its "about"."""
     game = game_of(sheet)
     of = motion.get("of")
     if of not in cat.sheets or game_of(of) != game or (cat.sheets[of].get("role") == "moving") or of == sheet:
@@ -432,6 +433,12 @@ def clean_motion(motion, cat, sheet):
             if sorted(p[0] for p in path) != [p[0] for p in path] or len({p[0] for p in path}) != len(path):
                 raise ValueError("path goes by camera x, each once, in order")
             out["path"] = path
+    if motion.get("drift") not in (None, "", 0):         # (a front part's texture sliding across: px a game frame)
+        try:
+            drift = float(motion["drift"])
+        except (TypeError, ValueError):
+            raise ValueError("drift is a number of px a game frame (-1: left)")
+        out["drift"] = int(drift) if drift == int(drift) else drift
     out["about"] = " ".join(str(motion.get("about") or "").split())
     if not out["about"]:
         out.pop("about")

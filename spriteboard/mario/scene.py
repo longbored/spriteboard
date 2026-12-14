@@ -14,9 +14,9 @@ from ..scene import GROUND_Y, Scene, W, H, clamp
 from ..catalog import VARIANTS, Catalog, game_of
 from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme
 from ..sprites import Sprite
-from .common import HERO_W, PANEL_FRAME, SLOWDOWN, STAND_MAX, STAND_MIN, art_height, edge_gap, frames, minute_of
+from .common import FPS, HERO_W, PANEL_FRAME, SLOWDOWN, STAND_MAX, STAND_MIN, art_height, edge_gap, frames, minute_of
 from .enemies import SKIP, enemy_class, make_enemy
-from . import floating
+from . import floating, tide
 from .games import local_overrides, repo_overrides, tuning, use_overrides
 from .hero import FEET, Hero
 from .levels import LevelCatalog
@@ -27,7 +27,7 @@ CLOCK_RISE = 12.0     # px/s as the clock floats up out of a stomped enemy
 CLOCK_RISE_FAST = 45.0  # ...out of a fish under the hero's feet, so it doesn't sit on him
 WATER = (32, 56, 236)  # underwater background on the maps
 FADE_TIME = 0.5       # s to black, and back, leaving by a door or pipe (SMW: 15 steps, one every 2 frames)
-DRIFT_SCALE = SLOWDOWN  # a background layer's drift, slowed like everything else (SMW's 15 px/s fish: 3.5)
+DRIFT_SCALE = SLOWDOWN  # a background layer's drift, slowed like everything else (SMW's 15 px/s fish: 3.5; its water's 60 px/s: 14)
 # The clock only turns over to a new minute when the hero lands on something
 # right as the minute changes. Before each minute no new enemies come for a
 # while, then one is sent in so the hero, waiting for it, lands on it on time.
@@ -46,7 +46,7 @@ SMB3_FALLING_WATER = ("33332233", "23322223", "22223322", "32233332",
                       "33333333", "33333333", "33333333", "33333333")
 SMB3_WATER_STEPS = 4
 # SMB3's floating water (3-8, floating.py): WATER_ROWS rows from the surface down, a row of
-# the game's wave blocks (see-through over the wave) over its plain water (the theme's
+# the game's wave blocks (see-through over the wave) over its plain water, opaque (the theme's
 # "floating_water"); with no tiles here, flat blue under a green line
 WATER_ROWS = 3 * H
 WATER_BLUE, WATER_GREEN = (66, 64, 255), (92, 228, 48)
@@ -122,7 +122,7 @@ class MarioScene(Scene):
                 continue
             self.enemy_kinds[kind] = self._load_enemy(kind)
 
-        built, self.drifts = {}, {}
+        built, self.drifts, self.waters = {}, {}, {}      # (the drifting fish layers, SMW's water overlays: by scene)
         donuts = {}                                  # (level, x, top): [(x0, x1, y), ...] (SMB3's donut lifts)
         donut_tiles = {tuple(c) for spec in theme.get("games", {}).values() for c in spec.get("donut_tiles", [])}
         self.water_bands = {}                        # game: (frames, seconds a step) of a floating level's water
@@ -231,6 +231,9 @@ class MarioScene(Scene):
                 if floor["ice"] is None and facts["slippery"]:
                     floor["ice"] = True
                 floor["night"] = night
+                # a floating level's own tide: the map y of the water's highest and lowest (floating.py)
+                have = opts.get("tide")
+                floor["tide"] = sorted(round(v) for v in have) if level.get("floating") and isinstance(have, list) and len(have) == 2 else None
                 if floor["surface"] is not None or floor["waterfall"]:
                     underwater = True
                 # donut lifts in the floor: [(x0, x1, y), ...], the panel's x and the top of the tile
@@ -394,6 +397,15 @@ class MarioScene(Scene):
                 for i, xy in enumerate(sc["drift"]):
                     band.paste(cut(xy), (i * W, 0))
                 self.drifts[key] = (Sprite.from_image(band), sc["drift_speed"] * DRIFT_SCALE)
+            if "water" in sc:            # a water overlay in front of everything, drifting (and rising and falling)
+                w = sc["water"]
+                col = sheet(w["image"]).crop((w["x"], 0, w["x"] + 16, w["rows"]))
+                wide = Image.new("RGBA", (W + 16, w["rows"] + 8))        # (the column across, and its last row held on below)
+                for x in range(0, W + 16, 16):
+                    wide.paste(col, (x, 0))
+                    for y in range(w["rows"], w["rows"] + 8):
+                        wide.paste(col.crop((0, w["rows"] - 1, 16, w["rows"])), (x, y))
+                self.waters[key] = {**w, "wide": wide}
             return
         tiles = sheet(sc.get("tileset") or data["tileset"])
         img = self._from_tiles(tiles, sc, sheet)
@@ -655,17 +667,22 @@ class MarioScene(Scene):
         panel, H or more: below it). None if the level isn't floating."""
         if not self.level.get("floating"):
             return None
+        if self.floor["tide"]:           # (its own limits, on the map: the panel's top row is the scene's top)
+            return floating.row(self._rise, self.float_t, self.level["pieces"][self.piece_i][5][2] - floating.SURFACE_BASE)
         return floating.row(self._rise, self.float_t)
 
     @property
     def _rise(self):
         """This rise and fall of a floating level's water: PosV a game frame (floating.py)."""
+        if self.floor["tide"]:
+            return floating.rise_between(*self.floor["tide"])
         return floating.rise_to(floating.peak_row(self.float_rise, art_height(self.hero.look.stand)))
 
     def _next_rise(self):
         """How high the water goes next: to his feet, over his head, or over everything
-        (floating.RISES: over everything half as often)."""
-        self.float_rise = random.choices(list(floating.RISES), list(floating.RISES.values()))[0]
+        (floating.RISES: over everything half as often). A scene with a tide always goes between its limits."""
+        if not self.floor["tide"]:
+            self.float_rise = random.choices(list(floating.RISES), list(floating.RISES.values()))[0]
 
     def _floating_top(self):
         """Hero.water_top on a floating level: px over the ground of the surface now, or None
@@ -1222,10 +1239,11 @@ class MarioScene(Scene):
             im = fr.get()
             img.paste(im, (int(hero.x) + (HERO_W - fr.w) // 2, head - 16 + bob), im)
 
-    def _paint_water(self, img, scene):
+    def _paint_water(self, img):
         """A floating level's water band, from its surface down to the panel's foot: over the
-        scenery's hills, behind its floor (the blocks stand in it, the water showing through
-        their gaps), under the sprites (SMB3 3-8). Nothing while the surface is below the panel."""
+        scenery and its floor (the blocks sink into it), under the sprites (SMB3 3-8). Its body is
+        opaque; only the row of waves shows what's behind, above the wave. Nothing while the
+        surface is below the panel."""
         row = self.water_row
         if row is None or row >= H:
             return
@@ -1235,8 +1253,17 @@ class MarioScene(Scene):
         x0 = -(self.level["pieces"][self.piece_i][5][1] % 16)       # (the blocks on the map's 16 px grid)
         im = band.crop((-x0, top - row, W - x0, H - row))
         img.paste(im, (0, top), im)
-        floor = scene.crop((0, GROUND_Y - 1, W, H))                 # (from the blocks' top outline down)
-        img.paste(floor, (0, GROUND_Y - 1), floor)
+
+    def _paint_overlay(self, img, water):
+        """An SMW water overlay (scenes.json "water") in front of everything: its 16 px column tiled across,
+        drifting by its "drift" (px a game frame, slowed like the fish's), at its offset down from where the map has
+        it at rest: the scene's, or the tide's now."""
+        _, x, top = self.level["pieces"][self.piece_i][5]
+        shift = int(self.t * -water["drift"] * FPS * DRIFT_SCALE)
+        phase = (x + shift) % 16
+        off = tide.offset(water["offset"], *water["tide"], self.on_piece) if "tide" in water else water["offset"]
+        im = water["wide"].crop((phase, 0, phase + W, water["wide"].height))
+        img.paste(im, (0, water["y0"] + off - top), im)
 
     def render(self, now, dt):
         """The next frame, dt seconds on, with the clock showing `now`."""
@@ -1277,7 +1304,7 @@ class MarioScene(Scene):
                 img.paste(tile, (box[0] - 1, y), tile)
         for box, tile, drop in falling:
             img.paste(tile, (box[0], box[1] + round(drop)), tile)
-        self._paint_water(img, im)
+        self._paint_water(img)
 
         for e in cast:
             if not e.behind_scenery:
@@ -1293,6 +1320,9 @@ class MarioScene(Scene):
             for bx, by, age in self.bubbles:
                 x = round(bx + 0.8 * math.sin(age * 5) - im.width / 2)
                 img.paste(im, (x, round(by - im.height / 2)), im)
+        water = self.waters.get(self.level["pieces"][self.piece_i][5])
+        if water:                    # (in front of everything, as the game draws its layer 3)
+            self._paint_overlay(img, water)
         drift = self.drifts.get(self.level["pieces"][self.piece_i][5])
         if drift:                    # (in front of everything, as the game draws its fish)
             band, speed = drift
@@ -1311,7 +1341,7 @@ class MarioScene(Scene):
 def _water_band(spec, src):
     """A floating level's water: (steps, seconds a step), each step a band W + 16 px wide
     (to start anywhere on the blocks' 16 px grid) and WATER_ROWS deep, row 0 the top of the
-    wave blocks, see-through over the wave. spec: the theme's "floating_water", its tiles
+    wave blocks, see-through over the wave, the body under it opaque. spec: the theme's "floating_water", its tiles
     cut from src; with none, one step of flat blue under a green line."""
     width = W + 16
     if spec is None:
@@ -1319,7 +1349,7 @@ def _water_band(spec, src):
         for x in range(width):
             band.putpixel((x, 0), WATER_GREEN + (255,))
         return [band], 1.0
-    body = _cut(src, spec["body"], (16, 16), spec["transparent"]).get()
+    body = _cut(src, spec["body"], (16, 16), None).get()          # (opaque: no see-through color)
     steps = []
     for xy in spec["wave"]:
         wave = _cut(src, xy, (16, 16), spec["transparent"]).get()

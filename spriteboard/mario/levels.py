@@ -31,9 +31,13 @@ layer-2 stage part that shifts as a whole; "tide": the rising and falling water;
 "axis" ("x" or "y", not for a still), "range" [min, max] (the offset in map pixels, positive
 = right / down), "start" (where the game has it when the level loads: a scene's default), "path"
 (optional: [[camera x, offset], ...], the game's offset by the camera's left edge; a scene at x is
-about camera x - 96) and "about" (a plain sentence). A scene says "moving" in its own settings: a number (its
-offset), false (the part left out), or nothing (the part's "start"); it changes nothing but the built image
-(tools/build_scenes.py draws the part into it), the board doesn't read it.
+about camera x - 96), "drift" (optional, a front part: px a game frame its texture slides across relative to
+the stage, -1 is left, as SMW's water ripples; the board draws such a part itself, over everything, and the
+build doesn't bake it into the scene's tiles) and "about" (a plain sentence). A scene says "moving" in its own
+settings: a number (its offset), false (the part left out), or nothing (the part's "start"). For any part but
+a drifting one it changes nothing but the built image (tools/build_scenes.py draws the part into it), the board
+doesn't read it. A scene on a "tide" part can also say "tide": [upper, lower], offsets in its range (upper <
+lower: the high and low tide), and its water then rises and falls between them on the board (tide_limits()).
 
 A scene gets each of its facts (facts()) from the first of these that sets it: the
 scene's own settings (the 5th item of a piece in mario.json), its area, its image's entry
@@ -62,7 +66,7 @@ DETAILS = ("name", "images", "page")
 FACTS = ("underwater", "slippery", "night", "indoor", "background", "sky", "bg_shift", "bg_repeat")
 
 # what a moving part's "motion" says (see above), in the order they're written
-MOTION_KEYS = ("of", "kind", "layer", "axis", "range", "start", "path", "about")
+MOTION_KEYS = ("of", "kind", "layer", "axis", "range", "start", "path", "drift", "about")
 
 # what an SMW map image says of itself (its "sheets" entry), the part of FACTS that's the map's
 MAP_FACTS = ("background", "sky", "bg_shift", "bg_repeat")
@@ -123,6 +127,23 @@ def moving_offset(part, opts):
         lo, hi = part.get("range", [-10 ** 6, 10 ** 6])
         return max(min(lo, hi), min(max(lo, hi), round(have)))
     return part.get("start", 0)
+
+
+def is_water(part):
+    """Whether a moving part (moving_part()) is drawn by the board itself, in front of everything:
+    one with a front layer and a "drift" (SMW's water overlays)."""
+    return part.get("layer") == "front" and bool(part.get("drift"))
+
+
+def tide_limits(part, opts):
+    """A scene's tide on a "tide" part: [upper, lower] (its "tide", the offsets of its high and low tide, upper
+    < lower, inside the part's range), or None: the scene's water stays where "moving" has it."""
+    have = (opts or {}).get("tide")
+    if part.get("kind") != "tide" or not isinstance(have, (list, tuple)) or len(have) != 2:
+        return None
+    lo, hi = part.get("range", [-10 ** 6, 10 ** 6])
+    up, low = (max(min(lo, hi), min(max(lo, hi), round(v))) for v in sorted(have))
+    return [up, low] if up < low else None
 
 
 def path_offset(path, cam_x):

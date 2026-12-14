@@ -164,7 +164,7 @@
     const lv = s.level && levelOf(s.level);
     const ar = areas.html();                 // (a stage map: its areas first, its image in a fold)
     const part = moving(s)
-      ? `<p class="small note">A moving part of <strong>${esc(lv ? lv.name : s.level || "its level")}</strong>: the board doesn't animate it, but a scene on its map can have it placed (the Scenes tab's Moving part).</p>` : "";
+      ? `<p class="small note">A moving part of <strong>${esc(lv ? lv.name : s.level || "its level")}</strong>: a scene on its map places it (the Scenes tab's Moving part). The board keeps it still, except that water drifts and can rise and fall.</p>` : "";
     $("sh-form").innerHTML = `<div class="sp-form-body">
       <div class="sp-head"><h3>${esc(heading(s))}</h3><span class="muted">${esc(moving(s) ? "Moving part" : S.kinds[s.kind] || s.kind)}</span></div>
       ${part || `<p class="small">${s.uses ? `For ${esc(s.uses)}.` : `<span class="muted">Not used by the board (yet): nothing needs it.</span>`}
@@ -219,7 +219,7 @@
 
   // --- a moving part's motion ---------------------------------------------------------------
 
-  const MOTION_KEYS = ["of", "kind", "layer", "axis", "range", "start", "path", "about"];
+  const MOTION_KEYS = ["of", "kind", "layer", "axis", "range", "start", "path", "drift", "about"];
   const ordered = (m) => Object.fromEntries(MOTION_KEYS.filter((k) => m[k] !== undefined).map((k) => [k, m[k]]));
   function motionDraft(s) {
     if (s.motion) return JSON.parse(JSON.stringify(s.motion));
@@ -231,12 +231,14 @@
     const m = { ...M };
     if (m.kind === "still") { delete m.axis; delete m.range; delete m.start; delete m.path; }
     if (!m.path || !m.path.length) delete m.path;
+    if (m.layer !== "front" || !Number.isFinite(m.drift) || m.drift === 0) delete m.drift;      // (only a front part's texture drifts)
     if (!(m.about || "").trim()) delete m.about; else m.about = m.about.trim().replace(/\s+/g, " ");
     return ordered(m);
   }
   const motionDirty = () => { const s = sheetOf(sel); return !!M && JSON.stringify(motionOut()) !== JSON.stringify(ordered(s.motion || {})); };
   function motionError() {
     if (!M.of) return "Pick the map it moves over.";
+    if (M.drift !== undefined && !Number.isFinite(M.drift)) return "The drift is a number of px a game frame.";
     if (M.kind === "still") return "";
     const [lo, hi] = M.range;
     if (![lo, hi, M.start].every(Number.isFinite)) return "The range and start are numbers.";
@@ -250,7 +252,7 @@
     const sel_ = (id, pairs, v) => `<select id="${id}">${pairs.map(([k, l]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
     const [lo, hi] = M.range || [0, 0];
     return `<div class="sp-sec" id="mv-sec"><strong class="small">Motion</strong>
-      <p class="small muted">How this part moves over its map: the whole image shifts together along one axis. A scene (Scenes tab) picks one offset in the range; the board doesn't animate it.</p>
+      <p class="small muted">How this part moves over its map: the whole image shifts together along one axis. A scene (Scenes tab) picks one offset in the range; the board doesn't animate it, except a tide part (a scene can have its water rise and fall) and a front part with a drift (its ripples slide across).</p>
       <div class="sp-grid">
         <label for="mv-of">Moves over</label>
         <div>${sel_("mv-of", [["", "(pick a map)"], ...maps.map((m) => [m.id, m.label])], M.of)}
@@ -259,6 +261,8 @@
         ${sel_("mv-kind", [["slide", "slide: a solid stage part that shifts"], ["tide", "tide: water that rises and falls"], ["still", "still: never moves"]], M.kind)}
         <label for="mv-layer">Drawn</label>
         ${sel_("mv-layer", [["behind", "behind the stage, over the background"], ["front", "in front of everything"]], M.layer)}
+        ${M.layer === "front" ? `<label for="mv-drift">Drift</label>
+        <input type="number" step="any" id="mv-drift" value="${M.drift ?? ""}" placeholder="none" title="px a game frame its texture slides across relative to the stage (-1: left, as SMW's water ripples): the board draws it itself over everything, drifting, and the build leaves it out of the scene's tiles">` : ""}
         ${still ? "" : `<label for="mv-axis">Axis</label>
         ${sel_("mv-axis", [["x", "across (x)"], ["y", "down (y)"]], M.axis)}
         <label>Range</label>
@@ -288,6 +292,7 @@
     else if (id === "mv-max") M.range = [M.range[0], parseInt(v, 10)];
     else if (id === "mv-start") M.start = parseInt(v, 10);
     else if (id === "mv-about") M.about = v;
+    else if (id === "mv-drift") { if (v.trim() === "") delete M.drift; else M.drift = parseFloat(v); }
     else if (id === "mv-path") {
       try { const p = JSON.parse(v || "[]"); if (Array.isArray(p)) M.path = p; } catch (e) { return; }
     } else if (id === "mv-off" || id === "mv-offn") {

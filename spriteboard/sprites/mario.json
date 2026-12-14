@@ -813,7 +813,7 @@
             "game": "SMW",
             "top": 328,
             "pieces": [
-                [1696, 0, 48, 328, {"moving": 65}]
+                [1696, 0, 48, 328, {"moving": 64, "tide": [0, 112]}]
             ],
             "enemies": {
                 "smw_koopa_red": 4
@@ -1379,7 +1379,7 @@
             "sky": [181, 235, 242],
             "top": 200,
             "floating": true,
-            "_floating": "the water rises and falls (floating.py): each time to his feet, over his head, or over everything (half as often), on both pieces",
+            "_floating": "the water rises and falls (floating.py): each time to his feet, over his head, or over everything (half as often), on both pieces; or between a piece's own \"tide\": [upper, lower] (map y of the surface)",
             "pieces": [
                 [1408, 0, 48],
                 [160, 0, 48, 328]

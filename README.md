@@ -103,13 +103,15 @@ now (how it's put together, what's been checked, what's still open), see
   when he leaves 3-8); 3-8's other enemy is the odd green Koopa.
   3-8's water rises and falls at the game's speeds (its AutoScroll_Floating:
   ramping up to 1/4 px a frame and back), on both scenes, each time to one of
-  three heights: just under his feet (showing through the gaps in the floor's
-  blocks), just over his head (the waves still in view: he can jump up out of
-  it), or over everything, as the game's own rise goes in the lower scene
-  (half as often as the other two). It's the game's own water (the Stage Tiles
+  three heights: just under his feet, just over his head (the waves still in
+  view: he can jump up out of it), or over everything, as the game's own rise
+  goes in the lower scene (half as often as the other two); or, for a scene
+  with its own `tide` (see "Moving parts in scenes"), always between two limits
+  you set. It's the game's own water (the Stage Tiles
   sheet's animated wave block over plain water, the theme's
-  `floating_water`): behind the floor's blocks, in front of the hills, and he
-  swims while he's under it. With the water well up, the Boss Bass can't leap
+  `floating_water`): in front of the floor's blocks and the hills (its body is
+  opaque; only above the waves does the scene show), behind him and the enemies,
+  and he swims while he's under it. With the water well up, the Boss Bass can't leap
   at him from under him: it comes swimming in from the side, low, mouth open
   to swallow him, past him and back again and again, through the floor's
   blocks; he hops straight up over it each time, or up out of the water
@@ -292,8 +294,8 @@ now (how it's put together, what's been checked, what's still open), see
     of another level (a castle's movable stage objects, a scrolling water overlay, a
     layer of its background). Their entry says `"role": "moving"` and keeps its `level`:
     the studio lists them under that level, marked "moving part", with no areas; the scene
-    picker and the build never treat them as maps. The board doesn't animate them (see
-    "Moving parts in scenes" below for how a still scene shows one).
+    picker and the build never treat them as maps. The board keeps them still, except
+    water, which drifts and can rise and fall (see "Moving parts in scenes" below).
   - `enemies` at the top level: where each enemy's frames are (`walk`, then
     `squished` or `shell`; Dry Bones' `collapse`, `pile` and `shake`), `faces: left` if the sheet draws it facing left,
     `underground` / `castle` for the same frames in those colors, and
@@ -872,14 +874,15 @@ of a castle room, pillars that rise and fall, the tide in Mondo 1-2. Each is a *
 part**: an image the same size as its map (`"role": "moving"` in `games.example.json`),
 drawn in the map's own coordinates at rest, that the game shifts as a whole along one
 axis. A still scene needs only one number for it, its offset along that axis. Nothing
-here is animated: the board draws the built scene as it is.
+here is animated, except SMW's water (see "The water" below): the board draws the
+built scene as it is.
 
 - **Where its motion lives.** The part's own `sheets` entry has a `"motion"`: `of` (the
   map it moves over), `kind` (`slide`: a solid layer-2 stage part; `tide`: water rising
   and falling; `still`: never moves, like a backdrop or a water overlay whose surface is
   fixed), `layer` (`behind`: under the stage's own pixels, over the background; `front`:
   over everything, as water is), `axis`, `range` and `start` (where the game has it when
-  the level loads), an optional `path` (Donut Plains 2: the game's offset by camera x) and
+  the level loads), an optional `path` (Donut Plains 2: the game's offset by camera x), an optional `drift` (a front part's texture sliding across, px a game frame: the water) and
   an `about` sentence. The numbers come from the game's disassembly. Edit it in the
   Sheets tab (select the moving part; Save motion goes to `games.json` or the repo's
   `games.example.json`, like the map settings).
@@ -893,10 +896,38 @@ here is animated: the board draws the built scene as it is.
   its start is tagged in the list (`moving +48`).
 - **What the build does.** `tools/build_scenes.py` draws the part into the built scene:
   `behind` into the scene's background (so the stage's opaque pixels still cover it),
-  `front` into the stage's tiles it covers (cut from the map with the part over them). A
+  `front` into the stage's tiles it covers (cut from the map with the part over them), unless it's
+  a water part (below), which the board draws itself. A
   part that is solid changes where the floor is: set the scene's walk range and top
   against what you see. Every scene on a map with a part shows it now (at its start)
-  once built again; the board itself reads nothing new.
+  once built again; the board itself reads nothing new except for the water.
+- **The water.** The four SMW levels with a water layer (Mondo 1-2's tide; Cookie Mountain's
+  sub area, Vanilla Secret 3 and Yoshi's Island 4, whose surface never moves) have a `front`
+  part with a `"drift": -1` in its motion: px a game frame its texture slides across relative to
+  the stage (left: the game's layer 3 scrolls one pixel a frame, all the time, whatever the
+  camera does; its ripples repeat every 16 px). Such a part isn't baked into the scene's
+  tiles: the scene in `scenes.json` has a `water` entry (the part's 16 px column of
+  rows, in `SMW/scene-water.png`, with the image's checkerboard of see-through water
+  turned into smooth half-transparent water; where its surface is at rest; where it starts)
+  and `scene.py` draws it in front of the stage, the enemies and the hero, tiled across and
+  drifting, slowed like the fish layer (the game's 60 px/s is 14 here). He doesn't swim in it: in
+  the game this layer is only a picture in front of him, and he walks and jumps as on dry land.
+  A scene's `moving` places it as before (`false` leaves it out; without one, still: at the
+  part's `start`, its ripples drifting). For a `tide` part (Mondo) a scene can also say
+  `"tide": [upper, lower]` (offsets in the part's range, upper < lower): its water then rises
+  and falls between them at the game's pace (`spriteboard/mario/tide.py`: 1/4 px a game frame
+  after a 16-frame ramp, five seconds at each end, up first, slowed like everything that moves
+  up and down), starting at `moving` (or the part's start, held inside the limits). In the
+  Scenes tab the Moving part row of a tide part has **Rises and falls** and its upper and lower
+  fields, with the high and low tide drawn as two lines on the map; the list tags the scene
+  `tide 0–112`. The Sheets tab's motion form has the part's **Drift**.
+- **3-8's water.** The floating level's water (`floating.py`) is drawn in front of the floor's
+  blocks and the scenery, behind the hero and the enemies. A 3-8 scene can say
+  `"tide": [upper, lower]` too: the map's y of the water's surface at its highest and lowest (it's
+  `PosV + 160`, the game's own range 305 to 399). Every rise and fall then turns at those two
+  limits at the game's speeds, none at random, and rests at the lower one; without a `tide`
+  the scene keeps its random rises. In the Scenes tab a floating level has a **Water** row with
+  the same checkbox and fields, and the two limits are lines on the map.
 
 ## Checking it: the simulations
 
@@ -1149,7 +1180,7 @@ by its name, an extra by what it is (`smoke`, `bubble`, `SMW splash`,
 
 (with `smb1/characters/luigi` named in `sheets.json`).
 
-`SMW/scenes.png`, `SMW/scene-tiles.png` and `SMB3/scene-tiles.png` (the
+`SMW/scenes.png`, `SMW/scene-tiles.png`, `SMW/scene-water.png` and `SMB3/scene-tiles.png` (the
 `.../built/...` IDs) aren't downloads: `tools/build_scenes.py` builds them from
 the other sheets, and without them those scenes are cut from the level maps
 instead.

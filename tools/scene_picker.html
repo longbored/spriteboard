@@ -43,8 +43,9 @@
   #all figcaption { color:var(--dim); font-size:11px; margin-top:2px; }
   #all figure.off { cursor:default; opacity:.8; }
   #all figure.off:hover img { border-color:transparent; }
-  #movingRow { margin:10px 0 6px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; }
-  #movingRow .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:4px 0; }
+  #movingRow, #waterRow { margin:10px 0 6px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; }
+  #movingRow .row, #waterRow .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:4px 0; }
+  #movingRow input[type=number], #waterRow input[type=number] { width:70px; }
   #movingRow input[type=range] { flex:1; min-width:120px; }
   #mvTicks { position:relative; height:26px; margin:0 56px 0 56px; font-size:10px; color:var(--dim); }
   #mvTicks i { position:absolute; top:0; width:1px; height:6px; background:var(--dim); }
@@ -138,9 +139,18 @@
         <div class="row"><label id="mvAxis">across</label><input type="range" id="mvSlider"><input type="number" id="mvNum" title="Its offset, px"></div>
         <div id="mvTicks"></div>
       </div>
+      <div class="row" id="mvTideRow" hidden><label title="The water rises and falls between these two offsets, at the game's pace, waiting at each end (the preview shows it at its start)"><input type="checkbox" id="mvTide"> Rises and falls</label>
+        <label>upper</label><input type="number" id="mvTideUp" title="The high tide's offset (px down from the image as drawn at rest)">
+        <label>lower</label><input type="number" id="mvTideLow" title="The low tide's offset"></div>
       <div class="row"><button id="mvStart" title="Where the game has it when the level loads">Where the game starts it</button>
         <button id="mvPath" title="Where the game has it when its camera is here (its path: the offset by the camera's x)">The game's, here</button></div>
       <p class="help" id="mvAbout"></p>
+    </div>
+    <div id="waterRow" hidden>
+      <div class="row"><strong>Water</strong><label title="Every rise and fall goes between these two map rows, at the game's speeds; without it each goes to his feet, over his head, or over everything, at random"><input type="checkbox" id="wtTide"> Rises and falls</label>
+        <label>upper</label><input type="number" id="wtUp" title="The map row (y) of the water's surface at its highest"><label>lower</label><input type="number" id="wtLow" title="The map row of its surface at its lowest"></div>
+      <p class="help">The two red-and-blue lines on the map are its surface at its highest and lowest; the game's own range here is 305 to 399.
+        The water is drawn over the floor's blocks; the preview doesn't show it.</p>
     </div>
     <p class="help">Wading: the water's surface is the cyan line in the preview; he jumps out of it, slowly, and sinks back in.
       A waterfall pushes him down hard (strokes up, no bubbles). Ice is the cyan along the floor.
@@ -166,6 +176,7 @@ const bgImages = {};       // SMW background sheets, by path
 let anim = null;           // timer for animated backgrounds in the preview
 let stageTiles = [];       // SMW: [[x, y, name]] of the open stage's animated tiles
 let part = null, partImg = null;   // SMW: the open map's moving part (its motion: games.example.json) and its image
+let partSurface = 0;               // ...and the first row of its image with any water, where its surface is at rest
 
 const $ = id => document.getElementById(id);
 const map = $("map"), ctx = map.getContext("2d");
@@ -251,7 +262,8 @@ const clampMoving = n => part.kind === "still" || !part.range ? 0 : Math.max(Mat
 function partOffset(p) {
   if (!part || !p || p.moving === false) return null;
   if (part.kind === "still") return 0;
-  return typeof p.moving === "number" ? clampMoving(p.moving) : part.start ?? 0;
+  const o = typeof p.moving === "number" ? clampMoving(p.moving) : part.start ?? 0;
+  return p.tide && part.kind === "tide" ? Math.max(p.tide[0], Math.min(p.tide[1], o)) : o;     // (a tide holds it between its limits)
 }
 // what the map view draws: the selected scene's (else where the game starts it), when the toolbar box is on
 function viewOffset() { return !part || !$("movingOn").checked ? null : sel >= 0 ? partOffset(pieces[sel]) : part.start ?? 0; }
@@ -262,10 +274,68 @@ function drawPart(c, off, cx, cy, z = 1) {
 }
 // a scene's tag in the lists: where its part is, when that's not where the game starts it
 function movingTag(p) {
-  if (!part || p.moving === undefined) return "";
+  const tide = p.tide ? `tide ${p.tide[0]}–${p.tide[1]}` : "";
+  if (!part || p.moving === undefined) return tide;
   if (p.moving === false) return "no moving part";
   const o = partOffset(p);
-  return o === (part.start ?? 0) || part.kind === "still" ? "" : `moving ${o > 0 ? "+" : ""}${o}`;
+  return [o === (part.start ?? 0) || part.kind === "still" ? "" : `moving ${o > 0 ? "+" : ""}${o}`, tide].filter(Boolean).join(", ");
+}
+// ---- a tide: a scene's "tide": [upper, lower], its water rising and falling between them ----
+// On an SMW tide part the limits are offsets of the part's image (within its range: the part's own check); on
+// a floating level (SMB3 3-8) they're the map's y of the water's surface (the game's own range is 305 to 399).
+const floatingLevel = () => GAME === "SMB3" && !!(cur && cur.level && cur.level.floating);
+const FLOAT_TIDE = [305, 399], FLOAT_GAP = 24, FLOAT_MAX = () => img ? img.height : 432;
+const tideOf = v => Array.isArray(v) && v.length === 2 && v.every(n => typeof n === "number") ? [...v].sort((a, b) => a - b).map(Math.round) : undefined;
+// [min, max, least gap] the limits may take here, or null when the scene's water has no tide
+function tideBounds() {
+  if (floatingLevel()) return [0, FLOAT_MAX(), FLOAT_GAP];
+  return part && part.kind === "tide" && part.range ? [Math.min(...part.range), Math.max(...part.range), 1] : null;
+}
+function fixTide(up, low, [min, max, gap]) {
+  up = Math.max(min, Math.min(max - gap, Math.round(up)));
+  return [up, Math.max(up + gap, Math.min(max, Math.round(low)))];
+}
+// the first row of an image with anything drawn: where a water part's surface is
+function firstRow(im) {
+  const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+  const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, im.width, im.height).data;
+  for (let i = 3; i < d.length; i += 4) if (d[i]) return Math.floor(i / 4 / im.width);
+  return 0;
+}
+// the two limits' lines on the map, at the selected scene: where the water's surface is at its highest (blue) and lowest (red)
+function drawTideLines(z) {
+  const p = pieces[sel], b = tideBounds();
+  if (!p || !p.tide || !b || (part && p.moving === false && !floatingLevel())) return;
+  const base = floatingLevel() ? 0 : partSurface;
+  p.tide.forEach((v, i) => {
+    const y = (base + v) * z;
+    ctx.strokeStyle = i ? "#ff5a5a" : "#5ab4ff"; ctx.lineWidth = Math.max(1, z / 2); ctx.setLineDash([6, 3]);
+    ctx.beginPath(); ctx.moveTo((p.x - 24) * z, y); ctx.lineTo((p.x + W + 24) * z, y); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = ctx.strokeStyle; ctx.font = `bold ${8 + 2 * z}px sans-serif`;
+    ctx.fillText((i ? "low " : "high ") + v, (p.x + W + 26) * z, y + 4);
+  });
+}
+// the tide's checkbox and limits (the Moving part row's, or a floating level's Water row), for the selected scene
+function tideForm(ids, p, show) {
+  const b = tideBounds();
+  $(ids[0]).checked = !!p.tide; $(ids[1]).disabled = $(ids[2]).disabled = !p.tide;
+  if (b) for (const id of ids.slice(1)) { const e = $(id); e.min = b[0]; e.max = b[1]; }
+  if (p.tide) { $(ids[1]).value = p.tide[0]; $(ids[2]).value = p.tide[1]; }
+  else if (b) { const d = floatingLevel() ? FLOAT_TIDE : part.range; $(ids[1]).value = Math.min(...d); $(ids[2]).value = Math.max(...d); }
+}
+function tideChanged() { setDirty(true); draw(); movingForm(pieces[sel]); renderMaps(); list(); }
+for (const ids of [["mvTide", "mvTideUp", "mvTideLow"], ["wtTide", "wtUp", "wtLow"]]) {
+  $(ids[0]).onchange = () => {
+    const p = pieces[sel], b = tideBounds(); if (!p || !b) return;
+    p.tide = $(ids[0]).checked ? fixTide(...(floatingLevel() ? FLOAT_TIDE : part.range), b) : undefined;
+    tideChanged();
+  };
+  for (const id of ids.slice(1)) $(id).onchange = () => {
+    const p = pieces[sel], b = tideBounds(); if (!p || !p.tide || !b) return;
+    p.tide = fixTide(+$(ids[1]).value, +$(ids[2]).value, b);
+    tideChanged();
+  };
 }
 // the offset the game has the part at where the camera is when a scene at x is on screen (its "path"; the camera is 96 px left of the scene's left edge)
 function pathOffset(x) {
@@ -377,6 +447,7 @@ async function open(m) {
   part = isSMW() && m.moving ? m.moving : null;
   partImg = part ? await image(spriteUrl(part.sheet)).catch(() => null) : null;
   if (!partImg) part = null;
+  partSurface = part ? firstRow(partImg) : 0;
   $("movingOnLbl").hidden = !part;
   stageTiles = isSMW() ? await (await fetch("api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
@@ -388,7 +459,7 @@ async function open(m) {
     const surface = o.surface ?? L.surface, fall = o.waterfall ?? L.waterfall;
     const water = fall ? "waterfall" : surface != null ? "wading" : (o.underwater ?? L.underwater) ? "underwater" : "none";
     return { x, lo, hi, top: top ?? L.top, water, surface: surface ?? 8, ice: o.ice ?? L.ice ?? (L.slippery ? true : null),
-             outlines: o.outlines ?? L.outlines ?? "black", moving: movingOf(o.moving), enemies: o.enemies, no_enemies: o.no_enemies, group: o.group };   // (its own enemies, held back and group: kept as they are)
+             outlines: o.outlines ?? L.outlines ?? "black", moving: movingOf(o.moving), tide: tideOf(o.tide), enemies: o.enemies, no_enemies: o.no_enemies, group: o.group };   // (its own enemies, held back and group: kept as they are)
   }) : [];
   // (an SMW map's sky, background and nudge are its image's, as the server resolved them: m)
   sky = isSMW() ? (m.sky || S.smw.skies[2]).slice() : L ? L.sky.slice() : guessSky();
@@ -442,6 +513,7 @@ function draw() {
   if (!front) drawPart(ctx, mv, 0, 0, z);                  // (behind the stage, over the background)
   ctx.drawImage(img, 0, 0, img.width * z, img.height * z);
   if (front) drawPart(ctx, mv, 0, 0, z);
+  drawTideLines(z);
   // other levels' scenes on the same map don't exist; "others" means the rest of this level's
   pieces.forEach((p, i) => {
     if (i !== sel && !$("others").checked) return;
@@ -612,6 +684,8 @@ function flags() {
   $("outlineRow").style.display = GAME === "SMB3" ? "" : "none";
   $("outlines").value = p.outlines || "black";
   movingForm(p);
+  $("waterRow").hidden = !floatingLevel();
+  if (floatingLevel()) tideForm(["wtTide", "wtUp", "wtLow"], p);
 }
 
 // the "Moving part" row: its offset for the selected scene
@@ -622,6 +696,8 @@ function movingForm(p) {
   $("mvName").textContent = "Moving part: " + part.name;
   $("mvShow").checked = on;
   $("mvCtl").hidden = still;
+  $("mvTideRow").hidden = part.kind !== "tide" || !on;
+  tideForm(["mvTide", "mvTideUp", "mvTideLow"], p);
   $("mvAxis").textContent = part.axis === "x" ? "across" : "down";
   for (const id of ["mvSlider", "mvNum"]) { const e = $(id); e.min = Math.min(lo, hi); e.max = Math.max(lo, hi); e.disabled = !on; }
   $("mvSlider").value = $("mvNum").value = off;
@@ -713,7 +789,7 @@ function addAt(mx, my, free) {
   const p = { x: tileX(mx - W / 2), top: Math.max(0, Math.min(img.height - H, Math.round(my - GROUND))), lo: 0, hi: 48,
               water: like.water || "none", surface: like.surface ?? 8,
               ice: pieces.length ? like.ice ?? null : (cur.slippery ? true : null),
-              outlines: like.outlines || "black", moving: like.moving };
+              outlines: like.outlines || "black", moving: like.moving, tide: like.tide && [...like.tide] };
   if ($("snap").checked && !free) snap(p);
   pieces.push(p); sel = pieces.length - 1; setDirty(true); draw(); list();
 }
@@ -800,7 +876,7 @@ async function save() {
   if (!cur) return;
   if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
   const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky,
-                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, moving: p.moving, enemies: p.enemies, no_enemies: p.no_enemies, group: p.group }]) };
+                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, moving: p.moving, tide: p.tide, enemies: p.enemies, no_enemies: p.no_enemies, group: p.group }]) };
   const r = await (await fetch("api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }
   setDirty(false);
