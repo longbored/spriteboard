@@ -6,7 +6,7 @@ color, which wakes (shells.Shelled) and walks at him as a Koopa."""
 import math
 import random
 
-from ..common import SLOWDOWN, fit_height, frames, game_rise, pull
+from ..common import SLOWDOWN, UP_SLOWDOWN, fit_height, frames, game_rise, pull
 from ..settings import PANEL, Frames, Setting
 from .base import arrive_a_way_off
 from .goombas import WingedMixin
@@ -170,19 +170,23 @@ class HoppingTroopa(OneWing, Shelled):
 
 class SweepingTroopa(OneWing, Shelled):
     """SMB3's green Paratroopa that flies (OBJ_FLYINGGREENPARATROOPA, $80): sweeps from side
-    to side, 112 px across in the game (prg004:3865-3937: the same ramp as the red flier's,
-    64 frames a sweep, and a 4 px bob). The panel's 64 px can't hold that: here it sweeps
-    the game's 112 px slowed as its speeds across are (about 26 px), at the game's period
-    slowed the same way (about 4.6 s), with the 4 px bob. Stomped, it's a green shell."""
+    to side, 112 px across in the game (prg004:3865-3937: its speed ramps 1/16 px a frame every
+    4 frames to 1 px a frame one way, holds 48 frames, ramps to the other way and holds: 352
+    frames there and back), with a 4 px bob every 64 frames. The panel's 64 px can't hold that:
+    here it sweeps the game's 112 px slowed as its speeds across are (about 26 px), in the game's
+    352 frames (so at its speed, slowed), and bobs 4 px on its own beat, slowed as rises are.
+    Stomped, it's a green shell."""
     BEHAVIORS = ("troopa_sweep",)
     SETTINGS = (
         Setting("sweep", 112 * SLOWDOWN, "px", "side to side, across (the game: 112 px, slowed as speeds across are)",
                 game=112),
         Setting("bob", 4, "px", "up and down as it sweeps (the game: 4 px)"),
-        Setting("period", frames(64) / SLOWDOWN, "s", "a sweep there and back (the game: 64 frames, slowed as speeds across are)"),
+        Setting("period", frames(352), "s", "a sweep there and back (the game: 352 frames; its sweep's slowed, so its speed is)"),
+        Setting("bob_period", frames(64) / UP_SLOWDOWN, "s", "a bob up and back down (the game: 64 frames, slowed as rises are)",
+                game=frames(64)),
         Setting("gap", (24, 40), "px", "from him it sweeps by", game=PANEL),
     )
-    DIFFERS = ("Its sweep is about 26 px across, not 112, at the same period slowed: the panel is 64 px wide.",)
+    DIFFERS = ("Its sweep is about 26 px across, not 112, in the game's time (so at its speed, slowed): the panel is 64 px wide.",)
 
     def start(self):
         super().start()
@@ -208,7 +212,7 @@ class SweepingTroopa(OneWing, Shelled):
     def _place(self):
         ph = 2 * math.pi * self.t / self.setting("period")
         self.x = self.cx + self.setting("sweep") / 2 * math.sin(ph)
-        self.lift = self.setting("bob") / 2 * (1 - math.cos(ph))
+        self.lift = self.setting("bob") / 2 * (1 - math.cos(2 * math.pi * self.t / self.setting("bob_period")))
         self.dir = 1 if math.cos(ph) > 0 else -1     # (it turns round at each end of its sweep)
 
     def act(self, dt):
