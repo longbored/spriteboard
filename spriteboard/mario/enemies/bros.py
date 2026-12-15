@@ -833,7 +833,9 @@ class Ptooie(Thrower):
     """A walking Ptooie (SMB3): a Piranha Plant on its leaves, walking (its sprite flipping
     back and forth every 8 frames), blowing its spike ball up and catching it on its
     breath: now and then a big blow, way up (off the top of the panel), or a short one.
-    It walks on, about a while, and back off; he keeps clear (it can't be stomped)."""
+    It walks on, pacing back and forth as it blows (SMB3's turns about every 32 frames
+    for 128, then walks on 128: prg002:3027-3035), a while, and back off; he keeps clear
+    (it can't be stomped)."""
     BEHAVIORS = ("ptooie",)
     FRAMES = (
         Frames("head", "its head: mouth shut, then open", need=True, many=True),
@@ -841,13 +843,15 @@ class Ptooie(Thrower):
     )
     DIFFERS = ("Its head is drawn 3 px down over its leaves, and its ball goes up 0.3 as high as the "
                "game's (so a short blow shows, and a big one goes off the top).",
-               "It stands still while it blows (stepping on the spot); the game's walks on all the while.")
+               "Its pacing is kept to its own bit of the panel (from its side to `roam` px past where it "
+               "stopped, and clear of him): it turns back there too, as the game's does at a wall.")
     LONG = False
     star_hits = True
     SETTINGS = Thrower.SETTINGS + (
         Setting("speed", slowed(30), "px/s", "walking (SMB3: 1/2 px a frame)"),
         Setting("about", (4.0, 7.0), "s", "it's about before walking back off", game=PANEL),
         Setting("in", (4, 20), "px", "how far in it walks", game=PANEL),
+        Setting("roam", 10, "px", "how far on past there it paces, blowing", game=PANEL),
     )
     # The ball's height over its head, a step every 8 frames (SMB3's Patooie_BallYDelta):
     # a big blow goes up 120 px and back, a short one 24.
@@ -860,6 +864,8 @@ class Ptooie(Thrower):
         self.ticks = 0.0
         self.about = random.uniform(*self.setting("about"))
         self.stop = None
+        self.stroll = 0                 # which way it's pacing, blowing: 1 right, -1 left
+        self.entropy = random.randrange(256)          # (the game's Entropy_BySlot)
         leaves = self.frame.image.getbbox() or (0, 0, 0, self.frame.h)
         self.below = self.frame.h - leaves[3]          # (empty rows under its leaves: drawn on the floor)
         self.height = leaves[3] - leaves[1] + self.frames["head"][0].h - HEAD_OVER
@@ -889,16 +895,37 @@ class Ptooie(Thrower):
             return self.dir * self.setting("speed")
         if self.state == "leave":
             return -self.dir * self.setting("speed")
+        if self.state == "juggle":
+            return self.stroll * self.setting("speed")
         return 0.0
+
+    def _pace_range(self):
+        """Where it paces: from its own side of the panel to `roam` px past where it
+        stopped, and never nearer him than he keeps from it."""
+        w = self.frame.w
+        gap = self.setting("keep_away") + 2
+        if self.dir > 0:                              # (came in from the left; he's to the right)
+            hi = self.stop + self.setting("roam")
+            if self.hero_x is not None:
+                hi = min(hi, self.hero_x - gap - w)
+            return 0.0, min(hi, W - w)
+        lo = self.stop - self.setting("roam")
+        if self.hero_x is not None:
+            lo = max(lo, self.hero_x + 16 + gap)
+        return max(lo, 0.0), W - w
 
     def act(self, dt):
         if self.state == "puff":
             return                                    # (its timer goes on in update)
         self.timer += dt
         if self.state == "enter" and (self.x - self.stop) * self.dir >= 0:
-            self.state, self.timer = "juggle", 0.0
+            self.state, self.timer, self.stroll = "juggle", 0.0, self.dir
         elif self.state == "juggle" and self.timer >= self.about and self.ball <= 13:
             self.state = "leave"
+        if self.state == "juggle":
+            lo, hi = self._pace_range()
+            if self.x >= hi and self.stroll > 0 or self.x <= lo and self.stroll < 0:
+                self.stroll = -self.stroll                # (turning back, as at a wall)
         # its ball, a game frame at a time
         self.ticks += dt / GAME_FRAME
         while self.ticks >= 1:
@@ -907,6 +934,12 @@ class Ptooie(Thrower):
 
     def _tick(self):
         self.frame_n = getattr(self, "frame_n", 0) + 1
+        # (SMB3: it turns when its count, plus its slot's, & %10011111 is 0: every 32
+        # frames for 128, then not for 128)
+        if self.state == "juggle" and (self.frame_n + self.entropy) & 0x9F == 0:
+            lo, hi = self._pace_range()
+            if not (self.x >= hi - 1 and self.stroll < 0 or self.x <= lo + 1 and self.stroll > 0):
+                self.stroll = -self.stroll            # (not back out at an end it just turned at)
         if self.blow and self.frame_n % 2 == 0:
             self.blow -= 1
         if self.blow & 0x3F == 0:
