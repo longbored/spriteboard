@@ -840,7 +840,8 @@ class Ptooie(Thrower):
         Frames("ball", "the spike ball it blows, spinning", need=True, many=True),
     )
     DIFFERS = ("Its head is drawn 3 px down over its leaves, and its ball goes up 0.3 as high as the "
-               "game's (so a short blow shows, and a big one goes off the top).",)
+               "game's (so a short blow shows, and a big one goes off the top).",
+               "It stands still while it blows (stepping on the spot); the game's walks on all the while.")
     LONG = False
     star_hits = True
     SETTINGS = Thrower.SETTINGS + (
@@ -949,9 +950,9 @@ class Ptooie(Thrower):
         return im
 
     def _flipped(self):
-        if self.state in ("enter", "leave"):
-            return int(self.anim / frames(8)) % 2 == 1     # its leaves, stepping
-        return False
+        # its leaves, stepping: always, on the ground (SMB3's never stops walking: it flips
+        # with the frame count every 8 frames, prg002:3037; ours stands to blow, stepping on)
+        return self.state != "puff" and int(self.anim / frames(8)) % 2 == 1
 
     def _draw_front(self, img):
         if self.state == "puff":
