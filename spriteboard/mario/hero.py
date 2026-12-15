@@ -1119,12 +1119,14 @@ class Hero:
         if self.state in ("walk", "idle"):
             floor = [x for x in spots if not self._donuts_at(x) and abs(x - self.x) <= reach]
             spots = floor or spots              # (the floor, not the next lift, to pace back and forth on)
-        if self.state == "hunt" and enemy is not None:
-            # (hunting it across lifts with no floor: on towards it, not back the way he came, or he
-            # steps to and fro between two lifts, never getting there)
+        if self.state in ("hunt", "kick") and enemy is not None:
+            # (hunting it across lifts with no floor, or going to kick a shell: on towards it, not
+            # back the way he came, or he steps to and fro between two lifts, never getting there)
             toward = 1 if enemy.x > self.x else -1
             spots = [x for x in spots if (x - self.x) * toward > 0] or spots
-        if enemy is not None and enemy.on_screen and not enemy.done:
+        if enemy is not None and enemy.on_screen and not enemy.done and self.state != "kick":
+            # (clear of it, but not of a shell he's going to kick: back off that, and he never
+            # gets to it, his walk to it taking him onto a lift: 8-Bowser's Castle)
             keep = self._donut_keep(enemy, SAFE_GAP)
             clear = [x for x in spots if edge_gap(x, enemy.x, enemy.frame.w) >= keep and abs(x - self.x) <= reach]
             spots = clear or spots
