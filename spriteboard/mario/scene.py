@@ -34,6 +34,7 @@ DRIFT_SCALE = SLOWDOWN  # a background layer's drift, slowed like everything els
 SYNC_QUIET = 15       # s before the minute: no more ordinary enemies
 SYNC_HOLD = 7         # s before: the hero stops wandering and waits
 SYNC_LATE = 6         # s after the minute: show it anyway if nothing was stomped
+RIDE_OFF = 1 / 3      # of a scene's time before he may ride a Para-Beetle off it, to the next
 SYNC_MARGIN = 0.1     # aim this far after the change, so it never lands early
 CATCH = 10            # px apart when the hero has it
 LABEL_RISE = 12.0     # px/s for the "1UP" that floats up from it
@@ -1064,6 +1065,9 @@ class MarioScene(Scene):
             self.shown = now
         syncing = self.auto and to_change < SYNC_QUIET and self.synced != change
         self.hero.hurry = syncing
+        # a Para-Beetle ridden up to the panel's top: on off it to the next scene, once this one's been
+        # up a while (RIDE_OFF of its time) and well clear of the minute (else he hops off it)
+        self.hero.ride_off = self.auto and self.on_piece > self.piece_seconds * RIDE_OFF and to_change > 30
         self.hero.hold = self.auto and (
             (syncing and to_change < SYNC_HOLD)
             or (self.enemy is not None and self.enemy.sync_at is not None and not self.enemy.popped))
@@ -1092,8 +1096,9 @@ class MarioScene(Scene):
                 self.enemy = None
                 self.enemy_timer = random.uniform(*self.enemy_every)
         elif self.pending and self.hero.state == "idle" and not syncing and not self._clearing and not self.hero.donut_out:
-            if self.pending in self.enemy_kinds and self._too_long(self.pending):
-                self.pending = None              # (too near the minute now for its three stomps)
+            if self.auto and self.pending in self.enemy_kinds and self._too_long(self.pending):
+                self.pending = None              # (too near the minute now for its three stomps; with the
+                                                 # board's own enemies off, as on a tour, no minute to keep clear)
             else:
                 self._spawn(self.pending)
         elif syncing and not self.hero.donut_out:   # (a donut lift that's gone: nothing till it's back)

@@ -174,6 +174,8 @@ class Hero:
         self.ride_dx = 0.0         # riding a Para-Beetle: where he is on its top, from its x
         self.unride_top = self.unride_t = 0.0   # hopping off one: its top when he left it, and how long the hop takes
         self.unride_from = None    # ...the one he's leaving (till he's clear of its side)
+        self.ride_off = False      # the scene may end now: he can ride a Para-Beetle off the panel (set by the scene)
+        self.riding_off = False    # ...and he's past where he'd hop off: on it, off the top or a side, to the next scene
 
     def pick_spin(self, enemy):
         """Whether to spin-jump onto this one (a Galoomba or Rex, now and then)."""
@@ -1487,21 +1489,26 @@ class Hero:
         self.state, self.air_t = "ride", 0.0
         self.lift = beetle.lift + beetle.height
         self.ride_dx = self.x - beetle.x
-        self.spin, self.extra_clear = False, 0
+        self.spin, self.extra_clear, self.riding_off = False, 0, False
         beetle.mount()
         self._note("Lands on the Para-Beetle: it dips under him, then climbs, carrying him across; he hops "
                    "off before its top gets to the panel's")
 
     def _ride(self, dt, enemy):
-        """On a Para-Beetle: carried on its top as it dips and climbs. He hops off before his head is
-        at the panel's top (RIDE_HEAD) or he's carried to a side (RIDE_SIDE), or once it's gone."""
+        """On a Para-Beetle: carried on its top as it dips and climbs (the game has it climb as long as
+        he's on). If the scene may end (ride_off), he rides it on, off the top of the panel or a side, and
+        the next scene comes on (offstage). Else he hops off before his head is at the panel's top
+        (RIDE_HEAD) or he's carried to a side (RIDE_SIDE), or once it's gone."""
         if enemy is None or enemy.state != "path" or not enemy.ridden:
             return self._hop_off(enemy)
         self.x = enemy.x + self.ride_dx
         self.lift = enemy.lift + enemy.height
         if (self.lift + art_height(self.look.stand) + RIDE_HEAD >= GROUND_Y
                 or self.mid < RIDE_SIDE or self.mid > W - RIDE_SIDE):
-            self._hop_off(enemy)
+            if self.ride_off or self.riding_off:
+                self.riding_off, self.exit_dir = True, enemy.dir     # (on from the other side next)
+            else:
+                self._hop_off(enemy)
 
     def _hop_off(self, enemy):
         """Off the top of a Para-Beetle: a small hop back the way it's come, as it goes on past him
@@ -1995,6 +2002,8 @@ class Hero:
 
     @property
     def offstage(self):
+        if self.state == "ride" and self.riding_off:       # carried off on a Para-Beetle
+            return self.lift > GROUND_Y + 1 or self.x > W + 1 or self.x < -17
         return self.state == "exit" and (self.x > W + 1 if self.exit_dir > 0 else self.x < -17)
 
     @property

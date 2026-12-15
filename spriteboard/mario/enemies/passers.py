@@ -119,8 +119,10 @@ class Beetle(Swimmer):
     up, the hero hops onto it and rides it (hero._mount, _ride): landing on it is no stomp, and it's
     never timed to the minute. Landed on, it dips under him (DIP, then climbs at CLIMB, carrying him
     across): the game's dip is 4.1 px in its frames, here about 4 px, with the panel's slowed speeds
-    and gravity as elsewhere. He hops off before his head is at the panel's top, and it comes back
-    to its level. High, it passes over his head, as a Swimmer does."""
+    and gravity as elsewhere. He hops off before his head is at the panel's top (or, the scene done,
+    rides it off the panel: hero._ride), and it flies on: its climb eases off by PULL once he's off it
+    (prg005.asm:3622-3632), so it rises a few px more and flies on level there. High, it passes over
+    his head, as a Swimmer does."""
     BEHAVIORS = ("beetle",)
     FLAGS = (
         Setting("swims", False, "flag", "it flies: it comes anywhere but a seabed"),
@@ -188,10 +190,10 @@ class Beetle(Swimmer):
             self.sink_v = max(self.sink_v - self.PULL * dt, -self.CLIMB)
             self.sink += self.sink_v * dt
         else:
-            # let go: back to its level (the game has it fly on from where it is; its path here is
-            # the panel's, and a low one stays clear of him standing only at that level)
-            self.sink_v = 0.0
-            self.sink -= max(-self.CLIMB * dt, min(self.CLIMB * dt, self.sink))
+            # let go (or never ridden): its climb eases off to nothing, and it flies on level from there
+            step = self.PULL * dt
+            self.sink_v = min(self.sink_v + step, 0.0) if self.sink_v < 0 else max(self.sink_v - step, 0.0)
+            self.sink += self.sink_v * dt
 
     def touch_ok(self, hero):
         # (hopping off its top, he drops past its side before he's clear: that's leaving it, as landing is)
