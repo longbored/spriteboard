@@ -25,7 +25,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, KICK_REACH, air_time, art_height, fit_height, frames, launch
+from ..common import KICK_GAP, KICK_REACH, air_time, art_height, edge_gap, fit_height, frames, launch
 from ..games import tuning
 from ..settings import PANEL, Frames, Setting, Tune, value
 
@@ -499,8 +499,10 @@ class Enemy:
         self.state, self.timer = "puff", 0.0
 
     def kick_reach(self, hero):
-        """Whether he's near enough to kick it (a shell: within his kick's reach)."""
-        return abs(self.x - hero.x) <= KICK_REACH
+        """Whether he's near enough to kick it: within his kick's reach of its side (for a 16 px
+        shell, KICK_REACH between their x's; a wider one, a knocked Mechakoopa, from its own edge,
+        so he doesn't walk into it to get there)."""
+        return edge_gap(hero.x, self.x, self.frame.w) <= KICK_REACH - 16
 
     def kicked_by(self, hero):
         """Kicked by the hero: away from him."""
