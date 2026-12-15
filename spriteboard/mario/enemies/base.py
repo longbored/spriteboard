@@ -18,6 +18,7 @@ hooks below:
     _flipped()       whether its body is mirrored
     _shown(im)       what of its body shows (coming up out of the floor)
     _draw_front()    what it draws over its body
+    draw_over_hero() what it draws over the hero (drawn after him)
 """
 import math
 import random
@@ -600,6 +601,9 @@ class Enemy:
             im, x, y = body
             img.paste(im, (x, y), im)
         self._draw_front(img)
+
+    def draw_over_hero(self, img):
+        """What it draws in front of the hero, after him (its own body's drawn before him)."""
 
     def body(self):
         """Its body as drawn: (image, x, y), or None if none of it shows."""

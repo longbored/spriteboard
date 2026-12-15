@@ -1335,6 +1335,8 @@ class MarioScene(Scene):
             if not e.behind_scenery:
                 e.draw(img)
         self.hero.draw(img)
+        for e in cast:
+            e.draw_over_hero(img)
         self._draw_water_fx(img)
         for label, x, y, _ in self.popups:
             im = label.get()
