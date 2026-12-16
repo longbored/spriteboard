@@ -192,7 +192,7 @@ def set_sprite(name, entry):
     repo's, as sprite_diff gives it); None takes it out (back to the repo's)."""
     f = _where["sprites"]
     data = json.loads(f.read_text()) if f.exists() else {
-        "_comment": "Your own sprites, over the repo's entries by name (see the README's Sprite sheets)."}
+        "_comment": "Your own sprites, over the repo's entries by name (see docs/SHEETS.md)."}
     sprites = data.setdefault("sprites", {})
     if entry is None:
         sprites.pop(name, None)

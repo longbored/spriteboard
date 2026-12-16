@@ -1,10 +1,43 @@
 # Working on the Mario theme
 
-How the code is laid out, how to add things, and how to check a change. The
-README is the reference for what each feature does; docs/STATE.md is where things
-stand.
+How the code is laid out, how to add things, and how to check a change.
+[BEHAVIOR.md](BEHAVIOR.md) is the reference for what each thing does; [STATE.md](STATE.md) is where
+things stand.
 
-## Layout
+## The repo
+
+| Path | What |
+|---|---|
+| `main.py` | Entry point: panel or emulator, clock, main loop |
+| `demo.py` | Test program: every scene numbered, every enemy's defeat |
+| `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live), pick scenes (Scenes), place frames (Sprites), say which file is which sheet (Sheets), arrange each game and browse its images (Games), tune each game (Moves), and set up, deploy and restart the board (Settings, the gear) |
+| `spriteboard/sprites.py` | `Sprite`: an image, drawn as it is or mirrored |
+| `spriteboard/catalog.py` | Every sprite by name (`smb1_mario`, `smw_koopa_red`): one lookup for the characters and the enemies, and their frames cut from the sheets |
+| `spriteboard/sheets.py` | Finds a sheet by its ID (through `sheets.example.json` and `sheets.json`) and cuts characters out of it |
+| `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
+| `sheets.example.json` | Which file each sheet ID is, as named here; your own `sheets.json` goes over it |
+| `games.example.json` | Each game's name, images folder and page, its levels by world and its groups of look-alike levels, with their enemy pools; your own `games.json` goes over it |
+| `spriteboard/mario/levels.py` | Reads the level catalog (`games.example.json`, then `games.json`) and its areas, and says what a scene is like (its group and facts) |
+| `tools/level_editor.py` | The studio's Sheets tab, the places on a map: saves a stage's areas into `games.json` or `games.example.json` as text (leaving the rest of the file alone), and an SMW map's own background, sky and nudge into the image's entry in the same files |
+| `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets (not in the repo), laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (only needed where you cut scenes). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png`, `SMB3/scene-tiles.png` (and `SMW/scene-tiles.png`, if a stage tile is on no sheet) |
+| `spriteboard/scene.py` | The base scene: the panel's size and the clock |
+| `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behavior), the planners, each game's tuning (see below) |
+| `spriteboard/font.py` | Clock digits: our own 3×5 (small) and 5×7 (large); the games' own, once cut from their font sheets |
+| `tools/build_scenes.py` | Rebuilds `scenes.json` (scenes as tileset tiles) from the level maps |
+| `tools/scene_picker.py` | Local web tool for choosing scenes by dragging boxes over a map |
+| `tools/sheets.py` | What sheets are here and what each adds; opens the games' pages |
+| `tools/sheet_mapper.py` | The studio's Sheets tab: which file is which sheet |
+| `tools/game_editor.py` | The studio's Games tab: a game's details, worlds, levels and groups saved into `games.json` or `games.example.json` as text, the image browser's data, and giving an image a place |
+| `tools/sprite_picker.py` | The studio's Sprites tab: reads and writes where frames are on the sheets, and replays an enemy |
+| `tools/tuning_editor.py` | The studio's Moves tab: each game's tuning, yours and the repo's over the code's |
+| `tools/impact.py` | What a change would do (a game's value, an enemy's entry): every run it reaches, before and after, on all cores |
+| `tools/smw.py` | SMW's backgrounds, stage list and default pairings, shared by the build and the picker |
+| `tools/lunar_magic.py` | Reads a Lunar Magic level export into `tools/smw_levels.json` (each stage's level number, background, sky and enemies) |
+| `tools/site_settings.py` | The studio's Settings page: `config.json` and `.env`, deploying to the Pi and restarting the service (also a command line) |
+| `config.example.json`, `.env.example` | The board's settings and where it runs, with every key; copy to `config.json` and `.env` |
+| `deploy/spriteboard.service` | systemd unit for the Pi |
+
+## The Mario theme
 
 The theme is the `spriteboard/mario/` package:
 
@@ -132,7 +165,7 @@ in the new class rather than teaching the hero or the scene about it.
 ## Adding a level or scene
 
 Use the scene picker (`tools/scene_picker.py`), then `tools/build_scenes.py`;
-see the README. The picker sets each scene's water (under water, wading with
+see [STUDIO.md](STUDIO.md). The picker sets each scene's water (under water, wading with
 its `"surface"` row, a `"waterfall"`), `"ice"` (all the floor, or stretches
 of the panel) and SMB3's `"outlines": "teal"` (a dark area: `MarioScene.frames_of`
 gives its enemies their `"teal"` variant, black swapped for $0C). `exits` and `pipes` are edited in `mario.json` by hand,
@@ -200,7 +233,7 @@ How to give a value, so every game is converted the same way:
   `rising` and `game_rise` take the units.
 
 Where anything has to differ from the game for the panel, say so next to it,
-with the game's value, and add it to the README's list of differences.
+with the game's value, and add it to BEHAVIOR.md's list of differences.
 
 ## Checking a change
 

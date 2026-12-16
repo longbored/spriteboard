@@ -121,7 +121,7 @@
       for (const id of ["st-dry", "st-deploy", "st-restart-remote", "st-status-remote"]) $(id).disabled = !at || busy;
     } else {
       $("st-run-title").textContent = "The board's service";
-      $("st-run-what").textContent = `Restarts ${svc} on this Pi (sudo -n systemctl restart ${svc}: see the README for the sudoers line that allows just that), so it reads its settings again.`;
+      $("st-run-what").textContent = `Restarts ${svc} on this Pi (sudo -n systemctl restart ${svc}: see docs/SETUP.md for the sudoers line that allows just that), so it reads its settings again.`;
       for (const id of ["st-restart", "st-status"]) $(id).disabled = busy;
     }
   }

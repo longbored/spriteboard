@@ -19,7 +19,7 @@ Every command is a fixed list of arguments, run without a shell; the values that
 in it (host, user, folder, service) are checked first. The one exception is
 DEPLOY_AFTER, a command of your own that the Pi's shell runs after copying; only
 this machine (not another on the network, token or not) can change it. Restarting needs root:
-`sudo -n` only, so it fails rather than asks for a password (the README has a
+`sudo -n` only, so it fails rather than asks for a password (docs/SETUP.md has a
 sudoers rule for just that one command).
 
 Also a command line, for deploying from a terminal with the same settings:

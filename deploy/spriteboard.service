@@ -8,7 +8,7 @@ Wants=network-online.target
 
 [Service]
 # Where the board is, and the virtualenv with the rgbmatrix driver and Pillow
-# (see "On the Pi" in the README): change these if yours are elsewhere.
+# (see docs/SETUP.md): change these if yours are elsewhere.
 WorkingDirectory=/home/pi/spriteboard
 ExecStart=/home/pi/spriteboard/.venv/bin/python /home/pi/spriteboard/main.py
 Restart=always

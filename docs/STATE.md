@@ -1,7 +1,7 @@
 # State of the sprite board
 
 A snapshot of where things stand: what runs, how it's put together, what's
-been checked, and what's still open. The README has the full reference for
+been checked, and what's still open. BEHAVIOR.md has the full reference for
 each feature; this is the overview.
 
 ## What's running
@@ -9,7 +9,7 @@ each feature; this is the overview.
 - **Where:** a Raspberry Pi driving a 64×32 panel, as the `spriteboard`
   systemd service out of `~/spriteboard`. Deploying is an rsync of this repo
   (minus the stage maps, `config.json`, `.env` and `.venv`) and a restart, from
-  the studio's Settings page or `tools/site_settings.py`; see "On the Pi" in the README.
+  the studio's Settings page or `tools/site_settings.py`; see SETUP.md.
 - **What:** the Mario theme, with all three games shuffled together (all of
   them is the default: `config.json`'s `games` picks fewer): 147 scenes in all,
   23 from SMB1 and 36 from SMB3 alongside SMW's.
@@ -22,7 +22,7 @@ each feature; this is the overview.
 |---|---|
 | `main.py` | Reads `config.json`, runs the frame loop on the panel (or the emulator anywhere else). |
 | `spriteboard/scene.py` | The base scene: the panel's size and the clock. |
-| `spriteboard/mario/` | The Mario theme package (see docs/DEVELOPING.md): `scene.py` (`MarioScene`: scenes, spawning, the minute sync, scene changes), `hero.py` (Mario and Luigi), `enemies/` (a class per behavior: how each comes in, moves, is drawn and stomped, and what the hero does about it), `planners.py` (paths for things that pass by), `games.py` (each game's tuning), `common.py`. |
+| `spriteboard/mario/` | The Mario theme package (see DEVELOPING.md): `scene.py` (`MarioScene`: scenes, spawning, the minute sync, scene changes), `hero.py` (Mario and Luigi), `enemies/` (a class per behavior: how each comes in, moves, is drawn and stomped, and what the hero does about it), `planners.py` (paths for things that pass by), `games.py` (each game's tuning), `common.py`. |
 | `spriteboard/catalog.py` | Every sprite by name, character or enemy (`Catalog()["smw_luigi"]`, `.look(name)`, `.frames(name, variant)`), and the sheets, opened once; the board, the studio's "send" and the Sprites tab all look sprites up through it. |
 | `spriteboard/sheets.py` | Loads the characters (`characters.json`) into `Look`s: stand, walk, run, swim, skid, jump, spin, kick, duck, look up, pipe, dust, kick burst. |
 | `spriteboard/font.py` | The clock fonts: 3×5, the larger font, and each game's own digits (SMW's HUD, SMB1's and SMB3's fonts). |
@@ -89,7 +89,7 @@ from SMW in `games.py`; the numbers below are SMW's.
   as keeps the bottom half of the thing on the panel (`fit_height`). Under water
   enemies go 3/4 speed; on ice a shell-less Koopa slides twice as long.
 - **Animation:** the game's rates in its frames (`frames()`), floored at the
-  panel's 20 frames a second; the README lists where it differs.
+  panel's 20 frames a second; BEHAVIOR.md lists where it differs.
 - **Shapes:** jumps and bounces are parabolas. Shell-less Koopas slide out,
   sit dazed and hop back in. The blue one catches and kicks back shells. Rex
   takes two stomps; Chucks charge; the swim bob is a quick rise easing off,
@@ -113,7 +113,7 @@ from SMW in `games.py`; the numbers below are SMW's.
   settings (`SETTINGS` in its class, `settings.py`: the game's value and why)
   and its `DIFFERS` notes, with an entry's own reasons under `"_why"` in
   `mario.json`; the studio's Sprites tab shows them per entry. What isn't one
-  enemy's (the hero's moves, the panel's frame rate) the README lists.
+  enemy's (the hero's moves, the panel's frame rate) BEHAVIOR.md lists.
 
 ## How changes are checked
 
@@ -212,7 +212,7 @@ the user's check.
   bob 4 px each way (1 here: more would take them off the top). Not added:
   2-4, 3-4 and 5-2 have one each, in water not among our scenes.
 - **SMB3's throwers and winged Goombas** (captainsouthbird-smb3, prg002-004,
-  prg007): what's done is in the README. Checked in the disassembly: a Blooper's
+  prg007): what's done is in BEHAVIOR.md. Checked in the disassembly: a Blooper's
   babies do hurt Mario (`SObj_PlayerCollide`); Spike's ball flies level (no
   gravity, `SpecialObj_Data` 0); a Para-Beetle never dives (it flies straight,
   sagging a little when stood on); a Ptooie's ball has no collision of its own
