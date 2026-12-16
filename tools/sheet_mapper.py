@@ -7,6 +7,7 @@ whether its image is here, gives the boxes the board cuts from it (to see an ima
 up), and saves your choices. Which image is which is picked in the image browser
 (game_editor.py), not guessed from names.
 """
+
 import json
 import sys
 from pathlib import Path
@@ -20,12 +21,29 @@ import stages  # noqa: E402
 from sheets import Uses, pages, unlocks  # noqa: E402
 from spriteboard.catalog import GAMES, game_of  # noqa: E402
 from spriteboard.mario.levels import LevelCatalog  # noqa: E402
-from spriteboard.sheets import (BUILT, MAP_EXAMPLE, SPRITES_DIR, find_sheet, load_characters, load_theme,  # noqa: E402
-                                set_sheet, sheet_map, sprites_dir)
+from spriteboard.sheets import (
+    BUILT,
+    MAP_EXAMPLE,
+    SPRITES_DIR,
+    find_sheet,
+    load_characters,
+    load_theme,  # noqa: E402
+    set_sheet,
+    sheet_map,
+    sprites_dir,
+)
 
-KINDS = {"characters": "Characters", "enemies": "Enemies & bosses", "misc": "Miscellaneous", "tilesets": "Tilesets",
-         "stages": "Stage maps", "backgrounds": "Backgrounds", "npcs": "Other characters", "overworld": "Overworld",
-         "built": "Built here"}
+KINDS = {
+    "characters": "Characters",
+    "enemies": "Enemies & bosses",
+    "misc": "Miscellaneous",
+    "tilesets": "Tilesets",
+    "stages": "Stage maps",
+    "backgrounds": "Backgrounds",
+    "npcs": "Other characters",
+    "overworld": "Overworld",
+    "built": "Built here",
+}
 MAX_BOXES = 80
 
 
@@ -35,34 +53,67 @@ def state():
     mapped = sheet_map()
     cat = LevelCatalog()
     level_of = level_editor.sheet_levels(cat)
-    labels = {}                     # (a stage image's label: its own name, else the one stages.py works out)
+    # (a stage image's label: its own name, else the one stages.py works out)
+    labels = {}
     for game in GAMES:
         tree = stages.level_tree(game, level_of, cat)
         for im in [i for lv in tree["levels"] for i in lv["images"]] + tree["other"]:
             labels[im["sheet"]] = im["label"]
     sheets = []
-    part_of = {}                    # (a map's moving part, if it has one: {map sheet: part sheet})
+    part_of = {}  # (a map's moving part, if it has one: {map sheet: part sheet})
     for sid, have in sorted(cat.sheets.items()):
         if have.get("role") == "moving" and (have.get("motion") or {}).get("of"):
             part_of.setdefault(have["motion"]["of"], sid)
     for sid in sorted(set(example) | set(mapped)):
         game, kind = game_of(sid), sid.split("/")[1]
-        sheets.append({"id": sid, "game": game, "kind": kind, "name": (cat.sheets.get(sid) or {}).get("name", ""),
-                       "label": (cat.sheets.get(sid) or {}).get("name") or labels.get(sid) or sid.split("/", 2)[-1],
-                       "file": mapped.get(sid), "here": bool(find_sheet(sid)),
-                       "uses": unlocks(u.uses.get(sid, [])), "n": len(u.uses.get(sid, [])),
-                       "built": BUILT.get(sid), "level": level_of.get(sid), "role": cat.role(sid),
-                       "areas": len(cat.areas(sid)),
-                       # a moving part's motion (and the sky of the map it moves over), a map's part
-                       "motion": (cat.sheets.get(sid) or {}).get("motion"), "part": part_of.get(sid),
-                       "of_sky": level_editor.map_facts(sid, cat)["sky"] if sid in part_of else None})
-    have = {"level": any(u.level_here(n) for n in u.levels),
-            "hero": any(find_sheet(s) for s in u.heroes.values()),
-            "enemy": any(find_sheet(s) for s in u.enemies.values())}
-    worlds = {g: [{"name": w["name"], "levels": [{"id": lv["id"], "name": lv["name"]} for lv in w["levels"]]}
-                  for w in spec["worlds"]] for g, spec in cat.games.items()}
-    return {"sheets": sheets, "kinds": KINDS, "games": list(GAMES), "pages": pages(), "have": have,
-            "worlds": worlds, "dir": str(sprites_dir()), "default_dir": sprites_dir() == SPRITES_DIR}
+        sheets.append(
+            {
+                "id": sid,
+                "game": game,
+                "kind": kind,
+                "name": (cat.sheets.get(sid) or {}).get("name", ""),
+                "label": (cat.sheets.get(sid) or {}).get("name")
+                or labels.get(sid)
+                or sid.split("/", 2)[-1],
+                "file": mapped.get(sid),
+                "here": bool(find_sheet(sid)),
+                "uses": unlocks(u.uses.get(sid, [])),
+                "n": len(u.uses.get(sid, [])),
+                "built": BUILT.get(sid),
+                "level": level_of.get(sid),
+                "role": cat.role(sid),
+                "areas": len(cat.areas(sid)),
+                # a moving part's motion (and the sky of the map it moves over), a map's part
+                "motion": (cat.sheets.get(sid) or {}).get("motion"),
+                "part": part_of.get(sid),
+                "of_sky": level_editor.map_facts(sid, cat)["sky"] if sid in part_of else None,
+            }
+        )
+    have = {
+        "level": any(u.level_here(n) for n in u.levels),
+        "hero": any(find_sheet(s) for s in u.heroes.values()),
+        "enemy": any(find_sheet(s) for s in u.enemies.values()),
+    }
+    worlds = {
+        g: [
+            {
+                "name": w["name"],
+                "levels": [{"id": lv["id"], "name": lv["name"]} for lv in w["levels"]],
+            }
+            for w in spec["worlds"]
+        ]
+        for g, spec in cat.games.items()
+    }
+    return {
+        "sheets": sheets,
+        "kinds": KINDS,
+        "games": list(GAMES),
+        "pages": pages(),
+        "have": have,
+        "worlds": worlds,
+        "dir": str(sprites_dir()),
+        "default_dir": sprites_dir() == SPRITES_DIR,
+    }
 
 
 def boxes(sid):
@@ -91,13 +142,21 @@ def boxes(sid):
                     if key in obj:
                         origins(obj[key], size)
                 for x, lo, hi, *row in obj.get("pieces", []):
-                    out.append([x, row[0] if row and isinstance(row[0], int) else obj.get("top", 0), 64, 32])
+                    out.append(
+                        [
+                            x,
+                            row[0] if row and isinstance(row[0], int) else obj.get("top", 0),
+                            64,
+                            32,
+                        ]
+                    )
             for v in obj.values():
                 walk(v)
         elif isinstance(obj, list):
             for v in obj:
                 walk(v)
-    walk(load_theme(SPRITES_DIR / "mario.json"))             # (with your sprites.json over them)
+
+    walk(load_theme(SPRITES_DIR / "mario.json"))  # (with your sprites.json over them)
     walk(load_characters(SPRITES_DIR / "characters.json"))
     return out[:MAX_BOXES]
 
@@ -117,7 +176,9 @@ def choose(req):
     """Which image is this sheet: {"id", "file"} (a path in sprites_dir), or "file": null
     for none (sheets.json says null if sheets.example.json names one, else the entry goes)."""
     sid, name = req["id"], req.get("file")
-    if sid not in sheet_map() and not (MAP_EXAMPLE.exists() and sid in json.loads(MAP_EXAMPLE.read_text())["sheets"]):
+    if sid not in sheet_map() and not (
+        MAP_EXAMPLE.exists() and sid in json.loads(MAP_EXAMPLE.read_text())["sheets"]
+    ):
         raise ValueError(f"no sheet {sid!r}")
     if name is not None and file_path(name) is None:
         raise ValueError(f"no file {name!r} in {sprites_dir()}")

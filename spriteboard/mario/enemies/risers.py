@@ -1,5 +1,6 @@
 """Enemies that come up out of the floor and go back down: a Rocky Wrench out of its
 hatch in an airship's deck, and Wendy or Lemmy (or a puppet) out of a pipe."""
+
 import random
 
 from ...scene import GROUND_Y, W
@@ -7,12 +8,13 @@ from ..common import HERO_W, KICK_GAP, SAFE_GAP, STAND_MAX, STAND_MIN, frames, s
 from ..settings import PANEL, Frames, Setting
 from .base import SKIP, Enemy
 
-WRENCH_LIFT = 2       # the wrench cell's bottom edge above the ground (its art sits 4 px up)
+WRENCH_LIFT = 2  # the wrench cell's bottom edge above the ground (its art sits 4 px up)
 
 
 class Thrown:
     """What's thrown and goes on along the ground at a steady pace (dodge.first_hit asks
     where it is t s from now): a box w by h, bottom at lift, from x going at vx."""
+
     def __init__(self, x, vx, lift, w, h):
         self.x, self.vx, self.lift, self.w, self.h = x, vx, lift, w, h
 
@@ -23,9 +25,12 @@ class Thrown:
 
 class RisesUp(Enemy):
     """Up out of the floor (only what's above it shows), and back down once stomped."""
-    star_hits = False     # (the star doesn't reach it down there)
+
+    star_hits = False  # (the star doesn't reach it down there)
     SETTINGS = (
-        Setting("pop", 0.4, "s", "it takes to come up out of the floor (not checked against the game)"),
+        Setting(
+            "pop", 0.4, "s", "it takes to come up out of the floor (not checked against the game)"
+        ),
     )
 
     @property
@@ -55,6 +60,7 @@ class RockyWrench(RisesUp):
     """A Rocky Wrench (SMB3): up out of the hatch in the airship's deck, aims, throws a
     spinning wrench along the ground (the hero hops it), then ducks back down its hatch
     and goes once the wrench is gone (SMB3: he stays down 64 frames, then pops up again)."""
+
     BEHAVIORS = ("wrench",)
     FRAMES = (
         Frames("duck", "ducking into its hatch", need=True, many=False),
@@ -64,11 +70,23 @@ class RockyWrench(RisesUp):
     )
     WATCHED = ("rise", "aim", "throw", "down")
     SETTINGS = (
-        Setting("pop", frames(22), "s", "it takes to come up out of the deck (SMB3: 1 px every 2 frames)"),
+        Setting(
+            "pop",
+            frames(22),
+            "s",
+            "it takes to come up out of the deck (SMB3: 1 px every 2 frames)",
+        ),
         Setting("aim", 32, "frames", "it aims before it throws"),
         Setting("throw", 32, "frames", "it holds its throwing pose"),
-        Setting("duck", 16, "frames", "it ducks back down its hatch after a throw (SMB3: 1 px a frame)"),
-        Setting("hide", 64, "frames", "it stays down its hatch after a throw, before it goes (SMB3: 64 frames)"),
+        Setting(
+            "duck", 16, "frames", "it ducks back down its hatch after a throw (SMB3: 1 px a frame)"
+        ),
+        Setting(
+            "hide",
+            64,
+            "frames",
+            "it stays down its hatch after a throw, before it goes (SMB3: 64 frames)",
+        ),
         Setting("wrench_speed", slowed(60), "px/s", "its wrench, across"),
     )
 
@@ -89,8 +107,13 @@ class RockyWrench(RisesUp):
             return None
         scene.pending = None
         hx = hero.x
-        spots = [x for x in (hx - random.uniform(26, 38), hx + random.uniform(26, 38)) if 0 <= x <= W - 16]
-        if not spots:                       # (mid-panel, no hatch far enough off: he steps over to a side first)
+        spots = [
+            x
+            for x in (hx - random.uniform(26, 38), hx + random.uniform(26, 38))
+            if 0 <= x <= W - 16
+        ]
+        # (mid-panel, no hatch far enough off: he steps over to a side first)
+        if not spots:
             scene.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
             return None
         x = random.choice(spots)
@@ -107,7 +130,8 @@ class RockyWrench(RisesUp):
             hand = self.x + (-4 if self.dir < 0 else 12)
             self.wrench = [hand, self.dir, 0.0]
         elif self.state == "throw" and self.timer >= frames(self.setting("throw")):
-            self.state, self.timer = "down", 0.0                    # (the wrench is off on its own now)
+            # (the wrench is off on its own now)
+            self.state, self.timer = "down", 0.0
         elif self.state == "down":
             self.lift = -self.height * min(self.timer / self.duck_time, 1.0)
         elif self.state == "hide":
@@ -122,7 +146,7 @@ class RockyWrench(RisesUp):
     @property
     def gone(self):
         if self.wrench:
-            return False                                            # (it's still flying)
+            return False  # (it's still flying)
         if self.state == "down":
             return self.timer >= self.duck_time + frames(self.setting("hide"))
         return super().gone
@@ -138,20 +162,23 @@ class RockyWrench(RisesUp):
 
     def response(self, hero):
         if self.wrench and self.state == "down":
-            return "watch_it"                                       # ducked, its wrench still coming
+            # ducked, its wrench still coming
+            return "watch_it"
         return super().response(hero)
 
     def stomp(self):
-        self.state, self.timer, self.still = "hide", 0.0, False    # back down its hatch
+        self.state, self.timer, self.still = "hide", 0.0, False  # back down its hatch
 
     @property
     def frame(self):
-        if self.state in ("down", "hide") or (self.state == "rise" and self.timer < self.pop_time / 2):
+        if self.state in ("down", "hide") or (
+            self.state == "rise" and self.timer < self.pop_time / 2
+        ):
             return self.frames["duck"]
         if self.state == "aim":
             return self.frames["aim"]
         if self.state == "throw":
-            throw = self.frames["throw"]     # one pose, or the throw's steps over its hold
+            throw = self.frames["throw"]  # one pose, or the throw's steps over its hold
             if isinstance(throw, list):
                 step = int(self.timer / frames(self.setting("throw")) * len(throw))
                 return throw[min(step, len(throw) - 1)]
@@ -171,17 +198,30 @@ class Koopaling(RisesUp):
     """Wendy or Lemmy (SMW), or a puppet of one: up out of a pipe the hero isn't on,
     taunts him a while (or, if he's coming for her, waits to be stomped: `plan`) and
     goes back down; stomped, she shows she's hit and drops back in."""
+
     BEHAVIORS = ("pipe",)
     FRAMES = (
         Frames("hit", "hit, before dropping back down", many=True),
-        Frames("taunt_*", "a taunt (taunt_a, taunt_b...): one picked at random each time she comes up", many=True),
+        Frames(
+            "taunt_*",
+            "a taunt (taunt_a, taunt_b...): one picked at random each time she comes up",
+            many=True,
+        ),
     )
     FLAGS = (
-        Setting("side_on", (), "groups", "taunts the sheet draws side-on, facing left: they turn to face him", options=("taunt_",)),
+        Setting(
+            "side_on",
+            (),
+            "groups",
+            "taunts the sheet draws side-on, facing left: they turn to face him",
+            options=("taunt_",),
+        ),
     )
-    DIFFERS = ("She goes down with one stomp.",
-               "She plays her taunt over for as long as she's up; in the game she plays it once (64 "
-               "frames) and goes back down.")
+    DIFFERS = (
+        "She goes down with one stomp.",
+        "She plays her taunt over for as long as she's up; in the game she plays it once (64 "
+        "frames) and goes back down.",
+    )
     # Each taunt as the game plays it (SMWDisX DATA_03CD37, one row a taunt): 16 steps of
     # `taunt_anim` frames (64 frames), each the frame of the taunt's group to show, in the
     # order they're shown (the game counts its timer down through the row). Most hold their
@@ -197,23 +237,43 @@ class Koopaling(RisesUp):
         "taunt_g": (1, 1, 1, 1, 0, 1, 2, 1, 0, 1, 2, 1, 0, 0, 0, 0),
     }
     SETTINGS = (
-        Setting("up", 2.5, "s", "she's up out of the pipe before going back down (twice that if he's "
-                "coming for her)", game=PANEL),
-        Setting("hit_time", frames(80), "s", "she shows she's hit before dropping back in (a puppet: 31 frames)"),
-        Setting("hit_step", 0, "frames", "each of her hit frames, once, the last held (a puppet: 8, SMW's "
-                "squashing it in steps); 0 spreads them over hit_time"),
-        Setting("taunt_anim", 4, "frames", "a step of a taunt (TAUNT_STEPS: most poses are held several steps)"),
+        Setting(
+            "up",
+            2.5,
+            "s",
+            "she's up out of the pipe before going back down (twice that if he's coming for her)",
+            game=PANEL,
+        ),
+        Setting(
+            "hit_time",
+            frames(80),
+            "s",
+            "she shows she's hit before dropping back in (a puppet: 31 frames)",
+        ),
+        Setting(
+            "hit_step",
+            0,
+            "frames",
+            "each of her hit frames, once, the last held (a puppet: 8, SMW's "
+            "squashing it in steps); 0 spreads them over hit_time",
+        ),
+        Setting(
+            "taunt_anim",
+            4,
+            "frames",
+            "a step of a taunt (TAUNT_STEPS: most poses are held several steps)",
+        ),
     )
 
     def response(self, hero):
         if self.state != "walk":
-            return "watch_facing"                  # coming up, taunting him, hit or going back down
+            return "watch_facing"  # coming up, taunting him, hit or going back down
         return super().response(hero)
 
     def start(self):
-        self.taunt = None                                     # her taunt, while she's up
+        self.taunt = None  # her taunt, while she's up
         super().start()
-        self.plan = random.choice(("stomp", "wait"))      # what the hero does about her
+        self.plan = random.choice(("stomp", "wait"))  # what the hero does about her
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -232,8 +292,15 @@ class Koopaling(RisesUp):
             scene.step_aside(kind, spot)
             return None
         x, w = random.choice(pipes)
-        return cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, cls._toward(scene, x + w / 2), "pipe",
-                   tune=scene.tune)
+        return cls(
+            kind,
+            frames,
+            False,
+            x + w / 2 - frames["walk"][0].w / 2,
+            cls._toward(scene, x + w / 2),
+            "pipe",
+            tune=scene.tune,
+        )
 
     @classmethod
     def sync_rank(cls, behavior):
@@ -252,11 +319,24 @@ class Koopaling(RisesUp):
             if hero.state == "idle":
                 hero.step_to(spot)
             return None
-        if left > cls.setting_in(frames, scene.tune, "pop") + hero.contact_time(frames["walk"][0].h) + 0.6 or hero.state != "idle":
+        if (
+            left
+            > cls.setting_in(frames, scene.tune, "pop")
+            + hero.contact_time(frames["walk"][0].h)
+            + 0.6
+            or hero.state != "idle"
+        ):
             return None
         x, w = random.choice(pipes)
-        e = cls(kind, frames, False, x + w / 2 - frames["walk"][0].w / 2, cls._toward(scene, x + w / 2), "pipe",
-                tune=scene.tune)
+        e = cls(
+            kind,
+            frames,
+            False,
+            x + w / 2 - frames["walk"][0].w / 2,
+            cls._toward(scene, x + w / 2),
+            "pipe",
+            tune=scene.tune,
+        )
         e.plan = "stomp"
         return e
 
@@ -269,18 +349,22 @@ class Koopaling(RisesUp):
                 self.taunt = random.choice(taunts) if taunts else None
                 self.timer = 0.0
                 if self.plan == "stomp":
-                    self.state, self.still, self.walked = "walk", True, 999.0   # the hero comes for her
+                    # the hero comes for her
+                    self.state, self.still, self.walked = "walk", True, 999.0
                 else:
                     self.state = "taunt"
-        elif self.state in ("taunt", "walk") and self.timer >= self.setting("up") * (2 if self.state == "walk" else 1):
+        elif self.state in ("taunt", "walk") and self.timer >= self.setting("up") * (
+            2 if self.state == "walk" else 1
+        ):
             self.state, self.timer, self.still = "hide", 0.0, False
         elif self.state == "hit" and self.timer >= self.setting("hit_time"):
             self.state, self.timer = "hide", 0.0
         elif self.state == "hide":
-            self.lift = -self.height * min(self.timer / (self.pop_time / 2), 1.0)   # (SMW: down twice as fast as up)
+            # (SMW: down twice as fast as up)
+            self.lift = -self.height * min(self.timer / (self.pop_time / 2), 1.0)
 
     def stomp(self):
-        self.state, self.timer, self.still = "hit", 0.0, False     # hit, then back down the pipe
+        self.state, self.timer, self.still = "hit", 0.0, False  # hit, then back down the pipe
 
     def _bounce_off(self, hero):
         """Off her and down clear of her hit pose, which is wider than she stands (else
@@ -302,17 +386,28 @@ class Koopaling(RisesUp):
     def _flipped(self):
         # Most of her frames face out of the screen and are drawn as they are; the
         # side-on taunts ("side_on": the sheet draws them facing left) turn to face him.
-        return self.taunt in self.spec.get("side_on", ()) and self.state in ("taunt", "walk") and self.dir > 0
+        return (
+            self.taunt in self.spec.get("side_on", ())
+            and self.state in ("taunt", "walk")
+            and self.dir > 0
+        )
 
     @property
     def frame(self):
         if self.hit and "hit" in self.frames:
             hit = self.frames["hit"]
-            step = frames(self.setting("hit_step")) if self.setting("hit_step") else self.setting("hit_time") / len(hit)
-            return hit[min(int(self.timer / step), len(hit) - 1)] if self.state == "hit" else hit[-1]
+            step = (
+                frames(self.setting("hit_step"))
+                if self.setting("hit_step")
+                else self.setting("hit_time") / len(hit)
+            )
+            return (
+                hit[min(int(self.timer / step), len(hit) - 1)] if self.state == "hit" else hit[-1]
+            )
         if self.taunt and self.state in ("taunt", "walk"):
             seq = self.frames[self.taunt]
-            k = int(self.timer / frames(self.setting("taunt_anim")))     # (from the start of her taunt)
+            # (from the start of her taunt)
+            k = int(self.timer / frames(self.setting("taunt_anim")))
             steps = self.TAUNT_STEPS.get(self.taunt)
             return seq[(steps[k % len(steps)] if steps else k) % len(seq)]
         return self.frames["walk"][0]

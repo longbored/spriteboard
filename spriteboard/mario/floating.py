@@ -25,27 +25,32 @@ at the game's speeds, none picked at random: the low turning point moves with th
 (the game's 234, the water at rest 5 px under it, LOW_OVER) as the high one does with the upper
 (rise_between). A rise and fall is the same kind of loop, and the water rests at the lower limit.
 """
+
 import functools
 import math
 
 from .dodge import GAME_FRAME
 
-SURFACE_BASE = 160                # the water's surface on the level map: PosV + 160 (px)
-START_POS = 239                   # PosV at the start of a cycle (px)
-ACCEL = (-1, 1)                   # VVel's change every 8th game frame, by Var
-LIMIT = (148, 234)                # the PosV at which Var flips, by Var
-CYCLE_FRAMES = 816                # game frames in one cycle
-CYCLE_TIME = CYCLE_FRAMES * GAME_FRAME   # s in one cycle, on the panel
-PANEL_TOP = 168                   # the PosV whose surface is the panel's row 0 (3-8's lower scene: map
-                                  # top 328 = PosV 168 + 160; its floor's blocks, map 353, are row 25)
-OVERSHOOT = 3                     # px the game's goes on past its turning point while it slows (check())
-LOW_OVER = START_POS - LIMIT[1]   # ...and 5 px past the low one: the water rests there (a cycle starts and ends so)
-MIN_SWEEP = 24                    # px a tide's limits are kept at least apart (it has to speed up and slow down)
+SURFACE_BASE = 160  # the water's surface on the level map: PosV + 160 (px)
+START_POS = 239  # PosV at the start of a cycle (px)
+ACCEL = (-1, 1)  # VVel's change every 8th game frame, by Var
+LIMIT = (148, 234)  # the PosV at which Var flips, by Var
+CYCLE_FRAMES = 816  # game frames in one cycle
+CYCLE_TIME = CYCLE_FRAMES * GAME_FRAME  # s in one cycle, on the panel
+# the PosV whose surface is the panel's row 0 (3-8's lower scene: map top 328 = PosV 168 + 160; its
+# floor's blocks, map 353, are row 25)
+PANEL_TOP = 168
+# px the game's goes on past its turning point while it slows (check())
+OVERSHOOT = 3
+# ...and 5 px past the low one: the water rests there (a cycle starts and ends so)
+LOW_OVER = START_POS - LIMIT[1]
+# px a tide's limits are kept at least apart (it has to speed up and slow down)
+MIN_SWEEP = 24
 # where each rise stops (the top of the wave blocks, a panel row) and how often: "feet", just
 # under his feet (the blocks' top edge: the water shows through their gaps); "head", over his
 # head with the waves still in view (he can jump out of it); "under", the game's, half as often
 RISES = {"feet": 2, "head": 2, "under": 1}
-HEAD_CLEAR = 5                    # px of water over his head, at "head"
+HEAD_CLEAR = 5  # px of water over his head, at "head"
 
 
 @functools.lru_cache(maxsize=None)
@@ -66,7 +71,8 @@ def cycle(limit=LIMIT[0], low=LIMIT[1]):
             var ^= 1
         out.append(pos / 256)
         if var == 0 and vel == 0 and pos == start * 256 and (frame + 1) % 8 == 0:
-            break                                  # (at rest, as it started: the next step starts a rise)
+            # (at rest, as it started: the next step starts a rise)
+            break
     return tuple(out)
 
 
@@ -75,9 +81,12 @@ def rise_to_pos(target, low=LIMIT[1]):
     """The rise (PosV a game frame, as cycle) whose water stops at PosV `target` (or just under it: the
     game's 8-frame steps stop it only every other px), the low turning point at `low`."""
     limits = range(max(target, 1), min(target + 2 * OVERSHOOT + 2, low - 1))
-    return min((cycle(lim, low) for lim in limits),
-               key=lambda c: (len(c) >= 10 * CYCLE_FRAMES, abs(math.floor(min(c)) - target), -min(c)),
-               default=cycle(LIMIT[0], low))      # (it stops only every other px: a tie goes to the lower water)
+    return min(
+        (cycle(lim, low) for lim in limits),
+        key=lambda c: (len(c) >= 10 * CYCLE_FRAMES, abs(math.floor(min(c)) - target), -min(c)),
+        # (it stops only every other px: a tie goes to the lower water)
+        default=cycle(LIMIT[0], low),
+    )
 
 
 def rise_to(row):
@@ -96,6 +105,7 @@ def rise_between(upper, lower):
 def peak_row(rise, hero_h):
     """The panel row a rise ("feet", "head" or "under") stops at, for a hero hero_h tall."""
     from ..scene import GROUND_Y
+
     if rise == "feet":
         return GROUND_Y - 1
     if rise == "head":
@@ -123,10 +133,15 @@ def check():
     assert min(c) == LIMIT[0] - OVERSHOOT
     for r in (24, 5, -10):
         assert 0 <= math.floor(min(rise_to(r))) - PANEL_TOP - r <= 1, (r, min(rise_to(r)))
-    for upper, lower in ((305, 399), (330, 380), (353, 394), (300, 420)):    # (map y)
+    for upper, lower in ((305, 399), (330, 380), (353, 394), (300, 420)):  # (map y)
         c = rise_between(upper, lower)
         assert len(c) < 10 * CYCLE_FRAMES, (upper, lower, len(c))
-        assert c[-1] == lower - SURFACE_BASE and max(c) == lower - SURFACE_BASE, (upper, lower, max(c), c[-1])
+        assert c[-1] == lower - SURFACE_BASE and max(c) == lower - SURFACE_BASE, (
+            upper,
+            lower,
+            max(c),
+            c[-1],
+        )
         assert 0 <= math.floor(min(c)) + SURFACE_BASE - upper <= 1, (upper, lower, min(c))
 
 

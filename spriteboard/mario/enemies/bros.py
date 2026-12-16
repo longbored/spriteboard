@@ -24,13 +24,24 @@ enemies as their "poof".
 Their own times go by the game's frames, each GAME_FRAME s here (as what they throw
 does), so a hammer's flight and the time between hammers keep the game's proportions.
 """
+
 import math
 import random
 
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, W
-from ..common import art_height, SAFE_GAP, STAND_MAX, STAND_MIN, edge_gap, fit_height, frames, game_rise, slowed
+from ..common import (
+    art_height,
+    SAFE_GAP,
+    STAND_MAX,
+    STAND_MIN,
+    edge_gap,
+    fit_height,
+    frames,
+    game_rise,
+    slowed,
+)
 from ..dodge import ACROSS, GAME_FRAME, Body, Missile, dodgeable, simulate, to_panel
 from ..settings import PANEL, Frames, Setting
 from .base import PUFF_FRAME, Enemy
@@ -44,26 +55,30 @@ def gf(n):
 class Thrower(Enemy):
     """What the throwers share: what they've thrown (`missiles`), the hero's dodging of
     it, and a body that hurts him."""
+
     BEHAVIORS = ()
-    FRAMES = (
-        Frames("poof", "the puff it leaves, gone (else the game's own puff)", many=True),
-    )
+    FRAMES = (Frames("poof", "the puff it leaves, gone (else the game's own puff)", many=True),)
     LONG = True
     star_hits = True
-    ON_FOOT = True        # (with the star, the scene sends them too, for him to run into)
+    ON_FOOT = True  # (with the star, the scene sends them too, for him to run into)
     SETTINGS = (
-        Setting("keep_away", SAFE_GAP, "px", "the hero keeps at least this far from it", game=PANEL),
+        Setting(
+            "keep_away", SAFE_GAP, "px", "the hero keeps at least this far from it", game=PANEL
+        ),
     )
-    DIFFERS = ("It throws only what the hero can get out of the way of (he ducks, steps aside "
-               "or hops), and holds its throw otherwise.",)
+    DIFFERS = (
+        "It throws only what the hero can get out of the way of (he ducks, steps aside "
+        "or hops), and holds its throw otherwise.",
+    )
 
     def start(self):
         self.missiles = []
-        self.puffs = []                      # what it threw that's puffed away: [x, lift (its middle), age]
+        # what it threw that's puffed away: [x, lift (its middle), age]
+        self.puffs = []
         self.plan = random.choice(("stomp", "leave"))
         self.state, self.timer, self.clock = "enter", 0.0, 0.0
         self.home = self.x
-        self.hero = None                     # (the scene keeps it up to date)
+        self.hero = None  # (the scene keeps it up to date)
 
     # --- for the hero ------------------------------------------------------------------
     def threats(self):
@@ -97,7 +112,9 @@ class Thrower(Enemy):
 
     @property
     def in_view(self):
-        return self.on_screen or any(m.at() is not None and -m.w < m.at()[0] < W for m in self.missiles)
+        return self.on_screen or any(
+            m.at() is not None and -m.w < m.at()[0] < W for m in self.missiles
+        )
 
     def can_throw(self, m):
         """Whether to let this one go now: he's on the floor, and has a way out of it and
@@ -116,8 +133,11 @@ class Thrower(Enemy):
         if h is not None and h.star > 0:
             # with the star, what he runs into puffs away
             tall = art_height(h.look.stand)
-            self._puff_missiles(lambda x, lift, w, hh: x < h.x + 14 and x + w > h.x + 2
-                                and lift < h.lift + tall and lift + hh > h.lift)
+            self._puff_missiles(
+                lambda x, lift, w, hh: (
+                    x < h.x + 14 and x + w > h.x + 2 and lift < h.lift + tall and lift + hh > h.lift
+                )
+            )
         for p in self.puffs:
             p[2] += dt
         self.puffs = [p for p in self.puffs if p[2] < self._puff_time()]
@@ -128,7 +148,11 @@ class Thrower(Enemy):
         # with the star he runs into it whatever it's doing, once it's in view
         if not current:
             return super().star_prey(current)
-        return self.star_hits and self.on_screen and self.state not in ("fall", "squished", "puff", "thrown")
+        return (
+            self.star_hits
+            and self.on_screen
+            and self.state not in ("fall", "squished", "puff", "thrown")
+        )
 
     def star_hit(self, direction):
         self._puff_missiles()
@@ -154,7 +178,7 @@ class Thrower(Enemy):
         for x, lift, age in self.puffs if poof else ():
             f = poof[min(int(age / PUFF_FRAME), len(poof) - 1)]
             im = f.get()
-            if int(age / frames(8)) % 2:             # (SMB3: flipping upside down every 8 frames)
+            if int(age / frames(8)) % 2:  # (SMB3: flipping upside down every 8 frames)
                 im = ImageOps.flip(im)
             img.paste(im, (round(x - f.w / 2), round(GROUND_Y - lift - f.h / 2)), im)
 
@@ -190,7 +214,9 @@ class Thrower(Enemy):
             seq = self.frames[m.name]
             f = seq[int(m.age / m.anim) % len(seq)] if isinstance(seq, list) else seq
             im = self._missile_image(m, f)
-            img.paste(im, (round(p[0] + (m.w - f.w) / 2), round(GROUND_Y - p[1] - (m.h + f.h) / 2)), im)
+            img.paste(
+                im, (round(p[0] + (m.w - f.w) / 2), round(GROUND_Y - p[1] - (m.h + f.h) / 2)), im
+            )
 
     def _missile_image(self, m, f):
         """What it threw, as drawn now (f, its frame)."""
@@ -221,12 +247,15 @@ class Thrower(Enemy):
         return 14.0
 
 
-REFUSED_LIMIT = 3.0   # s a Bro holds a throw for want of a way out of it before it stops throwing (so it's not held forever)
+# s a Bro holds a throw for want of a way out of it before it stops throwing (so it's not held
+# forever)
+REFUSED_LIMIT = 3.0
 
 
 class Bro(Thrower):
     """A Hammer, Boomerang or Fire Bro (SMB3): walks on a way, then paces back and forth
     throwing, now and then hopping; then walks back off, or stops for him to stomp."""
+
     BEHAVIORS = ("hammer_bro", "boomerang_bro", "fire_bro")
     FRAMES = (
         Frames("throw", "throwing: its steps", many=True),
@@ -235,34 +264,76 @@ class Bro(Thrower):
         Frames("fireball", "a Fire Bro's fireball", many=True),
     )
     SETTINGS = Thrower.SETTINGS + (
-        Setting("keep_away", 22, "px", "the hero keeps at least this far from it (closer, he'd be under "
-                "its hops; a hammer's over his head till 50-odd px out)", game=PANEL),
-        Setting("pace_speed", slowed(6 / 16 * 60), "px/s", "pacing back and forth (Hammer Bro: 6/16 px a frame; "
-                "Boomerang and Fire Bros: 8/16)"),
-        Setting("pace_frames", 64, "frames", "each way it paces (Fire Bro: 48, the walk and the wait "
-                "after it, at one speed)"),
-        Setting("in", (0, 4), "px", "how far in from its edge it stops (it walks in from off the panel)",
-                game=PANEL),
-        Setting("throws", (3, 6), "", "things it throws before it walks off or waits to be stomped",
-                game=PANEL),
-        Setting("throw_every", 37, "frames", "between throws (Hammer Bro: one every 32 frames in 36.6 "
-                "on average; Boomerang Bro: 128 walking frames; Fire Bro: 160, two fireballs)"),
-        Setting("hold", 15, "frames", "in its throwing pose before it lets go (Hammer and Boomerang Bros: 15)"),
+        Setting(
+            "keep_away",
+            22,
+            "px",
+            "the hero keeps at least this far from it (closer, he'd be under "
+            "its hops; a hammer's over his head till 50-odd px out)",
+            game=PANEL,
+        ),
+        Setting(
+            "pace_speed",
+            slowed(6 / 16 * 60),
+            "px/s",
+            "pacing back and forth (Hammer Bro: 6/16 px a frame; Boomerang and Fire Bros: 8/16)",
+        ),
+        Setting(
+            "pace_frames",
+            64,
+            "frames",
+            "each way it paces (Fire Bro: 48, the walk and the wait after it, at one speed)",
+        ),
+        Setting(
+            "in",
+            (0, 4),
+            "px",
+            "how far in from its edge it stops (it walks in from off the panel)",
+            game=PANEL,
+        ),
+        Setting(
+            "throws",
+            (3, 6),
+            "",
+            "things it throws before it walks off or waits to be stomped",
+            game=PANEL,
+        ),
+        Setting(
+            "throw_every",
+            37,
+            "frames",
+            "between throws (Hammer Bro: one every 32 frames in 36.6 "
+            "on average; Boomerang Bro: 128 walking frames; Fire Bro: 160, two fireballs)",
+        ),
+        Setting(
+            "hold",
+            15,
+            "frames",
+            "in its throwing pose before it lets go (Hammer and Boomerang Bros: 15)",
+        ),
         Setting("hop_every", (192, 255), "frames", "between hops"),
         Setting("hop", game_rise(0x30, 3), "px", "a hop (as high as keeps it on the panel)"),
-        Setting("wait", 3.0, "s", "it waits to be stomped, done throwing, before walking off", game=PANEL),
+        Setting(
+            "wait",
+            3.0,
+            "s",
+            "it waits to be stomped, done throwing, before walking off",
+            game=PANEL,
+        ),
     )
-    DIFFERS = Thrower.DIFFERS + ("It walks on from off the panel's edge (in the game it's already in the level).",
-                                 "If it has held a throw 3 s for want of a way out, it throws no more (the game "
-                                 "never holds one).",
-                                 "A Boomerang Bro throws every 128 walking frames on average, evenly; in the game "
-                                 "it's every 64, then 192, walking frames.",
-                                 "A Fire Bro stands still 48 frames to spit, always; in the game it's 48 or 80.",
-                                 "Hammers and boomerangs go the game's distances across, not a third of them as "
-                                 "everything else here does (so there's room under a hammer close to him, and a "
-                                 "boomerang turns round off the panel).",
-                                 "A Fire Bro's fireballs bounce on off the panel's side (the game's go till they "
-                                 "hit a wall).")
+    DIFFERS = Thrower.DIFFERS + (
+        "It walks on from off the panel's edge (in the game it's already in the level).",
+        "If it has held a throw 3 s for want of a way out, it throws no more (the game "
+        "never holds one).",
+        "A Boomerang Bro throws every 128 walking frames on average, evenly; in the game "
+        "it's every 64, then 192, walking frames.",
+        "A Fire Bro stands still 48 frames to spit, always; in the game it's 48 or 80.",
+        "Hammers and boomerangs go the game's distances across, not a third of them as "
+        "everything else here does (so there's room under a hammer close to him, and a "
+        "boomerang turns round off the panel).",
+        "A Fire Bro's fireballs bounce on off the panel's side (the game's go till they "
+        "hit a wall).",
+    )
 
     def _keep(self, m):
         # a boomerang off the side is still on its way back (it turns round off the panel)
@@ -276,14 +347,15 @@ class Bro(Thrower):
         self.next_throw = gf(self.setting("throw_every")) * random.uniform(0.5, 1.0)
         self.next_hop = gf(random.uniform(*self.setting("hop_every")))
         self.hop_t = None
-        self.holding = 0.0                       # s left in its throwing pose
-        self.queued = 0                          # throws still to let go (a Fire Bro's two)
+        self.holding = 0.0  # s left in its throwing pose
+        self.queued = 0  # throws still to let go (a Fire Bro's two)
         self.walk_t = 0.0
         self.pace_dir = 1
         self.stand = self.x
-        self.face_t = random.uniform(0.0, gf(16))   # (a Boomerang Bro turns to him every 16 frames)
-        self.refused = 0.0                       # s its throw has been held for want of a way out
-        self.leg = 0                             # which step of its walk it's on (kept while it stands)
+        self.face_t = random.uniform(0.0, gf(16))  # (a Boomerang Bro turns to him every 16 frames)
+        self.refused = 0.0  # s its throw has been held for want of a way out
+        # which step of its walk it's on (kept while it stands)
+        self.leg = 0
 
     def __init__(self, kind, frames, faces_left, x, direction, behavior="hammer_bro", tune=None):
         self.behavior = behavior
@@ -294,8 +366,11 @@ class Bro(Thrower):
         room = 16 + min(cls.setting_in(frames, scene.tune, "in")) + 18
         e = cls.from_far_side(scene, kind, frames, faces_left, behavior, room)
         if e is not None:
-            e.stand = (random.uniform(*e.setting("in")) if e.dir > 0
-                       else W - e.frame.w - random.uniform(*e.setting("in")))
+            e.stand = (
+                random.uniform(*e.setting("in"))
+                if e.dir > 0
+                else W - e.frame.w - random.uniform(*e.setting("in"))
+            )
         return e
 
     @property
@@ -327,17 +402,24 @@ class Bro(Thrower):
             self._face(dt)
         if self.state == "enter":
             if 0 <= self.x <= W - self.frame.w:
-                self.next_throw -= dt            # (in view: its first throw's time runs from here)
+                self.next_throw -= dt  # (in view: its first throw's time runs from here)
             if (self.x - self.stand) * self.dir >= 0:
                 self.state, self.timer = "pace", 0.0
         elif self.state in ("pace", "walk"):
-            if not self.spitting:                # (a Fire Bro's pacing waits while it spits, as the game's)
+            # (a Fire Bro's pacing waits while it spits, as the game's)
+            if not self.spitting:
                 self._pace(dt)
             if self.state == "pace":
                 self._throwing(dt)
-            elif (self.state == "walk" and self.timer > self.setting("wait") and not self.hit
-                  and not (self.hero is not None and (self.hero.airborne or self.hero.state == "hunt"))):
-                self.state, self.timer = "leave", 0.0     # (not while he's on his way to it)
+            elif (
+                self.state == "walk"
+                and self.timer > self.setting("wait")
+                and not self.hit
+                and not (
+                    self.hero is not None and (self.hero.airborne or self.hero.state == "hunt")
+                )
+            ):
+                self.state, self.timer = "leave", 0.0  # (not while he's on his way to it)
         self._hop(dt)
 
     def _face(self, dt):
@@ -355,7 +437,14 @@ class Bro(Thrower):
         if self.state not in ("pace", "walk"):
             return super()._body()
         span = self.setting("pace_speed") * gf(self.setting("pace_frames"))
-        return Body(self.x - span, 0.0, self.frame.w + 2 * span, self.height + fit_height(self.setting("hop"), self.height), 0.0, 1)
+        return Body(
+            self.x - span,
+            0.0,
+            self.frame.w + 2 * span,
+            self.height + fit_height(self.setting("hop"), self.height),
+            0.0,
+            1,
+        )
 
     @property
     def turns_in(self):
@@ -386,7 +475,11 @@ class Bro(Thrower):
             return
         if self.hop_t is None:
             self.next_hop -= dt
-            if self.next_hop <= 0 and self.holding <= 0 and (self.hero is None or not self.hero.airborne):
+            if (
+                self.next_hop <= 0
+                and self.holding <= 0
+                and (self.hero is None or not self.hero.airborne)
+            ):
                 self.hop_t, self.next_hop = 0.0, gf(random.uniform(*self.setting("hop_every")))
         else:
             h = fit_height(self.setting("hop"), self.height)
@@ -418,13 +511,14 @@ class Bro(Thrower):
                     self.queued -= 1
                     self.refused = 0.0
                     if self.queued > 0:
-                        self.holding = gf(32)          # (a Fire Bro: the second fireball)
+                        self.holding = gf(32)  # (a Fire Bro: the second fireball)
                 else:
                     self.refused += 0.05
-                    if self.refused > REFUSED_LIMIT:   # (held too long: its throws are done, as if all landed)
+                    # (held too long: its throws are done, as if all landed)
+                    if self.refused > REFUSED_LIMIT:
                         self.throws, self.queued, self.holding = 0, 0, 0.0
                     else:
-                        self.holding = 0.05            # (not yet: he has no way out of it)
+                        self.holding = 0.05  # (not yet: he has no way out of it)
             return
         if self.throws <= 0:
             if not self.missiles:
@@ -443,7 +537,8 @@ class Bro(Thrower):
         d, w = self.dir, self.frame.w
         if self.behavior == "boomerang_bro":
             x, top = self._boomerang_held()
-            return boomerang(x + 2, self.lift + self.height + top - 16 + 3, d)   # (its 12 by 10 middle)
+            # (its 12 by 10 middle)
+            return boomerang(x + 2, self.lift + self.height + top - 16 + 3, d)
         if self.behavior == "fire_bro":
             return fireball(self.x + (w - 4 if d > 0 else -4), self.lift + 12, d)
         return hammer(self.x + (w - 8 if d > 0 else -8), self.lift + self.height - 6, d)
@@ -459,9 +554,15 @@ class Bro(Thrower):
             throw = self.frames["throw"]
             if not isinstance(throw, list):
                 return throw
-            return throw[max(0, min(int((gf(self.setting("hold")) - self.holding) / frames(8)), len(throw) - 1))]
+            return throw[
+                max(
+                    0,
+                    min(int((gf(self.setting("hold")) - self.holding) / frames(8)), len(throw) - 1),
+                )
+            ]
         walk = self.frames["walk"]
-        if self.v != 0:                      # (its legs stay where they were while it stands: a Boomerang Bro's stop)
+        # (its legs stay where they were while it stands: a Boomerang Bro's stop)
+        if self.v != 0:
             self.leg = int(self.anim / self.step_time) % len(walk)
         return walk[min(self.leg, len(walk) - 1)]
 
@@ -484,8 +585,6 @@ class Bro(Thrower):
             im = f.get(self.dir > 0)
             hx = self.x + (self.frame.w - 6 if self.dir > 0 else -f.w + 6)
             img.paste(im, (round(hx), round(self.top_y - f.h + 6)), im)
-
-
 
 
 def hammer(x, lift, d):
@@ -527,7 +626,7 @@ def boomerang(x, lift, d):
     # caught again once it's back where it set off
     for i in range(70, len(panel)):
         if (panel[i][0] - x) * d <= 0:
-            panel = panel[:i + 1]
+            panel = panel[: i + 1]
             break
     return Missile(panel, 12, 10, "boomerang", frames(4), flip=d > 0)
 
@@ -538,7 +637,7 @@ def fireball(x, lift, d):
     a frame, 2/16 after that (110/16 a frame at most). Into the floor, it's put 3 px up and
     bounces up at 44/16, 16.5 px more (a peak of 17 to 19.5 px), on and on (the game's goes
     till it hits a wall)."""
-    sx, sy, vx, vy = 0.0, lift * 16.0, 0x20 * d, -0x20      # 1/16 px; up is +
+    sx, sy, vx, vy = 0.0, lift * 16.0, 0x20 * d, -0x20  # 1/16 px; up is +
     pts = []
     for _ in range(300):
         pts.append((sx / 16, sy / 16))
@@ -553,8 +652,9 @@ def fireball(x, lift, d):
     return Missile(panel, 7, 7, "fireball", frames(4), flip=d > 0)
 
 
-BALL_LIFT = 16        # Spike's ball flies this high off the floor: clear of small Mario's head by a px
-                      # (the game: 14, which its hit boxes let pass over him; small Mario can't duck)
+# Spike's ball flies this high off the floor: clear of small Mario's head by a px (the game: 14,
+# which its hit boxes let pass over him; small Mario can't duck)
+BALL_LIFT = 16
 # His pull, by the frames left of it (the game's timer, 58 down), as the game's tables
 # (PRG002 Spike_Frames, by timer / 4, and Spike_XOff / Spike_YOff, by timer / 2): his
 # frame (2 and 3 his "pull" frames, head back; 4 his "throw" frame, upright, the ball
@@ -562,13 +662,16 @@ BALL_LIFT = 16        # Spike's ball flies this high off the floor: clear of sma
 # behind his head (at 0 it's hidden behind him).
 SPIKE_FRAMES = (4, 4, 4, 4, 4, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2)
 SPIKE_XOFF = (0, 2, 3, 2, 1) + (0,) * 25
-SPIKE_YOFF = (0, 12, 12, 12, 12, 12, 12, 14, 16, 17, 18, 18, 17, 16, 14, 12, 10, 7, 4, 1) + (0,) * 10
+SPIKE_YOFF = (0, 12, 12, 12, 12, 12, 12, 14, 16, 17, 18, 18, 17, 16, 14, 12, 10, 7, 4, 1) + (
+    0,
+) * 10
 
 
 class Spike(Thrower):
     """Spike (SMB3): walks on, stops a way off, brings a spike ball up out of his mouth
     over his head (58 frames) and throws it, level, at him; a ball or two, then he comes
     at him to be stomped."""
+
     BEHAVIORS = ("spike",)
     FRAMES = (
         Frames("pull", "bringing the spike ball up out of his mouth", many=True),
@@ -577,16 +680,23 @@ class Spike(Thrower):
     )
     SETTINGS = Thrower.SETTINGS + (
         Setting("speed", slowed(30), "px/s", "walking (SMB3: 1/2 px a frame)"),
-        Setting("pull", 58, "frames", "bringing the ball up over his head (the game's sequence of frames, "
-                "and of the ball's rise, plays over it)"),
+        Setting(
+            "pull",
+            58,
+            "frames",
+            "bringing the ball up over his head (the game's sequence of frames, "
+            "and of the ball's rise, plays over it)",
+        ),
         Setting("ball_speed", 0x20, "1/16 px a frame", "the ball, thrown (here slowed)"),
         Setting("throws", (1, 2), "", "balls he throws before coming for him", game=PANEL),
         Setting("gap", (20, 32), "px", "how far off him he stops to throw", game=PANEL),
     )
-    DIFFERS = Thrower.DIFFERS + ("He stays stopped between his throws; in the game he walks on between them "
-                                 "(after his last he does here too).",
-                                 "His ball flies 2 px higher than the game's, to clear small Mario's head (a "
-                                 "bigger hero ducks it).")
+    DIFFERS = Thrower.DIFFERS + (
+        "He stays stopped between his throws; in the game he walks on between them "
+        "(after his last he does here too).",
+        "His ball flies 2 px higher than the game's, to clear small Mario's head (a "
+        "bigger hero ducks it).",
+    )
 
     def start(self):
         super().start()
@@ -600,7 +710,9 @@ class Spike(Thrower):
 
     @property
     def v(self):
-        if self.state in ("enter", "walk") and not (self.state == "enter" and self.pull_t is not None):
+        if self.state in ("enter", "walk") and not (
+            self.state == "enter" and self.pull_t is not None
+        ):
             return self.dir * self.setting("speed")
         return 0.0
 
@@ -654,7 +766,7 @@ class Spike(Thrower):
                 return pull[min(n - 2, len(pull) - 1)]
             return self.frames["walk"][0]
         if self.state == "throw":
-            return self.frames["walk"][0]   # (between throws: stood, as he lets go)
+            return self.frames["walk"][0]  # (between throws: stood, as he lets go)
         return super().frame
 
     def _draw_behind(self, img):
@@ -672,7 +784,9 @@ class Spike(Thrower):
     def gone(self):
         if self.state in ("enter", "aim", "throw") or self.missiles:
             return False
-        return super().gone or (self.state == "walk" and (self.x < -self.frame.w - 1 or self.x > W + 1))
+        return super().gone or (
+            self.state == "walk" and (self.x < -self.frame.w - 1 or self.x > W + 1)
+        )
 
     def stomp(self):
         # not squashed (the game's OA2_NOSHELLORSQUASH): killed, flipped over and off the bottom
@@ -680,7 +794,7 @@ class Spike(Thrower):
         self.state, self.vy, self.flips, self.still, self.speed = "fall", 0.0, True, False, None
 
 
-LAND_SHORT = 6        # px short of the hero a Buster Beetle's block comes down
+LAND_SHORT = 6  # px short of the hero a Buster Beetle's block comes down
 # The thrown block's colors (its own: palette 2's green and white) in each of the four sprite
 # palettes it flashes through, as the sheet has them: 0 Mario's, 1 a Cheep Cheep's, 2 its own,
 # 3 the Buster Beetle's (black stays black in all four).
@@ -697,23 +811,39 @@ class BusterBeetle(Thrower):
     """A Buster Beetle (SMB3): runs on holding an ice block over its head, stops a way
     off, and throws it at him: it arcs down and slides along the floor, and he hops it.
     Then it comes at him to be stomped."""
+
     BEHAVIORS = ("buster",)
     FRAMES = (
         Frames("block", "the ice block, held overhead and thrown", need=True, many=False),
         Frames("throw", "throwing it", many=True),
     )
     SETTINGS = Thrower.SETTINGS + (
-        Setting("speed", slowed(60), "px/s", "running (SMB3: 1 px a frame, on before it throws and after)"),
-        Setting("aim", 10, "frames", "it holds the block, stood facing him, before it throws (SMB3: its "
-                "timer set to 27, the throw at 17)"),
-        Setting("after", 16, "frames", "it stands, arms down, thrown, before it runs on (SMB3: the rest of that timer, 16 frames: bros.py's Buster)"),
+        Setting(
+            "speed",
+            slowed(60),
+            "px/s",
+            "running (SMB3: 1 px a frame, on before it throws and after)",
+        ),
+        Setting(
+            "aim",
+            10,
+            "frames",
+            "it holds the block, stood facing him, before it throws (SMB3: its "
+            "timer set to 27, the throw at 17)",
+        ),
+        Setting(
+            "after",
+            16,
+            "frames",
+            "it stands, arms down, thrown, before it runs on (SMB3: the rest of that timer, 16 frames: bros.py's Buster)",
+        ),
     )
-    DIFFERS = Thrower.DIFFERS + ("It stops to throw where its block comes down just short of the hero, who's "
-                                 "stepped over to the far edge for it.",
-                                 "It comes on already holding its block (the game: it picks one up off "
-                                 "the floor).",
-                                 "Stomped while it holds its block, the block goes with it (not checked "
-                                 "against the game).",)
+    DIFFERS = Thrower.DIFFERS + (
+        "It stops to throw where its block comes down just short of the hero, who's "
+        "stepped over to the far edge for it.",
+        "It comes on already holding its block (the game: it picks one up off the floor).",
+        "Stomped while it holds its block, the block goes with it (not checked against the game).",
+    )
 
     def start(self):
         super().start()
@@ -763,7 +893,7 @@ class BusterBeetle(Thrower):
                 self.carrying = False
                 self.state, self.timer = "throw", 0.0
         elif self.state == "throw" and self.timer >= gf(self.setting("after")):
-            self.state, self.walked = "walk", 999.0   # (walks on as soon as it's thrown it)
+            self.state, self.walked = "walk", 999.0  # (walks on as soon as it's thrown it)
 
     def _block(self):
         """The ice block: from over its head, out at 3 px a frame and up at 3, falling as
@@ -802,20 +932,25 @@ class BusterBeetle(Thrower):
         if self.carrying and self.state not in ("fall", "squished"):
             f = self.frames["block"]
             im = f.get()
-            img.paste(im, (round(self.x + (self.frame.w - f.w) / 2), round(self.top_y - f.h)), im)   # (its bottom at its head: the game's Y - 16)
+            # (its bottom at its head: the game's Y - 16)
+            img.paste(im, (round(self.x + (self.frame.w - f.w) / 2), round(self.top_y - f.h)), im)
 
     def threats(self):
         out = super().threats()
         if self.carrying:
             f = self.frames["block"]
-            out.append(Body(self.x + (self.frame.w - f.w) / 2, self.lift + self.height, f.w, f.h, self.v))
+            out.append(
+                Body(self.x + (self.frame.w - f.w) / 2, self.lift + self.height, f.w, f.h, self.v)
+            )
         return out
 
     @property
     def gone(self):
         if self.state in ("enter", "aim", "throw") or self.missiles:
             return False
-        return super().gone or (self.state == "walk" and (self.x < -self.frame.w - 1 or self.x > W + 1))
+        return super().gone or (
+            self.state == "walk" and (self.x < -self.frame.w - 1 or self.x > W + 1)
+        )
 
     def stomp(self):
         # not squashed (the game's OA2_NOSHELLORSQUASH): killed, flipped over and off the bottom,
@@ -825,8 +960,9 @@ class BusterBeetle(Thrower):
         self.state, self.vy, self.flips, self.still, self.speed = "fall", 0.0, True, False, None
 
 
-HEAD_OVER = 3         # px a Ptooie's head comes down over its leaves (over the tip in their middle)
-BALL_SHOWN = 0.3      # its ball's height over its head, drawn this much of the game's (up to 120 px)
+HEAD_OVER = 3  # px a Ptooie's head comes down over its leaves (over the tip in their middle)
+# its ball's height over its head, drawn this much of the game's (up to 120 px)
+BALL_SHOWN = 0.3
 
 
 class Ptooie(Thrower):
@@ -836,15 +972,18 @@ class Ptooie(Thrower):
     It walks on, pacing back and forth as it blows (SMB3's turns about every 32 frames
     for 128, then walks on 128: prg002:3027-3035), a while, and back off; he keeps clear
     (it can't be stomped)."""
+
     BEHAVIORS = ("ptooie",)
     FRAMES = (
         Frames("head", "its head: mouth shut, then open", need=True, many=True),
         Frames("ball", "the spike ball it blows, spinning", need=True, many=True),
     )
-    DIFFERS = ("Its head is drawn 3 px down over its leaves, and its ball goes up 0.3 as high as the "
-               "game's (so a short blow shows, and a big one goes off the top).",
-               "Its pacing is kept to its own bit of the panel (from its side to `roam` px past where it "
-               "stopped, and clear of him): it turns back there too, as the game's does at a wall.")
+    DIFFERS = (
+        "Its head is drawn 3 px down over its leaves, and its ball goes up 0.3 as high as the "
+        "game's (so a short blow shows, and a big one goes off the top).",
+        "Its pacing is kept to its own bit of the panel (from its side to `roam` px past where it "
+        "stopped, and clear of him): it turns back there too, as the game's does at a wall.",
+    )
     LONG = False
     star_hits = True
     SETTINGS = Thrower.SETTINGS + (
@@ -860,14 +999,15 @@ class Ptooie(Thrower):
     def start(self):
         super().start()
         self.ball = 12.0
-        self.blow = 0                 # the game's Var6
+        self.blow = 0  # the game's Var6
         self.ticks = 0.0
         self.about = random.uniform(*self.setting("about"))
         self.stop = None
-        self.stroll = 0                 # which way it's pacing, blowing: 1 right, -1 left
-        self.entropy = random.randrange(256)          # (the game's Entropy_BySlot)
+        self.stroll = 0  # which way it's pacing, blowing: 1 right, -1 left
+        self.entropy = random.randrange(256)  # (the game's Entropy_BySlot)
         leaves = self.frame.image.getbbox() or (0, 0, 0, self.frame.h)
-        self.below = self.frame.h - leaves[3]          # (empty rows under its leaves: drawn on the floor)
+        # (empty rows under its leaves: drawn on the floor)
+        self.below = self.frame.h - leaves[3]
         self.height = leaves[3] - leaves[1] + self.frames["head"][0].h - HEAD_OVER
 
     @classmethod
@@ -904,7 +1044,7 @@ class Ptooie(Thrower):
         stopped, and never nearer him than he keeps from it."""
         w = self.frame.w
         gap = self.setting("keep_away") + 2
-        if self.dir > 0:                              # (came in from the left; he's to the right)
+        if self.dir > 0:  # (came in from the left; he's to the right)
             hi = self.stop + self.setting("roam")
             if self.hero_x is not None:
                 hi = min(hi, self.hero_x - gap - w)
@@ -916,7 +1056,7 @@ class Ptooie(Thrower):
 
     def act(self, dt):
         if self.state == "puff":
-            return                                    # (its timer goes on in update)
+            return  # (its timer goes on in update)
         self.timer += dt
         if self.state == "enter" and (self.x - self.stop) * self.dir >= 0:
             self.state, self.timer, self.stroll = "juggle", 0.0, self.dir
@@ -925,7 +1065,7 @@ class Ptooie(Thrower):
         if self.state == "juggle":
             lo, hi = self._pace_range()
             if self.x >= hi and self.stroll > 0 or self.x <= lo and self.stroll < 0:
-                self.stroll = -self.stroll                # (turning back, as at a wall)
+                self.stroll = -self.stroll  # (turning back, as at a wall)
         # its ball, a game frame at a time
         self.ticks += dt / GAME_FRAME
         while self.ticks >= 1:
@@ -939,7 +1079,7 @@ class Ptooie(Thrower):
         if self.state == "juggle" and (self.frame_n + self.entropy) & 0x9F == 0:
             lo, hi = self._pace_range()
             if not (self.x >= hi - 1 and self.stroll < 0 or self.x <= lo + 1 and self.stroll > 0):
-                self.stroll = -self.stroll            # (not back out at an end it just turned at)
+                self.stroll = -self.stroll  # (not back out at an end it just turned at)
         if self.blow and self.frame_n % 2 == 0:
             self.blow -= 1
         if self.blow & 0x3F == 0:
@@ -957,8 +1097,10 @@ class Ptooie(Thrower):
         if self.state == "puff":
             return []
         f = self.frames["ball"][0]
-        return [Body(self.x, 0.0, self.frame.w, self.height, self.v, 2),
-                Body(self.x + (self.frame.w - f.w) / 2, self.height + self._ball_up(), f.w, f.h)]
+        return [
+            Body(self.x, 0.0, self.frame.w, self.height, self.v, 2),
+            Body(self.x + (self.frame.w - f.w) / 2, self.height + self._ball_up(), f.w, f.h),
+        ]
 
     def _ball_up(self):
         """px its ball's bottom is over its head (drawn)."""
@@ -973,13 +1115,14 @@ class Ptooie(Thrower):
 
     @property
     def top_y(self):
-        if self.state == "puff":                      # (the puff where the plant was, its middle)
+        if self.state == "puff":  # (the puff where the plant was, its middle)
             return GROUND_Y - self.lift - (self.height + self.frame.h) / 2
         return GROUND_Y - self.lift - self.frame.h + getattr(self, "below", 0)
 
     def _shown(self, im):
         if self.state == "puff" and int(self.timer / frames(2)) % 2:
-            return ImageOps.flip(im)                  # (SMB3's poof death: upside down every 2 frames)
+            # (SMB3's poof death: upside down every 2 frames)
+            return ImageOps.flip(im)
         return im
 
     def _flipped(self):

@@ -29,6 +29,7 @@ what it's for, whether the enemy needs it, and whether it's one frame or an
 animation. The Sprites tab shows them as the entry's slots, and flags a group
 nothing draws. CHARACTER_FRAMES are the characters' (what the hero draws).
 """
+
 from dataclasses import dataclass
 
 from .common import SLOWDOWN, UP_SLOWDOWN
@@ -38,7 +39,7 @@ class Tune(str):
     """A default that's a value of the game's tuning, by name (games.py)."""
 
 
-PANEL = "panel"     # a setting's `game` where the game has nothing like it (the panel's own)
+PANEL = "panel"  # a setting's `game` where the game has nothing like it (the panel's own)
 
 
 @dataclass(frozen=True)
@@ -47,11 +48,12 @@ class Setting:
     default: object
     unit: str
     meaning: str
-    game: object = None        # what following the game gives, where the default isn't that
-    why: str = ""              # ...and why not
-    options: tuple = ()        # a "choice"'s choices; a "groups"' prefix
-    states: tuple = ()         # the states of the enemy it shapes ("hang", "swoop"), where its
-                               # key doesn't say (the studio's replay marks them as it's changed)
+    game: object = None  # what following the game gives, where the default isn't that
+    why: str = ""  # ...and why not
+    options: tuple = ()  # a "choice"'s choices; a "groups"' prefix
+    # the states of the enemy it shapes ("hang", "swoop"), where its key doesn't say (the studio's
+    # replay marks them as it's changed)
+    states: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,7 @@ class Frames:
     """A group of frames a class draws: its name ("taunt_*": any starting "taunt_"),
     what it's for, whether the enemy needs it, and whether it's one frame (False), an
     animation (True), or either (None)."""
+
     name: str
     meaning: str
     need: bool = False
@@ -77,7 +80,11 @@ CHARACTER_FRAMES = (
     Frames("look_up", "watching something go by well over his head (SMW)", many=False),
     Frames("dust", "the puff of dust at his feet as he skids (SMW)", many=True),
     Frames("kick_fx", "the burst where his foot meets what he kicks (SMW)", many=True),
-    Frames("run", "running at full power, arms out (SMW, SMB3): unused, as the P-meter never fills on the panel", many=True),
+    Frames(
+        "run",
+        "running at full power, arms out (SMW, SMB3): unused, as the P-meter never fills on the panel",
+        many=True,
+    ),
     Frames("swim", "swimming strokes, under water (SMW)", many=True),
     Frames("pipe", "facing out of the screen, going down a pipe (SMW)", many=False),
 )
@@ -115,8 +122,10 @@ def settings_of(cls):
     if found is None:
         found = {}
         for c in reversed(cls.__mro__):
-            for s in c.__dict__.get("SETTINGS", ()) + c.__dict__.get("FLAGS", ()):   # (FLAGS: what it is or does
-                found[s.key] = s                                                        # that isn't a number)
+            # (FLAGS: what it is or does
+            for s in c.__dict__.get("SETTINGS", ()) + c.__dict__.get("FLAGS", ()):
+                # that isn't a number)
+                found[s.key] = s
         _BY_CLASS[cls] = found
     return found
 
@@ -160,11 +169,21 @@ def describe(cls, spec, tune):
     for key, s in settings_of(cls).items():
         default = resolve(s.default, tune)
         game, why = game_value(s, tune)
-        out.append({"key": key, "unit": s.unit, "meaning": s.meaning, "options": list(s.options), "states": list(s.states),
-                    "tune": str(s.default) if isinstance(s.default, Tune) else None,
-                    "default": _plain(default), "game": _plain(game), "why": why,
-                    "in_game": None if game == PANEL else in_game_terms(game, s.unit),
-                    "differs": game != PANEL and _plain(game) != _plain(default)})
+        out.append(
+            {
+                "key": key,
+                "unit": s.unit,
+                "meaning": s.meaning,
+                "options": list(s.options),
+                "states": list(s.states),
+                "tune": str(s.default) if isinstance(s.default, Tune) else None,
+                "default": _plain(default),
+                "game": _plain(game),
+                "why": why,
+                "in_game": None if game == PANEL else in_game_terms(game, s.unit),
+                "differs": game != PANEL and _plain(game) != _plain(default),
+            }
+        )
     return out
 
 

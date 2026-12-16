@@ -34,6 +34,7 @@ steps, each one frame, as one animation named for the effect; steps with a
 choice as a group each, "step1", "step2"... (each group the step's choices).
 mario.json is written whole for these (dump lays it out as it is).
 """
+
 import json
 import re
 import sys
@@ -47,8 +48,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scene_picker import dump  # noqa: E402
 from spriteboard.catalog import VARIANTS, Catalog, game_of, prefix  # noqa: E402
 from spriteboard.mario.levels import LevelCatalog  # noqa: E402
-from spriteboard.sheets import (find_sheet, load_theme, set_sprite, sheet_ids, sprite_diff,  # noqa: E402
-                                sprite_overrides)
+from spriteboard.sheets import (
+    find_sheet,
+    load_theme,
+    set_sprite,
+    sheet_ids,
+    sprite_diff,  # noqa: E402
+    sprite_overrides,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "spriteboard" / "sprites"
@@ -57,18 +64,32 @@ CHARACTERS = SPRITES / "characters.json"
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 # what the form edits itself; the rest of an entry is its settings (each enemy class
 # declares its own: spriteboard/mario/settings.py) and any other keys
-FORM_KEYS = ("family", "sheet", "size", "transparent", "frames", "faces", "behavior", "underground", "castle",
-             "_comment", "_why")
+FORM_KEYS = (
+    "family",
+    "sheet",
+    "size",
+    "transparent",
+    "frames",
+    "faces",
+    "behavior",
+    "underground",
+    "castle",
+    "_comment",
+    "_why",
+)
 
 
 def _sheets():
     """The sprite sheets that are here, by ID ("smw/enemies/goomba-bob-omb"), every
     game's alike: not the stage maps or backgrounds."""
-    return [s for s in sheet_ids() if s.split("/")[1] not in ("stages", "backgrounds") and find_sheet(s)]
+    return [
+        s for s in sheet_ids() if s.split("/")[1] not in ("stages", "backgrounds") and find_sheet(s)
+    ]
 
 
 def _behaviors():
     from spriteboard.mario.enemies import BY_BEHAVIOR
+
     return sorted(BY_BEHAVIOR)
 
 
@@ -95,17 +116,28 @@ def _effect_entry(effect, game, spec, shared=False):
         if all(len(st) == 1 for st in steps):
             page["frames"] = {effect: [st[0] for st in steps]}
         else:
-            page["frames"] = {f"step{i + 1}": (st if len(st) > 1 else st[0]) for i, st in enumerate(steps)}
+            page["frames"] = {
+                f"step{i + 1}": (st if len(st) > 1 else st[0]) for i, st in enumerate(steps)
+            }
     name = "bubble" if shared else prefix(game) + effect
-    return {"kind": "effect", "name": name, "game": game, "effect": effect, "shared": shared, "spec": page,
-            "key": "bubble" if shared else f"{game} {effect}",
-            "settings": {"class": None, "settings": [], "notes": [], "frames": []}}
+    return {
+        "kind": "effect",
+        "name": name,
+        "game": game,
+        "effect": effect,
+        "shared": shared,
+        "spec": page,
+        "key": "bubble" if shared else f"{game} {effect}",
+        "settings": {"class": None, "settings": [], "notes": [], "frames": []},
+    }
 
 
 def _effects(theme):
     out = []
     if "bubble" in theme:
-        out.append(_effect_entry("bubble", game_of(theme["bubble"]["sheet"]), theme["bubble"], shared=True))
+        out.append(
+            _effect_entry("bubble", game_of(theme["bubble"]["sheet"]), theme["bubble"], shared=True)
+        )
     for game, gspec in theme.get("games", {}).items():
         for effect in EFFECTS:
             if effect in gspec:
@@ -120,7 +152,11 @@ def _effect_spec(effect, page):
     frames = page["frames"]
     out = {k: page[k] for k in ("_comment", "sheet", "transparent") if k in page}
     if effect == "bubble":
-        if list(frames) != ["bubble"] or not frames["bubble"] or isinstance(frames["bubble"][0], list):
+        if (
+            list(frames) != ["bubble"]
+            or not frames["bubble"]
+            or isinstance(frames["bubble"][0], list)
+        ):
             raise ValueError("a bubble is one frame, in a group called bubble")
         out["frame"] = full(frames["bubble"])
         return out
@@ -132,8 +168,10 @@ def _effect_spec(effect, page):
         for name in frames:
             m = STEPS.match(name)
             if not m:
-                raise ValueError(f"its frames are one group called {effect} (a frame a step), "
-                                 "or step1, step2... (each step one frame or a choice of them)")
+                raise ValueError(
+                    f"its frames are one group called {effect} (a frame a step), "
+                    "or step1, step2... (each step one frame or a choice of them)"
+                )
             nums.append(int(m.group(1)))
         if sorted(nums) != list(range(1, len(nums) + 1)):
             raise ValueError("the steps go step1, step2... with none missing")
@@ -146,21 +184,31 @@ def _effect_spec(effect, page):
 
 
 def _save_effect(req, to):
-    effect, game, shared, new = req.get("effect"), req.get("game"), bool(req.get("shared")), bool(req.get("new"))
+    effect, game, shared, new = (
+        req.get("effect"),
+        req.get("game"),
+        bool(req.get("shared")),
+        bool(req.get("new")),
+    )
     if effect not in EFFECTS:
         raise ValueError(f"an effect is one of {', '.join(EFFECTS)}")
     spec = req["spec"]
     _check("effect", (prefix(game_of(spec.get("sheet", ""))) or "x") + effect, spec)
     out = _effect_spec(effect, spec)
-    raw, seen = json.loads(THEME.read_text()), load_theme(THEME)       # (the repo's; with yours over it)
+    # (the repo's; with yours over it)
+    raw, seen = json.loads(THEME.read_text()), load_theme(THEME)
 
     def kept(old):
         """out in the order the entry had its keys, keeping any the page doesn't edit."""
         old = old or {}
-        merged = {k: out[k] if k in out else v for k, v in old.items()
-                  if k in out or k not in ("_comment", "sheet", "transparent", "frame", "frames")}
+        merged = {
+            k: out[k] if k in out else v
+            for k, v in old.items()
+            if k in out or k not in ("_comment", "sheet", "transparent", "frame", "frames")
+        }
         merged.update({k: v for k, v in out.items() if k not in merged})
         return merged
+
     if shared:
         if effect != "bubble":
             raise ValueError("only the bubble is every game's")
@@ -187,32 +235,53 @@ def _save_effect(req, to):
 
 
 def state():
-    theme = load_theme(THEME)                            # (with your sprites.json over it)
+    theme = load_theme(THEME)  # (with your sprites.json over it)
     repo = set(json.loads(CHARACTERS.read_text())) | set(json.loads(THEME.read_text())["enemies"])
     mine = sprite_overrides()
-    entries = [{"kind": e.kind, "name": e.name, "game": e.game, "spec": e.spec, "key": e.name,
-                "settings": settings({"kind": e.kind, "spec": e.spec, "game": e.game})}
-               for e in Catalog(SPRITES).entries()]
+    entries = [
+        {
+            "kind": e.kind,
+            "name": e.name,
+            "game": e.game,
+            "spec": e.spec,
+            "key": e.name,
+            "settings": settings({"kind": e.kind, "spec": e.spec, "game": e.game}),
+        }
+        for e in Catalog(SPRITES).entries()
+    ]
     effects = _effects(theme)
     for e in entries + effects:
-        e["yours"] = sorted(mine.get(e["key"], {}))      # the keys sprites.json changes
+        e["yours"] = sorted(mine.get(e["key"], {}))  # the keys sprites.json changes
         e["in_repo"] = e["kind"] == "effect" or e["name"] in repo
-    names = Counter(f for e in entries for spec in [e["spec"]] + [e["spec"][v] for v in VARIANTS if v in e["spec"]]
-                    for f in (spec["frames"] if "frames" in spec else spec))
+    names = Counter(
+        f
+        for e in entries
+        for spec in [e["spec"]] + [e["spec"][v] for v in VARIANTS if v in e["spec"]]
+        for f in (spec["frames"] if "frames" in spec else spec)
+    )
     others = Counter(k for e in entries for k in e["spec"] if k not in FORM_KEYS)
     families = sorted({e["spec"]["family"] for e in entries if "family" in e["spec"]})
     from spriteboard.mario.games import tuning
     from spriteboard.mario.enemies.base import PUFF_FRAME
-    rates = {g: {"splash": tuning(g).SPLASH_FRAME, "spray": tuning(g).SPRAY_FRAME, "puff": PUFF_FRAME}
-             for g in ("SMB1", "SMB3", "SMW")}
+
+    rates = {
+        g: {"splash": tuning(g).SPLASH_FRAME, "spray": tuning(g).SPRAY_FRAME, "puff": PUFF_FRAME}
+        for g in ("SMB1", "SMB3", "SMW")
+    }
     cat = LevelCatalog()
-    return {"entries": entries + effects, "sheets": _sheets(),
-            "sheet_names": {s: n for s in _sheets() if (n := (cat.sheets.get(s) or {}).get("name"))},
-            "effects": EFFECTS, "effect_rates": rates, "behaviors": _behaviors(), "families": families,
-            "used_in": _used_in(theme),
-            "frame_names": [n for n, _ in names.most_common()],
-            "settings": [n for n, _ in others.most_common()],
-            "form_keys": FORM_KEYS}
+    return {
+        "entries": entries + effects,
+        "sheets": _sheets(),
+        "sheet_names": {s: n for s in _sheets() if (n := (cat.sheets.get(s) or {}).get("name"))},
+        "effects": EFFECTS,
+        "effect_rates": rates,
+        "behaviors": _behaviors(),
+        "families": families,
+        "used_in": _used_in(theme),
+        "frame_names": [n for n, _ in names.most_common()],
+        "settings": [n for n, _ in others.most_common()],
+        "form_keys": FORM_KEYS,
+    }
 
 
 def settings(req):
@@ -221,19 +290,30 @@ def settings(req):
     and what the class does differently that isn't a number. Asked again when the form
     changes what class it is (its behavior). Characters have none yet."""
     from spriteboard.mario import settings as st
+
     if req.get("kind") == "character":
-        return {"class": None, "settings": [], "notes": [], "frames": st.describe_frames(st.CHARACTER_FRAMES)}
+        return {
+            "class": None,
+            "settings": [],
+            "notes": [],
+            "frames": st.describe_frames(st.CHARACTER_FRAMES),
+        }
     if req.get("kind") != "enemy":
         return {"class": None, "settings": [], "notes": [], "frames": []}
     from spriteboard.mario.enemies import enemy_class
     from spriteboard.mario.games import tuning
+
     spec = req.get("spec") or {}
     frames = dict.fromkeys(spec.get("frames", {}))
     frames["_spec"] = spec
     cls = enemy_class(spec.get("behavior", "walk"), frames)
     game = req.get("game") or game_of(spec.get("sheet", ""))
-    return {"class": cls.__name__, "settings": st.describe(cls, spec, tuning(game)), "notes": st.notes_of(cls),
-            "frames": st.describe_frames(st.frames_of(cls).values())}
+    return {
+        "class": cls.__name__,
+        "settings": st.describe(cls, spec, tuning(game)),
+        "notes": st.notes_of(cls),
+        "frames": st.describe_frames(st.frames_of(cls).values()),
+    }
 
 
 def _used_in(theme):
@@ -243,11 +323,14 @@ def _used_in(theme):
     out = {}
     for level in theme.get("levels", []):
         name = level.get("name", level.get("sheet", "?"))
-        mixes = [level.get("enemies", {})] + [p[-1].get("enemies", {}) for p in level.get("pieces", [])
-                                              if isinstance(p[-1], dict)]
+        mixes = [level.get("enemies", {})] + [
+            p[-1].get("enemies", {}) for p in level.get("pieces", []) if isinstance(p[-1], dict)
+        ]
         for mix in mixes:
             for kind, weight in mix.items():
-                out.setdefault(kind, []).append({"where": name, "levels": 1, "weight": weight, "added": True})
+                out.setdefault(kind, []).append(
+                    {"where": name, "levels": 1, "weight": weight, "added": True}
+                )
     return out
 
 
@@ -264,7 +347,11 @@ def _check(kind, name, spec):
     if sheet is None:
         raise ValueError(f"no sheet {spec.get('sheet')!r}")
     size = spec.get("size")
-    if not (isinstance(size, list) and len(size) == 2 and all(isinstance(v, int) and v > 0 for v in size)):
+    if not (
+        isinstance(size, list)
+        and len(size) == 2
+        and all(isinstance(v, int) and v > 0 for v in size)
+    ):
         raise ValueError("size is [width, height]")
     sw, sh = Image.open(sheet).size
 
@@ -295,7 +382,7 @@ def _check(kind, name, spec):
 
 def _entry_lines(name, spec, indent):
     """The entry as dump() lays it out, as lines at this indent (the key's)."""
-    lines = dump({name: spec}).rstrip("\n").split("\n")[1:-1]      # (without the outer braces)
+    lines = dump({name: spec}).rstrip("\n").split("\n")[1:-1]  # (without the outer braces)
     return [" " * (indent - 4) + line for line in lines]
 
 
@@ -313,18 +400,18 @@ def _replace_enemy(text, name, spec, new):
         stop = next(i for i in range(at + 1, end) if lines[i] in ("        },", "        }"))
         comma = lines[stop].endswith(",")
         entry[-1] += "," if comma else ""
-        lines[at:stop + 1] = entry
+        lines[at : stop + 1] = entry
     else:
         if not new:
             raise ValueError(f"no enemy called {name}")
         if lines[end - 1].endswith("}"):
-            lines[end - 1] += ","                         # (the one that was last)
+            lines[end - 1] += ","  # (the one that was last)
         lines[end:end] = entry
     return "\n".join(lines)
 
 
 def _write(path, text):
-    json.loads(text)                                     # (never write a file that won't load)
+    json.loads(text)  # (never write a file that won't load)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(text)
     tmp.replace(path)
@@ -342,11 +429,15 @@ def save(req):
         raise ValueError(f"unknown kind {kind!r}")
     _check(kind, name, spec)
     other = Catalog(SPRITES).get(name)
-    if new and other:                                  # (one name, one sprite, in either file)
+    if new and other:  # (one name, one sprite, in either file)
         raise ValueError(f"there's already a {other.kind} called {name}")
     if not new and not other:
         raise ValueError(f"no {kind} called {name}")
-    repo = json.loads(CHARACTERS.read_text()) if kind == "character" else json.loads(THEME.read_text())["enemies"]
+    repo = (
+        json.loads(CHARACTERS.read_text())
+        if kind == "character"
+        else json.loads(THEME.read_text())["enemies"]
+    )
     if to == "mine":
         set_sprite(name, sprite_diff(repo[name], spec) if name in repo else {"kind": kind, **spec})
         return {"ok": True}
@@ -373,8 +464,8 @@ def revert(req):
 # --- a replay: the enemy being edited, run against Mario ---------------------------------
 
 REPLAY_DT = 1 / 30
-REPLAY_MAX = 20.0          # s at most
-REPLAY_AFTER = 1.0         # s more once it's gone
+REPLAY_MAX = 20.0  # s at most
+REPLAY_AFTER = 1.0  # s more once it's gone
 
 
 def replay(sc, req):
@@ -390,19 +481,32 @@ def replay(sc, req):
     from zoneinfo import ZoneInfo
     from spriteboard.scene import W, H
     from spriteboard.mario.touch import touching
+
     kind, spec = req["name"], req["spec"]
     _check("enemy", kind, spec)
     game = game_of(spec["sheet"])
     sc.use_enemy(kind, spec)
-    used = [(li, pi) for li, lv in enumerate(sc.levels) if lv["game"] == game
-            for pi, piece in enumerate(lv["pieces"]) if kind in piece[9]["enemies"]]
-    others = [(li, pi) for li, lv in enumerate(sc.levels) if lv["game"] == game for pi in range(len(lv["pieces"]))]
+    used = [
+        (li, pi)
+        for li, lv in enumerate(sc.levels)
+        if lv["game"] == game
+        for pi, piece in enumerate(lv["pieces"])
+        if kind in piece[9]["enemies"]
+    ]
+    others = [
+        (li, pi)
+        for li, lv in enumerate(sc.levels)
+        if lv["game"] == game
+        for pi in range(len(lv["pieces"]))
+    ]
     if not others:
         raise ValueError(f"there are no {game} scenes here to try it in")
     at = tuple(req["at"]) if req.get("at") and tuple(req["at"]) in others else (used or others)[0]
-    random.seed(req.get("seed", 1))                  # (the same run each time, for the same settings)
+    # (the same run each time, for the same settings)
+    random.seed(req.get("seed", 1))
     sc.goto(*at)
-    sc.fresh_run()                                   # (as tools/impact.py's runs: the same seed, the same run)
+    # (as tools/impact.py's runs: the same seed, the same run)
+    sc.fresh_run()
     t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("America/Denver"))
     clock = [0.0]
 
@@ -410,41 +514,67 @@ def replay(sc, req):
         clock[0] += REPLAY_DT
         return sc.render(t0 + timedelta(seconds=clock[0]), REPLAY_DT)
 
-    for _ in range(20):                              # (the hero settles in first)
+    for _ in range(20):  # (the hero settles in first)
         step()
     sc._spawn(kind)
     frames, track, seen, after = [], [], None, 0
     for n in range(int(REPLAY_MAX / REPLAY_DT)):
         if sc.enemy is None and sc.pending == kind and sc.hero.state == "idle":
-            sc._spawn(kind)                          # (one that waits for him to stand still)
-        sc.hero.notes = []                           # (what he decides this frame, and why)
+            sc._spawn(kind)  # (one that waits for him to stand still)
+        sc.hero.notes = []  # (what he decides this frame, and why)
         frames.append(step())
         said = sc.hero.notes
         sc.hero.notes = None
-        mine = sc.enemy if sc.enemy is not None and sc.enemy.kind == kind else \
-            next((o for o in sc.walking_off if o.kind == kind), None)
+        mine = (
+            sc.enemy
+            if sc.enemy is not None and sc.enemy.kind == kind
+            else next((o for o in sc.walking_off if o.kind == kind), None)
+        )
         h = sc.hero
         e = touch = None
         if mine is not None:
             seen = type(mine).__name__
             f = mine.frame
-            e = [round(mine.x + mine.frames["walk"][0].w / 2, 2), round(mine.top_y, 2), f.w, f.h, mine.state, mine.dir]
+            e = [
+                round(mine.x + mine.frames["walk"][0].w / 2, 2),
+                round(mine.top_y, 2),
+                f.w,
+                f.h,
+                mine.state,
+                mine.dir,
+            ]
             # any of it drawn over any of him when it shouldn't be (touch.py): where
             touch = next((list(box) for o, _, box in touching(sc) if o is mine), None)
         elif seen:
             after += 1
         track.append({"e": e, "h": [round(h.x, 2), h.state], "t": touch, "n": said})
         if after * REPLAY_DT >= REPLAY_AFTER or (not seen and n * REPLAY_DT > 8):
-            break                                    # gone, or it never came
+            break  # gone, or it never came
     strip = Image.new("RGB", (W, H * len(frames)))
     for i, img in enumerate(frames):
         strip.paste(img, (0, i * H))
     buf = io.BytesIO()
     strip.save(buf, "PNG", optimize=False, compress_level=3)
     lv = sc.levels[at[0]]
-    return {"ok": True, "dt": REPLAY_DT, "w": W, "h": H, "frames": len(frames),
-            "strip": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii"),
-            "track": track, "came": bool(seen), "class": seen or None,
-            "at": list(at), "scene": f"{lv['name']}, x={lv['pieces'][at[1]][5][1]}",
-            "scenes": [[li, pi, f"{sc.levels[li]['name']}, x={sc.levels[li]['pieces'][pi][5][1]}", (li, pi) in used]
-                       for li, pi in (used + [p for p in others if p not in used])]}
+    return {
+        "ok": True,
+        "dt": REPLAY_DT,
+        "w": W,
+        "h": H,
+        "frames": len(frames),
+        "strip": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii"),
+        "track": track,
+        "came": bool(seen),
+        "class": seen or None,
+        "at": list(at),
+        "scene": f"{lv['name']}, x={lv['pieces'][at[1]][5][1]}",
+        "scenes": [
+            [
+                li,
+                pi,
+                f"{sc.levels[li]['name']}, x={sc.levels[li]['pieces'][pi][5][1]}",
+                (li, pi) in used,
+            ]
+            for li, pi in (used + [p for p in others if p not in used])
+        ],
+    }

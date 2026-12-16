@@ -1,5 +1,6 @@
 """Enemies that throw things over the hero's head, which he ducks: Magikoopa's magic
 and a Chuck's baseballs (or footballs, or none: a Chuck can clap or look round)."""
+
 import random
 
 from ...scene import GROUND_Y, W
@@ -21,14 +22,15 @@ from .base import PUFF_FRAME, THROWING, Enemy
 # the game's speed, slowed; down at whatever keeps it on its line.)
 MAGIC_BOX = 24
 MAGIC_ART = (-13, 11)  # px across from its middle its drawing reaches, either way
-MAGIC_FAR = 20         # px apart at least, to cast it at the floor
-MAGIC_BURST = -4       # the bottom of its square when it hits the floor (its lowest shapes on it)
-MAGIC_CLEAR = 2        # px short of him it bursts
+MAGIC_FAR = 20  # px apart at least, to cast it at the floor
+MAGIC_BURST = -4  # the bottom of its square when it hits the floor (its lowest shapes on it)
+MAGIC_CLEAR = 2  # px short of him it bursts
 
 
 class Magikoopa(Enemy):
     """Magikoopa: fades in a little way off, aims, throws his magic, then waits to be
     stomped or fades out (`plan`)."""
+
     BEHAVIORS = ("magikoopa",)
     FRAMES = (
         Frames("appear", "fading in", need=True, many=True),
@@ -48,7 +50,9 @@ class Magikoopa(Enemy):
         step, color = int(age / frames(2)) % 16, int(age / frames(4)) % 4
         f, (dx, dy) = steps[color * 16 + step], at[step]
         im = f.get()
-        img.paste(im, (round(sx - MAGIC_BOX / 2 + dx), round(GROUND_Y - slift - MAGIC_BOX + dy)), im)
+        img.paste(
+            im, (round(sx - MAGIC_BOX / 2 + dx), round(GROUND_Y - slift - MAGIC_BOX + dy)), im
+        )
 
     def _draw_front(self, img):
         smoke = self.frames.get("smoke")
@@ -59,10 +63,12 @@ class Magikoopa(Enemy):
 
     def start(self):
         self.state, self.timer = "appear", 0.0
-        self.plan = random.choice(("stomp", "vanish"))    # what becomes of him
-        self.low = False                                  # casting at the floor short of him (from far off)
-        self.drop = 0.0                                   # ...px down a px across, to hit it there
-        self.bursts = []                                  # puffs of smoke where it hit the floor: [x, age]
+        self.plan = random.choice(("stomp", "vanish"))  # what becomes of him
+        # casting at the floor short of him (from far off)
+        self.low = False
+        self.drop = 0.0  # ...px down a px across, to hit it there
+        # puffs of smoke where it hit the floor: [x, age]
+        self.bursts = []
 
     def _throw(self):
         super()._throw()
@@ -77,8 +83,12 @@ class Magikoopa(Enemy):
 
     def shot_hits(self, sx, slift, hx, hlift, hh):
         # (any of its drawing: the square its shapes circle in)
-        return (sx + MAGIC_ART[0] < hx + 14 and sx + MAGIC_ART[1] > hx + 2
-                and slift < hlift + hh and slift + MAGIC_BOX > hlift)
+        return (
+            sx + MAGIC_ART[0] < hx + 14
+            and sx + MAGIC_ART[1] > hx + 2
+            and slift < hlift + hh
+            and slift + MAGIC_BOX > hlift
+        )
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -92,12 +102,20 @@ class Magikoopa(Enemy):
         # from the far end of the panel (casting at his feet), now and then, if he's over at the other
         far = float(W - w) if hx + 8 < W / 2 else 0.0
         if edge_gap(hx, far, w) >= MAGIC_FAR and random.random() < 0.5:
-            e = cls(kind, frames, faces_left, far, 1 if hx > far else -1, "magikoopa", tune=scene.tune)
+            e = cls(
+                kind, frames, faces_left, far, 1 if hx > far else -1, "magikoopa", tune=scene.tune
+            )
             e.low = True
             return e
-        spots = [x for x in (hx - SAFE_GAP - w - random.uniform(0, 6), hx + 16 + SAFE_GAP + random.uniform(0, 6))
-                 if 0 <= x <= W - w]
-        if not spots:                       # step over to one side first, then he comes
+        spots = [
+            x
+            for x in (
+                hx - SAFE_GAP - w - random.uniform(0, 6),
+                hx + 16 + SAFE_GAP + random.uniform(0, 6),
+            )
+            if 0 <= x <= W - w
+        ]
+        if not spots:  # step over to one side first, then he comes
             scene.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
             return None
         x = random.choice(spots)
@@ -107,12 +125,14 @@ class Magikoopa(Enemy):
         self.timer += dt
         for b in self.bursts:
             b[1] += dt
-        self.bursts = [b for b in self.bursts if b[1] < PUFF_FRAME * len(self.frames.get("smoke", ()))]
+        self.bursts = [
+            b for b in self.bursts if b[1] < PUFF_FRAME * len(self.frames.get("smoke", ()))
+        ]
         if self.low:
             speed = self.spec["shot"]["speed"]
             for sh in self.shots:
                 sh[1] -= self.drop * speed * dt
-                if sh[1] <= MAGIC_BURST:            # it hits the floor: gone in a puff
+                if sh[1] <= MAGIC_BURST:  # it hits the floor: gone in a puff
                     self.bursts.append([sh[0], 0.0])
             self.shots = [sh for sh in self.shots if sh[1] > MAGIC_BURST]
         if self.state == "appear" and self.timer >= self.setting("appear"):
@@ -123,7 +143,8 @@ class Magikoopa(Enemy):
         elif self.state == "throw" and self.timer >= self.setting("throw_hold"):
             self.timer = 0.0
             if self.plan == "stomp":
-                self.state, self.still, self.walked = "walk", True, 999.0    # the hero comes for him
+                # the hero comes for him
+                self.state, self.still, self.walked = "walk", True, 999.0
             else:
                 self.state = "vanish"
         elif self.state == "walk" and self.timer >= self.setting("wait"):
@@ -157,8 +178,14 @@ class Magikoopa(Enemy):
     def frame(self):
         if self.state in ("appear", "vanish"):
             seq = self.frames["appear"]
-            f = min(self.timer / (self.setting("appear") if self.state == "appear" else self.setting("appear") / 2), 1.0)
-            f = f if self.state == "appear" else 1 - f   # (SMW: fades out in half the time)
+            f = min(
+                self.timer
+                / (
+                    self.setting("appear") if self.state == "appear" else self.setting("appear") / 2
+                ),
+                1.0,
+            )
+            f = f if self.state == "appear" else 1 - f  # (SMW: fades out in half the time)
             return seq[min(int(f * len(seq)), len(seq) - 1)]
         if self.state == "aim":
             aim = self.frames["aim"]
@@ -172,6 +199,7 @@ class Chuck(Enemy):
     """A Chuck (SMW): charges in from off the side to its edge, does his thing (`plan`:
     pitching baseballs, hopping and clapping, punting footballs over the hero, or
     looking round), then charges back off the way he came."""
+
     BEHAVIORS = ("chuck",)
     FRAMES = (
         Frames("run", "charging on and off", many=True),
@@ -196,7 +224,12 @@ class Chuck(Enemy):
         Setting("windup", 0.25, "s", "he winds up before pitching", game=PANEL),
         Setting("clap_every", 32, "frames", "from one little hop to the next"),
         Setting("clap_hop", game_rise(0x10, 3), "px", "a little hop"),
-        Setting("clap_jump", game_rise(0x40, 3), "px", "his high hop, clapping (as high as keeps him on the panel)"),
+        Setting(
+            "clap_jump",
+            game_rise(0x40, 3),
+            "px",
+            "his high hop, clapping (as high as keeps him on the panel)",
+        ),
         Setting("clap_rounds", (2, 3), "", "times he hops twice then claps", game=PANEL),
         Setting("punt_every", frames(128), "s", "between kicks"),
         Setting("punt_kick", 0.35, "s", "in his kick pose", game=PANEL),
@@ -207,8 +240,8 @@ class Chuck(Enemy):
 
     def start(self):
         self.state, self.timer = "appear", 0.0
-        self.plan = random.choice(("stomp", "vanish"))    # (the scene picks his plan)
-        self.balls = []                                       # footballs: [age, path]
+        self.plan = random.choice(("stomp", "vanish"))  # (the scene picks his plan)
+        self.balls = []  # footballs: [age, path]
         self.clapping = False
 
     @classmethod
@@ -242,9 +275,9 @@ class Chuck(Enemy):
     @property
     def v(self):
         if self.state == "appear":
-            return self.dir * self.setting("speed")     # charging in
+            return self.dir * self.setting("speed")  # charging in
         if self.state == "leave":
-            return -self.dir * self.setting("speed")    # turned round, charging off the way he came
+            return -self.dir * self.setting("speed")  # turned round, charging off the way he came
         return super().v
 
     def _punt(self):
@@ -257,15 +290,21 @@ class Chuck(Enemy):
     def act(self, dt):
         self.timer += dt
         if self.state == "appear":
-            if (self.x - self.target_x) * self.dir >= 0:     # in: he stops, and does his thing
+            if (self.x - self.target_x) * self.dir >= 0:  # in: he stops, and does his thing
                 self.x, self.timer = self.target_x, 0.0
-                self.state = {"clap": "clap", "pass": "punt", "lookout": "look"}.get(self.plan, "aim")
+                self.state = {"clap": "clap", "pass": "punt", "lookout": "look"}.get(
+                    self.plan, "aim"
+                )
                 self.rounds = random.randint(*self.setting("clap_rounds"))
                 self.punts = random.randint(*self.setting("punts"))
                 self.look_for = random.uniform(*self.setting("look_time"))
         elif self.state == "clap":
             # a round: two little hops, then a high one with a clap at the top
-            high, every, clap_hop = fit_height(self.setting("clap_jump"), self.height), self.setting("clap_every") / 60, self.setting("clap_hop")
+            high, every, clap_hop = (
+                fit_height(self.setting("clap_jump"), self.height),
+                self.setting("clap_every") / 60,
+                self.setting("clap_hop"),
+            )
             hop, jump = self.hop_time(clap_hop), self.hop_time(high)
             rnd = 2 * every + jump
             k, u = divmod(self.timer, rnd)
@@ -296,7 +335,8 @@ class Chuck(Enemy):
         elif self.state == "throw" and self.timer >= self.setting("throw_hold"):
             self.timer = 0.0
             count = self.spec["shot"].get("count", 1)
-            if isinstance(count, list):             # (SMW: 2, 4, 5 or 6 a volley, by where it's placed)
+            # (SMW: 2, 4, 5 or 6 a volley, by where it's placed)
+            if isinstance(count, list):
                 count = self.volley = getattr(self, "volley", None) or random.choice(count)
             self.state = "aim" if self.count < count else "leave"
         for b in self.balls:
@@ -313,13 +353,14 @@ class Chuck(Enemy):
     def frame(self):
         if self.state in ("appear", "leave") and "run" in self.frames:
             run = self.frames["run"]
-            return run[int(self.anim / frames(2)) % len(run)]     # (SMW: charging, a step every 2 frames)
+            # (SMW: charging, a step every 2 frames)
+            return run[int(self.anim / frames(2)) % len(run)]
         if self.state == "clap" and "clap" in self.frames:
             return self.frames["clap"][2 if self.clapping else 1 if self.lift > 0.5 else 0]
         if self.state in ("punt", "kick") and "punt" in self.frames:
             return self.frames["punt"][1 if self.state == "kick" else 0]
         if self.state == "look" and "look" in self.frames:
-            look = self.frames["look"]                  # his head sweeping one way and back
+            look = self.frames["look"]  # his head sweeping one way and back
             f = (self.timer / self.setting("look_sweep")) % 2
             f = f if f < 1 else 2 - f
             return look[min(int(f * len(look)), len(look) - 1)]
@@ -343,7 +384,8 @@ class Chuck(Enemy):
     def _flipped(self):
         # the sheet has him both ways, but not running (facing left)
         if self.state == "leave" and "run" in self.frames:
-            return -self.dir > 0                 # off the way he came
+            return -self.dir > 0  # off the way he came
         if self.state in ("appear", "punt", "kick") and "run" in self.frames:
-            return self.dir > 0                  # (charging in, or punting, facing him: those face left)
+            # (charging in, or punting, facing him: those face left)
+            return self.dir > 0
         return False

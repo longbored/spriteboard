@@ -17,14 +17,15 @@ vertical position, px, 8-bit fraction; the water is higher as Y grows: the image
 Each game frame takes dodge.GAME_FRAME s on the panel (slowed like all up and down): a whole
 sweep between the game's limits is 448 frames and a whole cycle about 1500 (a little over 36 s).
 """
+
 import functools
 
 from .dodge import GAME_FRAME
 
-TOP_Y = 160                       # Y of the image's offset 0 (the game's high tide)
-STEP_EVERY = 4                    # game frames between steps of the speed
-TOP_SPEED = 4                     # 1/16 px a game frame
-WAIT_TICKS = 0x4B                 # steps of the timer, one every STEP_EVERY frames, at each end
+TOP_Y = 160  # Y of the image's offset 0 (the game's high tide)
+STEP_EVERY = 4  # game frames between steps of the speed
+TOP_SPEED = 4  # 1/16 px a game frame
+WAIT_TICKS = 0x4B  # steps of the timer, one every STEP_EVERY frames, at each end
 
 
 @functools.lru_cache(maxsize=None)
@@ -32,7 +33,8 @@ def cycle(start, upper, lower):
     """(lead, loop): the image's offset (whole px, as the game scrolls it) at the end of each game
     frame, from a start at offset `start` (the water at rest, about to rise), then a loop that goes on
     for ever once the first rise is over. upper < lower: the offsets of the high and low tide."""
-    limits = (TOP_Y - lower, TOP_Y - upper)        # (Y of the low tide, Y of the high), by direction (0 down, 1 up)
+    # (Y of the low tide, Y of the high), by direction (0 down, 1 up)
+    limits = (TOP_Y - lower, TOP_Y - upper)
     pos, speed, way, timer = (TOP_Y - start) * 256, 0, 1, WAIT_TICKS
     seen, out = {}, []
     frame = 0
@@ -71,20 +73,26 @@ def check():
     five seconds at each end, a cycle of about 1500 frames."""
     lead, loop = cycle(48, 0, 112)
     both = lead + loop
-    assert lead[0] == 48 and -3 <= min(both) <= 0 and 112 <= max(both) <= 115, (min(both), max(both))
+    assert lead[0] == 48 and -3 <= min(both) <= 0 and 112 <= max(both) <= 115, (
+        min(both),
+        max(both),
+    )
     assert 1450 <= len(loop) <= 1650, len(loop)
-    waits = sorted(len(g) for g in _runs(loop) if len(g) > 100)       # (still for 5 s at each end)
+    waits = sorted(len(g) for g in _runs(loop) if len(g) > 100)  # (still for 5 s at each end)
     assert len(waits) == 2 and all(300 <= w <= 330 for w in waits), waits
 
 
 def _runs(seq):
     """Runs of the same value, as lists."""
     import itertools
+
     return [list(g) for _, g in itertools.groupby(seq)]
 
 
 if __name__ == "__main__":
     check()
     lead, loop = cycle(48, 0, 112)
-    print(f"{len(lead)} game frames to the first turn, then {len(loop)} a cycle ({len(loop) * GAME_FRAME:.1f} s); "
-          f"offsets {min(lead + loop)}..{max(lead + loop)}")
+    print(
+        f"{len(lead)} game frames to the first turn, then {len(loop)} a cycle ({len(loop) * GAME_FRAME:.1f} s); "
+        f"offsets {min(lead + loop)}..{max(lead + loop)}"
+    )

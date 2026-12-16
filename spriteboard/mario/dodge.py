@@ -11,29 +11,35 @@ A path from the game: each game frame is GAME_FRAME s here, and each px across i
 ACROSS px, so its speeds across come out slowed (common.slowed), its speeds up and
 down rising() and its gravity pull(), as everything else's.
 """
+
 import math
 import random
 
 from .common import FPS, SLOWDOWN, STAND_MAX, STAND_MIN, UP_SLOWDOWN, art_height, edge_gap
 
-GAME_FRAME = 1 / (FPS * UP_SLOWDOWN)   # s here a game frame takes (0.024)
-ACROSS = SLOWDOWN / UP_SLOWDOWN        # px here a px across in the game is (0.336)
+GAME_FRAME = 1 / (FPS * UP_SLOWDOWN)  # s here a game frame takes (0.024)
+ACROSS = SLOWDOWN / UP_SLOWDOWN  # px here a px across in the game is (0.336)
 
-HORIZON = 2.5        # s ahead he looks
-STEP = 1 / 30        # ...every this much
-LATER = tuple(k / 10 for k in range(1, 17))   # s from now he might wait before acting (for the thrower to ask)
-WAIT = 0.1           # he acts only once waiting this much longer would leave him no way out
-REACH = (6, 10, 14, 20, 26, 34)        # px he'd step either way
-HOPS = (14, 22, 30, 44)                # px up he'd hop (plus his clearance): the highest to clear a fireball
-                                       # bouncing at him, which takes 0.8 s to go by (across is slowed more than up)
-STILL_HOPS = (6, 8, 10, 12, 14, 18, 22)   # ...for something low coming at him by where he is (plans: still):
-                                       # the lowest that does, so he stays on the panel
-DRIFT = (4, 8, 12)                     # px he'd drift either way over a hop (nudging himself along, as a player does)
-RUN_REACH = (14, 20, 26, 34, 44)       # px he'd run either way (picking up speed from his walk)
-RUN_DRIFT = (0.65, 0.8, 1.0)           # of his run speed he'd keep up across a hop (running as he hops)
-RUN_SHARE = 0.5                        # how often, where walking and running would both do, he runs
-BODY_IN = 2          # px in from each side of his frame that's him
-CLEAR = 1            # px kept between him and anything
+HORIZON = 2.5  # s ahead he looks
+STEP = 1 / 30  # ...every this much
+# s from now he might wait before acting (for the thrower to ask)
+LATER = tuple(k / 10 for k in range(1, 17))
+WAIT = 0.1  # he acts only once waiting this much longer would leave him no way out
+REACH = (6, 10, 14, 20, 26, 34)  # px he'd step either way
+# px up he'd hop (plus his clearance): the highest to clear a fireball bouncing at him, which takes
+# 0.8 s to go by (across is slowed more than up)
+HOPS = (14, 22, 30, 44)
+# ...for something low coming at him by where he is (plans: still): the lowest that does, so he
+# stays on the panel
+STILL_HOPS = (6, 8, 10, 12, 14, 18, 22)
+# px he'd drift either way over a hop (nudging himself along, as a player does)
+DRIFT = (4, 8, 12)
+RUN_REACH = (14, 20, 26, 34, 44)  # px he'd run either way (picking up speed from his walk)
+# of his run speed he'd keep up across a hop (running as he hops)
+RUN_DRIFT = (0.65, 0.8, 1.0)
+RUN_SHARE = 0.5  # how often, where walking and running would both do, he runs
+BODY_IN = 2  # px in from each side of his frame that's him
+CLEAR = 1  # px kept between him and anything
 
 
 class Missile:
@@ -42,7 +48,14 @@ class Missile:
     `anim` s; gone once past the end of its path."""
 
     def __init__(self, points, w, h, name, anim=0.1, flip=False, hurts=True):
-        self.points, self.w, self.h, self.name, self.anim, self.flip = points, w, h, name, anim, flip
+        self.points, self.w, self.h, self.name, self.anim, self.flip = (
+            points,
+            w,
+            h,
+            name,
+            anim,
+            flip,
+        )
         self.age = 0.0
         self.hurts = hurts
 
@@ -65,8 +78,8 @@ class Missile:
         return None if p is None else (p[0], p[1], self.w, self.h)
 
 
-BODY_AHEAD = 0.5      # s a body's taken to keep moving as it is (then where it'd be by then)
-ACT_WITHIN = 0.8     # with no way out of it all, he does nothing till it's this close
+BODY_AHEAD = 0.5  # s a body's taken to keep moving as it is (then where it'd be by then)
+ACT_WITHIN = 0.8  # with no way out of it all, he does nothing till it's this close
 
 
 class Body:
@@ -77,7 +90,12 @@ class Body:
         self.x, self.lift, self.w, self.h, self.vx, self.pad = x, lift, w, h, vx, pad
 
     def box(self, t=0.0):
-        return self.x + self.vx * min(t, BODY_AHEAD) - self.pad, self.lift, self.w + 2 * self.pad, self.h
+        return (
+            self.x + self.vx * min(t, BODY_AHEAD) - self.pad,
+            self.lift,
+            self.w + 2 * self.pad,
+            self.h,
+        )
 
 
 def simulate(x, y, vx, vy, gravity, frames_, cap=None, floor=None, bounce=None, accel=None):
@@ -112,6 +130,7 @@ def to_panel(points, x0, lift0, across=ACROSS):
 
 # --- his ways out ---------------------------------------------------------------------
 
+
 def run_distance(hero, v0):
     """How far (px) he's run t s from now, from v0 px/s: picking up speed to his run."""
     top, a = hero.tune.RUN_SPEED, hero.tune.RUN_ACCEL
@@ -138,26 +157,55 @@ def plans(hero, still=False):
             to = min(max(x0 + d * r, STAND_MIN), STAND_MAX)
             if abs(to - x0) < r - 0.5:
                 continue
-            out.append((("step", to), lambda t, to=to, d=d: (x0 + d * min(walk * t, abs(to - x0)) + hero.belt_drift(t, walking=True), 0.0, stand)))
+            out.append(
+                (
+                    ("step", to),
+                    lambda t, to=to, d=d: (
+                        x0 + d * min(walk * t, abs(to - x0)) + hero.belt_drift(t, walking=True),
+                        0.0,
+                        stand,
+                    ),
+                )
+            )
         if hero.can("run"):
             run = run_distance(hero, walk)
             for r in RUN_REACH:
                 to = min(max(x0 + d * r, STAND_MIN), STAND_MAX)
                 if abs(to - x0) < r - 0.5:
                     continue
-                out.append((("run", to), lambda t, to=to, d=d: (x0 + d * min(run(t), abs(to - x0)) + hero.belt_drift(t, walking=True), 0.0, stand)))
+                out.append(
+                    (
+                        ("run", to),
+                        lambda t, to=to, d=d: (
+                            x0 + d * min(run(t), abs(to - x0)) + hero.belt_drift(t, walking=True),
+                            0.0,
+                            stand,
+                        ),
+                    )
+                )
     # (the floor he can come down on, and where he is now, if he's stood past it)
     lo, hi = min(max(hero.lo, STAND_MIN), x0), max(min(hero.hi, STAND_MAX), x0)
     for over in STILL_HOPS if still else HOPS:
         peak = over + hero.clearance
         total = hero.jump_time(peak)
-        runs = tuple(round(hero.tune.RUN_SPEED * total * k) for k in RUN_DRIFT) if hero.can("run") else ()
+        runs = (
+            tuple(round(hero.tune.RUN_SPEED * total * k) for k in RUN_DRIFT)
+            if hero.can("run")
+            else ()
+        )
         for dx in (0,) if still else (0,) + DRIFT + runs + tuple(-r for r in DRIFT + runs):
             if dx and not lo <= x0 + dx <= hi:
                 continue
-            out.append((("hop", over, dx), lambda t, peak=peak, total=total, dx=dx:
-                        (x0 + dx * min(t / total, 1.0),
-                         hero._jump_lift(t, peak) if t < total else 0.0, stand)))
+            out.append(
+                (
+                    ("hop", over, dx),
+                    lambda t, peak=peak, total=total, dx=dx: (
+                        x0 + dx * min(t / total, 1.0),
+                        hero._jump_lift(t, peak) if t < total else 0.0,
+                        stand,
+                    ),
+                )
+            )
     return out
 
 
@@ -209,8 +257,9 @@ def choose(hero, threats, away, close=False, still=False):
     if first_hit(options[0][1], threats) == math.inf:
         return None
     safe = [(name, how) for name, how in options[1:] if first_hit(how, threats) == math.inf]
-    runs = random.random() < RUN_SHARE           # (this time, where either would do, he runs)
+    runs = random.random() < RUN_SHARE  # (this time, where either would do, he runs)
     walk = hero.tune.WALK_SPEED
+
     def rank(o):
         name = o[0]
         if name == "duck":
@@ -222,17 +271,24 @@ def choose(hero, threats, away, close=False, still=False):
             return (2, name[1], 2, 0, 0)
         ran = abs(name[2]) > walk * hero.jump_time(name[1] + hero.clearance) + 0.5
         return (2, name[1], 0 if (name[2] * away > 0) == close else 1, ran != runs, -abs(name[2]))
-    if not safe and any(first_hit(delayed(how, wait, hero.x, stand), threats) == math.inf
-                        for wait in LATER for _, how in options[1:]):
-        return None                          # a way out later on (a hop over what's still coming): wait
+
+    if not safe and any(
+        first_hit(delayed(how, wait, hero.x, stand), threats) == math.inf
+        for wait in LATER
+        for _, how in options[1:]
+    ):
+        # a way out later on (a hop over what's still coming): wait
+        return None
     if not safe:
         # no way out of all of it: the one that keeps him clear longest (away from it, on a
         # tie), once it's close
         if first_hit(options[0][1], threats) > ACT_WITHIN:
             return None
-        return max(options[1:], key=lambda o: (round(first_hit(o[1], threats), 3), [-v for v in rank(o)]))[0]
+        return max(
+            options[1:], key=lambda o: (round(first_hit(o[1], threats), 3), [-v for v in rank(o)])
+        )[0]
     if any(first_hit(delayed(how, WAIT, hero.x, stand), threats) == math.inf for _, how in safe):
-        return None                          # still time: wait and see
+        return None  # still time: wait and see
     return min(safe, key=rank)[0]
 
 

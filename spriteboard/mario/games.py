@@ -11,16 +11,31 @@ SMB3); what it doesn't set is SMW's.
 
 The hero, each enemy and the scene reach theirs as `.tune` (the current level's game).
 """
+
 import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from .common import FPS, UP_SLOWDOWN, air_time, contact_f, frames, game_rise, pull, rising, slowed, steps
+from .common import (
+    FPS,
+    UP_SLOWDOWN,
+    air_time,
+    contact_f,
+    frames,
+    game_rise,
+    pull,
+    rising,
+    slowed,
+    steps,
+)
 from .settings import PANEL
 
 
 class Tuning:
     """Super Mario World (SMWDisX)."""
+
+    # One value a line with its source beside it (notes() reads them): kept by hand.
+    # fmt: off
     # The moves Mario has in this game (he makes one only if his sheet has its frames
     # too): a spin jump, skidding (and its dust), his kick pose, running, looking up,
     # ducking, swimming, sinking down a pipe.
@@ -189,6 +204,8 @@ class Tuning:
                       "9 px), and mostly off the top of the panel",
     }
 
+    # fmt: on
+
     def game_value(self, name):
         """What following the game gives for one of these values (settings.py)."""
         for c in type(self).__mro__:
@@ -224,6 +241,7 @@ class Tuning:
         return air_time(rise, self.LET_GO, drop)
 
 
+# fmt: off
 class SMB1(Tuning):
     """Super Mario Bros. (smbdis). Its speeds across are in 1/16 px a frame like SMW's;
     up and down, whole px a frame and gravity in 1/256 px a frame per frame. What it
@@ -344,6 +362,8 @@ class SMB3(Tuning):
     }
 
 
+# fmt: on
+
 TUNINGS = {"SMW": Tuning(), "SMB1": SMB1(), "SMB3": SMB3()}
 
 
@@ -357,6 +377,7 @@ def tuning(game):
 # where each game's comes from). Yours (tuning.json, not committed) and the repo's
 # (mario.json: "games" → a game → "tuning") are read over the code's: see use_overrides.
 
+
 @dataclass(frozen=True)
 class Value:
     name: str
@@ -367,6 +388,7 @@ class Value:
 
 GROUPS = ("Mario", "Gravity", "Water", "Ice", "Enemies", "The star and items")
 
+# fmt: off
 ABOUT = (
     Value("MOVES", "Mario", "moves", "the moves he has in this game (he makes one only if his sheet has its frames too)"),
     Value("WALK_SPEED", "Mario", "px/s", "his walk"),
@@ -452,6 +474,7 @@ ABOUT = (
     Value("STAR_TAIL", "The star and items", "s", "how long near the end is"),
     Value("ITEM_SPEED", "The star and items", "px/s", "a 1-up mushroom sliding along"),
 )
+# fmt: on
 ALL_MOVES = ("spin", "skid", "dust", "kick", "run", "look_up", "duck", "swim", "pipe")
 
 
@@ -469,15 +492,25 @@ def notes(game):
     """{name: the code's comment on this game's own value} (where its number comes from)."""
     import ast
     import inspect
+
     lines = inspect.getsourcelines(type(tuning(game)))[0]
     out = {}
     for node in ast.parse("".join(lines)).body[0].body:
-        if not (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)):
+        if not (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+        ):
             continue
         i = node.end_lineno - 1
         text = [lines[i].split("#", 1)[1].strip()] if "#" in lines[i] else []
-        j = i + 1                                # (a comment carried on under it, indented past the name)
-        while j < len(lines) and lines[j].lstrip().startswith("#") and len(lines[j]) - len(lines[j].lstrip()) > 8:
+        # (a comment carried on under it, indented past the name)
+        j = i + 1
+        while (
+            j < len(lines)
+            and lines[j].lstrip().startswith("#")
+            and len(lines[j]) - len(lines[j].lstrip()) > 8
+        ):
             text.append(lines[j].strip()[1:].strip())
             j += 1
         if text:
@@ -494,10 +527,19 @@ def use_overrides(repo, mine):
             t.__dict__.pop(v.name, None)
             chain = [game] + ([] if own(game, v.name) or game == "SMW" else ["SMW"])
             for g in chain:
-                found = next((src[g][v.name] for src in (mine, repo) if v.name in src.get(g, {})), None)
+                found = next(
+                    (src[g][v.name] for src in (mine, repo) if v.name in src.get(g, {})), None
+                )
                 if found is not None:
-                    setattr(t, v.name, frozenset(found) if v.unit == "moves"
-                            else tuple(found) if isinstance(found, list) else found)
+                    setattr(
+                        t,
+                        v.name,
+                        frozenset(found)
+                        if v.unit == "moves"
+                        else tuple(found)
+                        if isinstance(found, list)
+                        else found,
+                    )
                     break
 
 
@@ -507,7 +549,11 @@ TUNING_LOCAL = Path(__file__).resolve().parents[2] / "tuning.json"
 def local_overrides(path=None):
     """Your tuning ({game: {name: value}}), tuning.json's (not committed)."""
     f = Path(path or TUNING_LOCAL)
-    return {g: v for g, v in json.loads(f.read_text()).items() if not g.startswith("_")} if f.exists() else {}
+    return (
+        {g: v for g, v in json.loads(f.read_text()).items() if not g.startswith("_")}
+        if f.exists()
+        else {}
+    )
 
 
 def repo_overrides(theme):

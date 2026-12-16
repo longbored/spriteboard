@@ -35,6 +35,7 @@ Where things are:
                   SMW's where they don't set their own)
     common.py     what all of it shares: SAFE_GAP and the geometry helpers
 """
+
 from ..scene import W
 from .common import _visible, art_height, minute_of
 from .scene import THEME_FILE, MarioScene

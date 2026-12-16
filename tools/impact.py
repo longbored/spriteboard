@@ -17,6 +17,7 @@ Prints a line of JSON as each run is done ({"done": n, "of": total}), then the r
 ({"report": ...}): what got worse (it touches him now, it's no longer stomped, the
 minute's missed), what got better, what only moves differently, and how many runs
 are the same. The studio's Moves and Sprites tabs show it (studio.py: /api/impact)."""
+
 import json
 import os
 import random
@@ -31,21 +32,25 @@ sys.path.insert(0, str(ROOT))
 
 TZ = ZoneInfo("America/Denver")
 DT = 1 / 30
-MAX_S = 15.0            # s at most an enemy's watched for
-AFTER_S = 1.0           # ...and this long after it's gone
+MAX_S = 15.0  # s at most an enemy's watched for
+AFTER_S = 1.0  # ...and this long after it's gone
 MINUTE_DT = 0.05
-TOUCHES = 2             # frames of touching that count (check_scenes' threshold)
+TOUCHES = 2  # frames of touching that count (check_scenes' threshold)
 
-_sc = None              # each worker's scene, and the two ways it's run
+_sc = None  # each worker's scene, and the two ways it's run
 _before = _after = None
 
 
 def _scene(games):
     import spriteboard.mario as m
     from spriteboard.sheets import load_cast
+
     cast = load_cast()
-    sc = m.MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast], games=games,
-                      playlist_file=None)
+    sc = m.MarioScene(
+        cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast],
+        games=games,
+        playlist_file=None,
+    )
     sc.auto = False
     return sc
 
@@ -53,13 +58,14 @@ def _scene(games):
 def _layers(change, theme):
     """The tuning as things are and with the change: two (repo, mine) pairs for use_overrides."""
     from spriteboard.mario.games import local_overrides, repo_overrides
+
     repo, mine = repo_overrides(theme), local_overrides()
     if "tune" not in change:
         return (repo, mine), (repo, mine)
     t = change["tune"]
     repo2 = {g: dict(v) for g, v in repo.items()}
     mine2 = {g: dict(v) for g, v in mine.items()}
-    if t.get("value") is None:                       # back to the code's
+    if t.get("value") is None:  # back to the code's
         repo2.get(t["game"], {}).pop(t["name"], None)
         mine2.get(t["game"], {}).pop(t["name"], None)
     else:
@@ -71,15 +77,20 @@ def _init(games, change):
     global _sc, _before, _after
     from spriteboard.sheets import load_theme
     from spriteboard.mario.scene import THEME_FILE
-    _sc = _scene(None)                               # (every game's levels, numbered as plan's)
+
+    _sc = _scene(None)  # (every game's levels, numbered as plan's)
     before, after = _layers(change, load_theme(THEME_FILE))
     kind = change.get("enemy", {}).get("name")
-    _before = {"tune": before, "enemy": (kind, dict(_sc.catalog[kind].spec)) if kind in _sc.catalog else None}
+    _before = {
+        "tune": before,
+        "enemy": (kind, dict(_sc.catalog[kind].spec)) if kind in _sc.catalog else None,
+    }
     _after = {"tune": after, "enemy": (kind, change["enemy"]["spec"]) if kind else None}
 
 
 def _use(way):
     from spriteboard.mario.games import use_overrides
+
     use_overrides(*way["tune"])
     if way["enemy"]:
         _sc.use_enemy(*way["enemy"])
@@ -88,6 +99,7 @@ def _use(way):
 def _enemy_run(li, pi, kind, seed):
     """One enemy sent into one scene and watched through: what became of it."""
     from spriteboard.mario.touch import touching
+
     sc = _sc
     sc.auto = False
     random.seed(seed)
@@ -107,8 +119,11 @@ def _enemy_run(li, pi, kind, seed):
         t += DT
         sc.render(t0 + timedelta(seconds=t), DT)
         h = sc.hero
-        mine = sc.enemy if sc.enemy is not None and sc.enemy.kind == kind else \
-            next((o for o in sc.walking_off if o.kind == kind), None)
+        mine = (
+            sc.enemy
+            if sc.enemy is not None and sc.enemy.kind == kind
+            else next((o for o in sc.walking_off if o.kind == kind), None)
+        )
         if mine is not None:
             came = True
             if any(o is mine for o, _, _ in touching(sc)):
@@ -117,8 +132,14 @@ def _enemy_run(li, pi, kind, seed):
                 stomp = round(t - start, 2)
         elif came:
             after += 1
-        track.append(((round(mine.x), round(mine.lift), mine.state) if mine is not None else None,
-                      round(h.x), round(h.lift), h.state))
+        track.append(
+            (
+                (round(mine.x), round(mine.lift), mine.state) if mine is not None else None,
+                round(h.x),
+                round(h.lift),
+                h.state,
+            )
+        )
         if after * DT >= AFTER_S or (not came and n * DT > 8):
             break
     return {"track": track, "touch": touch, "stomp": stomp, "came": came}
@@ -127,7 +148,7 @@ def _enemy_run(li, pi, kind, seed):
 def _minute_run(li, seed):
     """A level's first scene over a minute change: when the clock comes out, from the minute."""
     sc = _sc
-    sc.auto, sc.piece_seconds = True, 10 ** 9
+    sc.auto, sc.piece_seconds = True, 10**9
     random.seed(seed)
     sc.goto(li, 0)
     sc.fresh_run()
@@ -158,12 +179,14 @@ def _job(job):
 
 def _seed(*parts):
     import zlib
+
     return zlib.crc32("|".join(map(str, parts)).encode())
 
 
 def plan(change):
     """(games, jobs) for a change."""
     from spriteboard.mario import games as g
+
     sc = _scene(None)
     if "tune" in change:
         t = change["tune"]
@@ -173,7 +196,9 @@ def plan(change):
         kinds = None
     else:
         kind = change["enemy"]["name"]
-        games = sorted({lv["game"] for lv in sc.levels for p in lv["pieces"] if kind in p[9]["enemies"]})
+        games = sorted(
+            {lv["game"] for lv in sc.levels for p in lv["pieces"] if kind in p[9]["enemies"]}
+        )
         kinds = {kind}
     jobs = []
     for li, lv in enumerate(sc.levels):
@@ -185,8 +210,10 @@ def plan(change):
                 if kinds is None or kind in kinds:
                     mine = True
                     trials = 1 if kinds is None else 3
-                    jobs += [("enemy", li, pi, kind, _seed(li, pi, kind, n), n if trials > 1 else None)
-                             for n in range(trials)]
+                    jobs += [
+                        ("enemy", li, pi, kind, _seed(li, pi, kind, n), n if trials > 1 else None)
+                        for n in range(trials)
+                    ]
         if mine:
             jobs.append(("minute", li, _seed("minute", li)))
     return games, jobs, sc
@@ -217,7 +244,9 @@ def judge(sc, job, before, after):
         if a == b:
             return None
         if b is None:
-            worse.append(f"the clock no longer comes out over the minute (it did {a:+.2f} s from it)")
+            worse.append(
+                f"the clock no longer comes out over the minute (it did {a:+.2f} s from it)"
+            )
         elif a is None:
             better.append(f"the clock comes out {b:+.2f} s from the minute (it didn't before)")
         elif abs(b) > abs(a) + 0.05:
@@ -225,7 +254,11 @@ def judge(sc, job, before, after):
         elif abs(b) < abs(a) - 0.05:
             better.append(f"the clock comes out {b:+.2f} s from the minute, not {a:+.2f} s")
         else:
-            return {"worse": [], "better": [], "moved": f"the clock comes out {b:+.2f} s from the minute, not {a:+.2f} s"}
+            return {
+                "worse": [],
+                "better": [],
+                "moved": f"the clock comes out {b:+.2f} s from the minute, not {a:+.2f} s",
+            }
         return {"worse": worse, "better": better, "moved": None}
     if before["track"] == after["track"]:
         return None
@@ -237,7 +270,9 @@ def judge(sc, job, before, after):
     elif ta and not tb:
         better.append("it no longer touches Mario")
     elif ta and tb and after["touch"] > before["touch"] * 1.5:
-        worse.append(f"it touches Mario longer ({before['touch'] * DT:.1f} → {after['touch'] * DT:.1f} s)")
+        worse.append(
+            f"it touches Mario longer ({before['touch'] * DT:.1f} → {after['touch'] * DT:.1f} s)"
+        )
     sa, sb = before["stomp"], after["stomp"]
     if sa is not None and sb is None:
         worse.append(f"it's no longer stomped (it was at {sa:.1f} s)")
@@ -251,8 +286,12 @@ def judge(sc, job, before, after):
         moved = f"Mario goes differently from {first * DT:.1f} s (up to {hero} px off)"
     elif first is not None:
         moved = f"it goes differently from {first * DT:.1f} s (up to {it} px off); Mario's the same"
-    return {"worse": worse, "better": better, "moved": moved,
-            "shift": round(sb - sa, 2) if sa is not None and sb is not None else None}
+    return {
+        "worse": worse,
+        "better": better,
+        "moved": moved,
+        "shift": round(sb - sa, 2) if sa is not None and sb is not None else None,
+    }
 
 
 def where(sc, job):
@@ -260,8 +299,11 @@ def where(sc, job):
     if job[0] == "minute":
         return f"{lv['name']}, timed to the minute"
     n = len(lv["pieces"])
-    return (lv["name"] + (f" ({job[2] + 1}/{n})" if n > 1 else "")
-            + (f", run {job[5] + 1}" if job[5] is not None else ""))
+    return (
+        lv["name"]
+        + (f" ({job[2] + 1}/{n})" if n > 1 else "")
+        + (f", run {job[5] + 1}" if job[5] is not None else "")
+    )
 
 
 def run(change, progress=None):
@@ -272,14 +314,26 @@ def run(change, progress=None):
         for n, (job, (before, after)) in enumerate(pool.imap_unordered(_job, jobs, chunksize=2), 1):
             j = judge(sc, job, before, after)
             if j:
-                found.append({"where": where(sc, job), "kind": job[3] if job[0] == "enemy" else (after["by"] or before["by"]),
-                              "at": [job[1], job[2] if job[0] == "enemy" else 0], "minute": job[0] == "minute",
-                              "seed": job[4] if job[0] == "enemy" else None, **j})
+                found.append(
+                    {
+                        "where": where(sc, job),
+                        "kind": job[3] if job[0] == "enemy" else (after["by"] or before["by"]),
+                        "at": [job[1], job[2] if job[0] == "enemy" else 0],
+                        "minute": job[0] == "minute",
+                        "seed": job[4] if job[0] == "enemy" else None,
+                        **j,
+                    }
+                )
             if progress:
                 progress(n, len(jobs))
     found.sort(key=lambda f: (not f["worse"], not f["better"], f["kind"] or "", f["where"]))
-    return {"games": games, "runs": len(jobs), "same": len(jobs) - len(found), "found": found,
-            "kinds": sorted({f["kind"] for f in found if f["kind"]})}
+    return {
+        "games": games,
+        "runs": len(jobs),
+        "same": len(jobs) - len(found),
+        "found": found,
+        "kinds": sorted({f["kind"] for f in found if f["kind"]}),
+    }
 
 
 def main():
@@ -287,11 +341,13 @@ def main():
 
     def progress(n, total):
         print(json.dumps({"done": n, "of": total}), flush=True)
+
     print(json.dumps({"report": run(change, progress)}), flush=True)
 
 
 if __name__ == "__main__":
-    if os.environ.get("PYTHONHASHSEED") != "0":          # (set order, the same both ways and every time)
+    # (set order, the same both ways and every time)
+    if os.environ.get("PYTHONHASHSEED") != "0":
         os.environ["PYTHONHASHSEED"] = "0"
         os.execv(sys.executable, [sys.executable] + sys.argv)
     main()

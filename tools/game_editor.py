@@ -17,6 +17,7 @@ sheets.json yours over them). An image can be given to a sheet ID (as the Sheets
 be the map of a level that has none, which makes a new sheet ID and records the level in the
 catalog; and some stage images are moving parts of a level ("role": "moving" in the catalog).
 """
+
 import json
 import re
 import sys
@@ -41,6 +42,7 @@ ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 # --- the game's page ---------------------------------------------------------------------
 
+
 def _frame(spec):
     """A picture of an entry for the page: {"sheet", "box": [x, y, w, h], "transparent"} (its
     first frame), or None."""
@@ -53,14 +55,20 @@ def _frame(spec):
     if not isinstance(f, list) or len(f) not in (2, 4):
         return None
     size = spec.get("size") or [16, 16]
-    return {"sheet": spec["sheet"], "box": f if len(f) == 4 else [f[0], f[1], *size],
-            "transparent": spec.get("transparent")}
+    return {
+        "sheet": spec["sheet"],
+        "box": f if len(f) == 4 else [f[0], f[1], *size],
+        "transparent": spec.get("transparent"),
+    }
 
 
 def _people(game, cat, kind):
     """The game's enemies or heroes: [{"name", "short", "frame"}], by name."""
-    return [{"name": e.name, "short": e.short, "frame": _frame(e.spec)}
-            for e in sorted(Catalog(SPRITES_DIR).entries(), key=lambda e: e.name) if e.game == game and e.kind == kind]
+    return [
+        {"name": e.name, "short": e.short, "frame": _frame(e.spec)}
+        for e in sorted(Catalog(SPRITES_DIR).entries(), key=lambda e: e.name)
+        if e.game == game and e.kind == kind
+    ]
 
 
 def mario_entries():
@@ -117,7 +125,10 @@ def state(game):
     users = level_users(game, cat)
     gusers = group_users(game, cat)
     enemies = _people(game, cat, "enemy")
-    pools = {e["name"]: [gid for gid, g in spec["groups"].items() if e["name"] in g.get("enemies", {})] for e in enemies}
+    pools = {
+        e["name"]: [gid for gid, g in spec["groups"].items() if e["name"] in g.get("enemies", {})]
+        for e in enemies
+    }
     adds = {}
     for lv in mario_entries():
         for k in lv.get("enemies", {}):
@@ -126,21 +137,51 @@ def state(game):
         e["groups"], e["levels"] = pools[e["name"]], adds.get(e["name"], [])
     root, folder = sprites_dir(), spec.get("images") or ""
     return {
-        "game": game, "name": spec.get("name", game), "images": folder, "page": spec.get("page") or pages().get(game, ""),
-        "folder_here": bool(folder) and _folder(folder) is not None, "dir": str(root),
-        "worlds": [{"name": w["name"], "levels": [{"id": lv["id"], "name": lv["name"], "group": lv.get("group") or "",
-                                                   "images": images.get(lv["id"], []),
-                                                   "users": sorted(set(users.get(lv["id"], [])))}
-                                                  for lv in w["levels"]]} for w in spec["worlds"]],
-        "groups": {gid: {"name": g.get("name", gid), "indoor": bool(g.get("indoor")), "about": g.get("about", ""),
-                         "enemies": g.get("enemies", {}), "users": sorted(set(gusers.get(gid, [])))}
-                   for gid, g in spec["groups"].items()},
-        "enemies": enemies, "heroes": _people(game, cat, "character"), "prefix": prefix(game),
-        "sheets": [s for s in (sheet_mapper.state()["sheets"]) if s["game"] == game and s["kind"] != "built"],
+        "game": game,
+        "name": spec.get("name", game),
+        "images": folder,
+        "page": spec.get("page") or pages().get(game, ""),
+        "folder_here": bool(folder) and _folder(folder) is not None,
+        "dir": str(root),
+        "worlds": [
+            {
+                "name": w["name"],
+                "levels": [
+                    {
+                        "id": lv["id"],
+                        "name": lv["name"],
+                        "group": lv.get("group") or "",
+                        "images": images.get(lv["id"], []),
+                        "users": sorted(set(users.get(lv["id"], []))),
+                    }
+                    for lv in w["levels"]
+                ],
+            }
+            for w in spec["worlds"]
+        ],
+        "groups": {
+            gid: {
+                "name": g.get("name", gid),
+                "indoor": bool(g.get("indoor")),
+                "about": g.get("about", ""),
+                "enemies": g.get("enemies", {}),
+                "users": sorted(set(gusers.get(gid, []))),
+            }
+            for gid, g in spec["groups"].items()
+        },
+        "enemies": enemies,
+        "heroes": _people(game, cat, "character"),
+        "prefix": prefix(game),
+        "sheets": [
+            s
+            for s in (sheet_mapper.state()["sheets"])
+            if s["game"] == game and s["kind"] != "built"
+        ],
     }
 
 
 # --- saving ------------------------------------------------------------------------------
+
 
 def render_groups(groups):
     """The "groups" value, as the files have it: a group a line or three (its name and
@@ -150,8 +191,16 @@ def render_groups(groups):
         if g is None:
             rows.append(f"    {json.dumps(gid)}: null")
             continue
-        first = ", ".join(f"{json.dumps(k)}: {json.dumps(g[k], ensure_ascii=False)}" for k in ("name", "indoor") if k in g)
-        rest = [f"{json.dumps(k)}: {json.dumps(g[k], ensure_ascii=False)}" for k in ("about", "enemies") if k in g]
+        first = ", ".join(
+            f"{json.dumps(k)}: {json.dumps(g[k], ensure_ascii=False)}"
+            for k in ("name", "indoor")
+            if k in g
+        )
+        rest = [
+            f"{json.dumps(k)}: {json.dumps(g[k], ensure_ascii=False)}"
+            for k in ("about", "enemies")
+            if k in g
+        ]
         body = ",\n     ".join(([first] if first else []) + rest)
         rows.append(f"    {json.dumps(gid)}: {{{body}}}")
     return "{\n" + ",\n".join(rows) + "\n   }" if rows else "{}"
@@ -173,7 +222,9 @@ def _clean_worlds(req, game, cat):
         for lv in w.get("levels", []):
             lid, lname = str(lv.get("id", "")), str(lv.get("name", "")).strip()
             if not ID.fullmatch(lid) or not lname:
-                raise ValueError("a level needs an id (lowercase letters, digits, dashes) and a name")
+                raise ValueError(
+                    "a level needs an id (lowercase letters, digits, dashes) and a name"
+                )
             if lid in seen:
                 raise ValueError(f"two levels are {lid}")
             if lid in cat.levels and cat.levels[lid][0] != game:
@@ -202,7 +253,12 @@ def _clean_groups(req, game):
             if not isinstance(w, (int, float)) or isinstance(w, bool) or w <= 0:
                 raise ValueError(f"{k} in {name}: how often needs a number above 0")
             pool[k] = w
-        out[gid] = {"name": name, "indoor": bool(g.get("indoor")), "about": str(g.get("about", "")).strip(), "enemies": pool}
+        out[gid] = {
+            "name": name,
+            "indoor": bool(g.get("indoor")),
+            "about": str(g.get("about", "")).strip(),
+            "enemies": pool,
+        }
     return out
 
 
@@ -226,12 +282,17 @@ def save(req):
     users = level_users(game, cat)
     for lv in gone:
         if users.get(lv["id"]):
-            raise ValueError(f"{lv['name']} can't be taken out: it's used by " + ", ".join(sorted(set(users[lv["id"]]))[:4]))
+            raise ValueError(
+                f"{lv['name']} can't be taken out: it's used by "
+                + ", ".join(sorted(set(users[lv["id"]]))[:4])
+            )
     used = group_users(game, cat, worlds)
     for gid in spec["groups"]:
         if gid not in groups and used.get(gid):
-            raise ValueError(f"the group {spec['groups'][gid].get('name', gid)} can't be taken out: it's used by "
-                             + ", ".join(sorted(set(used[gid]))[:4]))
+            raise ValueError(
+                f"the group {spec['groups'][gid].get('name', gid)} can't be taken out: it's used by "
+                + ", ".join(sorted(set(used[gid]))[:4])
+            )
     example, own = _raw(EXAMPLE, game), _raw(path, game)
     text = _read(path)
     # its details
@@ -248,7 +309,13 @@ def save(req):
         diff = {}
         for gid, g in groups.items():
             have = base.get(gid)
-            diff[gid] = g if have is None else {k: g[k] for k in GROUP_KEYS if g[k] != have.get(k, "" if k == "about" else None)}
+            diff[gid] = (
+                g
+                if have is None
+                else {
+                    k: g[k] for k in GROUP_KEYS if g[k] != have.get(k, "" if k == "about" else None)
+                }
+            )
             if have is not None and not diff[gid]:
                 del diff[gid]
         for gid in base:
@@ -259,24 +326,30 @@ def save(req):
     # its worlds
     if to == "repo":
         text = set_path(text, ["games", game, "worlds"], render_worlds(worlds))
-    elif _structure(worlds) == _structure(example.get("worlds", [])):      # (the same worlds and order: only what differs)
+    elif _structure(worlds) == _structure(
+        example.get("worlds", [])
+    ):  # (the same worlds and order: only what differs)
         base = {lv["id"]: lv for w in example.get("worlds", []) for lv in w["levels"]}
         diff = []
         for w in worlds:
             levels = []
             for lv in w["levels"]:
                 if lv != base[lv["id"]]:
-                    levels.append(lv if lv.get("group") or not base[lv["id"]].get("group") else {**lv, "group": None})
+                    levels.append(
+                        lv
+                        if lv.get("group") or not base[lv["id"]].get("group")
+                        else {**lv, "group": None}
+                    )
             if levels:
                 diff.append({"name": w["name"], "levels": levels})
         if diff or "worlds" in own:
             text = set_path(text, ["games", game, "worlds"], render_worlds(diff))
         if own.get("arranged"):
             text = set_path(text, ["games", game, "arranged"], "false")
-    else:                                       # (arranged your way: all of them)
+    else:  # (arranged your way: all of them)
         text = set_path(text, ["games", game, "worlds"], render_worlds(worlds))
         text = set_path(text, ["games", game, "arranged"], "true")
-    if path.exists() or text != _read(path):          # (nothing to say: no file made for it)
+    if path.exists() or text != _read(path):  # (nothing to say: no file made for it)
         path.write_text(text)
     note = ""
     if to == "repo" and _raw(LOCAL, game):
@@ -285,6 +358,7 @@ def save(req):
 
 
 # --- the images ---------------------------------------------------------------------------
+
 
 def _folder(folder):
     """The game's images folder as a path inside sprites_dir, or None (not there, or outside it)."""
@@ -314,11 +388,30 @@ def images(game):
     base = _folder(folder) if folder else None
     whole = base is None
     base = base or root
-    files = sorted((p.relative_to(root).as_posix() for p in base.rglob("*.png") if not p.name.startswith(".")),
-                   key=_natural) if base.is_dir() else []
+    files = (
+        sorted(
+            (
+                p.relative_to(root).as_posix()
+                for p in base.rglob("*.png")
+                if not p.name.startswith(".")
+            ),
+            key=_natural,
+        )
+        if base.is_dir()
+        else []
+    )
     mapped = _files_of()
-    return {"dir": str(sprites_dir()), "folder": folder, "whole": whole, "files": files,
-            "used": {f: mapped[str((root / f).resolve())] for f in files if str((root / f).resolve()) in mapped}}
+    return {
+        "dir": str(sprites_dir()),
+        "folder": folder,
+        "whole": whole,
+        "files": files,
+        "used": {
+            f: mapped[str((root / f).resolve())]
+            for f in files
+            if str((root / f).resolve()) in mapped
+        },
+    }
 
 
 def image_info(path):
@@ -328,6 +421,7 @@ def image_info(path):
     if found is None:
         raise ValueError(f"no image {path!r} in {sprites_dir()}")
     from PIL import Image
+
     with Image.open(found) as im:
         size = list(im.size)
     cat, u = LevelCatalog(), Uses()
@@ -336,14 +430,27 @@ def image_info(path):
     def level(lid):
         game, lv = cat.levels.get(lid, (None, None))
         return {"id": lid, "name": lv["name"] if lv else lid, "game": game}
+
     sheets = []
     for sid in _files_of().get(str(found.resolve()), []):
         have = cat.sheets.get(sid) or {}
-        levels = ([primary[sid]] if sid in primary else []) + [a["level"] for a in have.get("areas", []) if a.get("level")]
-        sheets.append({"id": sid, "game": game_of(sid), "kind": sid.split("/")[1], "name": have.get("name", ""),
-                       "uses": unlocks(u.uses.get(sid, [])), "n": len(u.uses.get(sid, [])), "role": have.get("role"),
-                       "areas": len(have.get("areas", [])),
-                       "levels": [level(lid) for lid in dict.fromkeys(levels)], "primary": primary.get(sid)})
+        levels = ([primary[sid]] if sid in primary else []) + [
+            a["level"] for a in have.get("areas", []) if a.get("level")
+        ]
+        sheets.append(
+            {
+                "id": sid,
+                "game": game_of(sid),
+                "kind": sid.split("/")[1],
+                "name": have.get("name", ""),
+                "uses": unlocks(u.uses.get(sid, [])),
+                "n": len(u.uses.get(sid, [])),
+                "role": have.get("role"),
+                "areas": len(have.get("areas", [])),
+                "levels": [level(lid) for lid in dict.fromkeys(levels)],
+                "primary": primary.get(sid),
+            }
+        )
     return {"path": path, "size": size, "sheets": sheets}
 
 
@@ -380,8 +487,15 @@ def associate(req):
     size = image_size(sid)
     sheets = _own_sheets(file, game)
     sheets[sid] = {"level": req["level"], "size": list(size), "areas": []}
-    if game == "SMW":                          # (a map of SMW is see-through: it gets a background and sky to start)
-        sheets[sid] = {"level": req["level"], "size": list(size), "background": "S00", "sky": list(SMW_SKY), "areas": []}
+    # (a map of SMW is see-through: it gets a background and sky to start)
+    if game == "SMW":
+        sheets[sid] = {
+            "level": req["level"],
+            "size": list(size),
+            "background": "S00",
+            "sky": list(SMW_SKY),
+            "areas": [],
+        }
     file.write_text(set_path(_read(file), ["games", game, "sheets"], render_sheets(sheets)))
     return {"ok": True, "sheet": sid}
 

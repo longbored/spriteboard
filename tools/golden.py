@@ -22,12 +22,13 @@ don't is a rounding change too small to show; a frame that differs is a real cha
 
 writes one run's state, a line a frame, to diff against the same run on the old code
 (git stash, trace, git stash pop) to find where they part."""
+
 import hashlib, json, os, random, sys, zlib
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-if os.environ.get("PYTHONHASHSEED") != "0":          # set iteration order must not vary
+if os.environ.get("PYTHONHASHSEED") != "0":  # set iteration order must not vary
     os.environ["PYTHONHASHSEED"] = "0"
     os.execv(sys.executable, [sys.executable] + sys.argv)
 
@@ -75,7 +76,7 @@ def seed(*parts):
 
 
 def enemy_runs(game, keep=None):
-    seed(game)                                        # (the scene's first clouds are random)
+    seed(game)  # (the scene's first clouds are random)
     sc = scene(game)
     sc.auto = False
     t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=TZ)
@@ -90,10 +91,14 @@ def enemy_runs(game, keep=None):
                 if keep:
                     run.states = []
                 try:
-                    sc.goto(li, pi); sc.enemy = None; sc.pending = None; sc.walking_off = []
+                    sc.goto(li, pi)
+                    sc.enemy = None
+                    sc.pending = None
+                    sc.walking_off = []
                     t = 0
                     for _ in range(20):
-                        t += DT; sc.render(t0 + timedelta(seconds=t), DT)
+                        t += DT
+                        sc.render(t0 + timedelta(seconds=t), DT)
                     if kind in sc.weights:
                         sc._spawn(kind)
                     for _ in range(360):
@@ -132,7 +137,7 @@ def minute_runs(game, keep=None):
     enemy timed to the minute, and what comes after it."""
     seed(game, "minute")
     sc = scene(game)
-    sc.piece_seconds = 10 ** 9
+    sc.piece_seconds = 10**9
     for li, lv in enumerate(sc.levels):
         name = f"{game} | {lv['name']} | minute"
         if keep and name != keep:
@@ -143,7 +148,10 @@ def minute_runs(game, keep=None):
             run.states = []
         start = datetime(2026, 11, 24, 12, 4, 40, tzinfo=TZ)
         try:
-            sc.goto(li, 0); sc.enemy = None; sc.pending = None; sc.walking_off = []
+            sc.goto(li, 0)
+            sc.enemy = None
+            sc.pending = None
+            sc.walking_off = []
             sc.synced, sc.on_piece = None, 0.0
             t, dt = 0.0, 0.05
             while t < 70:
@@ -163,14 +171,18 @@ def all_runs(keep=None):
 
 def main():
     args = sys.argv[1:]
-    if not args or args[0] not in ("record", "compare", "trace") or (args[0] == "trace" and len(args) != 3):
+    if (
+        not args
+        or args[0] not in ("record", "compare", "trace")
+        or (args[0] == "trace" and len(args) != 3)
+    ):
         sys.exit(__doc__)
     mode, keep, path = args[0], None, ROOT / ".golden.json"
     if mode == "trace":
         keep, out = args[1], args[2]
     elif len(args) > 1:
         path = Path(args[1])
-    if mode == "trace":                               # one run's states, frame by frame
+    if mode == "trace":  # one run's states, frame by frame
         for name, run in all_runs(keep):
             Path(out).write_text(run if isinstance(run, str) else "\n".join(run.states))
             print("states of", name, "written to", out)
@@ -181,21 +193,38 @@ def main():
     if mode == "record":
         path.write_text(json.dumps({"runs": results}, indent=0))
         errors = [n for n, r in results.items() if isinstance(r, str)]
-        print(f"recorded {len(results)} runs to {path}" + (f" ({len(errors)} errors)" if errors else ""))
+        print(
+            f"recorded {len(results)} runs to {path}"
+            + (f" ({len(errors)} errors)" if errors else "")
+        )
         return
     base = json.loads(path.read_text())["runs"]
     frames = [n for n in base if n in results and results[n][0] != base[n][0]]
-    states = [n for n in base if n in results and results[n][0] == base[n][0] and results[n][1] != base[n][1]]
+    states = [
+        n
+        for n in base
+        if n in results and results[n][0] == base[n][0] and results[n][1] != base[n][1]
+    ]
     missing = [n for n in base if n not in results]
     new = [n for n in results if n not in base]
-    print(f"{len(results)} runs: {len(frames)} draw differently, {len(states)} differ only in state, "
-          f"{len(missing)} missing, {len(new)} new")
+    print(
+        f"{len(results)} runs: {len(frames)} draw differently, {len(states)} differ only in state, "
+        f"{len(missing)} missing, {len(new)} new"
+    )
     if frames:
         by_game = {}
         for n in frames:
             by_game[n.split(" | ")[0]] = by_game.get(n.split(" | ")[0], 0) + 1
-        print("  drawn differently, by game:", ", ".join(f"{g} {k}" for g, k in sorted(by_game.items())))
-    for label, names in (("DRAWN DIFFERENTLY", frames), ("state only", states), ("missing", missing), ("new", new)):
+        print(
+            "  drawn differently, by game:",
+            ", ".join(f"{g} {k}" for g, k in sorted(by_game.items())),
+        )
+    for label, names in (
+        ("DRAWN DIFFERENTLY", frames),
+        ("state only", states),
+        ("missing", missing),
+        ("new", new),
+    ):
         for n in names[:40]:
             print(f"  {label}: {n}")
     sys.exit(1 if frames or missing else 0)

@@ -5,6 +5,7 @@ layout has a folder per world (SMB1's 'World 1', SMB3's 'World 1 - Grass Land', 
 ('1-1', '2-Fortress', 'Yoshi's Island 4 (1_2)'). Shared by scene_picker.py and
 lunar_magic.py.
 """
+
 import re
 import sys
 from pathlib import Path
@@ -20,6 +21,7 @@ SKIP = ("movable-stage-object", "scrolling-water-overlay", "jpn", "-background")
 def moving_parts():
     """The sheet IDs the level catalog says are moving parts of a level, not maps."""
     from spriteboard.mario.levels import LevelCatalog
+
     return {sid for sid, have in LevelCatalog().sheets.items() if have.get("role") == "moving"}
 
 
@@ -43,8 +45,11 @@ def world_names(game, cat=None):
     """{catalog level ID: its world's name} for a game, as the Games tab has them (and in its
     order: the dict is in world order, levels in each world's order)."""
     from spriteboard.mario.levels import LevelCatalog
+
     cat = cat or LevelCatalog()
-    return {lv["id"]: w["name"] for w in cat.games.get(game, {}).get("worlds", []) for lv in w["levels"]}
+    return {
+        lv["id"]: w["name"] for w in cat.games.get(game, {}).get("worlds", []) for lv in w["levels"]
+    }
 
 
 def stages_in_order(game, level_of=None, cat=None):
@@ -54,13 +59,17 @@ def stages_in_order(game, level_of=None, cat=None):
     tab and the studio's Live list show. level_of: {sheet: catalog level ID}
     (level_editor.sheet_levels); without it, only the folders order the maps."""
     from spriteboard.mario.levels import LevelCatalog
+
     cat = cat or LevelCatalog()
     place = {lid: n for n, lid in enumerate(world_names(game, cat))}
     level_of = level_of or {}
 
     def key(t):
         n = place.get(level_of.get(t[0]))
-        return (0, n, [], _natural(t[2])) if n is not None else (1, 0, _natural(t[1]), _natural(t[2]))
+        return (
+            (0, n, [], _natural(t[2])) if n is not None else (1, 0, _natural(t[1]), _natural(t[2]))
+        )
+
     return sorted(stage_files(game), key=key)
 
 
@@ -80,10 +89,11 @@ def level_tree(game, level_of, cat=None):
     "other" for the maps that belong to no level of the game. Moving parts aren't maps (stage_files
     leaves them out). level_of: {sheet: catalog level ID} (level_editor.sheet_levels)."""
     from spriteboard.mario.levels import LevelCatalog
+
     cat = cat or LevelCatalog()
     by, other = {}, []
     for sheet, folder, title in stages_in_order(game, level_of, cat):
-        name = level_name(game, title)[len(game) + 1:]
+        name = level_name(game, title)[len(game) + 1 :]
         lid = level_of.get(sheet)
         own = (cat.sheets.get(sheet) or {}).get("name")
         image = {"sheet": sheet, "label": name, "named": bool(own), "title": f"{folder} - {title}"}
@@ -101,7 +111,13 @@ def level_tree(game, level_of, cat=None):
             for im in images:
                 if im.pop("named"):
                     continue
-                rest = im["label"][len(lv["name"]):].strip() if im["label"].startswith(lv["name"]) else ""
+                rest = (
+                    im["label"][len(lv["name"]) :].strip()
+                    if im["label"].startswith(lv["name"])
+                    else ""
+                )
                 im["label"] = rest or im["label"]
-            levels.append({"id": lv["id"], "name": lv["name"], "world": w["name"], "images": images})
+            levels.append(
+                {"id": lv["id"], "name": lv["name"], "world": w["name"], "images": images}
+            )
     return {"levels": levels, "other": other}

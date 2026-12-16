@@ -1,4 +1,5 @@
 """Things the hero catches rather than stomps: the 1-up mushroom and the star."""
+
 from ...scene import W
 from ..common import air_time, arc, fit_height, frames
 from .base import Enemy
@@ -6,6 +7,7 @@ from .base import Enemy
 
 class OneUp(Enemy):
     """A 1-up mushroom sliding along the ground."""
+
     BEHAVIORS = ("item",)
 
     def response(self, hero):
@@ -17,6 +19,7 @@ class OneUp(Enemy):
 
 class Star(Enemy):
     """The star (SMW), bouncing in."""
+
     BEHAVIORS = ("star",)
 
     def response(self, hero):
@@ -37,7 +40,8 @@ class Star(Enemy):
     def frame(self):
         if self.state == "star":
             walk = self.frames["walk"]
-            return walk[int(self.anim / frames(2)) % len(walk)]   # (SMW: its colors change every 2 frames)
+            # (SMW: its colors change every 2 frames)
+            return walk[int(self.anim / frames(2)) % len(walk)]
         return super().frame
 
     @property

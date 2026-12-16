@@ -47,6 +47,7 @@ level, and its group); an SMW scene with no sky at all gets SMW_SKY, and S00 beh
 pool is its group's "enemies"; the scene adds its level's and its own "enemies" to that
 and takes off their "no_enemies" (MarioScene).
 """
+
 import json
 import logging
 from pathlib import Path
@@ -70,7 +71,8 @@ MOTION_KEYS = ("of", "kind", "layer", "axis", "range", "start", "path", "drift",
 
 # what an SMW map image says of itself (its "sheets" entry), the part of FACTS that's the map's
 MAP_FACTS = ("background", "sky", "bg_shift", "bg_repeat")
-SMW_SKY = [0, 96, 184]            # the sky of an SMW map that says none (SMW's blue), and its background S00
+# the sky of an SMW map that says none (SMW's blue), and its background S00
+SMW_SKY = [0, 96, 184]
 
 
 def _merge(example, local):
@@ -83,15 +85,22 @@ def _merge(example, local):
         for game, spec in data.get("games", {}).items():
             have = games.setdefault(game, {"groups": {}, "worlds": [], "sheets": {}})
             have.update({k: spec[k] for k in DETAILS if spec.get(k)})
-            for sid, sheet in spec.get("sheets", {}).items():      # (a sheet's keys one by one: yours replace the example's areas)
+            # (a sheet's keys one by one: yours replace the example's areas)
+            for sid, sheet in spec.get("sheets", {}).items():
                 old = have["sheets"].get(sid, {})
-                have["sheets"][sid] = {**old, **sheet, "from": source if "areas" in sheet or not old else old["from"]}   # (from: whose areas)
+                # (from: whose areas)
+                have["sheets"][sid] = {
+                    **old,
+                    **sheet,
+                    "from": source if "areas" in sheet or not old else old["from"],
+                }
             for gid, group in spec.get("groups", {}).items():
                 if group is None:
                     have["groups"].pop(gid, None)
                 else:
                     have["groups"][gid] = {**have["groups"].get(gid, {}), **group}
-            if source == "mine" and spec.get("arranged"):     # (your worlds are all of them: the example's aren't used)
+            # (your worlds are all of them: the example's aren't used)
+            if source == "mine" and spec.get("arranged"):
                 have["worlds"] = []
             for world in spec.get("worlds", []):
                 mine = next((w for w in have["worlds"] if w["name"] == world["name"]), None)
@@ -99,14 +108,21 @@ def _merge(example, local):
                     mine = {"name": world["name"], "levels": []}
                     have["worlds"].append(mine)
                 for level in world.get("levels", []):
-                    home = next((w for w in have["worlds"] if any(x["id"] == level["id"] for x in w["levels"])), None)
+                    home = next(
+                        (
+                            w
+                            for w in have["worlds"]
+                            if any(x["id"] == level["id"] for x in w["levels"])
+                        ),
+                        None,
+                    )
                     if home is None:
                         mine["levels"].append(dict(level))
                         continue
                     old = next(x for x in home["levels"] if x["id"] == level["id"])
-                    if home is mine or source == "repo":     # (changed where it is)
+                    if home is mine or source == "repo":  # (changed where it is)
                         home["levels"][home["levels"].index(old)] = {**old, **level}
-                    else:                                    # (yours puts it in another world)
+                    else:  # (yours puts it in another world)
                         home["levels"].remove(old)
                         mine["levels"].append({**old, **level})
     return games
@@ -124,7 +140,7 @@ def moving_offset(part, opts):
     if part.get("kind") == "still":
         return 0
     if isinstance(have, (int, float)) and not isinstance(have, bool):
-        lo, hi = part.get("range", [-10 ** 6, 10 ** 6])
+        lo, hi = part.get("range", [-(10**6), 10**6])
         return max(min(lo, hi), min(max(lo, hi), round(have)))
     return part.get("start", 0)
 
@@ -141,7 +157,7 @@ def tide_limits(part, opts):
     have = (opts or {}).get("tide")
     if part.get("kind") != "tide" or not isinstance(have, (list, tuple)) or len(have) != 2:
         return None
-    lo, hi = part.get("range", [-10 ** 6, 10 ** 6])
+    lo, hi = part.get("range", [-(10**6), 10**6])
     up, low = (max(min(lo, hi), min(max(lo, hi), round(v))) for v in sorted(have))
     return [up, low] if up < low else None
 
@@ -161,6 +177,7 @@ def path_offset(path, cam_x):
 def image_size(sheet):
     """(w, h) of a sheet's file (read from its header), or None if it isn't here."""
     from PIL import Image
+
     found = find_sheet(sheet)
     if found is None:
         return None
@@ -176,9 +193,11 @@ class LevelCatalog:
     is all the games' together, by sheet ID."""
 
     def __init__(self, example=EXAMPLE, local=LOCAL, size_of=image_size):
-        files = [json.loads(Path(f).read_text()) if Path(f).exists() else {} for f in (example, local)]
+        files = [
+            json.loads(Path(f).read_text()) if Path(f).exists() else {} for f in (example, local)
+        ]
         self.games = _merge(*files)
-        self.levels = {}                       # id: (game, level)
+        self.levels = {}  # id: (game, level)
         self.sheets = {}
         for game, spec in self.games.items():
             self.sheets.update(spec["sheets"])
@@ -194,18 +213,27 @@ class LevelCatalog:
             return []
         if sheet not in self._fits:
             size, now = have.get("size"), self.size_of(sheet)
-            self._fits[sheet] = now is None or size is None or tuple(size) == tuple(now)    # (no file here: can't tell)
+            # (no file here: can't tell)
+            self._fits[sheet] = now is None or size is None or tuple(size) == tuple(now)
             if not self._fits[sheet]:
-                log.warning("%s: its image is %dx%d, not the %dx%d its areas were drawn on: they're skipped",
-                            sheet, *now, *size)
+                log.warning(
+                    "%s: its image is %dx%d, not the %dx%d its areas were drawn on: they're skipped",
+                    sheet,
+                    *now,
+                    *size,
+                )
         return have["areas"] if self._fits[sheet] else []
 
     def area_at(self, sheet, x, top):
         """The area holding the center of the scene at x, top (the smallest, where they
         overlap), or None."""
         cx, cy = x + 32, top + 16
-        around = [a for a in self.areas(sheet) if a["rect"][0] <= cx < a["rect"][0] + a["rect"][2]
-                  and a["rect"][1] <= cy < a["rect"][1] + a["rect"][3]]
+        around = [
+            a
+            for a in self.areas(sheet)
+            if a["rect"][0] <= cx < a["rect"][0] + a["rect"][2]
+            and a["rect"][1] <= cy < a["rect"][1] + a["rect"][3]
+        ]
         return min(around, key=lambda a: a["rect"][2] * a["rect"][3], default=None)
 
     def facts(self, level, x, top, opts=None):

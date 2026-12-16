@@ -26,6 +26,7 @@ Also a command line, for deploying from a terminal with the same settings:
 
     .venv/bin/python tools/site_settings.py deploy [--dry-run] [--config-too] [--restart]
 """
+
 import hmac
 import ipaddress
 import json
@@ -43,32 +44,72 @@ ENV_FILE = HERE / ".env"
 ENV_EXAMPLE = HERE / ".env.example"
 GAMES = ("SMB1", "SMB3", "SMW")
 CORNERS = ("top-left", "top-right", "bottom-left", "bottom-right", "top-center")
-GPIO_MAPPINGS = ("regular", "adafruit-hat", "adafruit-hat-pwm", "regular-pi1", "classic", "classic-pi1", "compute-module")
+GPIO_MAPPINGS = (
+    "regular",
+    "adafruit-hat",
+    "adafruit-hat-pwm",
+    "regular-pi1",
+    "classic",
+    "classic-pi1",
+    "compute-module",
+)
 # what deploying leaves out: this machine's own files, and what the board doesn't need
-EXCLUDES = (".venv", "__pycache__", ".git", ".claude", ".env", "emulator_config.json", "/*.png", "Stages/",
-            "Backgrounds/", "Overworld/", "NPCs/", "config.json", ".playlist.json*")
+EXCLUDES = (
+    ".venv",
+    "__pycache__",
+    ".git",
+    ".claude",
+    ".env",
+    "emulator_config.json",
+    "/*.png",
+    "Stages/",
+    "Backgrounds/",
+    "Overworld/",
+    "NPCs/",
+    "config.json",
+    ".playlist.json*",
+)
 
-DEFAULTS = {"clock": {"size": "small", "corner": "top-left"},
-            "panel": {"gpio_mapping": "adafruit-hat", "gpio_slowdown": 4, "brightness": 60}}
+DEFAULTS = {
+    "clock": {"size": "small", "corner": "top-left"},
+    "panel": {"gpio_mapping": "adafruit-hat", "gpio_slowdown": 4, "brightness": 60},
+}
 
 # .env's keys: (what it is, default, check)
-HOST_RE = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$|^\[?[0-9A-Fa-f:.]+\]?$")
+HOST_RE = re.compile(
+    r"^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$|^\[?[0-9A-Fa-f:.]+\]?$"
+)
 USER_RE = re.compile(r"^[a-z_][a-z0-9_-]{0,31}$")
 PATH_RE = re.compile(r"^(?!.*(^|/)\.\.(/|$))[A-Za-z0-9._/~+-]{1,200}$")
 SERVICE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@._-]{0,99}$")
 ENV_KEYS = {
-    "SPRITEBOARD_MODE": ("Where the studio runs: auto, dev (your computer: it deploys to the Pi) or pi (on the Pi)", "auto"),
+    "SPRITEBOARD_MODE": (
+        "Where the studio runs: auto, dev (your computer: it deploys to the Pi) or pi (on the Pi)",
+        "auto",
+    ),
     "PI_HOST": ("The Pi's host name or address", ""),
     "PI_USER": ("The user to log in to the Pi as", ""),
     "PI_PATH": ("The board's folder on the Pi (from that user's home, or absolute)", "spriteboard"),
-    "PI_SSH_HOST_KEY_ALIAS": ("Optional: the name the Pi's SSH host key is known by, if not PI_HOST", ""),
+    "PI_SSH_HOST_KEY_ALIAS": (
+        "Optional: the name the Pi's SSH host key is known by, if not PI_HOST",
+        "",
+    ),
     "SERVICE_NAME": ("The board's systemd service", "spriteboard"),
-    "DEPLOY_EXCLUDE": ("Optional: more for deploying to leave out, as rsync patterns, separated by commas", ""),
-    "DEPLOY_AFTER": ("Optional: a command to run on the Pi, in its folder, after copying (before the restart)."
-                     " Only this machine can change it", ""),
-    "STUDIO_TOKEN": ("Optional: lets other machines on your network change settings (12+ characters)", ""),
+    "DEPLOY_EXCLUDE": (
+        "Optional: more for deploying to leave out, as rsync patterns, separated by commas",
+        "",
+    ),
+    "DEPLOY_AFTER": (
+        "Optional: a command to run on the Pi, in its folder, after copying (before the restart)."
+        " Only this machine can change it",
+        "",
+    ),
+    "STUDIO_TOKEN": (
+        "Optional: lets other machines on your network change settings (12+ characters)",
+        "",
+    ),
 }
-LOCAL_ONLY = ("DEPLOY_AFTER",)                     # .env keys only this machine may change
+LOCAL_ONLY = ("DEPLOY_AFTER",)  # .env keys only this machine may change
 SECRET_RE = re.compile(r"TOKEN|PASSWORD|PASSWD|SECRET|KEY(?!_ALIAS)", re.I)
 
 
@@ -77,6 +118,7 @@ def is_secret(key):
 
 
 # --- .env, read and written as lines -------------------------------------------------
+
 
 def read_env(path=None):
     path = path or ENV_FILE
@@ -109,11 +151,15 @@ def write_env(changes, path=None):
             lines.append(f"{k}={quote(v)}")
     path.write_text("\n".join(lines) + "\n")
     if any(is_secret(k) and v for k, v in read_env(path).items()):
-        os.chmod(path, 0o600)                       # (a token in it: this user's only)
+        os.chmod(path, 0o600)  # (a token in it: this user's only)
 
 
 def quote(v):
-    return v if re.fullmatch(r"[A-Za-z0-9._/~+@:-]*", v) else '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return (
+        v
+        if re.fullmatch(r"[A-Za-z0-9._/~+@:-]*", v)
+        else '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    )
 
 
 def env_settings(path=None):
@@ -141,30 +187,43 @@ def check_env(key, value):
         return value
     checks = {
         "SPRITEBOARD_MODE": lambda v: v in ("auto", "dev", "pi"),
-        "PI_HOST": HOST_RE.fullmatch, "PI_SSH_HOST_KEY_ALIAS": HOST_RE.fullmatch,
-        "PI_USER": USER_RE.fullmatch, "PI_PATH": PATH_RE.fullmatch, "SERVICE_NAME": SERVICE_RE.fullmatch,
+        "PI_HOST": HOST_RE.fullmatch,
+        "PI_SSH_HOST_KEY_ALIAS": HOST_RE.fullmatch,
+        "PI_USER": USER_RE.fullmatch,
+        "PI_PATH": PATH_RE.fullmatch,
+        "SERVICE_NAME": SERVICE_RE.fullmatch,
         "STUDIO_TOKEN": lambda v: len(v) >= 12 and not re.search(r"\s", v),
     }
     if key in checks and not checks[key](value):
-        hints = {"SPRITEBOARD_MODE": "auto, dev or pi", "PI_HOST": "a host name or IP address",
-                 "PI_SSH_HOST_KEY_ALIAS": "a host name", "PI_USER": "a user name (lowercase letters, digits, _ and -)",
-                 "PI_PATH": "a folder: letters, digits, . _ - ~ / (no ..)", "SERVICE_NAME": "a systemd unit name",
-                 "STUDIO_TOKEN": "at least 12 characters, no spaces"}
+        hints = {
+            "SPRITEBOARD_MODE": "auto, dev or pi",
+            "PI_HOST": "a host name or IP address",
+            "PI_SSH_HOST_KEY_ALIAS": "a host name",
+            "PI_USER": "a user name (lowercase letters, digits, _ and -)",
+            "PI_PATH": "a folder: letters, digits, . _ - ~ / (no ..)",
+            "SERVICE_NAME": "a systemd unit name",
+            "STUDIO_TOKEN": "at least 12 characters, no spaces",
+        }
         raise ValueError(f"{key}: that isn't {hints[key]}")
     return value
 
 
 # --- config.json -------------------------------------------------------------------------
 
+
 def board_settings(config_path):
     cfg = json.loads(config_path.read_text()) if config_path.exists() else {}
     clock, panel = cfg.get("clock", {}), cfg.get("panel", {})
     return {
-        "timezone": cfg.get("timezone", ""), "sprites_dir": cfg.get("sprites_dir", ""),
-        "games": cfg.get("games") or list(GAMES), "cast": cfg.get("cast") or [],
-        "clock_size": clock.get("size", "small"), "clock_corner": clock.get("corner", "top-left"),
+        "timezone": cfg.get("timezone", ""),
+        "sprites_dir": cfg.get("sprites_dir", ""),
+        "games": cfg.get("games") or list(GAMES),
+        "cast": cfg.get("cast") or [],
+        "clock_size": clock.get("size", "small"),
+        "clock_corner": clock.get("corner", "top-left"),
         "dark": cfg.get("dark") or [],
-        "gpio_mapping": panel.get("gpio_mapping", "adafruit-hat"), "gpio_slowdown": panel.get("gpio_slowdown", 4),
+        "gpio_mapping": panel.get("gpio_mapping", "adafruit-hat"),
+        "gpio_slowdown": panel.get("gpio_slowdown", 4),
         "brightness": panel.get("brightness", 60),
     }
 
@@ -188,7 +247,9 @@ def save_board(config_path, new, characters=()):
     if new.get("clock_size") not in ("small", "large") or new.get("clock_corner") not in CORNERS:
         raise ValueError("clock: a size (small, large) and a corner")
     dark = new.get("dark") or []
-    if dark and (len(dark) != 2 or not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) for t in dark)):
+    if dark and (
+        len(dark) != 2 or not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) for t in dark)
+    ):
         raise ValueError("dark hours: from and to, as HH:MM")
     if new.get("gpio_mapping") not in GPIO_MAPPINGS:
         raise ValueError("GPIO mapping: one of " + ", ".join(GPIO_MAPPINGS))
@@ -200,12 +261,17 @@ def save_board(config_path, new, characters=()):
             cfg[k] = v
         else:
             cfg.pop(k, None)
-    if games != list(GAMES) or "games" in cfg:     # (no "games" means all of them)
+    if games != list(GAMES) or "games" in cfg:  # (no "games" means all of them)
         cfg["games"] = games
     # the clock and the panel: written when they're there already or differ from the default
-    for k, values, default in (("clock", {"size": new["clock_size"], "corner": new["clock_corner"]}, DEFAULTS["clock"]),
-                               ("panel", {"gpio_mapping": new["gpio_mapping"], "gpio_slowdown": slow, "brightness": bright},
-                                DEFAULTS["panel"])):
+    for k, values, default in (
+        ("clock", {"size": new["clock_size"], "corner": new["clock_corner"]}, DEFAULTS["clock"]),
+        (
+            "panel",
+            {"gpio_mapping": new["gpio_mapping"], "gpio_slowdown": slow, "brightness": bright},
+            DEFAULTS["panel"],
+        ),
+    ):
         if k in cfg or values != default:
             cfg[k] = {**cfg.get(k, {}), **values}
     config_path.write_text(json.dumps(cfg, indent=4) + "\n")
@@ -214,10 +280,15 @@ def save_board(config_path, new, characters=()):
 
 # --- where it runs, and who may change it -----------------------------------------------
 
+
 def detected_mode():
     model = Path("/proc/device-tree/model")
     try:
-        return "pi" if model.exists() and "raspberry pi" in model.read_text(errors="ignore").lower() else "dev"
+        return (
+            "pi"
+            if model.exists() and "raspberry pi" in model.read_text(errors="ignore").lower()
+            else "dev"
+        )
     except OSError:
         return "dev"
 
@@ -231,7 +302,7 @@ def host_ok(host_header):
     """The Host the browser asked for is this machine (an address, or its own name),
     not some other name pointed at it."""
     h = (host_header or "").strip().lower()
-    host = h[1:h.index("]")] if h.startswith("[") and "]" in h else h.rsplit(":", 1)[0]
+    host = h[1 : h.index("]")] if h.startswith("[") and "]" in h else h.rsplit(":", 1)[0]
     if not host:
         return False
     try:
@@ -257,11 +328,19 @@ def access(client_ip, headers, env):
         return True, "you're on this machine", "local"
     if ip.is_private or ip.is_link_local:
         if not token:
-            return False, "you're on another machine on the network: set a studio token here (on this machine) to allow it", "lan"
+            return (
+                False,
+                "you're on another machine on the network: set a studio token here (on this machine) to allow it",
+                "lan",
+            )
         given = headers.get("X-Studio-Token", "")
         if given and hmac.compare_digest(given, token):
             return True, "you're on another machine on the network, with the studio token", "lan"
-        return False, "you're on another machine on the network: enter the studio token to change things", "lan"
+        return (
+            False,
+            "you're on another machine on the network: enter the studio token to change things",
+            "lan",
+        )
     return False, "you're not on this machine or its network", "other"
 
 
@@ -276,6 +355,7 @@ def request_ok(headers):
 
 
 # --- the commands ------------------------------------------------------------------------
+
 
 def deploy_excludes(env):
     """What deploying leaves out: EXCLUDES, then .env's own (DEPLOY_EXCLUDE)."""
@@ -296,7 +376,10 @@ def after_deploy(env, at, path, ssh):
 
 def target(env):
     host, user = env.get("PI_HOST", ""), env.get("PI_USER", "")
-    path, service = env.get("PI_PATH", "") or "spriteboard", env.get("SERVICE_NAME", "") or "spriteboard"
+    path, service = (
+        env.get("PI_PATH", "") or "spriteboard",
+        env.get("SERVICE_NAME", "") or "spriteboard",
+    )
     for k, v in (("PI_HOST", host), ("PI_USER", user)):
         if not v:
             raise ValueError(f"{k} isn't set: say where the Pi is first")
@@ -306,7 +389,9 @@ def target(env):
     alias = env.get("PI_SSH_HOST_KEY_ALIAS", "")
     if alias:
         check_env("PI_SSH_HOST_KEY_ALIAS", alias)
-    ssh = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"] + (["-o", f"HostKeyAlias={alias}"] if alias else [])
+    ssh = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"] + (
+        ["-o", f"HostKeyAlias={alias}"] if alias else []
+    )
     return f"{user}@{host}", path.rstrip("/"), service, ssh
 
 
@@ -315,9 +400,15 @@ def commands(action, env, config_path=None, dry_run=False, config_too=False):
     service = env.get("SERVICE_NAME", "") or "spriteboard"
     check_env("SERVICE_NAME", service)
     if action == "restart_local":
-        return [["sudo", "-n", "systemctl", "restart", service], ["systemctl", "is-active", service]]
+        return [
+            ["sudo", "-n", "systemctl", "restart", service],
+            ["systemctl", "is-active", service],
+        ]
     if action == "status_local":
-        return [["systemctl", "is-active", service], ["journalctl", "-u", service, "-n", "40", "--no-pager"]]
+        return [
+            ["systemctl", "is-active", service],
+            ["journalctl", "-u", service, "-n", "40", "--no-pager"],
+        ]
     at, path, service, ssh = target(env)
     if action == "deploy":
         rsync = ["rsync", "-av"] + (["--dry-run"] if dry_run else [])
@@ -325,15 +416,25 @@ def commands(action, env, config_path=None, dry_run=False, config_too=False):
         rsync += ["-e", shlex.join(ssh), f"{HERE}/", f"{at}:{path}/"]
         out = [rsync]
         if config_too and config_path is not None and config_path.exists():
-            out.append(["rsync", "-av"] + (["--dry-run"] if dry_run else []) + ["-e", shlex.join(ssh), str(config_path), f"{at}:{path}/config.json"])
+            out.append(
+                ["rsync", "-av"]
+                + (["--dry-run"] if dry_run else [])
+                + ["-e", shlex.join(ssh), str(config_path), f"{at}:{path}/config.json"]
+            )
         after = after_deploy(env, at, path, ssh)
         if after and not dry_run:
             out.append(after)
         return out
     if action == "restart_remote":
-        return [ssh + [at, "sudo", "-n", "systemctl", "restart", service], ssh + [at, "systemctl", "is-active", service]]
+        return [
+            ssh + [at, "sudo", "-n", "systemctl", "restart", service],
+            ssh + [at, "systemctl", "is-active", service],
+        ]
     if action == "status_remote":
-        return [ssh + [at, "systemctl", "is-active", service], ssh + [at, "journalctl", "-u", service, "-n", "40", "--no-pager"]]
+        return [
+            ssh + [at, "systemctl", "is-active", service],
+            ssh + [at, "journalctl", "-u", service, "-n", "40", "--no-pager"],
+        ]
     raise ValueError(f"no action {action!r}")
 
 
@@ -343,15 +444,38 @@ def run(argvs, mock=False, timeout=300):
     out = []
     for argv in argvs:
         if mock:
-            out.append({"cmd": shlex.join(argv), "code": 0, "output": "(not run: the studio was started with --mock-commands)"})
+            out.append(
+                {
+                    "cmd": shlex.join(argv),
+                    "code": 0,
+                    "output": "(not run: the studio was started with --mock-commands)",
+                }
+            )
             continue
         try:
-            p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, shell=False, stdin=subprocess.DEVNULL)
-            out.append({"cmd": shlex.join(argv), "code": p.returncode, "output": (p.stdout + p.stderr)[-20000:]})
+            p = subprocess.run(
+                argv,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                shell=False,
+                stdin=subprocess.DEVNULL,
+            )
+            out.append(
+                {
+                    "cmd": shlex.join(argv),
+                    "code": p.returncode,
+                    "output": (p.stdout + p.stderr)[-20000:],
+                }
+            )
         except FileNotFoundError:
-            out.append({"cmd": shlex.join(argv), "code": 127, "output": f"{argv[0]} isn't on this machine"})
+            out.append(
+                {"cmd": shlex.join(argv), "code": 127, "output": f"{argv[0]} isn't on this machine"}
+            )
         except subprocess.TimeoutExpired:
-            out.append({"cmd": shlex.join(argv), "code": 124, "output": f"stopped after {timeout} s"})
+            out.append(
+                {"cmd": shlex.join(argv), "code": 124, "output": f"stopped after {timeout} s"}
+            )
         if out[-1]["code"] != 0 and not ("is-active" in argv or "journalctl" in argv):
             break
     return out
@@ -359,18 +483,30 @@ def run(argvs, mock=False, timeout=300):
 
 def main():
     import argparse
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("action", choices=["deploy", "restart", "status"])
-    ap.add_argument("--dry-run", action="store_true", help="rsync --dry-run: list what would change")
-    ap.add_argument("--config-too", action="store_true", help="send config.json too (it's left out otherwise)")
-    ap.add_argument("--restart", action="store_true", help="after deploying, restart the service on the Pi")
+    ap.add_argument(
+        "--dry-run", action="store_true", help="rsync --dry-run: list what would change"
+    )
+    ap.add_argument(
+        "--config-too", action="store_true", help="send config.json too (it's left out otherwise)"
+    )
+    ap.add_argument(
+        "--restart", action="store_true", help="after deploying, restart the service on the Pi"
+    )
     ap.add_argument("--config", type=Path, default=HERE / "config.json")
     ap.add_argument("--mock", action="store_true", help="print the commands, run nothing")
     args = ap.parse_args()
     env = read_env()
     remote = mode(env) == "dev"
-    action = {"deploy": "deploy", "restart": "restart_remote" if remote else "restart_local",
-              "status": "status_remote" if remote else "status_local"}[args.action]
+    action = {
+        "deploy": "deploy",
+        "restart": "restart_remote" if remote else "restart_local",
+        "status": "status_remote" if remote else "status_local",
+    }[args.action]
     try:
         argvs = commands(action, env, args.config, args.dry_run, args.config_too)
         if args.action == "deploy" and args.restart and not args.dry_run:
@@ -387,4 +523,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

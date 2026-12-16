@@ -5,6 +5,7 @@ Yours go in tuning.json (not committed: {"SMW": {"WALK_SPEED": 18}}); the repo's
 mario.json, "games" → a game → "tuning". A value a game's class doesn't set itself is
 SMW's, and follows SMW's override.
 """
+
 import json
 import sys
 from pathlib import Path
@@ -65,16 +66,34 @@ def state():
             own = g.own(game, v.name)
             gv = t.game_value(v.name) if own else None
             per[game] = {
-                "value": _plain(getattr(t, v.name)), "code": _plain(g.code_value(game, v.name)), "own": own,
+                "value": _plain(getattr(t, v.name)),
+                "code": _plain(g.code_value(game, v.name)),
+                "own": own,
                 "note": notes[game].get(v.name, "") if own else "",
-                "game": None if gv is None or gv == getattr(type(t), v.name, None) else ("panel" if gv == PANEL else _plain(gv)),
+                "game": None
+                if gv is None or gv == getattr(type(t), v.name, None)
+                else ("panel" if gv == PANEL else _plain(gv)),
                 "why": t.why(v.name) if own else "",
-                "mine": _plain(mine.get(game, {}).get(v.name)), "repo": _plain(repo.get(game, {}).get(v.name)),
+                "mine": _plain(mine.get(game, {}).get(v.name)),
+                "repo": _plain(repo.get(game, {}).get(v.name)),
             }
-        values.append({"name": v.name, "group": v.group, "unit": v.unit, "meaning": v.meaning, "per": per,
-                       "used_by": used.get(v.name, {})})
-    return {"games": list(GAMES), "groups": list(g.GROUPS), "moves": list(g.ALL_MOVES), "values": values,
-            "files": {"mine": g.TUNING_LOCAL.name, "repo": THEME.name}}
+        values.append(
+            {
+                "name": v.name,
+                "group": v.group,
+                "unit": v.unit,
+                "meaning": v.meaning,
+                "per": per,
+                "used_by": used.get(v.name, {}),
+            }
+        )
+    return {
+        "games": list(GAMES),
+        "groups": list(g.GROUPS),
+        "moves": list(g.ALL_MOVES),
+        "values": values,
+        "files": {"mine": g.TUNING_LOCAL.name, "repo": THEME.name},
+    }
 
 
 def _checked(game, name, value):
@@ -88,7 +107,11 @@ def _checked(game, name, value):
             raise ValueError(f"moves are some of {', '.join(g.ALL_MOVES)}")
         return sorted(set(value))
     if isinstance(code, tuple):
-        if not (isinstance(value, list) and len(value) == len(code) and all(isinstance(x, (int, float)) for x in value)):
+        if not (
+            isinstance(value, list)
+            and len(value) == len(code)
+            and all(isinstance(x, (int, float)) for x in value)
+        ):
             raise ValueError(f"{name} is {len(code)} numbers")
         return value
     if not isinstance(value, (int, float)) or isinstance(value, bool):
@@ -103,8 +126,13 @@ def save(req):
     value = None if req.get("value") is None else _checked(game, name, req["value"])
     if to == "mine":
         f = g.TUNING_LOCAL
-        data = json.loads(f.read_text()) if f.exists() else {
-            "_comment": "Your tuning of each game, over the code's (spriteboard/mario/games.py) and mario.json's."}
+        data = (
+            json.loads(f.read_text())
+            if f.exists()
+            else {
+                "_comment": "Your tuning of each game, over the code's (spriteboard/mario/games.py) and mario.json's."
+            }
+        )
         mine = data.setdefault(game, {})
         if value is None:
             mine.pop(name, None)

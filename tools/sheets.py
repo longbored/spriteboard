@@ -13,6 +13,7 @@ file is which sheet in the studio's Sheets tab, or in sheets.json by hand
 Every sheet is optional: the board runs with a level, a hero and an enemy, and uses
 whatever else is here.
 """
+
 import argparse
 import json
 import sys
@@ -25,16 +26,30 @@ sys.path.insert(0, str(ROOT))
 
 from spriteboard.catalog import GAMES, game_of  # noqa: E402
 from spriteboard.mario.levels import LevelCatalog  # noqa: E402
-from spriteboard.sheets import (BUILT, SPRITES_DIR, find_sheet, load_characters, load_theme, sheet_map,  # noqa: E402
-                                use_sheets)
+from spriteboard.sheets import (
+    BUILT,
+    SPRITES_DIR,
+    find_sheet,
+    load_characters,
+    load_theme,
+    sheet_map,  # noqa: E402
+    use_sheets,
+)
 
 # each game's page on The Spriters Resource is in games.example.json (its "page"); these are for if it's gone
-FALLBACK_PAGES = {"SMB1": "https://www.spriters-resource.com/nes/supermariobros/",
-                  "SMB3": "https://www.spriters-resource.com/nes/supermariobros3/",
-                  "SMW": "https://www.spriters-resource.com/snes/smarioworld/"}
-SHOWN = 8                # missing sheets listed per game, most useful first (--all: every one)
-WORDS = {"hero": ("hero", "heroes"), "enemy": ("enemy", "enemies"), "level": ("level map", "level maps"),
-         "scenes": ("level's scenes", "levels' scenes"), "extra": ("extra", "extras")}
+FALLBACK_PAGES = {
+    "SMB1": "https://www.spriters-resource.com/nes/supermariobros/",
+    "SMB3": "https://www.spriters-resource.com/nes/supermariobros3/",
+    "SMW": "https://www.spriters-resource.com/snes/smarioworld/",
+}
+SHOWN = 8  # missing sheets listed per game, most useful first (--all: every one)
+WORDS = {
+    "hero": ("hero", "heroes"),
+    "enemy": ("enemy", "enemies"),
+    "level": ("level map", "level maps"),
+    "scenes": ("level's scenes", "levels' scenes"),
+    "extra": ("extra", "extras"),
+}
 
 
 def pages():
@@ -63,11 +78,11 @@ class Uses:
     """Every sheet the board's JSON names, and what each is for."""
 
     def __init__(self, folder=SPRITES_DIR):
-        theme = load_theme(folder / "mario.json")              # (with your sprites.json over them)
+        theme = load_theme(folder / "mario.json")  # (with your sprites.json over them)
         chars = load_characters(folder / "characters.json")
         scenes_file = folder / "scenes.json"
         scenes = json.loads(scenes_file.read_text()) if scenes_file.exists() else {"scenes": []}
-        self.uses = defaultdict(list)          # sheet: [(what, name), ...]
+        self.uses = defaultdict(list)  # sheet: [(what, name), ...]
         self.heroes = {n: s["sheet"] for n, s in chars.items() if not n.startswith("_")}
         self.enemies = {n: s["sheet"] for n, s in theme["enemies"].items() if not n.startswith("_")}
         for n, sheet in self.heroes.items():
@@ -84,9 +99,13 @@ class Uses:
             # from downloads only once that's built: until then it's not theirs to add)
             if all(s not in BUILT or find_sheet(s) for s in need):
                 built[sc["level"]].append(need)
-        self.levels = {}                       # name: (game, map, [sheets of each built scene])
+        self.levels = {}  # name: (game, map, [sheets of each built scene])
         for lv in theme["levels"]:
-            self.levels[lv["name"]] = (lv.get("game", "SMB1"), lv["sheet"], built.get(lv["name"], []))
+            self.levels[lv["name"]] = (
+                lv.get("game", "SMB1"),
+                lv["sheet"],
+                built.get(lv["name"], []),
+            )
             self.uses[lv["sheet"]].append(("level", lv["name"]))
             for sheet in {s for need in built.get(lv["name"], []) for s in need}:
                 self.uses[sheet].append(("scenes", lv["name"]))
@@ -133,12 +152,16 @@ def status(u, show_all):
         have["hero"] |= h > 0
         have["enemy"] |= e > 0
         have["level"] |= lv > 0
-        sheets = sorted((s for s in u.uses if s not in BUILT and game_of(s) == game),
-                        key=lambda s: (-len(u.uses[s]), s))
+        sheets = sorted(
+            (s for s in u.uses if s not in BUILT and game_of(s) == game),
+            key=lambda s: (-len(u.uses[s]), s),
+        )
         present = [s for s in sheets if find_sheet(s)]
         print(f"{game}  {page.get(game, '')}")
-        print(f"  {len(present)} of {len(sheets)} sheets: {h}/{len(heroes)} heroes, {e}/{len(enemies)} enemies, "
-              f"{lv}/{len(levels)} levels")
+        print(
+            f"  {len(present)} of {len(sheets)} sheets: {h}/{len(heroes)} heroes, {e}/{len(enemies)} enemies, "
+            f"{lv}/{len(levels)} levels"
+        )
         listed = sheets if show_all else [s for s in sheets if not find_sheet(s)][:SHOWN]
         if listed and not show_all:
             print("  missing, most useful first:")
@@ -151,17 +174,26 @@ def status(u, show_all):
             print(f"  {'✓' if find_sheet(s) else '✗'} {s}: made by {BUILT[s]}")
         print()
     missing = [k for k, v in have.items() if not v]
-    print("The board runs: it has a level, a hero and an enemy." if not missing else
-          f"Not enough to run yet: no {', no '.join(missing)} (with less, it shows just the clock).")
+    print(
+        "The board runs: it has a level, a hero and an enemy."
+        if not missing
+        else f"Not enough to run yet: no {', no '.join(missing)} (with less, it shows just the clock)."
+    )
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--config", type=Path, default=ROOT / "config.json", help="for its sprites_dir")
     sub = ap.add_subparsers(dest="command", required=True)
     st = sub.add_parser("status", help="what's here, what's missing, what each sheet adds")
-    st.add_argument("--all", action="store_true", help="every sheet, not just the most useful missing")
-    op = sub.add_parser("open", help="open the games' pages on The Spriters Resource in your browser")
+    st.add_argument(
+        "--all", action="store_true", help="every sheet, not just the most useful missing"
+    )
+    op = sub.add_parser(
+        "open", help="open the games' pages on The Spriters Resource in your browser"
+    )
     op.add_argument("games", nargs="*", metavar="GAME", help="SMB1, SMB3, SMW (all three if none)")
     args = ap.parse_args()
 

@@ -24,6 +24,7 @@ On the Pi, stop the sprite board first (the two can't share the panel):
 
 --sheet out.png writes every scene into one image instead (no panel needed).
 """
+
 import argparse
 import queue
 import random
@@ -86,8 +87,13 @@ def character_tests(scene):
             look = lv["indoor"] if indoor else "outdoors"
             for kind in piece[9]["enemies"]:
                 variants = scene.enemy_kinds[kind][1]
-                colors = ("teal" if piece[9]["outlines"] == "teal" and "teal" in variants
-                           else look if indoor and (look in variants or "underground" in variants) else "outdoors")
+                colors = (
+                    "teal"
+                    if piece[9]["outlines"] == "teal" and "teal" in variants
+                    else look
+                    if indoor and (look in variants or "underground" in variants)
+                    else "outdoors"
+                )
                 if (kind, colors) not in seen:
                     seen.add((kind, colors))
                     tests.append((li, pi, kind, colors))
@@ -102,17 +108,22 @@ def keyboard(q):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("mode", choices=["scenes", "characters"])
     ap.add_argument("--seconds", type=float, default=8, help="time on each scene (scenes mode)")
     ap.add_argument("--start", type=int, default=1, help="scene or test number to start at")
     ap.add_argument("--sheet", help="write all scenes into this PNG instead of showing them")
-    ap.add_argument("--index", help="with --sheet: also write which level and piece each cell is, as JSON")
+    ap.add_argument(
+        "--index", help="with --sheet: also write which level and piece each cell is, as JSON"
+    )
     ap.add_argument("--config", default=str(HERE / "config.json"))
     args = ap.parse_args()
 
     import json
     from pathlib import Path
+
     cfg = load_config(Path(args.config))
     tz = local_zone(cfg.get("timezone"))
     cast = load_cast()
@@ -144,11 +155,18 @@ def main():
             d.text((X, Y + 1), f"{n}: {text}"[:32], fill=(255, 255, 0))
         sheet.save(args.sheet)
         if args.index and args.mode == "scenes":
-            cells = [{"n": n, "level": theme_levels[li]["name"], "sheet": theme_levels[li]["sheet"],
-                      "game": theme_levels[li].get("game", "SMB1"), "piece": pi,
-                      "label": describe(scene, n, li, pi, theme_levels).split(": ", 1)[1],
-                      "box": [((n - 1) % cols) * 200, ((n - 1) // cols) * 112 + 14, 192, 96]}
-                     for n, (li, pi) in enumerate(items, 1)]
+            cells = [
+                {
+                    "n": n,
+                    "level": theme_levels[li]["name"],
+                    "sheet": theme_levels[li]["sheet"],
+                    "game": theme_levels[li].get("game", "SMB1"),
+                    "piece": pi,
+                    "label": describe(scene, n, li, pi, theme_levels).split(": ", 1)[1],
+                    "box": [((n - 1) % cols) * 200, ((n - 1) // cols) * 112 + 14, 192, 96],
+                }
+                for n, (li, pi) in enumerate(items, 1)
+            ]
             Path(args.index).write_text(json.dumps(cells))
         print(f"wrote {args.sheet} ({len(items)} {args.mode})")
         return
@@ -159,7 +177,7 @@ def main():
     matrix = make_matrix(cfg)
     canvas = matrix.CreateFrameCanvas()
     i, paused = max(0, min(args.start - 1, len(items) - 1)), False
-    next_enemy = None          # when the next one arrives, while paused on a character test
+    next_enemy = None  # when the next one arrives, while paused on a character test
 
     def show(i):
         li, pi = items[i][0], items[i][1]
@@ -212,7 +230,7 @@ def main():
                 next_enemy = frame_start + random.uniform(*scene.enemy_every)
             elif frame_start >= next_enemy:
                 scene._spawn_oneup() if items[i][2] == "oneup" else scene._spawn(items[i][2])
-                if scene.enemy:            # (a Cheep-Cheep waits until the hero stands still)
+                if scene.enemy:  # (a Cheep-Cheep waits until the hero stands still)
                     next_enemy = None
 
         img = scene.render(datetime.now(tz), step)

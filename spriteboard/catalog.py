@@ -14,17 +14,27 @@ so one name finds one sprite whichever file it's in:
 Sheets are opened once per catalog and shared by everything cut from them. A
 sheet that isn't here raises MissingSheet; available(name) says beforehand.
 """
+
 import json
 from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image
 
-from .sheets import SPRITES_DIR, Look, _cut, find_sheet, load_characters, load_theme, open_sheet, recolor
+from .sheets import (
+    SPRITES_DIR,
+    Look,
+    _cut,
+    find_sheet,
+    load_characters,
+    load_theme,
+    open_sheet,
+    recolor,
+)
 from .sprites import Sprite
 
 GAMES = ("SMB1", "SMB3", "SMW")
-VARIANTS = ("underground", "castle")    # an enemy's frames again in those levels' colors
+VARIANTS = ("underground", "castle")  # an enemy's frames again in those levels' colors
 
 
 def game_of(sheet):
@@ -41,15 +51,15 @@ def prefix(game):
 @dataclass(frozen=True)
 class Entry:
     name: str
-    kind: str        # "character" or "enemy"
-    game: str        # "SMB1", "SMB3", "SMW" or "other"
-    spec: dict       # its entry as the file has it
+    kind: str  # "character" or "enemy"
+    game: str  # "SMB1", "SMB3", "SMW" or "other"
+    spec: dict  # its entry as the file has it
 
     @property
     def short(self):
         """Its name without the game's prefix (koopa_red)."""
         p = prefix(self.game)
-        return self.name[len(p):] if self.name.startswith(p) else self.name
+        return self.name[len(p) :] if self.name.startswith(p) else self.name
 
 
 class Catalog:
@@ -62,7 +72,8 @@ class Catalog:
         for kind, path, key in (("character", chars, None), ("enemy", theme, "enemies")):
             if not path.exists():
                 continue
-            data = load_theme(path) if key else load_characters(path)      # (with sprites.json's over them)
+            # (with sprites.json's over them)
+            data = load_theme(path) if key else load_characters(path)
             for name, spec in (data[key] if key else data).items():
                 if name.startswith("_"):
                     continue
@@ -85,8 +96,11 @@ class Catalog:
         return self._entries.get(name, default)
 
     def entries(self, kind=None, game=None):
-        return [e for e in self._entries.values()
-                if (kind is None or e.kind == kind) and (game is None or e.game == game)]
+        return [
+            e
+            for e in self._entries.values()
+            if (kind is None or e.kind == kind) and (game is None or e.game == game)
+        ]
 
     def names(self, kind=None, game=None):
         return [e.name for e in self.entries(kind, game)]
@@ -110,8 +124,11 @@ class Catalog:
         [[from, to], ...] colors swapped (an entry's "recolor")."""
         key = (path, json.dumps(recolored)) if recolored else path
         if key not in self._sheets:
-            self._sheets[key] = (recolor(self.sheet(path), recolored) if recolored
-                                 else open_sheet(path).convert("RGBA"))
+            self._sheets[key] = (
+                recolor(self.sheet(path), recolored)
+                if recolored
+                else open_sheet(path).convert("RGBA")
+            )
         return self._sheets[key]
 
     def source(self, spec):
@@ -123,9 +140,14 @@ class Catalog:
         variant: "frames", or an enemy's "underground" / "castle" colors."""
         spec = self[name].spec
         src, size, key = self.source(spec), spec["size"], spec.get("transparent")
-        return {fname: ([_cut(src, o, size, key) for o in origins]
-                        if isinstance(origins[0], list) else _cut(src, origins, size, key))
-                for fname, origins in spec[variant].items()}
+        return {
+            fname: (
+                [_cut(src, o, size, key) for o in origins]
+                if isinstance(origins[0], list)
+                else _cut(src, origins, size, key)
+            )
+            for fname, origins in spec[variant].items()
+        }
 
     def look(self, name):
         """A character, as the hero draws it (frames turned to face right)."""
@@ -133,11 +155,15 @@ class Catalog:
         if e.kind != "character":
             raise KeyError(f"{name} is an {e.kind}, not a character")
         spec = e.spec
-        mirror = spec.get("faces") == "left"            # (the SMB3 sheet draws them facing left)
+        mirror = spec.get("faces") == "left"  # (the SMB3 sheet draws them facing left)
 
         def right(s):
             return Sprite.from_image(s.image.transpose(Image.FLIP_LEFT_RIGHT)) if mirror else s
-        f = {k: ([right(s) for s in v] if isinstance(v, list) else right(v)) for k, v in self.frames(name).items()}
+
+        f = {
+            k: ([right(s) for s in v] if isinstance(v, list) else right(v))
+            for k, v in self.frames(name).items()
+        }
 
         def one(k):
             v = f.get(k)
@@ -146,8 +172,21 @@ class Catalog:
         def many(k):
             v = f.get(k, [])
             return v if isinstance(v, list) else [v]
-        return Look(stand=one("stand"), walk=many("walk"), skid=one("skid"), jump=one("jump"),
-                    spin=many("spin"), kick=one("kick"), duck=one("duck"), look_up=one("look_up"),
-                    dust=many("dust"), kick_fx=many("kick_fx"), run=many("run"), swim=many("swim"),
-                    pipe=one("pipe"), walk_frame_time=spec.get("walk_frame_time", 0.1),
-                    speed=spec.get("speed", 7.0))
+
+        return Look(
+            stand=one("stand"),
+            walk=many("walk"),
+            skid=one("skid"),
+            jump=one("jump"),
+            spin=many("spin"),
+            kick=one("kick"),
+            duck=one("duck"),
+            look_up=one("look_up"),
+            dust=many("dust"),
+            kick_fx=many("kick_fx"),
+            run=many("run"),
+            swim=many("swim"),
+            pipe=one("pipe"),
+            walk_frame_time=spec.get("walk_frame_time", 0.1),
+            speed=spec.get("speed", 7.0),
+        )

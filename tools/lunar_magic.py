@@ -19,6 +19,7 @@ A stage whose background isn't one of the sheet's panels (some castles and
 sub-areas draw theirs on the stage's own layer) gets no "background" here and
 keeps smw.py's guess.
 """
+
 import json
 import sys
 from collections import Counter
@@ -35,8 +36,8 @@ from spriteboard.sheets import open_sheet  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "spriteboard" / "sprites"
 OUT = Path(__file__).with_name("smw_levels.json")
-SURE = 0.9          # below this the background match is a guess: leave it out
-STEP = 3            # compare every 3rd pixel each way: plenty, and 9x quicker
+SURE = 0.9  # below this the background match is a guess: leave it out
+STEP = 3  # compare every 3rd pixel each way: plenty, and 9x quicker
 
 
 def five_bit(a):
@@ -70,11 +71,11 @@ def find_background(export, hole, panels):
             ph = p.shape[0]
             for oy in range(0, max(1, H - ph + 1), 16):
                 hh = min(ph, H - oy)
-                reg = hole[oy:oy + hh:STEP, ::STEP]
+                reg = hole[oy : oy + hh : STEP, ::STEP]
                 if not reg.any():
                     continue
                 tile = np.tile(p[:hh], (1, W // p.shape[1] + 1, 1))[::STEP, :W:STEP]
-                ex, tp = export[oy:oy + hh:STEP, ::STEP][reg], tile[reg]
+                ex, tp = export[oy : oy + hh : STEP, ::STEP][reg], tile[reg]
                 sky = (tp == smw.PLACEHOLDER).all(1)
                 score = ((ex == tp).all(1) | sky).mean() * min(1.0, (~sky).mean() * 5)
                 if score > best[0]:
@@ -84,13 +85,16 @@ def find_background(export, hole, panels):
 
 def main(folder):
     folder = Path(folder)
-    exports = {p.stem: five_bit(np.asarray(Image.open(p).convert("RGB"))) for p in sorted(folder.glob("*.png"))}
+    exports = {
+        p.stem: five_bit(np.asarray(Image.open(p).convert("RGB")))
+        for p in sorted(folder.glob("*.png"))
+    }
     bgs = smw.backgrounds()
     sheets = {}
     panels = {}
     for bid, bg in bgs.items():
         sheets.setdefault(bg["sheet"], np.asarray(open_sheet(bg["sheet"]).convert("RGB")))
-        panels[bid] = [sheets[bg["sheet"]][y:y + h, x:x + w] for x, y, w, h in bg["frames"]]
+        panels[bid] = [sheets[bg["sheet"]][y : y + h, x : x + w] for x, y, w, h in bg["frames"]]
     out = {}
     for sheet, world, title in stages.stage_files("SMW"):
         rgba = np.asarray(open_sheet(sheet).convert("RGBA"))
@@ -102,21 +106,30 @@ def main(folder):
             score, bid, f, oy = find_background(export, hole, panels)
             if bid and score >= SURE:
                 entry["background"] = bid
-                if oy:                      # how far down the level the game puts the background
+                if oy:  # how far down the level the game puts the background
                     entry["bg_y"] = oy
                 # the sky: what the export shows where the panel has its placeholder
                 p = panels[bid][f]
                 H, W = hole.shape
                 hh = min(p.shape[0], H - oy)
                 tile = np.tile(p[:hh], (1, W // p.shape[1] + 1, 1))[:, :W]
-                spots = hole[oy:oy + hh] & (tile == smw.PLACEHOLDER).all(2)
+                spots = hole[oy : oy + hh] & (tile == smw.PLACEHOLDER).all(2)
                 if spots.any():
-                    entry["sky"] = [int(c) for c in Counter(map(tuple, export[oy:oy + hh][spots])).most_common(1)[0][0]]
+                    entry["sky"] = [
+                        int(c)
+                        for c in Counter(map(tuple, export[oy : oy + hh][spots])).most_common(1)[0][
+                            0
+                        ]
+                    ]
             entry["bg_match"] = round(score, 2)
         out[sheet] = entry
-        print(f"{level or '---':>4} {entry.get('background', '?'):>4} {entry.get('bg_match', 0):.2f}  {entry['title']}")
+        print(
+            f"{level or '---':>4} {entry.get('background', '?'):>4} {entry.get('bg_match', 0):.2f}  {entry['title']}"
+        )
     OUT.write_text(json.dumps(out, indent=1) + "\n")
-    print(f"{sum('background' in e for e in out.values())} of {len(out)} stages have their background; wrote {OUT}")
+    print(
+        f"{sum('background' in e for e in out.values())} of {len(out)} stages have their background; wrote {OUT}"
+    )
 
 
 def add_enemies(folder):
@@ -129,7 +142,9 @@ def add_enemies(folder):
             entry.pop("enemies_at", None)
             continue
         vertical = open_sheet(sheet).height > 432
-        entry["enemies_at"] = [s for s in smw.level_sprites(f.read_bytes(), vertical) if s[2] in smw.ENEMIES]
+        entry["enemies_at"] = [
+            s for s in smw.level_sprites(f.read_bytes(), vertical) if s[2] in smw.ENEMIES
+        ]
         seen.update({smw.ENEMIES[s[2]] for s in entry["enemies_at"]})
     OUT.write_text(json.dumps(table, indent=1) + "\n")
     print("Enemies by how many stages have them:")

@@ -5,6 +5,7 @@ touching should do (landing on its head, with the star) or where it's harmless
 
 What an enemy throws is checked apart (its shots, `hazards`), as is what it means to
 stick to him (a Bomber's Micro-Goombas): only its body counts here."""
+
 from PIL import ImageChops
 
 from .hero import LAND_ON
@@ -18,8 +19,16 @@ def overlap(a, b):
     x1, y1 = min(xa + ia.width, xb + ib.width), min(ya + ia.height, yb + ib.height)
     if x0 >= x1 or y0 >= y1:
         return 0, None
-    ma = ia.getchannel("A").crop((x0 - xa, y0 - ya, x1 - xa, y1 - ya)).point(lambda v: 255 if v else 0)
-    mb = ib.getchannel("A").crop((x0 - xb, y0 - yb, x1 - xb, y1 - yb)).point(lambda v: 255 if v else 0)
+    ma = (
+        ia.getchannel("A")
+        .crop((x0 - xa, y0 - ya, x1 - xa, y1 - ya))
+        .point(lambda v: 255 if v else 0)
+    )
+    mb = (
+        ib.getchannel("A")
+        .crop((x0 - xb, y0 - yb, x1 - xb, y1 - yb))
+        .point(lambda v: 255 if v else 0)
+    )
     both = ImageChops.multiply(ma, mb)
     n = both.histogram()[255]
     if not n:

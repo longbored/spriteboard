@@ -4,10 +4,11 @@ A theme (the Mario theme, spriteboard/mario) draws the scene itself in
 `render(now, dt)`, which advances the animation by dt real seconds and returns
 a 64x32 RGB image; `now` is the (possibly simulated) local time the clock shows.
 """
+
 from . import font
 
 W, H = 64, 32
-GROUND_Y = 25            # first ground row; sprites stand on row 24
+GROUND_Y = 25  # first ground row; sprites stand on row 24
 CLOCK_COLOR = (255, 236, 190)
 
 
@@ -33,14 +34,15 @@ class Scene:
             return font.text_width(text), font.HEIGHT
         if self.clock_size in font.HUD:
             _, h, outlined = font.HUD[self.clock_size]
-            bare = 0 if outlined else 2     # (sized as if outlined: see _draw_clock)
+            bare = 0 if outlined else 2  # (sized as if outlined: see _draw_clock)
             return font.hud_width(self.clock_size, text) - bare, h - bare
         return font.tiny_width(text), font.TINY_HEIGHT
 
     def _draw_clock(self, img, now, pos=None):
         """The clock in its corner, or with its top-left at pos."""
         text = self._clock_text(now)
-        color = font.HUD_WHITE.get(self.clock_size, CLOCK_COLOR)     # (a game's own digits: its white)
+        # (a game's own digits: its white)
+        color = font.HUD_WHITE.get(self.clock_size, CLOCK_COLOR)
         tw, th = self._clock_size(text)
         if pos:
             x, y = pos
@@ -65,6 +67,7 @@ class ClockScene(Scene):
 
     def render(self, now, dt):
         from PIL import Image
+
         img = Image.new("RGB", (W, H))
         self._draw_clock(img, now)
         return img

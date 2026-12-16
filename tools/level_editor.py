@@ -9,6 +9,7 @@ games.example.json ("to": "repo"). Neither file is re-dumped: only the "sheets" 
 game's "worlds") is written, as text, in the layout the files already have, so the rest
 (their comments, the groups' lines) stays as it is.
 """
+
 import json
 import re
 import sys
@@ -20,13 +21,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import smw  # noqa: E402
 from spriteboard.catalog import game_of  # noqa: E402
-from spriteboard.mario.levels import (EXAMPLE, FACTS, LOCAL, MAP_FACTS, MOTION_KEYS, SMW_SKY, LevelCatalog,  # noqa: E402
-                                      image_size)
+from spriteboard.mario.levels import (
+    EXAMPLE,
+    FACTS,
+    LOCAL,
+    MAP_FACTS,
+    MOTION_KEYS,
+    SMW_SKY,
+    LevelCatalog,  # noqa: E402
+    image_size,
+)
 
 THEME = ROOT / "spriteboard" / "sprites" / "mario.json"
-TOGGLES = ("underwater", "slippery", "night", "indoor")      # an area's true / false facts
-AREA_KEYS = ("rect", "level", "part", "group", *FACTS)       # in the order they're written
-SHEET_KEYS = ("level", "name", "role", "size", *MAP_FACTS, "motion")   # an image's entry, before its areas, in the order they're written
+TOGGLES = ("underwater", "slippery", "night", "indoor")  # an area's true / false facts
+AREA_KEYS = ("rect", "level", "part", "group", *FACTS)  # in the order they're written
+# an image's entry, before its areas, in the order they're written
+SHEET_KEYS = ("level", "name", "role", "size", *MAP_FACTS, "motion")
 
 
 def target(to):
@@ -37,6 +47,7 @@ def target(to):
 
 
 # --- editing the files as text -----------------------------------------------------------
+
 
 def _string_end(t, i):
     """The index after the string that starts at t[i]."""
@@ -105,9 +116,9 @@ def set_path(text, path, value):
             if members:
                 at = members[-1][2]
                 return text[:at] + ",\n" + member + text[at:]
-            return text[:obj + 1] + "\n" + member + "\n" + " " * depth + text[close:]
+            return text[: obj + 1] + "\n" + member + "\n" + " " * depth + text[close:]
         if n == len(path) - 1:
-            return text[:found[1]] + value + text[found[2]:]
+            return text[: found[1]] + value + text[found[2] :]
         obj, depth = found[1], depth + 1
     return text
 
@@ -121,11 +132,15 @@ def _motion_text(motion):
     and its "about" on lines of their own."""
     pad = " " * 7
     keys = [k for k in MOTION_KEYS if k in motion]
-    plain = [f"{json.dumps(k)}: {json.dumps(motion[k], ensure_ascii=False)}" for k in keys if k not in ("path", "about")]
+    plain = [
+        f"{json.dumps(k)}: {json.dumps(motion[k], ensure_ascii=False)}"
+        for k in keys
+        if k not in ("path", "about")
+    ]
     lines = [", ".join(plain)]
     if "path" in motion:
         pts = [json.dumps(p) for p in motion["path"]]
-        rows = [", ".join(pts[i:i + 6]) for i in range(0, len(pts), 6)]
+        rows = [", ".join(pts[i : i + 6]) for i in range(0, len(pts), 6)]
         lines.append('"path": [' + (",\n" + pad + " ").join(rows) + "]")
     if "about" in motion:
         lines.append(f'"about": {json.dumps(motion["about"], ensure_ascii=False)}')
@@ -134,15 +149,23 @@ def _motion_text(motion):
 
 def render_sheets(sheets):
     """The "sheets" value, as the files have it: a sheet to a line, its areas a line each."""
+
     def natural(s):
         return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"(\d+)", s)]
+
     rows = []
     for sid in sorted(sheets, key=natural):
         have = sheets[sid]
-        keys = [k for k in SHEET_KEYS if k in have] + [k for k in have if k not in SHEET_KEYS and k not in ("areas", "from")]
-        parts = [f'"motion": {_motion_text(have[k])}' if k == "motion" else f"{json.dumps(k)}: {json.dumps(have[k], ensure_ascii=False)}"
-                 for k in keys]
-        if "areas" not in have:                  # (yours, saying only the image's own facts)
+        keys = [k for k in SHEET_KEYS if k in have] + [
+            k for k in have if k not in SHEET_KEYS and k not in ("areas", "from")
+        ]
+        parts = [
+            f'"motion": {_motion_text(have[k])}'
+            if k == "motion"
+            else f"{json.dumps(k)}: {json.dumps(have[k], ensure_ascii=False)}"
+            for k in keys
+        ]
+        if "areas" not in have:  # (yours, saying only the image's own facts)
             rows.append(f"    {json.dumps(sid)}: {{{', '.join(parts)}}}")
             continue
         head = f'    {json.dumps(sid)}: {{{"".join(p + ", " for p in parts)}"areas": ['
@@ -171,14 +194,20 @@ def _own_sheets(path, game):
 
 # --- the Sheets tab's data ---------------------------------------------------------------
 
+
 def catalog_state(game, cat=None):
     """The game's levels and groups, for the tab's menus: {"levels": [{"id", "name", "group",
     "world"}], "groups": {id: {"name", "indoor"}}, "worlds": [names]}."""
     cat = cat or LevelCatalog()
     spec = cat.games.get(game, {"groups": {}, "worlds": []})
-    return {"levels": [dict(lv, world=w["name"]) for w in spec["worlds"] for lv in w["levels"]],
-            "groups": {g: {"name": v.get("name", g), "indoor": bool(v.get("indoor"))} for g, v in spec["groups"].items()},
-            "worlds": [w["name"] for w in spec["worlds"]]}
+    return {
+        "levels": [dict(lv, world=w["name"]) for w in spec["worlds"] for lv in w["levels"]],
+        "groups": {
+            g: {"name": v.get("name", g), "indoor": bool(v.get("indoor"))}
+            for g, v in spec["groups"].items()
+        },
+        "worlds": [w["name"] for w in spec["worlds"]],
+    }
 
 
 def mario_levels(sheet, cat=None):
@@ -189,10 +218,25 @@ def mario_levels(sheet, cat=None):
     for lv in json.loads(THEME.read_text())["levels"]:
         if lv.get("sheet") != sheet:
             continue
-        scenes = [{"x": x, "top": row[0] if row else lv["top"], "lo": lo, "hi": hi,
-                   "opts": sorted(row[1]) if len(row) > 1 else []} for x, lo, hi, *row in lv["pieces"]]
-        out.append({"name": lv.get("name"), "level": cat.level_id(lv), "group": lv.get("group"), "scenes": scenes,
-                    **{k: lv[k] for k in (*FACTS, "outlines") if k in lv}})
+        scenes = [
+            {
+                "x": x,
+                "top": row[0] if row else lv["top"],
+                "lo": lo,
+                "hi": hi,
+                "opts": sorted(row[1]) if len(row) > 1 else [],
+            }
+            for x, lo, hi, *row in lv["pieces"]
+        ]
+        out.append(
+            {
+                "name": lv.get("name"),
+                "level": cat.level_id(lv),
+                "group": lv.get("group"),
+                "scenes": scenes,
+                **{k: lv[k] for k in (*FACTS, "outlines") if k in lv},
+            }
+        )
     return out
 
 
@@ -203,14 +247,27 @@ def areas_state(sheet):
     cat = LevelCatalog()
     have = cat.sheets.get(sheet) or {}
     size = image_size(sheet)
-    out = {"id": sheet, "game": game, "size": list(size) if size else None, "saved_size": have.get("size"),
-           "from": have.get("from"), "areas": have.get("areas", []), "role": have.get("role"), "name": have.get("name", ""),
-           "mismatch": bool(size and have.get("size") and tuple(have["size"]) != size),
-           "levels": mario_levels(sheet, cat), "catalog": catalog_state(game, cat)}
+    out = {
+        "id": sheet,
+        "game": game,
+        "size": list(size) if size else None,
+        "saved_size": have.get("size"),
+        "from": have.get("from"),
+        "areas": have.get("areas", []),
+        "role": have.get("role"),
+        "name": have.get("name", ""),
+        "mismatch": bool(size and have.get("size") and tuple(have["size"]) != size),
+        "levels": mario_levels(sheet, cat),
+        "catalog": catalog_state(game, cat),
+    }
     if game == "SMW":
         info = smw.LEVELS.get(sheet, {})
-        out["smw"] = {"backgrounds": smw.backgrounds(), "skies": smw.SKIES, "placeholder": smw.PLACEHOLDER,
-                      "bg_y": info.get("bg_y", 0)}
+        out["smw"] = {
+            "backgrounds": smw.backgrounds(),
+            "skies": smw.SKIES,
+            "placeholder": smw.PLACEHOLDER,
+            "bg_y": info.get("bg_y", 0),
+        }
         out["map"] = map_facts(sheet, cat)
     return out
 
@@ -221,16 +278,34 @@ def map_facts(sheet, cat=None):
     SMW's blue."""
     cat = cat or LevelCatalog()
     have, old = cat.map_facts(sheet), next(iter(mario_levels(sheet, cat)), {})
-    out = {key: have[key] if key in have else old.get(key, default)
-           for key, default in (("background", "S00"), ("sky", list(SMW_SKY)), ("bg_shift", None), ("bg_repeat", None))}
+    out = {
+        key: have[key] if key in have else old.get(key, default)
+        for key, default in (
+            ("background", "S00"),
+            ("sky", list(SMW_SKY)),
+            ("bg_shift", None),
+            ("bg_repeat", None),
+        )
+    }
     out["bg_repeat"] = True if out["bg_repeat"] else None
     return out
 
 
 def _fact_key(areas):
     """What a rebuild of the scenes would see in some areas: where, and the facts the build uses."""
-    return sorted(json.dumps([a["rect"], a.get("background"), a.get("sky"), a.get("bg_shift"), a.get("bg_repeat"), a.get("underwater")])
-                  for a in areas)
+    return sorted(
+        json.dumps(
+            [
+                a["rect"],
+                a.get("background"),
+                a.get("sky"),
+                a.get("bg_shift"),
+                a.get("bg_repeat"),
+                a.get("underwater"),
+            ]
+        )
+        for a in areas
+    )
 
 
 def _clean(area, cat, game, size):
@@ -268,7 +343,8 @@ def _clean(area, cat, game, size):
         if area.get("bg_shift"):
             out["bg_shift"] = [int(c) for c in area["bg_shift"]][:2]
         if area.get("bg_repeat") is True and out.get("background"):
-            out["bg_repeat"] = True             # (only an area with a background of its own: else the map's rule holds)
+            # (only an area with a background of its own: else the map's rule holds)
+            out["bg_repeat"] = True
     return out
 
 
@@ -288,13 +364,19 @@ def save_areas(req):
     sheets = _own_sheets(path, game)
     other = _own_sheets(EXAMPLE if to == "mine" else LOCAL, game)
     mine = sheets.get(sheet, {})
-    keep = {k: mine[k] for k in SHEET_KEYS if k in mine and k != "size"}      # (the image's own facts: not the areas' to drop)
+    # (the image's own facts: not the areas' to drop)
+    keep = {k: mine[k] for k in SHEET_KEYS if k in mine and k != "size"}
     example = _own_sheets(EXAMPLE, game).get(sheet, {})
     note = ""
-    if to == "mine" and areas == example.get("areas", []) and (not example or list(size) == example.get("size")):
-        new = keep                              # (the areas are the repo's: nothing of yours to say about them)
+    if (
+        to == "mine"
+        and areas == example.get("areas", [])
+        and (not example or list(size) == example.get("size"))
+    ):
+        # (the areas are the repo's: nothing of yours to say about them)
+        new = keep
     elif to == "repo" and not areas and not keep:
-        new = None                              # (nothing to say, and nothing to take back)
+        new = None  # (nothing to say, and nothing to take back)
     else:
         new = {**keep, "size": list(size), "areas": areas}
     if new:
@@ -305,7 +387,12 @@ def save_areas(req):
         note = "Your games.json has areas for this image too, and they're read over these."
     path.write_text(set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets)))
     after = LevelCatalog().areas(sheet)
-    return {"ok": True, "areas": after, "note": note, "rebuild": _fact_key(before) != _fact_key(after)}
+    return {
+        "ok": True,
+        "areas": after,
+        "note": note,
+        "rebuild": _fact_key(before) != _fact_key(after),
+    }
 
 
 def save_map(req):
@@ -339,12 +426,17 @@ def save_map(req):
     size = image_size(sheet)
     if not entry and to == "repo":
         entry = {"size": list(size), "areas": []} if size else {}
-    for key, value in (("background", background), ("sky", sky), ("bg_shift", shift), ("bg_repeat", repeat)):
+    for key, value in (
+        ("background", background),
+        ("sky", sky),
+        ("bg_shift", shift),
+        ("bg_repeat", repeat),
+    ):
         theirs = example.get(key)
         if to == "mine" and (value == theirs or (value is None and not theirs)):
-            entry.pop(key, None)                # (the repo says the same: nothing of yours)
+            entry.pop(key, None)  # (the repo says the same: nothing of yours)
         elif to == "mine" and value is None:
-            entry[key] = [0, 0] if key == "bg_shift" else False   # (the repo has it, you don't)
+            entry[key] = [0, 0] if key == "bg_shift" else False  # (the repo has it, you don't)
         elif value is None:
             entry.pop(key, None)
         else:
@@ -354,11 +446,15 @@ def save_map(req):
     else:
         sheets.pop(sheet, None)
     text = set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets))
-    json.loads(text)                            # (still valid)
+    json.loads(text)  # (still valid)
     path.write_text(text)
     after = map_facts(sheet, LevelCatalog())
     other = _own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
-    note = "Your games.json has its own for this image too, and it's read over these." if to == "repo" and any(k in other for k in MAP_FACTS) else ""
+    note = (
+        "Your games.json has its own for this image too, and it's read over these."
+        if to == "repo" and any(k in other for k in MAP_FACTS)
+        else ""
+    )
     return {"ok": True, "rebuild": before != after, "map": after, "note": note}
 
 
@@ -385,7 +481,7 @@ def save_name(req):
     else:
         sheets.pop(sheet, None)
     text = set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets))
-    json.loads(text)                            # (still valid)
+    json.loads(text)  # (still valid)
     path.write_text(text)
     return {"ok": True, "name": (LevelCatalog().sheets.get(sheet) or {}).get("name", "")}
 
@@ -401,7 +497,12 @@ def clean_motion(motion, cat, sheet):
     front part's) and its "about"."""
     game = game_of(sheet)
     of = motion.get("of")
-    if of not in cat.sheets or game_of(of) != game or (cat.sheets[of].get("role") == "moving") or of == sheet:
+    if (
+        of not in cat.sheets
+        or game_of(of) != game
+        or (cat.sheets[of].get("role") == "moving")
+        or of == sheet
+    ):
         raise ValueError(f"{of!r} isn't a map of {game}")
     out = {"of": of}
     kind = motion.get("kind")
@@ -430,10 +531,13 @@ def clean_motion(motion, cat, sheet):
                 path = [[int(a), int(b)] for a, b in motion["path"]]
             except (TypeError, ValueError):
                 raise ValueError("path is a list of [camera x, offset]")
-            if sorted(p[0] for p in path) != [p[0] for p in path] or len({p[0] for p in path}) != len(path):
+            if sorted(p[0] for p in path) != [p[0] for p in path] or len(
+                {p[0] for p in path}
+            ) != len(path):
                 raise ValueError("path goes by camera x, each once, in order")
             out["path"] = path
-    if motion.get("drift") not in (None, "", 0):         # (a front part's texture sliding across: px a game frame)
+    # (a front part's texture sliding across: px a game frame)
+    if motion.get("drift") not in (None, "", 0):
         try:
             drift = float(motion["drift"])
         except (TypeError, ValueError):
@@ -465,7 +569,7 @@ def save_motion(req):
         size = image_size(sheet)
         entry = {"role": "moving", "size": list(size), "areas": []} if size else {"role": "moving"}
     if to == "mine" and motion == example.get("motion"):
-        entry.pop("motion", None)               # (the repo says the same: nothing of yours)
+        entry.pop("motion", None)  # (the repo says the same: nothing of yours)
     else:
         entry["motion"] = motion
     if entry:
@@ -473,11 +577,15 @@ def save_motion(req):
     else:
         sheets.pop(sheet, None)
     text = set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets))
-    json.loads(text)                            # (still valid)
+    json.loads(text)  # (still valid)
     path.write_text(text)
     after = (LevelCatalog().sheets.get(sheet) or {}).get("motion")
     other = _own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
-    note = "Your games.json has its own motion for this part too, and it's read over this." if to == "repo" and "motion" in other else ""
+    note = (
+        "Your games.json has its own motion for this part too, and it's read over this."
+        if to == "repo" and "motion" in other
+        else ""
+    )
     return {"ok": True, "rebuild": before != after, "motion": after, "note": note}
 
 
@@ -491,4 +599,3 @@ def sheet_levels(cat=None):
         if lid:
             out[lv["sheet"]] = lid
     return out
-

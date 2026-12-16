@@ -7,6 +7,7 @@ that fits (or a new one), list its behavior name(s) in `BEHAVIORS`, add the clas
 to `CLASSES` below, and give it an entry in the theme. A new enemy that behaves like
 an existing one needs only the theme entry.
 """
+
 from .base import SKIP, Enemy
 from .bass import BossBass
 from .bowser import BowserFlames
@@ -17,16 +18,78 @@ from .shells import BobOmb, Galoomba, Koopa, ParaBobOmb, ParaGaloomba, Rex, Shel
 from .troopas import FlyingTroopa, HoppingTroopa, SweepingTroopa
 from .walkers import BonyBeetle, DryBones, MontyMole, Walker
 from .items import OneUp, Star
-from .passers import (Arc, BigBubble, Blooper, Boo, Bubble, Climber, Dozer, Fishbone, FishinBoo, Flame, Flier, Hopper, Leaper,
-                      Overhead, Swimmer, Thwimp, Wave, Zigzag, Beetle)
+from .passers import (
+    Arc,
+    BigBubble,
+    Blooper,
+    Boo,
+    Bubble,
+    Climber,
+    Dozer,
+    Fishbone,
+    FishinBoo,
+    Flame,
+    Flier,
+    Hopper,
+    Leaper,
+    Overhead,
+    Swimmer,
+    Thwimp,
+    Wave,
+    Zigzag,
+    Beetle,
+)
 from .risers import Koopaling, RockyWrench
 from .throwers import Chuck, Magikoopa
 
-CLASSES = (Walker, Arc, Swimmer, Beetle, Dozer, Flame, Blooper, Flier, Overhead, Thwimp, Hopper, Boo, Zigzag, Bubble,
-           Leaper, Bullet, Grinder, SuperKoopa, Swooper, Paratroopa, DryBones, MontyMole, Magikoopa, Chuck,
-           RockyWrench, Koopaling, BowserFlames, OneUp, Star, BonyBeetle, Fishbone, FishinBoo, Climber,
-           ParaGaloomba, Wave, Bro, Spike, BusterBeetle, Ptooie, ParaGoomba, Bomber,
-           BigBubble, BossBass, HoppingTroopa, FlyingTroopa, SweepingTroopa)
+CLASSES = (
+    Walker,
+    Arc,
+    Swimmer,
+    Beetle,
+    Dozer,
+    Flame,
+    Blooper,
+    Flier,
+    Overhead,
+    Thwimp,
+    Hopper,
+    Boo,
+    Zigzag,
+    Bubble,
+    Leaper,
+    Bullet,
+    Grinder,
+    SuperKoopa,
+    Swooper,
+    Paratroopa,
+    DryBones,
+    MontyMole,
+    Magikoopa,
+    Chuck,
+    RockyWrench,
+    Koopaling,
+    BowserFlames,
+    OneUp,
+    Star,
+    BonyBeetle,
+    Fishbone,
+    FishinBoo,
+    Climber,
+    ParaGaloomba,
+    Wave,
+    Bro,
+    Spike,
+    BusterBeetle,
+    Ptooie,
+    ParaGoomba,
+    Bomber,
+    BigBubble,
+    BossBass,
+    HoppingTroopa,
+    FlyingTroopa,
+    SweepingTroopa,
+)
 BY_BEHAVIOR = {b: cls for cls in CLASSES for b in cls.BEHAVIORS}
 
 # What the rest of the package takes from here (Enemy and SKIP are base.py's)
@@ -39,16 +102,16 @@ def enemy_class(behavior, frames):
     spec = frames.get("_spec", {})
     cls = BY_BEHAVIOR.get(behavior, Walker)
     if cls is ParaGaloomba and spec.get("explodes"):
-        return ParaBobOmb      # (a Para-Bomb)
+        return ParaBobOmb  # (a Para-Bomb)
     if cls is Walker:
         if "naked_walk" in frames:
-            return Koopa           # slides out of its shell
+            return Koopa  # slides out of its shell
         if spec.get("stomped") == "shrink":
-            return Rex             # squashed small
+            return Rex  # squashed small
         if spec.get("stomped") == "flip":
-            return BobOmb if spec.get("explodes") else Galoomba     # flipped on its back
+            return BobOmb if spec.get("explodes") else Galoomba  # flipped on its back
         if "shell" in frames:
-            return Shelled         # a shell
+            return Shelled  # a shell
     return cls
 
 

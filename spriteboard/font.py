@@ -12,7 +12,7 @@ GLYPHS = {
     "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
     "9": [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."],
     ":": [".", "#", "#", ".", "#", "#", "."],
-    " ": [".", ".", ".", ".", ".", ".", "."],   # colon's blink-off state
+    " ": [".", ".", ".", ".", ".", ".", "."],  # colon's blink-off state
 }
 HEIGHT = 7
 
@@ -73,15 +73,21 @@ TINY_HEIGHT = 5
 # its own outline, which would round off corners the games leave square.
 HUD = {}
 OUTLINED = {}
-HUD_WHITE = {}       # ...in the white each sheet draws them in, day and night, as the games do
+HUD_WHITE = {}  # ...in the white each sheet draws them in, day and night, as the games do
 
 # What the fonts don't have (no colon in SMB1's or SMB3's, and SMW's reaches a row
 # above and below its digits): our own, sized to each game's digits
 HUD_EXTRAS = {
-    5: {":": ["..", "##", "..", "##", ".."], " ": ["..", "..", "..", "..", ".."],
-        "-": ["...", "...", "###", "...", "..."]},
-    7: {":": ["..", "##", "##", "..", "##", "##", ".."], " ": ["..", "..", "..", "..", "..", "..", ".."],
-        "-": ["....", "....", "....", "####", "....", "....", "...."]},
+    5: {
+        ":": ["..", "##", "..", "##", ".."],
+        " ": ["..", "..", "..", "..", ".."],
+        "-": ["...", "...", "###", "...", "..."],
+    },
+    7: {
+        ":": ["..", "##", "##", "..", "##", "##", ".."],
+        " ": ["..", "..", "..", "..", "..", "..", ".."],
+        "-": ["....", "....", "....", "####", "....", "....", "...."],
+    },
 }
 
 
@@ -94,8 +100,12 @@ def add_hud(game, cells, fill, outline=None):
     for d, img in cells.items():
         px = img.convert("RGB").load()
         w, h = img.size
-        rows = ["".join("#" if px[x, y] == fill else "x" if px[x, y] == outline else "."
-                        for x in range(w)) for y in range(h)]
+        rows = [
+            "".join(
+                "#" if px[x, y] == fill else "x" if px[x, y] == outline else "." for x in range(w)
+            )
+            for y in range(h)
+        ]
         if outline:
             drawn[d] = rows
             rows = [r[1:-1].replace("x", ".") for r in rows[1:-1]]
@@ -145,8 +155,13 @@ def draw_hud(game, img, text, x, y, color, outline=None):
         else:
             fill_ch = _pixels(glyphs, ch, cx, y)
             lit = set(fill_ch)
-            own += [(px + dx, py + dy) for px, py in fill_ch for dx in (-1, 0, 1) for dy in (-1, 0, 1)
-                    if (px + dx, py + dy) not in lit]
+            own += [
+                (px + dx, py + dy)
+                for px, py in fill_ch
+                for dx in (-1, 0, 1)
+                for dy in (-1, 0, 1)
+                if (px + dx, py + dy) not in lit
+            ]
         fill += _pixels(glyphs, ch, cx, y)
         cx += len(glyphs[ch][0]) + 1
     lit = set(fill)

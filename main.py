@@ -9,6 +9,7 @@ Preview examples:
   python main.py --time 11:58                      # the clock from 11:58
   python main.py --snapshot out.png --time 12:00
 """
+
 import argparse
 import json
 import logging
@@ -89,7 +90,9 @@ def hhmm(s):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--config", type=Path, default=HERE / "config.json")
     ap.add_argument("--time", help="start the clock at HH:MM (preview)")
     ap.add_argument("--date", help="pretend it's YYYY-MM-DD (preview)")
@@ -103,19 +106,28 @@ def main():
 
     cfg = load_config(args.config)
     tz = local_zone(cfg.get("timezone"))
-    use_sheets(cfg.get("sprites_dir"))      # where the sprite sheets are, if not in spriteboard/sprites
+    # where the sprite sheets are, if not in spriteboard/sprites
+    use_sheets(cfg.get("sprites_dir"))
     looks = load_cast()
     wanted = cast_names(args.cast.split(",") if args.cast else cfg.get("cast") or list(looks))
     names = [n for n in wanted if n in looks]
     if len(names) < len(wanted):
-        log.info("no sheet for %s: left out of the cast", ", ".join(n for n in wanted if n not in looks))
+        log.info(
+            "no sheet for %s: left out of the cast", ", ".join(n for n in wanted if n not in looks)
+        )
     log.info("cast: %s", ", ".join(names) or "none")
     log.info("games: %s", ", ".join(cfg["games"]) if cfg.get("games") else "all")
     clock_cfg = cfg.get("clock", {})
-    clock_kw = dict(clock_size=clock_cfg.get("size", "small"), clock_corner=clock_cfg.get("corner", "top-left"))
+    clock_kw = dict(
+        clock_size=clock_cfg.get("size", "small"), clock_corner=clock_cfg.get("corner", "top-left")
+    )
     try:
-        scene = MarioScene(cast=[looks[n] for n in names], playlist_file=HERE / ".playlist.json",
-                           games=cfg.get("games"), **clock_kw)
+        scene = MarioScene(
+            cast=[looks[n] for n in names],
+            playlist_file=HERE / ".playlist.json",
+            games=cfg.get("games"),
+            **clock_kw,
+        )
         log.info("%d level(s), %d enemies", len(scene.levels), len(scene.enemy_kinds))
     except NotEnough as e:
         log.warning("%s (looked in %s): showing just the clock", e, sprites_dir())

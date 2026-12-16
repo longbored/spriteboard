@@ -1,6 +1,7 @@
 """What every part of the Mario theme shares: how far the hero keeps from things, and
 the geometry helpers (jump arcs, gaps, what touches what). Each game's own tuning
 (speeds, jumps, gravity...) is in games.py; what one kind of enemy uses is with it."""
+
 import math
 
 from PIL import Image
@@ -17,9 +18,9 @@ SLOWDOWN = 7 / 30
 # (AIR_SLOWDOWN, 0.483): over the game's heights, things stay in the air 1.44 times as
 # long as in the game, and arcs come out half as wide as the game's rather than 4.3
 # times narrower. One choice, the same for everything.
-UP_SLOWDOWN = SLOWDOWN ** 0.25
-AIR_SLOWDOWN = UP_SLOWDOWN ** 2
-FPS = 60              # the game's frames a second
+UP_SLOWDOWN = SLOWDOWN**0.25
+AIR_SLOWDOWN = UP_SLOWDOWN**2
+FPS = 60  # the game's frames a second
 
 
 # Animation: each runs at the game's own rate (in its frames, FPS a second), but
@@ -83,7 +84,9 @@ def launch(height, gravity):
 
 def air_time(height, gravity, drop=0.0):
     """Seconds up `height` px and back down past where it started by `drop` px."""
-    return math.sqrt(2 * max(height, 0.0) / gravity) + math.sqrt(2 * max(height + drop, 0.0) / gravity)
+    return math.sqrt(2 * max(height, 0.0) / gravity) + math.sqrt(
+        2 * max(height + drop, 0.0) / gravity
+    )
 
 
 def flight(t, height, gravity):
@@ -98,11 +101,12 @@ HERO_W = 16
 HERO_MID = 8
 STAND_MIN, STAND_MAX = -4, W - 12
 KICK_REACH = 17
-KICK_GAP = 2          # px beside a stomped shell the hero comes down at (then steps up and kicks it)
-CLEAR = 3             # px kept between a passer-by and the hero
-SAFE_GAP = 14         # px the hero keeps between himself and an enemy he'd be hurt by
-                      # (where things that pass by or stop short of him stay clear of him;
-                      # he takes off for a stomp from hero.takeoff_gap)
+# px beside a stomped shell the hero comes down at (then steps up and kicks it)
+KICK_GAP = 2
+CLEAR = 3  # px kept between a passer-by and the hero
+# px the hero keeps between himself and an enemy he'd be hurt by (where things that pass by or stop
+# short of him stay clear of him; he takes off for a stomp from hero.takeoff_gap)
+SAFE_GAP = 14
 
 
 def _hue_shift(im, by):
@@ -147,8 +151,7 @@ def _visible(x, lift, h, w=16):
 def _touches(x, lift, h, hx, clear=CLEAR, w=16, hh=16):
     """Would a w-by-h sprite at (x, lift) come within `clear` px of the hero
     (hh tall) at hx?"""
-    return (x < hx + 16 + clear and x + w > hx - clear
-            and lift < hh + clear and lift + h > -clear)
+    return x < hx + 16 + clear and x + w > hx - clear and lift < hh + clear and lift + h > -clear
 
 
 def _check(path, h, hx, t_max=6.0, step=0.02, clear=CLEAR, w=16, hh=16):

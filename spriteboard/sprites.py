@@ -1,4 +1,5 @@
 """A sprite: an RGBA image, drawn as it is or mirrored."""
+
 from PIL import Image
 
 

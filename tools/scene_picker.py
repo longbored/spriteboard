@@ -28,6 +28,7 @@ A scene's own "group" (of look-alike levels: games.example.json; a place on the 
 it in the Sheets tab instead), "enemies" (added to its group's pool: the fish in a level's
 water room) and "no_enemies" (held back), set in mario.json, are kept as they are.
 """
+
 import base64
 import io
 import json
@@ -53,20 +54,38 @@ PAGE = Path(__file__).with_name("scene_picker.html")
 PORT = 8765
 
 GAMES = ("SMB1", "SMB3", "SMW")
-DEFAULT_ENEMIES = {"SMB1": {"smb1_goomba": 3, "smb1_koopa": 1, "smb1_beetle": 0.5},
-                   "SMB3": {"smb3_goomba": 3, "smb3_koopa": 1}}  # SMW: smw.default_enemies(), per level
+DEFAULT_ENEMIES = {
+    "SMB1": {"smb1_goomba": 3, "smb1_koopa": 1, "smb1_beetle": 0.5},
+    # SMW: smw.default_enemies(), per level
+    "SMB3": {"smb3_goomba": 3, "smb3_koopa": 1},
+}
 
 
 def dump(theme):
     """mario.json's own layout: 4-space indent, number lists on one line."""
     text = json.dumps(theme, indent=4)
-    text = re.sub(r"\[\s*([-0-9.,\s]+?)\s*\]",
-                  lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + "]", text)
+    text = re.sub(
+        r"\[\s*([-0-9.,\s]+?)\s*\]",
+        lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + "]",
+        text,
+    )
     # a scene with its own settings, [x, lo, hi, top, {...}], on one line too (its own
     # enemy mix, {"enemies": {...}}, with it)
-    text = re.sub(r"\[\s*([-0-9,\s]+?),\s*\{\s*((?:[^{}]|\{[^{}]*\})*?)\s*\}\s*\]",
-                  lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + ", {"
-                  + re.sub(r"([\[{])\s+", r"\1", re.sub(r"\s+([\]}])", r"\1", re.sub(r"\s*\n\s*", " ", m.group(2)))) + "}]", text)
+    text = re.sub(
+        r"\[\s*([-0-9,\s]+?),\s*\{\s*((?:[^{}]|\{[^{}]*\})*?)\s*\}\s*\]",
+        lambda m: (
+            "["
+            + ", ".join(v.strip() for v in m.group(1).split(","))
+            + ", {"
+            + re.sub(
+                r"([\[{])\s+",
+                r"\1",
+                re.sub(r"\s+([\]}])", r"\1", re.sub(r"\s*\n\s*", " ", m.group(2))),
+            )
+            + "}]"
+        ),
+        text,
+    )
     return text + "\n"
 
 
@@ -79,31 +98,65 @@ def state():
     for game in GAMES:
         levels = {l["sheet"]: l for l in theme["levels"] if l.get("game", "SMB1") == game}
         maps = []
-        worlds = stages.world_names(game, cat)           # (a map's world: its catalog level's, in the Games tab's order)
+        # (a map's world: its catalog level's, in the Games tab's order)
+        worlds = stages.world_names(game, cat)
         for sheet, folder, title in stages.stages_in_order(game, level_of, cat):
-            m = {"sheet": sheet, "title": f"{folder} - {title}", "name": stages.level_name(game, title),
-                 "world": worlds.get(level_of.get(sheet), "Other maps"), "level": levels.get(sheet)}
-            if game == "SMW":                # its maps are foreground only: a background and sky go behind
+            m = {
+                "sheet": sheet,
+                "title": f"{folder} - {title}",
+                "name": stages.level_name(game, title),
+                "world": worlds.get(level_of.get(sheet), "Other maps"),
+                "level": levels.get(sheet),
+            }
+            # its maps are foreground only: a background and sky go behind
+            if game == "SMW":
                 # (the image's own, else an older mario.json entry's, else the Lunar Magic table's or a guess by the
                 # folder's world name (smw.py's _WORLD: it only seeds a default, the catalog's worlds aren't used))
                 have, old = cat.map_facts(sheet), levels.get(sheet) or {}
-                m.update({"background": have.get("background") or old.get("background") or smw.default_background(folder, title, sheet),
-                          "sky": have.get("sky") or old.get("sky") or smw.default_sky(sheet) or list(SMW_SKY),
-                          "bg_shift": have.get("bg_shift") or old.get("bg_shift") or [0, 0],
-                          "number": smw.LEVELS.get(sheet, {}).get("level"),
-                          "bg_repeat": bool(have.get("bg_repeat")),
-                          "bg_y": smw.LEVELS.get(sheet, {}).get("bg_y", 0),
-                          "slippery": smw.slippery(sheet)})
-                part = cat.moving_part(sheet)             # (its moving part, if the map has one: its motion, and what it's called)
+                m.update(
+                    {
+                        "background": have.get("background")
+                        or old.get("background")
+                        or smw.default_background(folder, title, sheet),
+                        "sky": have.get("sky")
+                        or old.get("sky")
+                        or smw.default_sky(sheet)
+                        or list(SMW_SKY),
+                        "bg_shift": have.get("bg_shift") or old.get("bg_shift") or [0, 0],
+                        "number": smw.LEVELS.get(sheet, {}).get("level"),
+                        "bg_repeat": bool(have.get("bg_repeat")),
+                        "bg_y": smw.LEVELS.get(sheet, {}).get("bg_y", 0),
+                        "slippery": smw.slippery(sheet),
+                    }
+                )
+                # (its moving part, if the map has one: its motion, and what it's called)
+                part = cat.moving_part(sheet)
                 if part:
-                    m["moving"] = {**part, "name": (cat.sheets[part["sheet"]] or {}).get("name") or part["sheet"].rsplit("/", 1)[-1]}
+                    m["moving"] = {
+                        **part,
+                        "name": (cat.sheets[part["sheet"]] or {}).get("name")
+                        or part["sheet"].rsplit("/", 1)[-1],
+                    }
             maps.append(m)
         cast = theme["games"][game]["cast"][0]
         # (the maps by catalog level, as the Sheets tab lists them: the Scenes list's shape)
-        out["games"][game] = {"maps": maps, "hero": cast, "tree": stages.level_tree(game, level_of, cat)}
+        out["games"][game] = {
+            "maps": maps,
+            "hero": cast,
+            "tree": stages.level_tree(game, level_of, cat),
+        }
         out["characters"][cast] = chars[cast]
-    out["smw"] = {"backgrounds": smw.backgrounds(), "skies": smw.SKIES, "placeholder": smw.PLACEHOLDER,
-                  "tiles": {"sheet": smw.TILES, "key": smw.TILE_KEY, "fps": smw.TILE_FPS, "anims": smw.TILE_ANIMS}}
+    out["smw"] = {
+        "backgrounds": smw.backgrounds(),
+        "skies": smw.SKIES,
+        "placeholder": smw.PLACEHOLDER,
+        "tiles": {
+            "sheet": smw.TILES,
+            "key": smw.TILE_KEY,
+            "fps": smw.TILE_FPS,
+            "anims": smw.TILE_ANIMS,
+        },
+    }
     return out
 
 
@@ -116,6 +169,7 @@ def stage_tiles(sheet):
         if find_sheet(sheet) is None or find_sheet(smw.TILES) is None:
             return []
         import numpy as np
+
         tiles = np.asarray(open_sheet(smw.TILES).convert("RGB"))
         _TILES[sheet] = smw.find_tiles(np.asarray(open_sheet(sheet).convert("RGBA")), tiles)
     return _TILES[sheet]
@@ -151,75 +205,114 @@ def save(req):
     for p, o, w, sk, v, tl in zip(pieces, opts_in, water, sunk, ice, teal):
         opts = {}
         if any(sunk) and not all(sunk) and sk:
-            opts["underwater"] = True                 # the level isn't, this scene is
+            opts["underwater"] = True  # the level isn't, this scene is
         if w == "wading":
             opts["surface"] = max(1, min(int(o.get("surface", 8)), 24))
         elif w == "waterfall":
             opts["waterfall"] = True
         if v and not all_ice:
-            opts["ice"] = v                           # the level isn't icy, this scene (or part of it) is
+            # the level isn't icy, this scene (or part of it) is
+            opts["ice"] = v
         if tl and not all(teal):
-            opts["outlines"] = "teal"                 # a dark area in a level that isn't all dark
-        if o.get("moving") is False or (isinstance(o.get("moving"), (int, float)) and not isinstance(o.get("moving"), bool)):
-            opts["moving"] = o["moving"] if o["moving"] is False else round(o["moving"])    # (its moving part's offset, or left out)
+            opts["outlines"] = "teal"  # a dark area in a level that isn't all dark
+        if o.get("moving") is False or (
+            isinstance(o.get("moving"), (int, float)) and not isinstance(o.get("moving"), bool)
+        ):
+            # (its moving part's offset, or left out)
+            opts["moving"] = o["moving"] if o["moving"] is False else round(o["moving"])
         tide = o.get("tide")
-        if (isinstance(tide, list) and len(tide) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in tide)
-                and (floating or (part and part.get("kind") == "tide"))):
+        if (
+            isinstance(tide, list)
+            and len(tide) == 2
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in tide)
+            and (floating or (part and part.get("kind") == "tide"))
+        ):
             tide = sorted(round(v) for v in tide)
             if part and not floating:
                 lo, hi = part.get("range", tide)
                 tide = [max(min(lo, hi), min(max(lo, hi), v)) for v in tide]
             if tide[0] < tide[1]:
-                opts["tide"] = tide                   # (its water rises and falls between these: a tide part's offsets, or a floating level's map y)
+                # (its water rises and falls between these: a tide part's offsets, or a floating
+                # level's map y)
+                opts["tide"] = tide
         for key in ("group", "enemies", "no_enemies"):
             if o.get(key):
-                opts[key] = o[key]                    # its own group, enemies added and held back (set in mario.json), kept
+                # its own group, enemies added and held back (set in mario.json), kept
+                opts[key] = o[key]
         rows.append(p + [opts] if opts else p if p[3] != top else p[:3])
     if i is None:
-        level = {"name": req.get("name") or stages.level_name(game, Path(sheet).stem.split(" Stages - ", 1)[-1]), "sheet": sheet}
-        if game != "SMB1":                         # SMB1 is the default
+        level = {
+            "name": req.get("name")
+            or stages.level_name(game, Path(sheet).stem.split(" Stages - ", 1)[-1]),
+            "sheet": sheet,
+        }
+        if game != "SMB1":  # SMB1 is the default
             level["game"] = game
         levels.append(level)
     else:
         level = levels[i]
-    if game != "SMW":                            # (SMW's sky, background and nudge are its image's: the Sheets tab's)
+    # (SMW's sky, background and nudge are its image's: the Sheets tab's)
+    if game != "SMW":
         level["sky"] = [int(c) for c in req["sky"]]
     level["top"] = top
     level["pieces"] = rows
-    level.setdefault("enemies", smw.default_enemies(sheet, any(wet)) if game == "SMW"
-                     else dict(DEFAULT_ENEMIES.get(game, {})))
+    level.setdefault(
+        "enemies",
+        smw.default_enemies(sheet, any(wet))
+        if game == "SMW"
+        else dict(DEFAULT_ENEMIES.get(game, {})),
+    )
     if all(sunk):
         level["underwater"] = True
     else:
         level.pop("underwater", None)
     if all(teal):
-        level["outlines"] = "teal"           # SMB3: a dark area, the enemies outlined in teal
+        level["outlines"] = "teal"  # SMB3: a dark area, the enemies outlined in teal
     else:
         level.pop("outlines", None)
     if all_ice:
-        level["slippery"] = True             # an ice level: Mario slides
+        level["slippery"] = True  # an ice level: Mario slides
     else:
         level.pop("slippery", None)
-    level.pop("day_sky", None)               # (the level's sky is always drawn now)
+    level.pop("day_sky", None)  # (the level's sky is always drawn now)
     for k in ("surface", "waterfall", "ice"):
-        level.pop(k, None)                   # (each scene says its own)
+        level.pop(k, None)  # (each scene says its own)
     THEME.write_text(dump(theme))
     return {"ok": True, "level": level}
 
 
 def build():
-    run = subprocess.run([sys.executable, str(ROOT / "tools" / "build_scenes.py")],
-                         cwd=ROOT, capture_output=True, text=True, timeout=600)
+    run = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "build_scenes.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
     return {"ok": run.returncode == 0, "output": (run.stdout + run.stderr)[-4000:]}
 
 
 def scenes():
     """Every built scene as the panel draws it (demo.py's contact sheet, cut up)."""
     from PIL import Image
+
     with tempfile.TemporaryDirectory() as tmp:
         png, idx = Path(tmp) / "all.png", Path(tmp) / "all.json"
-        run = subprocess.run([sys.executable, str(ROOT / "demo.py"), "scenes", "--sheet", str(png),
-                              "--index", str(idx)], cwd=ROOT, capture_output=True, text=True, timeout=600)
+        run = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "demo.py"),
+                "scenes",
+                "--sheet",
+                str(png),
+                "--index",
+                str(idx),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=600,
+        )
         if run.returncode:
             return {"ok": False, "error": (run.stdout + run.stderr)[-4000:]}
         sheet = Image.open(png)
@@ -253,11 +346,18 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-        elif path in ("/base.css", "/scene-list.js"):   # the studio's look and scene list, which the page shares
+        elif path in (
+            "/base.css",
+            "/scene-list.js",
+        ):  # the studio's look and scene list, which the page shares
             body = (PAGE.parent.parent / "studio" / path[1:]).read_bytes()
             self.send_response(200)
-            self.send_header("Content-Type", "text/css; charset=utf-8" if path.endswith(".css")
-                             else "text/javascript; charset=utf-8")
+            self.send_header(
+                "Content-Type",
+                "text/css; charset=utf-8"
+                if path.endswith(".css")
+                else "text/javascript; charset=utf-8",
+            )
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -265,10 +365,10 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(state())
         elif path == "/api/scenes":
             self._json(scenes())
-        elif path == "/api/tiles":                  # an SMW stage's animated tiles
+        elif path == "/api/tiles":  # an SMW stage's animated tiles
             self._json(stage_tiles(parse_qs(urlparse(self.path).query).get("sheet", [""])[0]))
-        elif path.startswith("/sprites/"):           # a sheet, by its ID
-            f = find_sheet(path[len("/sprites/"):])
+        elif path.startswith("/sprites/"):  # a sheet, by its ID
+            f = find_sheet(path[len("/sprites/") :])
             if f is None:
                 return self.send_error(404)
             body = f.read_bytes()
@@ -290,7 +390,7 @@ class Handler(SimpleHTTPRequestHandler):
                 self._json(build())
             else:
                 self.send_error(404)
-        except Exception as e:                     # shown in the page
+        except Exception as e:  # shown in the page
             self._json({"ok": False, "error": repr(e)}, 500)
 
 

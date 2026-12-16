@@ -20,13 +20,23 @@ hooks below:
     _draw_front()    what it draws over its body
     draw_over_hero() what it draws over the hero (drawn after him)
 """
+
 import math
 import random
 
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, H, W
-from ..common import KICK_GAP, KICK_REACH, air_time, art_height, edge_gap, fit_height, frames, launch
+from ..common import (
+    KICK_GAP,
+    KICK_REACH,
+    air_time,
+    art_height,
+    edge_gap,
+    fit_height,
+    frames,
+    launch,
+)
 from ..games import tuning
 from ..settings import PANEL, Frames, Setting, Tune, value
 
@@ -34,12 +44,13 @@ from ..settings import PANEL, Frames, Setting, Tune, value
 # Chuck's baseballs) fly level, SHOT_LIFT px up: clear of him ducked, not standing,
 # so he ducks as they pass.
 SHOT_LIFT = 16
-SHOT_FRAME = frames(16 / 3)  # a spinning shot, per step (SMW: a bone's counter goes 1.5 a frame, a step every 8)
+# a spinning shot, per step (SMW: a bone's counter goes 1.5 a frame, a step every 8)
+SHOT_FRAME = frames(16 / 3)
 BOOM_FRAME = frames(2)  # a Bob-omb's explosion, per frame (SMW: its stars move every 2 frames)
 BOOM_TIME = frames(64)  # ...and how long it goes on
 PUFF_FRAME = frames(8)  # the puff of smoke a spin jump leaves, per frame (SMW: 8)
 
-SKIP = "skip"        # arrive_on_time: it can't be timed to the minute here
+SKIP = "skip"  # arrive_on_time: it can't be timed to the minute here
 
 # The settings of something that stops to throw (a Dry Bones, Magikoopa, a Chuck)
 THROWING = (
@@ -70,7 +81,7 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
         return None
     hx, w = hero.x, frames["walk"][0].w
     x0, x1 = scene.ground
-    spots = [x for x in spots_a_way_off(hx, w, *gap) if x0 <= x + w / 2 <= x1]    # (over the floor)
+    spots = [x for x in spots_a_way_off(hx, w, *gap) if x0 <= x + w / 2 <= x1]  # (over the floor)
     if not spots:
         scene.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
         return None
@@ -81,71 +92,120 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
 
 class Enemy:
     """What every enemy shares (and the 1-up and the star). Its subclasses are the kinds."""
-    surface = None      # the water's surface, px over the ground line, on a floating level (SMB3 3-8): the scene keeps it up to date
+
+    # the water's surface, px over the ground line, on a floating level (SMB3 3-8): the scene keeps
+    # it up to date
+    surface = None
     FRAMES = (
-        Frames("walk", "moving (walking, flying, swimming...), in a loop; its first frame is how it looks coming in, and sets its size", need=True, many=True),
-        Frames("squished", "flattened by a stomp (a Goomba); without it, a stomp does what its other groups and settings say", many=False),
+        Frames(
+            "walk",
+            "moving (walking, flying, swimming...), in a loop; its first frame is how it looks coming in, and sets its size",
+            need=True,
+            many=True,
+        ),
+        Frames(
+            "squished",
+            "flattened by a stomp (a Goomba); without it, a stomp does what its other groups and settings say",
+            many=False,
+        ),
     )
     FLAGS = (
-        Setting("spin", False, "flag", "now and then he spin-jumps onto it, and it goes up in a puff of smoke (one that's flipped or shrinks on a stomp does anyway)"),
-        Setting("stomped", None, "choice", "what a stomp does, if not what its frames say: fall, knocked out and dropped off the bottom (SMW's Monty Mole, Swooper)", options=("fall",)),
-        Setting("swims", False, "flag", "it swims: it only comes where all the scene is water (a seabed), and nothing else does there (a level group's pool is cut to fit)"),
+        Setting(
+            "spin",
+            False,
+            "flag",
+            "now and then he spin-jumps onto it, and it goes up in a puff of smoke (one that's flipped or shrinks on a stomp does anyway)",
+        ),
+        Setting(
+            "stomped",
+            None,
+            "choice",
+            "what a stomp does, if not what its frames say: fall, knocked out and dropped off the bottom (SMW's Monty Mole, Swooper)",
+            options=("fall",),
+        ),
+        Setting(
+            "swims",
+            False,
+            "flag",
+            "it swims: it only comes where all the scene is water (a seabed), and nothing else does there (a level group's pool is cut to fit)",
+        ),
     )
     # Its settings (settings.py): each class adds its own; its theme entry can override any.
     SETTINGS = (
-        Setting("anim", Tune("WALK_FRAME"), "frames", "a step of its walk (or its flying, swimming...)"),
+        Setting(
+            "anim", Tune("WALK_FRAME"), "frames", "a step of its walk (or its flying, swimming...)"
+        ),
     )
-    WATCHED = ()          # its states the hero stands and watches (hopping anything it throws along the ground)
-    rolls_on = False      # stomped, it rolls on under him (a Grinder: he bounces off high)
-    hops_over = False     # it bounces clean over him (a Paratroopa): he doesn't duck or turn, just looks up
-    star_hits = True      # with the star, he runs into it
-    ducked_under = True   # passing low over him, he ducks under it
+    # its states the hero stands and watches (hopping anything it throws along the ground)
+    WATCHED = ()
+    rolls_on = False  # stomped, it rolls on under him (a Grinder: he bounces off high)
+    # it bounces clean over him (a Paratroopa): he doesn't duck or turn, just looks up
+    hops_over = False
+    star_hits = True  # with the star, he runs into it
+    ducked_under = True  # passing low over him, he ducks under it
     passes_behind = False  # it goes by behind him, out of his way (a net Koopa behind the fence)
-    behind_scenery = False  # drawn before the stage, so its fence's mesh covers it (a net Koopa on the far side)
-    wrench_speed = 0.0    # px/s of what it throws along the ground for him to hop (wrench_threat)
-    naked = None          # a Koopa out of its shell (shells.Koopa)
-    small = False         # a Rex squashed small (shells.Rex)
-    upside = False        # a Galoomba on its back (shells.Galoomba)
-    hover = None          # a red Paratroopa hovering: [where it stops, height, time there] (fliers.Paratroopa)
-    floor = (-math.inf, math.inf)   # the stretch of the panel with floor (the scene keeps it up to date)
-    dropping = False      # gone over the edge of the floor, falling (walkers.Walker.mind_the_edge)
-    turns_in = math.inf   # s till it next changes how it's walking (a Bro pacing: bros.Bro)
-    wind_down = False     # the scene's about to want it gone (the minute change's quiet spell, or the hero leaving the scene): one that would stay on goes
-    rideable = False      # something he can land on and ride (a low Para-Beetle: passers.Beetle), not stomp
+    # drawn before the stage, so its fence's mesh covers it (a net Koopa on the far side)
+    behind_scenery = False
+    wrench_speed = 0.0  # px/s of what it throws along the ground for him to hop (wrench_threat)
+    naked = None  # a Koopa out of its shell (shells.Koopa)
+    small = False  # a Rex squashed small (shells.Rex)
+    upside = False  # a Galoomba on its back (shells.Galoomba)
+    # a red Paratroopa hovering: [where it stops, height, time there] (fliers.Paratroopa)
+    hover = None
+    # the stretch of the panel with floor (the scene keeps it up to date)
+    floor = (-math.inf, math.inf)
+    dropping = False  # gone over the edge of the floor, falling (walkers.Walker.mind_the_edge)
+    turns_in = math.inf  # s till it next changes how it's walking (a Bro pacing: bros.Bro)
+    # the scene's about to want it gone (the minute change's quiet spell, or the hero leaving the
+    # scene): one that would stay on goes
+    wind_down = False
+    # something he can land on and ride (a low Para-Beetle: passers.Beetle), not stomp
+    rideable = False
 
     def __init__(self, kind, frames, faces_left, x, direction, behavior="walk", tune=None):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left
-        self.tune = tune or tuning("SMW")      # its game's tuning (games.py)
+        self.tune = tune or tuning("SMW")  # its game's tuning (games.py)
         self.x, self.dir = float(x), direction
         self.state, self.timer, self.anim = "walk", 0.0, 0.0
         self.height = frames["walk"][0].h
         self.walked = 0.0
-        self.depth = random.uniform(20, 48)   # how far it comes in before the hero goes for it
-        self.lift = 0.0                       # bottom edge, px above the ground line
-        self.sync_at = None        # the minute change this one is timed to, if it is
-        self.late = False          # ...and it's not where it should be by now (the scene says)
-        self.t_off = None          # ...s till he takes off for it (the scene says; None: not walking at him)
+        self.depth = random.uniform(20, 48)  # how far it comes in before the hero goes for it
+        self.lift = 0.0  # bottom edge, px above the ground line
+        self.sync_at = None  # the minute change this one is timed to, if it is
+        self.late = False  # ...and it's not where it should be by now (the scene says)
+        # ...s till he takes off for it (the scene says; None: not walking at him)
+        self.t_off = None
         self.popped = False
-        self.hit = False                      # stomped at least once (a Rex takes two)
-        self.clock_after = False              # pop the clock once its puff of smoke clears
-        self.lift0 = -(H - GROUND_Y) - self.height            # just below the panel
-        self.flips = False                                    # stomped fish flip over as they fall
-        self.still = False                                    # a walker that stays put (Rocky Wrench, once up)
-        self.wrench = None                                    # Rocky Wrench's thrown wrench: [x, direction, age]
-        self.spec = frames.get("_spec", {})                   # the rest of its entry in the theme
-        self.shots = []                                       # thrown things in flight: [x, lift, dir, age]
-        self.count = 0                                        # shots thrown so far
-        self.hero_h = 20                                     # how tall the hero is (the scene keeps it up to date)
-        self.hero_x = None                                    # where the hero is (the scene keeps it up to date)
-        self.hero_dir = 1                                     # ...and which way he faces
-        self.hero_lift = 0.0                                  # ...and how far off the ground he is
-        self.flop = False                                     # a Cheep-Cheep out of its bubble, flopping
-        self.throw_vx = None                                  # a kicked Bob-omb: so it lands at the far end
-        self.speed = None                                     # px/s, if not its state's usual
+        self.hit = False  # stomped at least once (a Rex takes two)
+        self.clock_after = False  # pop the clock once its puff of smoke clears
+        self.lift0 = -(H - GROUND_Y) - self.height  # just below the panel
+        self.flips = False  # stomped fish flip over as they fall
+        # a walker that stays put (Rocky Wrench, once up)
+        self.still = False
+        # Rocky Wrench's thrown wrench: [x, direction, age]
+        self.wrench = None
+        self.spec = frames.get("_spec", {})  # the rest of its entry in the theme
+        # thrown things in flight: [x, lift, dir, age]
+        self.shots = []
+        self.count = 0  # shots thrown so far
+        # how tall the hero is (the scene keeps it up to date)
+        self.hero_h = 20
+        # where the hero is (the scene keeps it up to date)
+        self.hero_x = None
+        self.hero_dir = 1  # ...and which way he faces
+        self.hero_lift = 0.0  # ...and how far off the ground he is
+        # a Cheep-Cheep out of its bubble, flopping
+        self.flop = False
+        # a kicked Bob-omb: so it lands at the far end
+        self.throw_vx = None
+        self.speed = None  # px/s, if not its state's usual
         self.path_frame = None
-        self.fall_vx = 0.0                                    # px/s across as it falls away (hit by a star)
-        self.water = False                                    # in water (the scene keeps it up to date)
-        self.slippery = False                                 # on ice (the scene keeps it up to date)
+        # px/s across as it falls away (hit by a star)
+        self.fall_vx = 0.0
+        # in water (the scene keeps it up to date)
+        self.water = False
+        # on ice (the scene keeps it up to date)
+        self.slippery = False
         self.start()
 
     def start(self):
@@ -231,8 +291,16 @@ class Enemy:
             return self.speed * self.pace * self.dir
         if self.state == "fly":
             return self.tune.BULLET_SPEED * self.dir
-        return {"walk": self.tune.ENEMY_SPEED, "rebuilt": self.tune.ENEMY_SPEED, "slide": self.tune.SHELL_SPEED,
-                "item": self.tune.ITEM_SPEED}.get(self.state, 0.0) * self.pace * self.dir
+        return (
+            {
+                "walk": self.tune.ENEMY_SPEED,
+                "rebuilt": self.tune.ENEMY_SPEED,
+                "slide": self.tune.SHELL_SPEED,
+                "item": self.tune.ITEM_SPEED,
+            }.get(self.state, 0.0)
+            * self.pace
+            * self.dir
+        )
 
     @property
     def step_time(self):
@@ -273,8 +341,8 @@ class Enemy:
         """What the hero does about it now: the name of one of his ways of dealing with
         things (Hero._<name>), or None for nothing (he wanders, waits or heads off)."""
         if self.dropping:
-            return None                            # over the edge: nothing to do about it
-        if self.state == "slide":                  # a shell kicked back at him (by a blue Koopa)
+            return None  # over the edge: nothing to do about it
+        if self.state == "slide":  # a shell kicked back at him (by a blue Koopa)
             return "stop_shell" if (self.x + 8 - (hero.x + 8)) * self.dir < 0 else None
         if self.state == "fly":
             return "time_jump"
@@ -301,8 +369,9 @@ class Enemy:
         return None
 
     # --- what the hero asks of it --------------------------------------------
-    ON_FOOT = False       # it walks (with the star, the scene sends only these, for him to run into)
-    LONG = False          # it takes a while to see off (a red Paratroopa's three stomps)
+    # it walks (with the star, the scene sends only these, for him to run into)
+    ON_FOOT = False
+    LONG = False  # it takes a while to see off (a red Paratroopa's three stomps)
 
     @classmethod
     def takes(cls, spec, tune):
@@ -391,8 +460,12 @@ class Enemy:
             self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
             self.x += self.fall_vx * dt
-        if self.state == "thrown":                  # a kicked Galoomba, arcing away
-            self.x += (self.throw_vx if self.throw_vx is not None else self.dir * self.setting("throw_speed")) * dt
+        if self.state == "thrown":  # a kicked Galoomba, arcing away
+            self.x += (
+                self.throw_vx
+                if self.throw_vx is not None
+                else self.dir * self.setting("throw_speed")
+            ) * dt
             self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
         if self.state == "puff":
@@ -403,7 +476,7 @@ class Enemy:
             self.x, self.lift = p[:2]
             self.path_frame = p[2] if len(p) > 2 else None
             if len(p) > 3:
-                self.dir = p[3]                     # it turns round on the way
+                self.dir = p[3]  # it turns round on the way
 
     def mind_the_edge(self):
         """At the edge of the floor (walkers.Walker: over it, or back). Most don't walk."""
@@ -441,7 +514,7 @@ class Enemy:
             return self.timer >= PUFF_FRAME * len(self.frames["puff"])
         if self.state == "path":
             return self.t >= self.path_end
-        if self.state == "fly":                       # gone once past the far side
+        if self.state == "fly":  # gone once past the far side
             return self.x > W + 1 if self.dir > 0 else self.x < -self.frame.w - 1
         return self.x < -self.frame.w - 1 or self.x > W + 1
 
@@ -451,9 +524,9 @@ class Enemy:
             self.state, self.vy, self.flips, self.still, self.speed = "fall", 0.0, True, False, None
             return
         if self.spec.get("spiky"):
-            return                                   # it walks on regardless
+            return  # it walks on regardless
         if self.state in ("leap", "fly"):
-            self.state, self.vy = "fall", 0.0   # drops away (a fish flips over first)
+            self.state, self.vy = "fall", 0.0  # drops away (a fish flips over first)
         else:
             self._stomped()
 
@@ -468,12 +541,12 @@ class Enemy:
         "after" (once its smoke clears), or "walks_off" (now, and it walks on, done
         with: a Spiny)."""
         if self.spec.get("spiky"):
-            hero.away = hero._behind(self)          # off its back and down behind it
+            hero.away = hero._behind(self)  # off its back and down behind it
             return "walks_off"
         if hero.spin and "puff" in self.frames:
             hero.spin_drop = True
             self.poof()
-            return "now" if self.sync_at else "after"   # (timed to the minute: right on it)
+            return "now" if self.sync_at else "after"  # (timed to the minute: right on it)
         self.stomp()
         hero.rebound = False
         self._bounce_off(hero)
@@ -487,12 +560,19 @@ class Enemy:
             side = 1 if hero.ground_x > self.x else -1
             hero.away = self.x + self.frame.w + KICK_GAP if side > 0 else self.x - 16 - KICK_GAP
         elif self.state == "fall" and hero.away is None:
-            hero.away = hero.x                      # knocked away: the same bounce, straight up and down
+            # knocked away: the same bounce, straight up and down
+            hero.away = hero.x
 
     def star_hit(self, direction):
         """Run into by the hero with the star: flipped over, up and away off the bottom."""
-        self.star_shell = self.state == "shell" and "shell" in self.frames   # (an empty shell falls as one)
-        self.state, self.vy, self.flips, self.still = "fall", launch(fit_height(self.tune.KNOCK_RISE, self.height, self.lift), self.gravity), True, False
+        # (an empty shell falls as one)
+        self.star_shell = self.state == "shell" and "shell" in self.frames
+        self.state, self.vy, self.flips, self.still = (
+            "fall",
+            launch(fit_height(self.tune.KNOCK_RISE, self.height, self.lift), self.gravity),
+            True,
+            False,
+        )
         self.fall_vx = direction * self.tune.KNOCK_SPEED
 
     def poof(self):
@@ -515,7 +595,11 @@ class Enemy:
 
     def throw(self, direction):
         """Kicked up and away in an arc (a Galoomba on its back, a flopping fish)."""
-        self.state, self.dir, self.vy = "thrown", direction, launch(self.setting("throw_rise"), self.gravity)
+        self.state, self.dir, self.vy = (
+            "thrown",
+            direction,
+            launch(self.setting("throw_rise"), self.gravity),
+        )
 
     @property
     def frame(self):
@@ -542,20 +626,27 @@ class Enemy:
                 x, lift = self.path(max(self.t - k * self.spec["lag"], 0.0))[:2]
                 f = seq[int((self.anim + k * 0.3) / self.step_time) % len(seq)]
                 im = f.get((self.dir > 0) if self.faces_left else (self.dir < 0))
-                img.paste(im, (int(x + (self.frames["walk"][0].w - f.w) / 2), round(GROUND_Y - lift - f.h)), im)
+                img.paste(
+                    im,
+                    (int(x + (self.frames["walk"][0].w - f.w) / 2), round(GROUND_Y - lift - f.h)),
+                    im,
+                )
         if self.state == "path" and "zs" in self.frames and self.path_frame in (0, 1):
             # a Rip Van Fish asleep: its Z's, one after another, drifting up
             zs = self.frames["zs"]
-            ph = (self.t / frames(32)) % len(zs)     # (SMW: each size for 32 frames)
+            ph = (self.t / frames(32)) % len(zs)  # (SMW: each size for 32 frames)
             z = zs[int(ph)]
-            zx = self.x + (self.frame.w - 6 if self.dir > 0 else -2) + (ph % 1) * 2 * self.dir   # over its head
+            # over its head
+            zx = self.x + (self.frame.w - 6 if self.dir > 0 else -2) + (ph % 1) * 2 * self.dir
             img.paste(z.get(), (int(zx), round(self.top_y - z.h - 1 - (ph % 1) * 3)), z.get())
         if self.state == "path" and "trail" in self.frames:
             # bubbles streaming from its tail
             trail = self.frames["trail"]
             for k in range(2):
-                t = trail[(int(self.anim / frames(4)) + k) % len(trail)]   # (SMW: 4 frames a puff)
-                tx = self.x + (self.frames["walk"][0].w + k * t.w if self.dir < 0 else -(k + 1) * t.w)
+                t = trail[(int(self.anim / frames(4)) + k) % len(trail)]  # (SMW: 4 frames a puff)
+                tx = self.x + (
+                    self.frames["walk"][0].w + k * t.w if self.dir < 0 else -(k + 1) * t.w
+                )
                 im = t.get(self.dir > 0)
                 img.paste(im, (int(tx), round(self.top_y + (self.frame.h - t.h) / 2)), im)
 
@@ -575,14 +666,18 @@ class Enemy:
     def _draw_front(self, img):
         """What it draws over its body."""
 
-    shot_span = 6         # px either side of its middle a shot reaches across
+    shot_span = 6  # px either side of its middle a shot reaches across
 
     def shot_hits(self, sx, slift, hx, hlift, hh):
         """Whether a shot of its at sx, slift px up, would hurt the hero at hx, hlift
         px up, hh tall (his drawn part, 2 px in from each side of his frame)."""
         f = self.frames[self.spec["shot"]["frames"]][0]
-        return sx - f.w / 2 < hx + 14 and sx + f.w / 2 > hx + 2 and slift < hlift + hh and slift + art_height(f) > hlift
-
+        return (
+            sx - f.w / 2 < hx + 14
+            and sx + f.w / 2 > hx + 2
+            and slift < hlift + hh
+            and slift + art_height(f) > hlift
+        )
 
     def _draw_shot(self, img, sx, slift, sd, age):
         """One thing it threw, centered across on sx, its bottom slift px up: spinning."""
@@ -626,4 +721,10 @@ class Enemy:
     def touch_ok(self, hero):
         """Whether it touching him now is as it should be (it's harmless, or behind, or a 1-up he's
         taking: the scene collects it when it touches him)."""
-        return self.state in self.HARMLESS or self.state == "item" or self.done or self.passes_behind or self.behind_scenery
+        return (
+            self.state in self.HARMLESS
+            or self.state == "item"
+            or self.done
+            or self.passes_behind
+            or self.behind_scenery
+        )
