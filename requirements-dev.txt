@@ -1,2 +1,3 @@
 RGBMatrixEmulator==0.20.0
 pillow==10.4.0
+ruff==0.17.7
