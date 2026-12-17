@@ -411,20 +411,47 @@ class Hero:
         or falling."""
         return self.donuts.within(*self.stand_span)
 
+    @property
+    def hop_span(self):
+        """The stretch he's kept to as he drifts in a hop, (lo, hi): where he can stand, or where
+        he is if that's outside it."""
+        lo, hi = self.stand_span
+        return min(lo, self.x), max(hi, self.x)
+
+    def _take_off(self, up, over, vx=0.0, span=None, extra=0, spin=False):
+        """Into a jump, of either kind: all there is to one, so none is left over from the last."""
+        self.state, self.air_t = "jump", 0.0
+        self.jump_h, self.hurdle = up, over
+        self.hop_vx = vx
+        self.hop_lo, self.hop_hi = span or self.hop_span
+        self.extra_clear, self.spin = extra, spin
+
+    def jump_onto(self, top, extra=0, spin=False):
+        """Jump onto something whose top is `top` px up: he steers over it in the air, and comes
+        down on its head. extra: px higher than he'd go over its head."""
+        self._take_off(top, False, extra=extra, spin=spin)
+
+    def jump_over(self, up, vx=0.0):
+        """Jump clean over something, `up` px up (and his clearance): straight up and down, or
+        drifting across at vx px/s."""
+        self._take_off(up, True, vx)
+
+    def drift(self, up, dx):
+        """px/s across that takes him dx px over a jump_over `up` px up."""
+        return dx / self.jump_of(up + self.clearance).time
+
     def hop_to(self, target, up):
-        """Hop over to target, drifting across in one jump (a hurdle, as his dodges' hops are): at
-        his run, or slower if the hop can be short (at least `up` px up)."""
+        """Hop over to target, drifting across in one jump: at his run, or slower if the hop can be
+        short (at least `up` px up). Over anything that's between, in or out of his walk."""
         dist = target - self.x
         total = max(abs(dist) / self.top_speed, self.jump_of(up).time)
         # (so its time is total)
         peak = self.tune.JUMP_GRAVITY * (total / 2) ** 2 / 2
         if dist:
             self.face(1 if dist > 0 else -1, skid=False)
-        self.state, self.air_t, self.hurdle = "jump", 0.0, True
-        self.jump_h, self.hop_vx = 0.0, dist / total
-        self.hop_lo, self.hop_hi = STAND_MIN, STAND_MAX
         # (a low hop, just as high as gets him across at his run: under his clearance over an enemy)
-        self.spin, self.extra_clear = False, peak - self.clearance
+        extra = peak - self.clearance
+        self._take_off(0.0, True, dist / total, (STAND_MIN, STAND_MAX), extra)
 
     def step_to(self, spot):
         """Step over to spot (to make room for what's coming), then stand there."""
@@ -1043,8 +1070,7 @@ class Hero:
         contact = self.contact_time(enemy.height)
         side = self._side_clear(enemy.height, enemy.frame.w, speed)
         if gap <= max(speed * contact + 10, side):
-            self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, enemy.height, False
-            self.spin = False
+            self.jump_onto(enemy.height)
             self._note_onto(
                 gap, speed, contact, side, enemy.height, enemy.frame.w, 0, enemy, slack=10
             )
@@ -1068,8 +1094,7 @@ class Hero:
             contact = self.contact_time(top, self.clearance + extra)
             side = self._side_clear(top, w, speed, extra)
             if gap <= max(speed * contact, side):
-                self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, top, False
-                self.spin, self.extra_clear = grinder and self.can("spin"), extra
+                self.jump_onto(top, extra, spin=grinder and self.can("spin"))
                 if plan != bullet.plan:
                     self._note(
                         f"It was to be jumped clean over, but at {speed:.0f} px/s it would take "
@@ -1082,13 +1107,7 @@ class Hero:
         else:
             if coming and gap <= speed * self.jump_of(over + self.clearance).peak_time:
                 # Take off so it passes under us at the top of the jump.
-                self.state, self.air_t, self.jump_h, self.hurdle, self.hop_vx = (
-                    "jump",
-                    0.0,
-                    over,
-                    True,
-                    0.0,
-                )
+                self.jump_over(over)
                 self._note(
                     f"Jumps clean over it: it's {gap:.0f} px off (middle to middle), and at {speed:.0f} px/s "
                     f"it gets under him in the {self.jump_of(over + self.clearance).peak_time:.2f} s his jump, "
@@ -1203,7 +1222,7 @@ class Hero:
         threats, stand = [thrown], art_height(self.look.stand)
         if first_hit(lambda t: (self.x, 0.0, stand), threats) > ACT_WITHIN:
             return  # (it won't reach him standing, or not yet)
-        lo, hi = min(max(self.lo, STAND_MIN), self.x), max(min(self.hi, STAND_MAX), self.x)
+        lo, hi = self.hop_span
         toward = -1 if thrown.vx > 0 else 1  # (the way it's coming)
         hops = []
         for over in HOPS:
@@ -1239,10 +1258,7 @@ class Hero:
             (over, d), how = ok[0]
             if not clears(how):
                 return
-        self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, over, True
-        self.hop_vx = d * self.tune.WALK_SPEED
-        self.hop_lo, self.hop_hi = lo, hi
-        self.spin, self.extra_clear = False, 0
+        self.jump_over(over, d * self.tune.WALK_SPEED)
         way = "straight up" if not d else "on at his walk, towards it"
         self._note(
             f"Hops what it threw: {over:.0f} px up, {way}, so his feet clear it as it passes under him",
@@ -1295,11 +1311,7 @@ class Hero:
         if not clear:
             return self._dodge(dt, spiny)
         (_, over, dx), _ = min(clear, key=lambda o: (o[0][1], abs(o[0][2])))
-        self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, over, True
-        self.hop_vx = dx / self.jump_of(over + self.clearance).time  # (its drift, over the hop)
-        self.hop_lo = min(max(self.lo, STAND_MIN), self.x)
-        self.hop_hi = max(min(self.hi, STAND_MAX), self.x)
-        self.spin, self.extra_clear = False, 0
+        self.jump_over(over, self.drift(over, dx))
         self._note(
             f"Hops {over:.0f} px, drifting {abs(dx)} px {'towards' if dx * (1 if spiny.x > self.x else -1) > 0 else 'away from'} "
             f"it: a Spiny can't be landed on without a spin jump, so he hops clean over it",
@@ -1351,7 +1363,7 @@ class Hero:
                 # it turns before he'd be down on it: he lets it turn first
                 self.state = "watch"
             elif edge <= self.takeoff_gap(h, walking.frame.w, self._approach(walking)):
-                self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, h, False
+                self.jump_onto(h)
                 self.pick_spin(walking)
                 self._note_takeoff(edge, walking)
             elif walking.walked < walking.depth:
@@ -1456,12 +1468,7 @@ class Hero:
             self.x += clamp(to - self.x, -walk * dt, walk * dt)
             self.moved = True
         else:  # a hop, straight up or drifting; it goes under him
-            self.state, self.air_t, self.jump_h, self.hurdle = "jump", 0.0, pick[1], True
-            # (its drift, over the hop)
-            self.hop_vx = pick[2] / self.jump_of(pick[1] + self.clearance).time
-            self.hop_lo = min(max(self.lo, STAND_MIN), self.x)
-            self.hop_hi = max(min(self.hi, STAND_MAX), self.x)
-            self.spin, self.extra_clear = False, 0
+            self.jump_over(pick[1], self.drift(pick[1], pick[2]))
             way = (
                 "straight up"
                 if not pick[2]

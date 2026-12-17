@@ -378,8 +378,7 @@ class MarioScene(Scene):
                 # (if it's late, he waits for it to come to him)
                 and self.hero.in_reach(e)
             ):
-                self.hero.state, self.hero.air_t = "jump", 0.0  # timed to land on the minute
-                self.hero.jump_h, self.hero.hurdle = e.lift + e.height, False
+                self.hero.jump_onto(e.lift + e.height)  # timed to land on the minute
                 self.hero.pick_spin(e)
                 self.hero._note_takeoff(
                     edge_gap(self.hero.x, e.x, e.frame.w),

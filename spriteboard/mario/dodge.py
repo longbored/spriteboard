@@ -185,7 +185,7 @@ def plans(hero, still=False):
                     )
                 )
     # (the floor he can come down on, and where he is now, if he's stood past it)
-    lo, hi = min(max(hero.lo, STAND_MIN), x0), max(min(hero.hi, STAND_MAX), x0)
+    lo, hi = hero.hop_span
     for over in STILL_HOPS if still else HOPS:
         jump = hero.jump_of(over + hero.clearance)
         runs = (
