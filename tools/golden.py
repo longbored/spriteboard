@@ -23,14 +23,19 @@ don't is a rounding change too small to show; a frame that differs is a real cha
 writes one run's state, a line a frame, to diff against the same run on the old code
 (git stash, trace, git stash pop) to find where they part."""
 
-import hashlib, json, os, random, sys, zlib
+import hashlib
+import json
+import os
+import random
+import sys
+import zlib
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 if os.environ.get("PYTHONHASHSEED") != "0":  # set iteration order must not vary
     os.environ["PYTHONHASHSEED"] = "0"
-    os.execv(sys.executable, [sys.executable] + sys.argv)
+    os.execv(sys.executable, [sys.executable, *sys.argv])
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))

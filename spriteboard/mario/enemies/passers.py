@@ -417,7 +417,7 @@ class Blooper(Passer):
     def kids(self):
         """Where each baby is ((x, lift, facing) of its middle line), the nearest first:
         `spacing` px apart back along the trail from where it is now."""
-        pts = [(self.x, self.lift)] + self.crumbs[::-1]
+        pts = [(self.x, self.lift), *self.crumbs[::-1]]
         out, gap = [], self.setting("spacing")
         for k in range(1, self.spec["followers"] + 1):
             want, i, x, lift = k * gap, 0, *pts[0]

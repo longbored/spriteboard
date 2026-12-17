@@ -41,14 +41,16 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from main import HERE, load_config, local_zone
+from spriteboard.catalog import Catalog
 from spriteboard.mario import THEME_FILE, MarioScene
 from spriteboard.mario.common import _visible
 from spriteboard.mario.games import TUNING_LOCAL
-from spriteboard.mario.levels import EXAMPLE as LEVELS_EXAMPLE, LOCAL as LEVELS_LOCAL, LevelCatalog
+from spriteboard.mario.levels import EXAMPLE as LEVELS_EXAMPLE
+from spriteboard.mario.levels import LOCAL as LEVELS_LOCAL
+from spriteboard.mario.levels import LevelCatalog
 from spriteboard.mario.scene import NotEnough
 from spriteboard.mario.touch import touching
-from spriteboard.scene import W, H
-from spriteboard.catalog import Catalog
+from spriteboard.scene import H, W
 from spriteboard.sheets import (
     MANIFEST,
     MAP_EXAMPLE,
@@ -64,14 +66,14 @@ from spriteboard.sheets import (
 )
 
 sys.path.insert(0, str(HERE / "tools"))
-import game_editor  # noqa: E402
-import level_editor  # noqa: E402
-import scene_picker as picker  # noqa: E402
-import sheet_mapper  # noqa: E402
-import site_settings  # noqa: E402
-import sprite_picker  # noqa: E402
-import stages  # noqa: E402
-import tuning_editor  # noqa: E402
+import game_editor
+import level_editor
+import scene_picker as picker
+import sheet_mapper
+import site_settings
+import sprite_picker
+import stages
+import tuning_editor
 
 PAGE_DIR = HERE / "studio"
 PORT = 8890
@@ -136,7 +138,7 @@ class Board:
         self.cfg = cfg
         self.lock = threading.Lock()
         self.tz = local_zone(cfg.get("timezone"))
-        self.games = [g for g in (cfg.get("games") or GAMES)]
+        self.games = list(cfg.get("games") or GAMES)
         self.now = datetime.now(self.tz)
         # sim seconds of clock per second of game time (main.py's --speed)
         self.clock_rate = 1.0
@@ -241,7 +243,9 @@ class Board:
             self.stages[game] = stages.level_tree(game, level_of, cat)
             # (a map's world: its catalog level's, in the Games tab's order)
             worlds = stages.world_names(game, cat)
-            for n, (sheet, folder, title) in enumerate(stages.stages_in_order(game, level_of, cat)):
+            for n, (sheet, _folder, _title) in enumerate(
+                stages.stages_in_order(game, level_of, cat)
+            ):
                 self.stage_at[sheet] = (n, worlds.get(level_of.get(sheet), "Other maps"), sheet)
         sheet_of = {
             (lv.get("game", "SMB1"), lv.get("name", "")): lv.get("sheet")
@@ -1224,8 +1228,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.running.release()
         return self._json(
             {
-                "ok": all(st["code"] == 0 for st in steps)
-                and len(steps) == len(argvs)
+                "ok": (all(st["code"] == 0 for st in steps) and len(steps) == len(argvs))
                 or action == "status",
                 "steps": steps,
                 "mock": self.mock_commands,

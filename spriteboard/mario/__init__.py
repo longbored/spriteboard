@@ -41,4 +41,4 @@ from .common import _visible, art_height, minute_of
 from .scene import THEME_FILE, MarioScene
 
 # What's used from outside as spriteboard.mario.<name> (the studio, main.py, demo.py, the tools)
-__all__ = ["MarioScene", "THEME_FILE", "W", "_visible", "art_height", "minute_of"]
+__all__ = ["THEME_FILE", "MarioScene", "W", "_visible", "art_height", "minute_of"]

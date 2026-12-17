@@ -12,12 +12,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scene_picker import dump  # noqa: E402
-from sprite_picker import THEME, _write  # noqa: E402
-from spriteboard.mario import games as g  # noqa: E402
-from spriteboard.mario.enemies import enemy_class  # noqa: E402
-from spriteboard.mario.settings import PANEL, Tune, settings_of  # noqa: E402
-from spriteboard.sheets import load_theme  # noqa: E402
+from scene_picker import dump
+from sprite_picker import THEME, _write
+
+from spriteboard.mario import games as g
+from spriteboard.mario.enemies import enemy_class
+from spriteboard.mario.settings import PANEL, Tune, settings_of
+from spriteboard.sheets import load_theme
 
 GAMES = ("SMB1", "SMB3", "SMW")
 

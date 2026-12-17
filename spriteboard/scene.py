@@ -51,7 +51,10 @@ class Scene:
             x = {"left": 1, "right": W - 1 - tw, "center": (W - tw) // 2}[corner.split("-")[-1]]
             y = 1 if corner.startswith("top") else H - 1 - th
         if self.clock_size in font.HUD:
-            draw = lambda *a, **k: font.draw_hud(self.clock_size, *a, **k)
+
+            def draw(*a, **k):
+                return font.draw_hud(self.clock_size, *a, **k)
+
             if not font.HUD[self.clock_size][2]:
                 # digits with no outline (SMB1's) fill the box the outlined ones'
                 # outlines reach, so they line up with them in the corner

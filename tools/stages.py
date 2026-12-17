@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from spriteboard.sheets import find_sheet, sheet_ids  # noqa: E402
+from spriteboard.sheets import find_sheet, sheet_ids
 
 # Not stages to pick from: the moving parts of a level (games.example.json marks each image
 # "role": "moving"; these names catch one not marked yet), and Japanese versions (SMW's).

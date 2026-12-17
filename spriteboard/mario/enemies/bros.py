@@ -32,10 +32,10 @@ from PIL import ImageOps
 
 from ...scene import GROUND_Y, W
 from ..common import (
-    art_height,
     SAFE_GAP,
     STAND_MAX,
     STAND_MIN,
+    art_height,
     edge_gap,
     fit_height,
     frames,
@@ -122,7 +122,7 @@ class Thrower(Enemy):
         h = self.hero
         if h is None or h.airborne or h.state not in ("idle", "watch", "walk", "hunt"):
             return False
-        return dodgeable(h, self.threats() + [m])
+        return dodgeable(h, [*self.threats(), m])
 
     # --- moving -----------------------------------------------------------------------
     def update(self, dt):
@@ -263,7 +263,8 @@ class Bro(Thrower):
         Frames("boomerang", "a Boomerang Bro's boomerang, spinning", many=True),
         Frames("fireball", "a Fire Bro's fireball", many=True),
     )
-    SETTINGS = Thrower.SETTINGS + (
+    SETTINGS = (
+        *Thrower.SETTINGS,
         Setting(
             "keep_away",
             22,
@@ -321,7 +322,8 @@ class Bro(Thrower):
             game=PANEL,
         ),
     )
-    DIFFERS = Thrower.DIFFERS + (
+    DIFFERS = (
+        *Thrower.DIFFERS,
         "It walks on from off the panel's edge (in the game it's already in the level).",
         "If it has held a throw 3 s for want of a way out, it throws no more (the game "
         "never holds one).",
@@ -678,7 +680,8 @@ class Spike(Thrower):
         Frames("throw", "throwing it", many=True),
         Frames("ball", "the spike ball", need=True, many=True),
     )
-    SETTINGS = Thrower.SETTINGS + (
+    SETTINGS = (
+        *Thrower.SETTINGS,
         Setting("speed", slowed(30), "px/s", "walking (SMB3: 1/2 px a frame)"),
         Setting(
             "pull",
@@ -691,7 +694,8 @@ class Spike(Thrower):
         Setting("throws", (1, 2), "", "balls he throws before coming for him", game=PANEL),
         Setting("gap", (20, 32), "px", "how far off him he stops to throw", game=PANEL),
     )
-    DIFFERS = Thrower.DIFFERS + (
+    DIFFERS = (
+        *Thrower.DIFFERS,
         "He stays stopped between his throws; in the game he walks on between them "
         "(after his last he does here too).",
         "His ball flies 2 px higher than the game's, to clear small Mario's head (a "
@@ -817,7 +821,8 @@ class BusterBeetle(Thrower):
         Frames("block", "the ice block, held overhead and thrown", need=True, many=False),
         Frames("throw", "throwing it", many=True),
     )
-    SETTINGS = Thrower.SETTINGS + (
+    SETTINGS = (
+        *Thrower.SETTINGS,
         Setting(
             "speed",
             slowed(60),
@@ -838,7 +843,8 @@ class BusterBeetle(Thrower):
             "it stands, arms down, thrown, before it runs on (SMB3: the rest of that timer, 16 frames: bros.py's Buster)",
         ),
     )
-    DIFFERS = Thrower.DIFFERS + (
+    DIFFERS = (
+        *Thrower.DIFFERS,
         "It stops to throw where its block comes down just short of the hero, who's "
         "stepped over to the far edge for it.",
         "It comes on already holding its block (the game: it picks one up off the floor).",
@@ -986,7 +992,8 @@ class Ptooie(Thrower):
     )
     LONG = False
     star_hits = True
-    SETTINGS = Thrower.SETTINGS + (
+    SETTINGS = (
+        *Thrower.SETTINGS,
         Setting("speed", slowed(30), "px/s", "walking (SMB3: 1/2 px a frame)"),
         Setting("about", (4.0, 7.0), "s", "it's about before walking back off", game=PANEL),
         Setting("in", (4, 20), "px", "how far in it walks", game=PANEL),
@@ -1064,7 +1071,7 @@ class Ptooie(Thrower):
             self.state = "leave"
         if self.state == "juggle":
             lo, hi = self._pace_range()
-            if self.x >= hi and self.stroll > 0 or self.x <= lo and self.stroll < 0:
+            if (self.x >= hi and self.stroll > 0) or (self.x <= lo and self.stroll < 0):
                 self.stroll = -self.stroll  # (turning back, as at a wall)
         # its ball, a game frame at a time
         self.ticks += dt / GAME_FRAME
@@ -1078,7 +1085,9 @@ class Ptooie(Thrower):
         # frames for 128, then not for 128)
         if self.state == "juggle" and (self.frame_n + self.entropy) & 0x9F == 0:
             lo, hi = self._pace_range()
-            if not (self.x >= hi - 1 and self.stroll < 0 or self.x <= lo + 1 and self.stroll > 0):
+            if not (
+                (self.x >= hi - 1 and self.stroll < 0) or (self.x <= lo + 1 and self.stroll > 0)
+            ):
                 self.stroll = -self.stroll  # (not back out at an end it just turned at)
         if self.blow and self.frame_n % 2 == 0:
             self.blow -= 1

@@ -237,6 +237,9 @@ with the game's value, and add it to BEHAVIOR.md's list of differences.
 
 ## Checking a change
 
+- **Ruff** (settings in `pyproject.toml`): `.venv/bin/ruff check .` and
+  `.venv/bin/ruff format .`, before every commit. The tuning tables in `games.py` are
+  kept by hand (`# fmt: off`): the studio reads the comment beside each value.
 - **`tools/golden.py`:** a fingerprint of everything the theme draws, over 607
   seeded runs: every enemy in every scene, 15 minutes of free play per game, and
   every level over a minute change.

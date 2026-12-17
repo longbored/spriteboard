@@ -16,18 +16,19 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import level_editor  # noqa: E402
-import stages  # noqa: E402
-from sheets import Uses, pages, unlocks  # noqa: E402
-from spriteboard.catalog import GAMES, game_of  # noqa: E402
-from spriteboard.mario.levels import LevelCatalog  # noqa: E402
+import level_editor
+import stages
+from sheets import Uses, pages, unlocks
+
+from spriteboard.catalog import GAMES, game_of
+from spriteboard.mario.levels import LevelCatalog
 from spriteboard.sheets import (
     BUILT,
     MAP_EXAMPLE,
     SPRITES_DIR,
     find_sheet,
     load_characters,
-    load_theme,  # noqa: E402
+    load_theme,
     set_sheet,
     sheet_map,
     sprites_dir,
@@ -141,7 +142,7 @@ def boxes(sid):
                 for key in ("frames", "frame", "label", "underground", "castle"):
                     if key in obj:
                         origins(obj[key], size)
-                for x, lo, hi, *row in obj.get("pieces", []):
+                for x, _lo, _hi, *row in obj.get("pieces", []):
                     out.append(
                         [
                             x,

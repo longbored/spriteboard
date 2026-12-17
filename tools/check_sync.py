@@ -5,18 +5,21 @@ be timed to it: ghost houses, and the scene after one).
 
     .venv/bin/python tools/check_sync.py [--game SMB1]"""
 
-import sys, random, collections
+import collections
 import os
+import random
+import sys
 
 # the same run every time (set order, string hashes)
 if os.environ.get("PYTHONHASHSEED") != "0":
     os.environ["PYTHONHASHSEED"] = "0"
-    os.execv(sys.executable, [sys.executable] + sys.argv)
+    os.execv(sys.executable, [sys.executable, *sys.argv])
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+
 from spriteboard.mario import MarioScene, minute_of
 from spriteboard.sheets import load_cast
 
@@ -31,7 +34,7 @@ for hour, label, seed in ((20, "run 1", 3), (11, "run 2", 4)):
     popped = [False]
     orig = sc._clock_pop
 
-    def spy(now, orig=orig):
+    def spy(now, orig=orig, popped=popped):
         popped[0] = True
         orig(now)
 

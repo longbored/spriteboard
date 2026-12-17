@@ -384,7 +384,10 @@ class Bomber(WingedMixin, Enemy):
         3 px off his back edge to 12 px in, in 32 frames, and up and down from his head
         down 15 px, in 128 (each by the count it's kept since it was dropped)."""
         n = int(m[5] / gf(1))
-        tri = lambda k: k if k < 16 else 31 - k  # 0..15..0
+
+        def tri(k):
+            return k if k < 16 else 31 - k  # 0..15..0
+
         down = tri((n >> 2) & 31) * min(1.0, max(self.hero_h - 8, 0) / 15)
         return self.hero_x - 3 + tri(n & 31), self.hero_lift + self.hero_h - down - 8
 

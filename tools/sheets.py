@@ -24,15 +24,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from spriteboard.catalog import GAMES, game_of  # noqa: E402
-from spriteboard.mario.levels import LevelCatalog  # noqa: E402
+from spriteboard.catalog import GAMES, game_of
+from spriteboard.mario.levels import LevelCatalog
 from spriteboard.sheets import (
     BUILT,
     SPRITES_DIR,
     find_sheet,
     load_characters,
     load_theme,
-    sheet_map,  # noqa: E402
+    sheet_map,
     use_sheets,
 )
 

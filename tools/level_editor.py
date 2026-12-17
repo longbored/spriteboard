@@ -19,8 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import smw  # noqa: E402
-from spriteboard.catalog import game_of  # noqa: E402
+import smw
+
+from spriteboard.catalog import game_of
 from spriteboard.mario.levels import (
     EXAMPLE,
     FACTS,
@@ -28,7 +29,7 @@ from spriteboard.mario.levels import (
     MAP_FACTS,
     MOTION_KEYS,
     SMW_SKY,
-    LevelCatalog,  # noqa: E402
+    LevelCatalog,
     image_size,
 )
 
@@ -68,7 +69,7 @@ def _skip(t, i):
             if c == '"':
                 i = _string_end(t, i)
                 continue
-            depth += c in "{[" and 1 or c in "}]" and -1 or 0
+            depth += (c in "{[") - (c in "}]")
             i += 1
             if depth == 0:
                 return i
@@ -520,7 +521,7 @@ def clean_motion(motion, cat, sheet):
             lo, hi = (int(v) for v in motion["range"])
             start = int(motion.get("start", 0))
         except (KeyError, TypeError, ValueError):
-            raise ValueError("range is two numbers, and start a number")
+            raise ValueError("range is two numbers, and start a number") from None
         if lo > hi:
             raise ValueError("the range's smallest offset is more than its largest")
         if not lo <= start <= hi:
@@ -530,7 +531,7 @@ def clean_motion(motion, cat, sheet):
             try:
                 path = [[int(a), int(b)] for a, b in motion["path"]]
             except (TypeError, ValueError):
-                raise ValueError("path is a list of [camera x, offset]")
+                raise ValueError("path is a list of [camera x, offset]") from None
             if sorted(p[0] for p in path) != [p[0] for p in path] or len(
                 {p[0] for p in path}
             ) != len(path):
@@ -541,7 +542,7 @@ def clean_motion(motion, cat, sheet):
         try:
             drift = float(motion["drift"])
         except (TypeError, ValueError):
-            raise ValueError("drift is a number of px a game frame (-1: left)")
+            raise ValueError("drift is a number of px a game frame (-1: left)") from None
         out["drift"] = int(drift) if drift == int(drift) else drift
     out["about"] = " ".join(str(motion.get("about") or "").split())
     if not out["about"]:

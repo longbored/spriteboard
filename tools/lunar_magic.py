@@ -29,9 +29,10 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import smw  # noqa: E402
-import stages  # noqa: E402
-from spriteboard.sheets import open_sheet  # noqa: E402
+import smw
+import stages
+
+from spriteboard.sheets import open_sheet
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "spriteboard" / "sprites"

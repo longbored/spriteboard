@@ -12,6 +12,7 @@ from .common import (
     SAFE_GAP,
     STAND_MAX,
     STAND_MIN,
+    _hue_shift,
     air_time,
     arc,
     art_height,
@@ -19,7 +20,6 @@ from .common import (
     edge_gap,
     flight,
 )
-from .common import _hue_shift
 from .dodge import (
     ACT_WITHIN,
     HOPS,
@@ -695,11 +695,8 @@ class Hero:
         x = self.x if x is None else x
         lo, hi = self._walk_span()
         to = x + v * t
-        if v < 0:
-            # (a man already past the end is not pulled back to it)
-            to = max(to, min(lo, x))
-        else:
-            to = min(to, max(hi, x))
+        # (a man already past the end is not pulled back to it)
+        to = max(to, min(lo, x)) if v < 0 else min(to, max(hi, x))
         return to - x
 
     def _splash(self, dt):
@@ -1260,9 +1257,12 @@ class Hero:
             else:
                 if left > DONUT_STEP / self._donut_speed:
                     return
-                if self.state in ("walk", "idle") and not self._floor_spots():
-                    if self._lifts_only(enemy, before):
-                        return
+                if (
+                    self.state in ("walk", "idle")
+                    and not self._floor_spots()
+                    and self._lifts_only(enemy, before)
+                ):
+                    return
                 if (
                     self.state in ("watch", "hunt")
                     and not self._floor_spots()
@@ -1920,7 +1920,7 @@ class Hero:
         ok = [
             o
             for o in sorted(hops, key=lambda o: (o[0][0], o[0][1] != 0))
-            if any(clears(o[1], w) for w in (0.0,) + LATER)
+            if any(clears(o[1], w) for w in (0.0, *LATER))
         ]
         if not ok:
             # no way clear: the longest
@@ -2064,7 +2064,7 @@ class Hero:
             return
         # (a hopper's: as high as it hops)
         h = getattr(e, "top_max", e.lift + e.height)
-        gap, middle, side, closing, t_up, t_down = self._takeoff(h, e.frame.w, self._approach(e))
+        _gap, middle, side, closing, t_up, t_down = self._takeoff(h, e.frame.w, self._approach(e))
         approach = self._approach(e)
         comes = (
             f"his run ({self.top_speed:.0f} px/s) and its walk at him ({approach:.0f} px/s)"
@@ -2417,7 +2417,7 @@ class Hero:
         if not self.can("duck") or self.airborne or not enemy:
             return False
         low, high = art_height(look.duck), art_height(look.stand) + 2
-        for sx, slift, sd, age in enemy.shots:  # a bone, magic or a baseball coming over
+        for sx, slift, _sd, _age in enemy.shots:  # a bone, magic or a baseball coming over
             if (
                 edge_gap(self.x, sx - enemy.shot_span, 2 * enemy.shot_span) < 4
                 and low <= slift < high

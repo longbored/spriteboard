@@ -12,16 +12,20 @@ Prints the number of runs, then one line per (level, enemy) with anything flagge
 "Never really on screen" goes by what the enemy draws (`in_view`): for Bowser's
 fireballs, the flames, not their source at the room's edge."""
 
-import sys, random, collections, traceback, zlib
+import collections
 import os
+import random
+import sys
+import traceback
+import zlib
 
 # the same run every time (set order, string hashes)
 if os.environ.get("PYTHONHASHSEED") != "0":
     os.environ["PYTHONHASHSEED"] = "0"
-    os.execv(sys.executable, [sys.executable] + sys.argv)
+    os.execv(sys.executable, [sys.executable, *sys.argv])
 from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import spriteboard.mario as m
@@ -82,7 +86,7 @@ for li, lv in enumerate(sc.levels):
                     last = None
                     touch = 0
                     shot_hits = 0
-                    for n in range(30 * 30):
+                    for _n in range(30 * 30):
                         t += 1 / 30
                         sc.render(t0 + timedelta(seconds=t), 1 / 30)
                         h, e = sc.hero, sc.enemy
@@ -101,17 +105,17 @@ for li, lv in enumerate(sc.levels):
                                 else m.art_height(h.look.stand)
                             )
                             # what a thrower threw (and the thrower itself, while it's not to be stomped)
-                            if hasattr(e, "hazards") and e.state != "fall":
-                                if any(
-                                    x < h.x + 14
-                                    and x + w > h.x + 2
-                                    and lift < h.lift + hh
-                                    and lift + hh2 > h.lift
-                                    for x, lift, w, hh2 in e.hazards()
-                                ):
-                                    shot_hits += 1
+                            threw = hasattr(e, "hazards") and e.state != "fall"
+                            if threw and any(
+                                x < h.x + 14
+                                and x + w > h.x + 2
+                                and lift < h.lift + hh
+                                and lift + hh2 > h.lift
+                                for x, lift, w, hh2 in e.hazards()
+                            ):
+                                shot_hits += 1
                             if e.shots:
-                                for sx, sl, sd, age in e.shots:
+                                for sx, sl, _sd, _age in e.shots:
                                     if e.shot_hits(sx, sl, h.x, h.lift, hh):
                                         shot_hits += 1
                         # any of it drawn over any of him, short of a stomp or what's harmless (touch.py)
@@ -187,9 +191,8 @@ for li, lv in enumerate(sc.levels):
                             issues[key].append(
                                 "he stood over a donut lift that was falling or gone"
                             )
-                    if any(fall) or any(gone):
-                        if sc.enemy is not None:
-                            issues[key].append("an enemy came in while a donut lift was out")
+                    if (any(fall) or any(gone)) and sc.enemy is not None:
+                        issues[key].append("an enemy came in while a donut lift was out")
                     was = fall
             except Exception as ex:
                 issues[key].append(

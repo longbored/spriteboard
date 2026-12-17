@@ -28,7 +28,7 @@ TOP_SPEED = 4  # 1/16 px a game frame
 WAIT_TICKS = 0x4B  # steps of the timer, one every STEP_EVERY frames, at each end
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def cycle(start, upper, lower):
     """(lead, loop): the image's offset (whole px, as the game scrolls it) at the end of each game
     frame, from a start at offset `start` (the water at rest, about to rise), then a loop that goes on

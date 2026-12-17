@@ -45,15 +45,16 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scene_picker import dump  # noqa: E402
-from spriteboard.catalog import VARIANTS, Catalog, game_of, prefix  # noqa: E402
-from spriteboard.mario.levels import LevelCatalog  # noqa: E402
+from scene_picker import dump
+
+from spriteboard.catalog import VARIANTS, Catalog, game_of, prefix
+from spriteboard.mario.levels import LevelCatalog
 from spriteboard.sheets import (
     find_sheet,
     load_theme,
     set_sprite,
     sheet_ids,
-    sprite_diff,  # noqa: E402
+    sprite_diff,
     sprite_overrides,
 )
 
@@ -148,7 +149,10 @@ def _effects(theme):
 def _effect_spec(effect, page):
     """The page's entry back in the effect's own shape (raises ValueError if it won't do)."""
     size = page["size"]
-    full = lambda o: list(o) if len(o) == 4 else [o[0], o[1], size[0], size[1]]
+
+    def full(o):
+        return list(o) if len(o) == 4 else [o[0], o[1], size[0], size[1]]
+
     frames = page["frames"]
     out = {k: page[k] for k in ("_comment", "sheet", "transparent") if k in page}
     if effect == "bubble":
@@ -202,7 +206,7 @@ def _save_effect(req, to):
         """out in the order the entry had its keys, keeping any the page doesn't edit."""
         old = old or {}
         merged = {
-            k: out[k] if k in out else v
+            k: out.get(k, v)
             for k, v in old.items()
             if k in out or k not in ("_comment", "sheet", "transparent", "frame", "frames")
         }
@@ -257,12 +261,12 @@ def state():
         f
         for e in entries
         for spec in [e["spec"]] + [e["spec"][v] for v in VARIANTS if v in e["spec"]]
-        for f in (spec["frames"] if "frames" in spec else spec)
+        for f in (spec.get("frames", spec))
     )
     others = Counter(k for e in entries for k in e["spec"] if k not in FORM_KEYS)
     families = sorted({e["spec"]["family"] for e in entries if "family" in e["spec"]})
-    from spriteboard.mario.games import tuning
     from spriteboard.mario.enemies.base import PUFF_FRAME
+    from spriteboard.mario.games import tuning
 
     rates = {
         g: {"splash": tuning(g).SPLASH_FRAME, "spray": tuning(g).SPRAY_FRAME, "puff": PUFF_FRAME}
@@ -479,8 +483,9 @@ def replay(sc, req):
     import random
     from datetime import datetime, timedelta
     from zoneinfo import ZoneInfo
-    from spriteboard.scene import W, H
+
     from spriteboard.mario.touch import touching
+    from spriteboard.scene import H, W
 
     kind, spec = req["name"], req["spec"]
     _check("enemy", kind, spec)

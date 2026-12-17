@@ -371,7 +371,7 @@ def after_deploy(env, at, path, ssh):
         return None
     check_env("DEPLOY_AFTER", cmd)
     folder = path[2:] if path.startswith("~/") else "." if path == "~" else path
-    return ssh + [at, f"cd {shlex.quote(folder)} && {cmd}"]
+    return [*ssh, at, f"cd {shlex.quote(folder)} && {cmd}"]
 
 
 def target(env):
@@ -427,13 +427,13 @@ def commands(action, env, config_path=None, dry_run=False, config_too=False):
         return out
     if action == "restart_remote":
         return [
-            ssh + [at, "sudo", "-n", "systemctl", "restart", service],
-            ssh + [at, "systemctl", "is-active", service],
+            [*ssh, at, "sudo", "-n", "systemctl", "restart", service],
+            [*ssh, at, "systemctl", "is-active", service],
         ]
     if action == "status_remote":
         return [
-            ssh + [at, "systemctl", "is-active", service],
-            ssh + [at, "journalctl", "-u", service, "-n", "40", "--no-pager"],
+            [*ssh, at, "systemctl", "is-active", service],
+            [*ssh, at, "journalctl", "-u", service, "-n", "40", "--no-pager"],
         ]
     raise ValueError(f"no action {action!r}")
 

@@ -16,7 +16,6 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-
 PREFIX = "SNES - Super Mario World - "
 
 STILL = "smw/backgrounds/backgrounds"
@@ -139,7 +138,7 @@ def panel(img, bg, frame):
     x, y, w, h = frame
     out = img.crop((x, y, x + w, y + h)).convert("RGB")
     if "under" in bg:
-        ux, uy, uw, uh = bg["under"]
+        ux, uy, _uw, _uh = bg["under"]
         a, under = np.asarray(out), np.asarray(img.crop((ux, uy, ux + w, uy + h)).convert("RGB"))
         out = Image.fromarray(np.where((a == PLACEHOLDER).all(2, keepdims=True), under, a))
     return out
@@ -532,7 +531,12 @@ def default_enemies(sheet, underwater=False):
 TILES = "smw/misc/foreground-tiles-animated"
 TILE_KEY = (248, 0, 248)
 TILE_FPS = 7.5  # one step every 8 game frames
-_ROW = lambda y, xs, w=16, h=16: [[x, y, w, h] for x in xs]
+
+
+def _ROW(y, xs, w=16, h=16):
+    return [[x, y, w, h] for x in xs]
+
+
 TILE_ANIMS = {
     # berries in the bushes (a whole tile, leaves and all), played 1-2-3-2
     "berry_red": _ROW(24, (8, 32, 56, 32)),
@@ -558,13 +562,13 @@ def find_tiles(stage, tiles):
     stage: RGBA array of the stage sheet; tiles: RGB array of TILES."""
     import numpy as np
 
-    pack = lambda a: (
-        (a[..., 0].astype(np.int32) << 16) | (a[..., 1].astype(np.int32) << 8) | a[..., 2]
-    )
+    def pack(a):
+        return (a[..., 0].astype(np.int32) << 16) | (a[..., 1].astype(np.int32) << 8) | a[..., 2]
+
     P = np.where(stage[..., 3] > 0, pack(stage), -1)
     H, W = P.shape
     colors, counts = np.unique(P, return_counts=True)
-    count = dict(zip(colors.tolist(), counts.tolist()))
+    count = dict(zip(colors.tolist(), counts.tolist(), strict=False))
     found = []
     for name, frames in TILE_ANIMS.items():
         hits = set()
@@ -586,7 +590,7 @@ def find_tiles(stage, tiles):
                     continue
                 keep = P[cy + py, cx + px] == T[py, px]
                 cy, cx = cy[keep], cx[keep]
-            hits.update(zip(cx.tolist(), cy.tolist()))
+            hits.update(zip(cx.tolist(), cy.tolist(), strict=False))
         found += [[x, y, name] for x, y in sorted(hits)]
     return found
 

@@ -27,13 +27,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import level_editor  # noqa: E402
-import sheet_mapper  # noqa: E402
-from level_editor import _own_sheets, _read, render_sheets, render_worlds, set_path, target  # noqa: E402
-from sheets import Uses, pages, unlocks  # noqa: E402
-from spriteboard.catalog import Catalog, game_of, prefix  # noqa: E402
-from spriteboard.mario.levels import DETAILS, EXAMPLE, LOCAL, SMW_SKY, LevelCatalog, image_size  # noqa: E402
-from spriteboard.sheets import SPRITES_DIR, local_map, set_sheet, sheet_map, sprites_dir  # noqa: E402
+import level_editor
+import sheet_mapper
+from level_editor import _own_sheets, _read, render_sheets, render_worlds, set_path, target
+from sheets import Uses, pages, unlocks
+
+from spriteboard.catalog import Catalog, game_of, prefix
+from spriteboard.mario.levels import DETAILS, EXAMPLE, LOCAL, SMW_SKY, LevelCatalog, image_size
+from spriteboard.sheets import SPRITES_DIR, local_map, set_sheet, sheet_map, sprites_dir
 
 THEME = ROOT / "spriteboard" / "sprites" / "mario.json"
 GROUP_KEYS = ("name", "indoor", "about", "enemies")
@@ -298,9 +299,9 @@ def save(req):
     # its details
     for key in DETAILS:
         value = str(req.get(key) or "").strip()
-        if to == "repo" or value != example.get(key, "") or key in own:
-            if value or key in own:
-                text = set_path(text, ["games", game, key], json.dumps(value, ensure_ascii=False))
+        changed = to == "repo" or value != example.get(key, "") or key in own
+        if changed and (value or key in own):
+            text = set_path(text, ["games", game, key], json.dumps(value, ensure_ascii=False))
     # its groups
     if to == "repo":
         text = set_path(text, ["games", game, "groups"], render_groups(groups))

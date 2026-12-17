@@ -1,6 +1,7 @@
 """The Mario theme's scene: the levels and their scenes, sending enemies in, the
 minute sync, and moving on from scene to scene."""
 
+import contextlib
 import json
 import logging
 import math
@@ -11,10 +12,11 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 from .. import font
-from ..scene import GROUND_Y, Scene, W, H, clamp
 from ..catalog import VARIANTS, Catalog, game_of
+from ..scene import GROUND_Y, H, Scene, W, clamp
 from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme
 from ..sprites import Sprite
+from . import floating, tide
 from .common import (
     FPS,
     HERO_W,
@@ -28,7 +30,6 @@ from .common import (
     minute_of,
 )
 from .enemies import SKIP, enemy_class, make_enemy
-from . import floating, tide
 from .games import local_overrides, repo_overrides, tuning, use_overrides
 from .hero import FEET, Hero
 from .levels import LevelCatalog
@@ -193,10 +194,9 @@ class MarioScene(Scene):
         if scenes_file.exists():  # scenes built from the tileset
             data = json.loads(scenes_file.read_text())
             for sc in data["scenes"]:
-                try:
+                # (one that can't be is cut from its level map instead, if that's here)
+                with contextlib.suppress(MissingSheet):
                     self._build_scene(sc, data, sheet, built, donuts, donut_tiles)
-                except MissingSheet:
-                    pass  # (not built: cut from its level map instead, if that's here)
 
         def on_foot(kinds):
             return [
@@ -416,13 +416,14 @@ class MarioScene(Scene):
         }
         for game, spec in theme.get("games", {}).items():
             if "oneup" in spec:
+                # (not another sheet's colors)
                 base = {
                     k: v
                     for k, v in theme.get("oneup", {}).items()
                     if k not in ("underground", "underwater")
                 }
-                # (not another sheet's colors)
-                one = optional(f"{game} 1-up", lambda: oneup(dict(base, **spec["oneup"])))
+                own = {**base, **spec["oneup"]}
+                one = optional(f"{game} 1-up", lambda own=own: oneup(own))
                 if one:
                     self.oneups[game] = one
         # the star, for a game that has one ("games": {"SMW": {"star": ...}})
@@ -432,7 +433,7 @@ class MarioScene(Scene):
                 st = spec["star"]
                 star = optional(
                     f"{game} star",
-                    lambda: [
+                    lambda st=st: [
                         _cut(source(st), o, st["size"], st.get("transparent")) for o in st["frames"]
                     ],
                 )
@@ -459,7 +460,9 @@ class MarioScene(Scene):
                 spec = gspec["bubble"]
                 bubble = optional(
                     f"{game} bubble",
-                    lambda: _cut(source(spec), spec["frame"], None, spec.get("transparent")),
+                    lambda spec=spec: _cut(
+                        source(spec), spec["frame"], None, spec.get("transparent")
+                    ),
                 )
                 if bubble:
                     self.game_bubbles[game] = bubble
@@ -477,7 +480,7 @@ class MarioScene(Scene):
                     spec = gspec[key]
                     fx = optional(
                         f"{game} {key}",
-                        lambda: [
+                        lambda spec=spec: [
                             [
                                 _cut(source(spec), f, None, spec.get("transparent"))
                                 for f in (step if isinstance(step[0], list) else [step])
@@ -494,7 +497,7 @@ class MarioScene(Scene):
                 spec = gspec["digits"]
                 cells = optional(
                     f"{game} digits",
-                    lambda: {
+                    lambda spec=spec: {
                         d: source(spec).crop((x, y, x + w, y + h))
                         for d, (x, y, w, h) in spec["frames"].items()
                     },
@@ -567,7 +570,10 @@ class MarioScene(Scene):
         key = (sc["level"], sc["x"], sc["top"])
         if "image" in sc:  # SMW: over its own background, cut whole
             atlas = sheet(sc["image"])
-            cut = lambda xy: atlas.crop((xy[0], xy[1], xy[0] + W, xy[1] + H))
+
+            def cut(xy):
+                return atlas.crop((xy[0], xy[1], xy[0] + W, xy[1] + H))
+
             fg = self._from_tiles(sheet(sc["tileset"]), sc, sheet, black=False, see_through=())
             steps = (
                 self._animate(fg, sc["anims"], data["tile_anims"], sheet) if "anims" in sc else None
@@ -808,7 +814,10 @@ class MarioScene(Scene):
     def _save_playlist(self):
         if not self.playlist_file:
             return
-        key = lambda lp: self.levels[lp[0]]["pieces"][lp[1]][5]
+
+        def key(lp):
+            return self.levels[lp[0]]["pieces"][lp[1]][5]
+
         path = Path(self.playlist_file)
         tmp = path.with_name(path.name + ".tmp")
         try:
@@ -939,7 +948,7 @@ class MarioScene(Scene):
         """The panel row of an SMW water overlay's top now (the top of its wave row: the game's swimmable
         surface, SMWDisX bank_00.asm:4219, bank_05.asm:1925), at its offset down from where the map has it at
         rest: the scene's, or the tide's now. Negative: above the panel."""
-        _, x, top = self.level["pieces"][self.piece_i][5]
+        _, _x, top = self.level["pieces"][self.piece_i][5]
         off = (
             tide.offset(water["offset"], *water["tide"], self.on_piece)
             if "tide" in water
@@ -1093,9 +1102,7 @@ class MarioScene(Scene):
         """The level's doors and pipes ([kind, x, width] on the stage) all in this scene."""
         px = self.level["pieces"][self.piece_i][5][1]
         return [
-            (kind, x - px, w)
-            for kind, x, w in self.level.get("exits", [])
-            if 0 <= x - px and x - px + w <= W
+            (kind, x - px, w) for kind, x, w in self.level.get("exits", []) if 0 <= x - px <= W - w
         ]
 
     @property
@@ -1632,7 +1639,7 @@ class MarioScene(Scene):
         """An SMW water overlay (scenes.json "water") in front of everything: its 16 px column tiled across,
         drifting by its "drift" (px a game frame, slowed like the fish's), at its offset down from where the map has
         it at rest: the scene's, or the tide's now."""
-        _, x, top = self.level["pieces"][self.piece_i][5]
+        _, x, _top = self.level["pieces"][self.piece_i][5]
         shift = int(self.t * -water["drift"] * FPS * DRIFT_SCALE)
         phase = (x + shift) % 16
         im = water["wide"].crop((phase, 0, phase + W, water["wide"].height))
@@ -1668,7 +1675,9 @@ class MarioScene(Scene):
             im = im.copy()
             for box, _ in gaps:
                 im.paste((0, 0, 0, 255 if self.floor["dark"] else 0), box)
-        shaking = [d for d, t in zip(self.floor["donuts"], self.hero.donut_t) if t > 0]
+        shaking = [
+            d for d, t in zip(self.floor["donuts"], self.hero.donut_t, strict=False) if t > 0
+        ]
         behind = img.copy() if shaking else None
         img.paste(im, (0, 0), im)
         if shaking and int(self.t / PANEL_FRAME) % 2:
@@ -1727,9 +1736,9 @@ def _water_band(spec, src):
     cut from src; with none, one step of flat blue under a green line."""
     width = W + 16
     if spec is None:
-        band = Image.new("RGBA", (width, WATER_ROWS), WATER_BLUE + (255,))
+        band = Image.new("RGBA", (width, WATER_ROWS), (*WATER_BLUE, 255))
         for x in range(width):
-            band.putpixel((x, 0), WATER_GREEN + (255,))
+            band.putpixel((x, 0), (*WATER_GREEN, 255))
         return [band], 1.0
     body = _cut(src, spec["body"], (16, 16), None).get()  # (opaque: no see-through color)
     steps = []

@@ -53,7 +53,7 @@ RISES = {"feet": 2, "head": 2, "under": 1}
 HEAD_CLEAR = 5  # px of water over his head, at "head"
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def cycle(limit=LIMIT[0], low=LIMIT[1]):
     """PosV (px) at the end of each game frame of one rise and fall, turning at `limit`
     (the game's 148: CYCLE_FRAMES frames) and at `low` (the game's 234). The fraction is kept
@@ -76,7 +76,7 @@ def cycle(limit=LIMIT[0], low=LIMIT[1]):
     return tuple(out)
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def rise_to_pos(target, low=LIMIT[1]):
     """The rise (PosV a game frame, as cycle) whose water stops at PosV `target` (or just under it: the
     game's 8-frame steps stop it only every other px), the low turning point at `low`."""

@@ -12,6 +12,7 @@ ACROSS px, so its speeds across come out slowed (common.slowed), its speeds up a
 down rising() and its gravity pull(), as everything else's.
 """
 
+import itertools
 import math
 import random
 
@@ -176,7 +177,7 @@ def plans(hero, still=False):
                 out.append(
                     (
                         ("run", to),
-                        lambda t, to=to, d=d: (
+                        lambda t, to=to, d=d, run=run: (
                             x0 + d * min(run(t), abs(to - x0)) + hero.belt_drift(t, walking=True),
                             0.0,
                             stand,
@@ -193,7 +194,7 @@ def plans(hero, still=False):
             if hero.can("run")
             else ()
         )
-        for dx in (0,) if still else (0,) + DRIFT + runs + tuple(-r for r in DRIFT + runs):
+        for dx in (0,) if still else (0, *DRIFT, *runs, *tuple(-r for r in DRIFT + runs)):
             if dx and not lo <= x0 + dx <= hi:
                 continue
             out.append(
@@ -241,7 +242,7 @@ def dodgeable(hero, threats):
     # (two waits in a row that work, so it doesn't come down to a single moment)
     for _, how in options[1:]:
         ok = [first_hit(delayed(how, wait, hero.x, stand), threats) == math.inf for wait in LATER]
-        if any(a and b for a, b in zip(ok, ok[1:])):
+        if any(a and b for a, b in itertools.pairwise(ok)):
             return True
     return False
 

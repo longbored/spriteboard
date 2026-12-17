@@ -6,8 +6,7 @@ import math
 import random
 
 from ..scene import GROUND_Y, H, W
-from .common import CLEAR, SAFE_GAP, air_time, fit_height, frames, launch, pull, slowed
-from .common import _check
+from .common import CLEAR, SAFE_GAP, _check, air_time, fit_height, frames, launch, pull, slowed
 
 BALL_SPEED = slowed(90)  # 21: a Puntin' Chuck's football
 # A Thwimp's hop (SMW: 6 px a frame up and 1 across, gravity 3/16 going up and 8/16
@@ -148,7 +147,7 @@ def plan_football(x0, d, hx, hh):
         t += dur
 
     def path(t, hops=hops, times=times):
-        for (p, q, hgt), (t0, t1) in zip(hops, times):
+        for (p, q, hgt), (t0, t1) in zip(hops, times, strict=False):
             if t <= t1:
                 g = (t - t0) / (t1 - t0)
                 return p + (q - p) * g, hgt * 4 * g * (1 - g)
@@ -440,7 +439,7 @@ def plan_thwimp(hx, h, low, hop):
         x1 = random.uniform(lo, hi)
         segs = []  # (start, end, from x, to x, height)
 
-        def hops(xa, xb, hgt, n=None):
+        def hops(xa, xb, hgt, n=None, segs=segs):
             n = n or max(1, math.ceil(abs(xb - xa) / step))
             t = segs[-1][1] if segs else 0.0
             # up slow, down fast
@@ -450,7 +449,7 @@ def plan_thwimp(hx, h, low, hop):
                 segs.append((t, t + dur, a, b, hgt))
                 t += dur
 
-        def pause(x, p):
+        def pause(x, p, segs=segs):
             t = segs[-1][1]
             segs.append((t, t + p, x, x, 0))
 

@@ -38,7 +38,7 @@ from PIL import Image, ImageDraw
 from main import HERE, load_config, local_zone, make_matrix
 from spriteboard import font
 from spriteboard.mario import MarioScene
-from spriteboard.scene import W, H
+from spriteboard.scene import W
 from spriteboard.sheets import load_cast
 
 FPS = 20
@@ -83,7 +83,7 @@ def character_tests(scene):
     tests, seen = [], set()
     for li, lv in enumerate(scene.levels):
         for pi, piece in enumerate(lv["pieces"]):
-            indoor, underwater = piece[3], piece[4]
+            indoor = piece[3]
             look = lv["indoor"] if indoor else "outdoors"
             for kind in piece[9]["enemies"]:
                 variants = scene.enemy_kinds[kind][1]
@@ -133,10 +133,7 @@ def main():
     noon = datetime.now(tz).replace(hour=12, minute=0)
     step = 1 / FPS
 
-    if args.mode == "scenes":
-        items = scenes_list(scene)
-    else:
-        items = character_tests(scene)
+    items = scenes_list(scene) if args.mode == "scenes" else character_tests(scene)
 
     if args.sheet:
         cols = 6

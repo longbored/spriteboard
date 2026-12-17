@@ -48,6 +48,7 @@ pool is its group's "enemies"; the scene adds its level's and its own "enemies" 
 and takes off their "no_enemies" (MarioScene).
 """
 
+import itertools
 import json
 import logging
 from pathlib import Path
@@ -168,7 +169,7 @@ def path_offset(path, cam_x):
     pts = sorted(path)
     if cam_x <= pts[0][0]:
         return pts[0][1]
-    for (x0, v0), (x1, v1) in zip(pts, pts[1:]):
+    for (x0, v0), (x1, v1) in itertools.pairwise(pts):
         if cam_x <= x1:
             return round(v0 + (v1 - v0) * (cam_x - x0) / (x1 - x0))
     return pts[-1][1]

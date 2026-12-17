@@ -41,11 +41,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import level_editor  # noqa: E402
-import smw  # noqa: E402
-import stages  # noqa: E402
-from spriteboard.mario.levels import SMW_SKY, LevelCatalog  # noqa: E402
-from spriteboard.sheets import find_sheet, open_sheet  # noqa: E402
+import level_editor
+import smw
+import stages
+
+from spriteboard.mario.levels import SMW_SKY, LevelCatalog
+from spriteboard.sheets import find_sheet, open_sheet
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "spriteboard" / "sprites"
@@ -96,7 +97,7 @@ def state():
     cat = LevelCatalog()
     level_of = level_editor.sheet_levels(cat)
     for game in GAMES:
-        levels = {l["sheet"]: l for l in theme["levels"] if l.get("game", "SMB1") == game}
+        levels = {lv["sheet"]: lv for lv in theme["levels"] if lv.get("game", "SMB1") == game}
         maps = []
         # (a map's world: its catalog level's, in the Games tab's order)
         worlds = stages.world_names(game, cat)
@@ -189,7 +190,7 @@ def save(req):
     teal = [o.get("outlines") == "teal" for o in opts_in]
     pieces = [[int(x), int(lo), int(hi), int(top)] for x, lo, hi, top, *_ in req["pieces"]]
     levels = theme["levels"]
-    i = next((i for i, l in enumerate(levels) if l["sheet"] == sheet), None)
+    i = next((i for i, lv in enumerate(levels) if lv["sheet"] == sheet), None)
     if not pieces:
         if i is not None:
             del levels[i]
@@ -202,7 +203,7 @@ def save(req):
     part = LevelCatalog().moving_part(sheet) if game == "SMW" else None
     floating = bool(i is not None and levels[i].get("floating"))
     all_ice = all(v is True for v in ice)
-    for p, o, w, sk, v, tl in zip(pieces, opts_in, water, sunk, ice, teal):
+    for p, o, w, sk, v, tl in zip(pieces, opts_in, water, sunk, ice, teal, strict=False):
         opts = {}
         if any(sunk) and not all(sunk) and sk:
             opts["underwater"] = True  # the level isn't, this scene is
@@ -239,7 +240,7 @@ def save(req):
             if o.get(key):
                 # its own group, enemies added and held back (set in mario.json), kept
                 opts[key] = o[key]
-        rows.append(p + [opts] if opts else p if p[3] != top else p[:3])
+        rows.append([*p, opts] if opts else p if p[3] != top else p[:3])
     if i is None:
         level = {
             "name": req.get("name")

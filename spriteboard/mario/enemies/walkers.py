@@ -6,7 +6,7 @@ import math
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import arc, edge_gap, fit_height, frames, game_rise, launch, SAFE_GAP, slowed
+from ..common import SAFE_GAP, arc, edge_gap, fit_height, frames, game_rise, launch, slowed
 from ..dodge import Body
 from ..settings import PANEL, Frames, Setting, Tune
 from .base import SKIP, THROWING, Enemy, arrive_a_way_off
@@ -110,7 +110,10 @@ class Walker(Enemy):
             scene.tune.WATER_PACE if scene.enemies_wet else 1
         )
         gap = hero.takeoff_gap(h, ew, speed)
-        takeoff = lambda side: gap + (ew if side < 0 else 16)
+
+        def takeoff(side):
+            return gap + (ew if side < 0 else 16)
+
         sides = [(-1, hx + ew), (1, W - hx)]  # (side, left edges apart at spawn)
         # (only from a side with floor: the other's a drop)
         x0, x1 = scene.ground
@@ -124,13 +127,16 @@ class Walker(Enemy):
                     hero.step_to(float(hero.hi if sd[0] < 0 else hero.lo))
                 return None
         sides = floored or sides
+
         # (and where he can get over its middle to come down on it: a wide one, a Mechakoopa,
         # coming from near him would be stomped half off the panel)
-        reach = lambda side: (
-            hx + 16 + SAFE_GAP + (ew - 16) / 2 <= W - 12
-            if side > 0
-            else hx - SAFE_GAP - ew / 2 - 8 >= -4
-        )
+        def reach(side):
+            return (
+                hx + 16 + SAFE_GAP + (ew - 16) / 2 <= W - 12
+                if side > 0
+                else hx - SAFE_GAP - ew / 2 - 8 >= -4
+            )
+
         ok = (
             [sd for sd in sides if sd[1] >= takeoff(sd[0]) + 10 and reach(sd[0])]
             or [sd for sd in sides if sd[1] >= takeoff(sd[0]) + 10]
@@ -174,7 +180,8 @@ class DryBones(Walker):
         Frames("pile", "a heap of bones", many=False),
     )
     WATCHED = ("aim", "throw")
-    SETTINGS = THROWING + (
+    SETTINGS = (
+        *THROWING,
         Setting(
             "heap_time", Tune("BONES_TIME"), "s", "it lies in a heap, shakes and gets up again"
         ),

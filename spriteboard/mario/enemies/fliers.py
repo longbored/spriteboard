@@ -8,8 +8,8 @@ from ...scene import GROUND_Y, W
 from ..common import frames, slowed
 from ..planners import plan_overhead
 from ..settings import PANEL, Frames, Setting, Tune
-from .shells import Koopa
 from .base import Enemy, arrive_a_way_off
+from .shells import Koopa
 
 # s later than the minute a Bullet Bill aims to land (he times that jump himself)
 BULLET_SYNC_LATE = 0.3
@@ -311,7 +311,7 @@ class Paratroopa(Koopa):
 
     def act(self, dt):
         if self.hover and self.state == "walk":
-            stop, base, held = self.hover
+            stop, base, _held = self.hover
             if not self.still and (self.x - stop) * self.dir >= 0:
                 # there: it hovers, bobbing, short of him
                 self.x, self.still = stop, True

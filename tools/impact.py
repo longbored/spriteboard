@@ -75,8 +75,8 @@ def _layers(change, theme):
 
 def _init(games, change):
     global _sc, _before, _after
-    from spriteboard.sheets import load_theme
     from spriteboard.mario.scene import THEME_FILE
+    from spriteboard.sheets import load_theme
 
     _sc = _scene(None)  # (every game's levels, numbered as plan's)
     before, after = _layers(change, load_theme(THEME_FILE))
@@ -349,5 +349,5 @@ if __name__ == "__main__":
     # (set order, the same both ways and every time)
     if os.environ.get("PYTHONHASHSEED") != "0":
         os.environ["PYTHONHASHSEED"] = "0"
-        os.execv(sys.executable, [sys.executable] + sys.argv)
+        os.execv(sys.executable, [sys.executable, *sys.argv])
     main()

@@ -4,11 +4,10 @@ and a Chuck's baseballs (or footballs, or none: a Chuck can clap or look round).
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import arc, edge_gap, fit_height, frames, game_rise, SAFE_GAP, slowed
+from ..common import SAFE_GAP, arc, edge_gap, fit_height, frames, game_rise, slowed
 from ..planners import plan_football
 from ..settings import PANEL, Frames, Setting
 from .base import PUFF_FRAME, THROWING, Enemy
-
 
 # Magikoopa's magic (SMW): a circle, a diamond and a triangle circling a common middle
 # (16 steps to a turn, a step every 2 frames), all one color, red, green, yellow,
@@ -40,7 +39,8 @@ class Magikoopa(Enemy):
     )
     WATCHED = ("appear", "aim", "throw", "vanish")
     shot_span = 12
-    SETTINGS = THROWING + (
+    SETTINGS = (
+        *THROWING,
         Setting("appear", 0.8, "s", "he takes to fade in (half that to fade out)", game=PANEL),
         Setting("wait", 3.0, "s", "he waits to be stomped before fading away", game=PANEL),
     )
@@ -219,7 +219,8 @@ class Chuck(Enemy):
     # Clappin' Chuck: little hops, and now and then a high one, clapping at the top (the
     # game: when Mario's well above him). Puntin' Chuck: kicks a football that bounces
     # clean over the hero. Lookout Chuck: stands looking round.
-    SETTINGS = THROWING + (
+    SETTINGS = (
+        *THROWING,
         Setting("speed", slowed(90), "px/s", "charging in, and back off"),
         Setting("windup", 0.25, "s", "he winds up before pitching", game=PANEL),
         Setting("clap_every", 32, "frames", "from one little hop to the next"),

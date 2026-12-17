@@ -12,14 +12,12 @@ from .base import SKIP, Enemy
 from .bass import BossBass
 from .bowser import BowserFlames
 from .bros import Bro, BusterBeetle, Ptooie, Spike
-from .goombas import Bomber, ParaGoomba
 from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
-from .shells import BobOmb, Galoomba, Koopa, ParaBobOmb, ParaGaloomba, Rex, Shelled
-from .troopas import FlyingTroopa, HoppingTroopa, SweepingTroopa
-from .walkers import BonyBeetle, DryBones, MontyMole, Walker
+from .goombas import Bomber, ParaGoomba
 from .items import OneUp, Star
 from .passers import (
     Arc,
+    Beetle,
     BigBubble,
     Blooper,
     Boo,
@@ -37,10 +35,12 @@ from .passers import (
     Thwimp,
     Wave,
     Zigzag,
-    Beetle,
 )
 from .risers import Koopaling, RockyWrench
+from .shells import BobOmb, Galoomba, Koopa, ParaBobOmb, ParaGaloomba, Rex, Shelled
 from .throwers import Chuck, Magikoopa
+from .troopas import FlyingTroopa, HoppingTroopa, SweepingTroopa
+from .walkers import BonyBeetle, DryBones, MontyMole, Walker
 
 CLASSES = (
     Walker,

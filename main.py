@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 from spriteboard.mario import MarioScene
 from spriteboard.mario.scene import NotEnough
-from spriteboard.scene import ClockScene, W, H
+from spriteboard.scene import ClockScene, H, W
 from spriteboard.sheets import cast_names, load_cast, sprites_dir, use_sheets
 
 HERE = Path(__file__).resolve().parent
@@ -118,9 +118,10 @@ def main():
     log.info("cast: %s", ", ".join(names) or "none")
     log.info("games: %s", ", ".join(cfg["games"]) if cfg.get("games") else "all")
     clock_cfg = cfg.get("clock", {})
-    clock_kw = dict(
-        clock_size=clock_cfg.get("size", "small"), clock_corner=clock_cfg.get("corner", "top-left")
-    )
+    clock_kw = {
+        "clock_size": clock_cfg.get("size", "small"),
+        "clock_corner": clock_cfg.get("corner", "top-left"),
+    }
     try:
         scene = MarioScene(
             cast=[looks[n] for n in names],

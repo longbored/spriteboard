@@ -16,4 +16,9 @@ select = [
 ignore = [
     "E501",     # line length is the formatter's job; it leaves long comments alone
     "RUF001", "RUF002", "RUF003",   # × and – are meant
+    "SIM300",   # it takes a NumPy array for the constant
+    "RUF012",   # class-level tables are constants here, never changed
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"tools/*" = ["E402"]   # scripts: they put the repo on the path before importing from it
