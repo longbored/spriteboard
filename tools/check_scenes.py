@@ -52,7 +52,7 @@ issues = collections.defaultdict(list)
 runs = 0
 for li, lv in enumerate(sc.levels):
     for pi in range(len(lv["pieces"])):
-        for kind in list(lv["pieces"][pi][9]["enemies"]):
+        for kind in list(lv["pieces"][pi].enemies):
             if ONLY and kind not in ONLY:
                 continue
             for trial in range(TRIALS):
@@ -152,7 +152,7 @@ for li, lv in enumerate(sc.levels):
 # scene that has them, to the minute change's quiet spell (the scene's clock starts at :01)
 for li, lv in enumerate(sc.levels):
     for pi in range(len(lv["pieces"])):
-        if not lv["pieces"][pi][9]["donuts"]:
+        if not lv["pieces"][pi].donuts:
             continue
         key = (lv["name"], "donut lifts")
         for trial in range(TRIALS):

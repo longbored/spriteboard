@@ -116,7 +116,7 @@ class Walker(Enemy):
 
         sides = [(-1, hx + ew), (1, W - hx)]  # (side, left edges apart at spawn)
         # (only from a side with floor: the other's a drop)
-        x0, x1 = scene.ground
+        x0, x1 = scene.stage.ground
         floored = [sd for sd in sides if (x0 == -math.inf if sd[0] < 0 else x1 == math.inf)]
         if floored and len(floored) < len(sides):
             sd = floored[0]

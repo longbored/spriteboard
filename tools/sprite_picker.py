@@ -495,8 +495,8 @@ def replay(sc, req):
         (li, pi)
         for li, lv in enumerate(sc.levels)
         if lv["game"] == game
-        for pi, piece in enumerate(lv["pieces"])
-        if kind in piece[9]["enemies"]
+        for pi, stage in enumerate(lv["pieces"])
+        if kind in stage.enemies
     ]
     others = [
         (li, pi)
@@ -572,12 +572,12 @@ def replay(sc, req):
         "came": bool(seen),
         "class": seen or None,
         "at": list(at),
-        "scene": f"{lv['name']}, x={lv['pieces'][at[1]][5][1]}",
+        "scene": f"{lv['name']}, x={lv['pieces'][at[1]].x}",
         "scenes": [
             [
                 li,
                 pi,
-                f"{sc.levels[li]['name']}, x={sc.levels[li]['pieces'][pi][5][1]}",
+                f"{sc.levels[li]['name']}, x={sc.levels[li]['pieces'][pi].x}",
                 (li, pi) in used,
             ]
             for li, pi in (used + [p for p in others if p not in used])

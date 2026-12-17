@@ -197,7 +197,7 @@ def plan(change):
     else:
         kind = change["enemy"]["name"]
         games = sorted(
-            {lv["game"] for lv in sc.levels for p in lv["pieces"] if kind in p[9]["enemies"]}
+            {lv["game"] for lv in sc.levels for stage in lv["pieces"] if kind in stage.enemies}
         )
         kinds = {kind}
     jobs = []
@@ -205,8 +205,8 @@ def plan(change):
         if lv["game"] not in games:
             continue
         mine = False
-        for pi, piece in enumerate(lv["pieces"]):
-            for kind in piece[9]["enemies"]:
+        for pi, stage in enumerate(lv["pieces"]):
+            for kind in stage.enemies:
                 if kinds is None or kind in kinds:
                     mine = True
                     trials = 1 if kinds is None else 3

@@ -22,8 +22,6 @@ from .common import (
     HERO_W,
     PANEL_FRAME,
     SLOWDOWN,
-    STAND_MAX,
-    STAND_MIN,
     art_height,
     edge_gap,
     frames,
@@ -31,8 +29,9 @@ from .common import (
 )
 from .enemies import SKIP, enemy_class, make_enemy
 from .games import local_overrides, repo_overrides, tuning, use_overrides
-from .hero import FEET, Hero
+from .hero import Hero
 from .levels import LevelCatalog
+from .stage import Stage
 
 log = logging.getLogger(__name__)
 
@@ -173,9 +172,7 @@ class MarioScene(Scene):
             self.enemy_kinds[kind] = self._load_enemy(kind)
 
         # (the drifting fish layers, SMW's water overlays: by scene)
-        built, self.drifts, self.waters = {}, {}, {}
-        # (level, x, top): [(x0, x1, y), ...] (SMB3's donut lifts)
-        donuts = {}
+        built = {}  # each built scene's pictures (_build_scene)
         donut_tiles = {
             tuple(c)
             for spec in theme.get("games", {}).values()
@@ -196,7 +193,7 @@ class MarioScene(Scene):
             for sc in data["scenes"]:
                 # (one that can't be is cut from its level map instead, if that's here)
                 with contextlib.suppress(MissingSheet):
-                    self._build_scene(sc, data, sheet, built, donuts, donut_tiles)
+                    self._build_scene(sc, data, sheet, built, donut_tiles)
 
         def on_foot(kinds):
             return [
@@ -276,14 +273,15 @@ class MarioScene(Scene):
                 night = bool(facts["night"])  # black sky drawn into the scene
                 # its level's or area's own: always drawn behind it
                 sky = tuple(facts["sky"])
-                if (level["name"], x, top) in built:
+                art = built.get((level["name"], x, top), {})
+                if art:
                     # indoors = a black background (underground, castle), not just no sky
                     # in view (a big hill can fill a scene)
-                    img, underwater, dark, backdrop, steps = built[(level["name"], x, top)]
+                    img, underwater = art["image"], art["underwater"]
                     # (an area drawn since the build)
                     if "underwater" in area and "underwater" not in opts:
                         underwater = bool(area["underwater"])
-                    indoor = (dark or underwater) and not night
+                    indoor = (art["dark"] or underwater) and not night
                 else:  # no tiles for it: cut from the level map
                     if not catalog.has(level["sheet"]):
                         # not built (a scene saved since the last build, or its tileset isn't
@@ -297,7 +295,6 @@ class MarioScene(Scene):
                     img.putdata(data)
                     underwater = sum(p[:3] == WATER for p in data) > W * H // 4
                     indoor = all(p[3] for p in data) and not night
-                    backdrop = steps = None
                     if "underwater" in area and "underwater" not in opts:
                         underwater = bool(area["underwater"])
                 if "indoor" in area:  # an area says it's closed in or open
@@ -307,66 +304,63 @@ class MarioScene(Scene):
                     for name, px, py in opts["props"]:
                         if props.get(name):
                             img.paste(props[name], (px, py), props[name])
-                # backdrop: (frames, fps) of a background layer between the sky and the scene (SMW);
-                # steps: (frames, fps) of the scene itself when its tiles animate (SMW ?-blocks, coins...)
-                # what's underfoot and round him (each the scene's own, else its level's): the
-                # water's "surface" (a panel row: wading, from there down), a "waterfall", the "ice"
-                # (true: all the floor; [[x0, x1], ...]: those stretches of the panel), a conveyor
-                # "belt" (-1 left, 1 right: SMB3 6-Fortress 3)
-                floor = {
+                # what's underfoot and round him: each the scene's own, else its level's (stage.py)
+                around = {
                     k: opts.get(k, level.get(k))
                     for k in ("surface", "waterfall", "ice", "outlines", "belt")
                 }
-                if floor["ice"] is None and facts["slippery"]:
-                    floor["ice"] = True
-                floor["night"] = night
+                ice = around["ice"]
+                if ice is None and facts["slippery"]:
+                    ice = True
                 # a floating level's own tide: the map y of the water's highest and lowest (floating.py)
                 have = opts.get("tide")
-                floor["tide"] = (
-                    sorted(round(v) for v in have)
-                    if level.get("floating") and isinstance(have, list) and len(have) == 2
-                    else None
+                stage = Stage(
+                    level_name=level.get("name", ""),
+                    x=x,
+                    top=top,
+                    lo=lo,
+                    hi=hi,
+                    image=Sprite.from_image(img),
+                    sky=sky,
+                    backdrop=art.get("backdrop"),
+                    steps=art.get("steps"),
+                    overlay=art.get("overlay"),
+                    drift=art.get("drift"),
+                    indoor=indoor,
+                    night=night,
+                    dark=art.get("dark", False),
+                    outlines=around["outlines"],
+                    surface=around["surface"],
+                    waterfall=bool(around["waterfall"]),
+                    floating=bool(level.get("floating")),
+                    tide=(
+                        sorted(round(v) for v in have)
+                        if level.get("floating") and isinstance(have, list) and len(have) == 2
+                        else None
+                    ),
+                    ice=ice if ice is True else [tuple(s) for s in ice] if ice else None,
+                    belt=around["belt"] or 0,
+                    donuts=art.get("donuts", []),
+                    pipes=level.get("pipes", []),
+                    exits=level.get("exits", []),
+                    nets=level.get("nets", []),
+                    grinder_line=level.get("grinder_line"),
+                    group=facts["group"],
+                    # (for the studio)
+                    adds={**level.get("enemies", {}), **opts.get("enemies", {})},
+                    held=[*level.get("no_enemies", ()), *opts.get("no_enemies", ())],
                 )
-                if floor["surface"] is not None or floor["waterfall"]:
-                    underwater = True
-                # donut lifts in the floor: [(x0, x1, y), ...], the panel's x and the top of the tile
-                floor["donuts"] = donuts.get((level["name"], x, top), [])
-                # (a fallen one shows what's behind it: the sky, or a dark area's black)
-                floor["dark"] = bool(
-                    (level["name"], x, top) in built and built[(level["name"], x, top)][2]
-                )
-                # who comes in: its group's pool, with what its level and it add and hold back (who_comes)
-                floor["group"] = facts["group"]
-                sea = (
-                    None
-                    if level.get("floating")
-                    else bool(underwater and floor["surface"] is None and not floor["waterfall"])
-                )
-                floor["enemies"] = who_comes(
+                stage.underwater = bool(underwater) or stage.wading
+                # its group's pool, with what its level and it add and hold back
+                stage.enemies = who_comes(
                     level,
                     opts,
                     game,
-                    floor["group"],
-                    sea,
-                    wading=floor["surface"] is not None or bool(floor["waterfall"]),
+                    stage.group,
+                    None if stage.floating else stage.seabed,
+                    wading=stage.wading,
                 )
-                # (what's added, for the studio)
-                floor["adds"] = {**level.get("enemies", {}), **opts.get("enemies", {})}
-                floor["held"] = [*level.get("no_enemies", ()), *opts.get("no_enemies", ())]
-                pieces.append(
-                    (
-                        Sprite.from_image(img),
-                        lo,
-                        hi,
-                        indoor,
-                        underwater,
-                        (level.get("name", ""), x, top),
-                        sky,
-                        backdrop,
-                        steps,
-                        floor,
-                    )
-                )
+                pieces.append(stage)
             if not pieces:
                 continue
             level_sea = (
@@ -390,12 +384,7 @@ class MarioScene(Scene):
                     ),
                     "adds": dict(level.get("enemies", {})),
                     "held": list(level.get("no_enemies", ())),
-                    "pipes": level.get("pipes", []),  # Wendy's castle
-                    "grinder_line": level.get("grinder_line"),
-                    "nets": level.get("nets", []),
                     "one_of": level.get("one_of"),
-                    # doors and pipes he can leave by
-                    "exits": level.get("exits", []),
                     "slippery": level.get("slippery", False),  # ice (SMW)
                     "indoor": level.get("indoor", "underground"),
                     "night": level.get("night", False),
@@ -582,9 +571,9 @@ class MarioScene(Scene):
         self.float_rise = "under"  # and how high this one goes (floating.RISES)
         self._start_piece()
 
-    def _build_scene(self, sc, data, sheet, built, donuts, donut_tiles):
-        """One scene of scenes.json, drawn from its tiles into built (and its drifting
-        layer, its donut lifts); MissingSheet if a sheet it needs isn't here."""
+    def _build_scene(self, sc, data, sheet, built, donut_tiles):
+        """One scene of scenes.json, drawn from its tiles into built, as Stage has its pictures
+        (and its donut lifts); MissingSheet if a sheet it needs isn't here."""
         key = (sc["level"], sc["x"], sc["top"])
         if "image" in sc:  # SMW: over its own background, cut whole
             atlas = sheet(sc["image"])
@@ -596,18 +585,19 @@ class MarioScene(Scene):
             steps = (
                 self._animate(fg, sc["anims"], data["tile_anims"], sheet) if "anims" in sc else None
             )
-            built[key] = (
-                steps[0] if steps else fg,
-                sc["underwater"],
-                sc["background"] == "black",
-                ([Sprite.from_image(cut(b)) for b in sc["bg"]], sc.get("fps", 0)),
-                ([Sprite.from_image(f) for f in steps], sc["fg_fps"]) if steps else None,
-            )
+            art = {
+                "image": steps[0] if steps else fg,
+                "underwater": sc["underwater"],
+                "dark": sc["background"] == "black",
+                "backdrop": ([Sprite.from_image(cut(b)) for b in sc["bg"]], sc.get("fps", 0)),
+            }
+            if steps:
+                art["steps"] = ([Sprite.from_image(f) for f in steps], sc["fg_fps"])
             if "drift" in sc:  # a layer drifting across in front (SMW's fish)
                 band = Image.new("RGBA", (W * len(sc["drift"]), H))
                 for i, xy in enumerate(sc["drift"]):
                     band.paste(cut(xy), (i * W, 0))
-                self.drifts[key] = (Sprite.from_image(band), sc["drift_speed"] * DRIFT_SCALE)
+                art["drift"] = (Sprite.from_image(band), sc["drift_speed"] * DRIFT_SCALE)
             # a water overlay in front of everything, drifting (and rising and falling)
             if "water" in sc:
                 w = sc["water"]
@@ -618,7 +608,8 @@ class MarioScene(Scene):
                     wide.paste(col, (x, 0))
                     for y in range(w["rows"], w["rows"] + 8):
                         wide.paste(col.crop((0, w["rows"] - 1, 16, w["rows"])), (x, y))
-                self.waters[key] = {**w, "wide": wide}
+                art["overlay"] = {**w, "wide": wide}
+            built[key] = art
             return
         tiles = sheet(sc.get("tileset") or data["tileset"])
         img = self._from_tiles(tiles, sc, sheet)
@@ -630,10 +621,13 @@ class MarioScene(Scene):
             # (falling water: its waves roll)
             if any(f.tobytes() != img.tobytes() for f in later):
                 steps = ([Sprite.from_image(f) for f in [img, *later]], 1 / frames(8))
-        built[key] = (img, sc["underwater"], sc["background"] == "black", None, steps)
-        found = self._donuts(sc, donut_tiles)
-        if found:
-            donuts[key] = found
+        built[key] = {
+            "image": img,
+            "underwater": sc["underwater"],
+            "dark": sc["background"] == "black",
+            "steps": steps,
+            "donuts": self._donuts(sc, donut_tiles),
+        }
 
     @staticmethod
     def _from_tiles(tiles, sc, sheet, black=None, see_through=(TILE_CLEAR,), water_step=0):
@@ -748,50 +742,39 @@ class MarioScene(Scene):
         return self.levels[self.level_i]
 
     @property
+    def stage(self):
+        """The scene he's in (stage.py)."""
+        return self.level["pieces"][self.piece_i]
+
+    @property
     def tune(self):
         """This level's game's tuning (games.py)."""
         return tuning(self.level["game"])
 
     def _start_piece(self):
-        _, lo, hi, *_ = self.level["pieces"][self.piece_i]
-        game = self.level["game"]
+        stage, game = self.stage, self.level["game"]
         looks = self.casts.get(game) or self.looks
         weights = [
             self.cast_weights[i] if i < len(self.cast_weights) else 1 for i in range(len(looks))
         ]
         # what's left of a star carries on
         star = getattr(getattr(self, "hero", None), "star", 0.0)
-        self.hero = Hero(random.choices(looks, weights)[0], lo, hi, self.heading, self.tune)
+        self.hero = Hero(
+            random.choices(looks, weights)[0], stage.lo, stage.hi, self.heading, self.tune
+        )
         self.hero.star = star
-        if self.level.get("floating"):  # the water somewhere in a rise, at random
+        if stage.floating:  # the water somewhere in a rise, at random
             self._next_rise()
             self.float_t = random.uniform(0, floating.duration(self._rise))
-        floor = self.floor
-        water = self.overlay
-        if self.level.get("floating") or water:
-            self.hero.water_top = self._floating_top()
-        else:
-            self.hero.water_top = (
-                None
-                if not self.underwater
-                else math.inf
-                if floor["surface"] is None
-                else float(GROUND_Y - floor["surface"])
-            )
+        water = stage.overlay
+        self.hero.water_top = self._floating_top() if stage.floating or water else stage.water_top
         # (SMW's layer-3 water pushes him the way it drifts: tune.CURRENT_SPEED)
         if water:
             self.hero.current = water["drift"] * self.tune.CURRENT_SPEED
-        self.hero.waterfall = bool(floor["waterfall"])
-        self.hero.ice = (
-            True
-            if floor["ice"] is True
-            else [tuple(s) for s in floor["ice"]]
-            if floor["ice"]
-            else None
-        )
-        # (px/s across: negative is left)
-        self.hero.belt = (floor["belt"] or 0) * self.tune.BELT_SPEED
-        self.hero.donuts = [tuple(d) for d in floor["donuts"]]
+        self.hero.waterfall = stage.waterfall
+        self.hero.ice = stage.ice
+        self.hero.belt = stage.belt * self.tune.BELT_SPEED  # px/s across: negative is left
+        self.hero.donuts = list(stage.donuts)
         self.enemy = None
         self.walking_off = []
         self.star_given = False
@@ -808,9 +791,9 @@ class MarioScene(Scene):
 
     def _scene_keys(self):
         return {
-            lv["pieces"][pi][5]: (li, pi)
+            stage.key: (li, pi)
             for li, lv in enumerate(self.levels)
-            for pi in range(len(lv["pieces"]))
+            for pi, stage in enumerate(lv["pieces"])
         }
 
     def _load_playlist(self):
@@ -834,7 +817,7 @@ class MarioScene(Scene):
             return
 
         def key(lp):
-            return self.levels[lp[0]]["pieces"][lp[1]][5]
+            return self.levels[lp[0]]["pieces"][lp[1]].key
 
         path = Path(self.playlist_file)
         tmp = path.with_name(path.name + ".tmp")
@@ -882,14 +865,10 @@ class MarioScene(Scene):
         self._start_piece()
 
     @property
-    def indoor(self):
-        return self.level["pieces"][self.piece_i][3]
-
-    @property
     def oneup(self):
         """This level's game's 1-up mushroom (and its "1UP"), or None: in the scene's colors
         (underground, castle or under water) where its sheet has them."""
-        where = "underwater" if self.underwater else "underground" if self.indoor else None
+        where = "underwater" if self.underwater else "underground" if self.stage.indoor else None
         return self.oneup_for(self.level.get("game", "SMB1"), where)
 
     def oneup_for(self, game, where=None):
@@ -911,42 +890,36 @@ class MarioScene(Scene):
             return False
         if not self.underwater:
             return True
-        floor = self.floor
-        return (
-            "underwater" in one["looks"]
-            and floor["surface"] is None
-            and not floor["waterfall"]
-            and not self.level.get("floating")
-        )
+        return "underwater" in one["looks"] and self.stage.seabed and not self.stage.floating
 
     @property
     def underwater(self):
         """Water at the floor: under water, wading or in a waterfall. On a floating level,
         whether the water is in view now (its surface above the panel's foot)."""
-        if self.level.get("floating"):
+        if self.stage.floating:
             return self.water_row < H
-        return self.level["pieces"][self.piece_i][4]
+        return self.stage.underwater
 
     @property
     def water_row(self):
         """A floating level's water: the panel row of its surface now (negative: above the
         panel, H or more: below it). None if the level isn't floating."""
-        if not self.level.get("floating"):
+        if not self.stage.floating:
             return None
         # (its own limits, on the map: the panel's top row is the scene's top)
-        if self.floor["tide"]:
+        if self.stage.tide:
             return floating.row(
                 self._rise,
                 self.float_t,
-                self.level["pieces"][self.piece_i][5][2] - floating.SURFACE_BASE,
+                self.stage.top - floating.SURFACE_BASE,
             )
         return floating.row(self._rise, self.float_t)
 
     @property
     def _rise(self):
         """This rise and fall of a floating level's water: PosV a game frame (floating.py)."""
-        if self.floor["tide"]:
-            return floating.rise_between(*self.floor["tide"])
+        if self.stage.tide:
+            return floating.rise_between(*self.stage.tide)
         return floating.rise_to(
             floating.peak_row(self.float_rise, art_height(self.hero.look.stand))
         )
@@ -954,30 +927,24 @@ class MarioScene(Scene):
     def _next_rise(self):
         """How high the water goes next: to his feet, over his head, or over everything
         (floating.RISES: over everything half as often). A scene with a tide always goes between its limits."""
-        if not self.floor["tide"]:
+        if not self.stage.tide:
             self.float_rise = random.choices(list(floating.RISES), list(floating.RISES.values()))[0]
-
-    @property
-    def overlay(self):
-        """This scene's SMW water overlay (scenes.json "water", drawn in front of everything), or None."""
-        return self.waters.get(self.level["pieces"][self.piece_i][5])
 
     def _overlay_row(self, water):
         """The panel row of an SMW water overlay's top now (the top of its wave row: the game's swimmable
         surface, SMWDisX bank_00.asm:4219, bank_05.asm:1925), at its offset down from where the map has it at
         rest: the scene's, or the tide's now. Negative: above the panel."""
-        _, _x, top = self.level["pieces"][self.piece_i][5]
         off = (
             tide.offset(water["offset"], *water["tide"], self.on_piece)
             if "tide" in water
             else water["offset"]
         )
-        return water["y0"] + off - top
+        return water["y0"] + off - self.stage.top
 
     def _floating_top(self):
         """Hero.water_top on a floating level or under an SMW water overlay: px over the ground of the surface
         now, or None when it's below the floor (he's dry)."""
-        water = self.overlay
+        water = self.stage.overlay
         row = self._overlay_row(water) if water else self.water_row
         # (at the blocks' top edge: under his feet)
         return float(GROUND_Y - row) if row < GROUND_Y - 1 else None
@@ -985,44 +952,24 @@ class MarioScene(Scene):
     def _surface_row(self):
         """The panel row of the water's surface where the hero and the enemies are: the
         scene's "surface", or a floating level's water now. None: no water in view."""
-        if self.level.get("floating"):
+        if self.stage.floating:
             return self.water_row if self.underwater else None
-        water = self.overlay
+        water = self.stage.overlay
         # (SMW's: the splash where he goes in; the water's no scene's "underwater")
         if water:
             row = self._overlay_row(water)
             return row if row < GROUND_Y - 1 else None
-        return self.floor["surface"] if self.underwater else None
-
-    @property
-    def floor(self):
-        """This scene's "surface", "waterfall" and "ice" (see __init__), its
-        enemies' "outlines" ("teal" in SMB3's dark areas, else None), its "group"
-        (of look-alike levels: levels.py) and its "enemies" (that group's pool and what
-        its level and it add and hold back)."""
-        return self.level["pieces"][self.piece_i][9]
+        return self.stage.surface if self.underwater else None
 
     @property
     def enemies_wet(self):
         """Whether things on the floor here are in the water (SMB3: not in a waterfall)."""
-        return bool(self.underwater) and not self.floor["waterfall"]
-
-    @property
-    def ground(self):
-        """The stretch of the panel with floor underfoot, (x0, x1): where his walk stops
-        short of an edge of the panel (0..48), the floor ends under his front foot there,
-        with a drop past it; else it goes on past that edge."""
-        _, lo, hi, *_ = self.level["pieces"][self.piece_i]
-        return (
-            lo + FEET[0] if lo > 0 else -math.inf,
-            hi + FEET[1] if hi < W - HERO_W else math.inf,
-        )
+        return bool(self.underwater) and not self.stage.waterfall
 
     def _keep_up(self, e):
         """Tell an enemy whether it's in the water and on ice, where it is now, and where
         the floor ends."""
-        floor = self.floor
-        e.floor = self.ground
+        e.floor = self.stage.ground
         row = self.water_row
         if row is None:
             top = self.hero.water_top
@@ -1032,12 +979,7 @@ class MarioScene(Scene):
         else:  # a floating level: the surface now, px over the ground
             e.surface = GROUND_Y - row
             e.water = self.enemies_wet and e.lift + e.height / 2 < e.surface
-        ice = floor["ice"]
-        if ice is None or ice is True:
-            e.slippery = bool(ice)
-        else:
-            mid = e.x + e.frame.w / 2
-            e.slippery = any(x0 <= mid < x1 for x0, x1 in ice)
+        e.slippery = self.stage.icy_at(e.x + e.frame.w / 2)
 
     def _load_enemy(self, kind):
         """(frames, variants, faces_left, behavior) of an enemy, cut as its entry says."""
@@ -1083,7 +1025,7 @@ class MarioScene(Scene):
         self.t, self.popups, self.bubbles, self.bubble_timer = 0.0, [], [], 1.0
         self.clock_pos = self.shown = None
         self.on_piece = 0.0
-        if self.level.get("floating"):
+        if self.stage.floating:
             # (the water at rest, the game's rise next)
             self.float_t, self.float_rise = 0.0, "under"
 
@@ -1116,13 +1058,6 @@ class MarioScene(Scene):
         """No room for it now: something (maybe it) in a second."""
         self.enemy_timer = 1.0
 
-    def _exits_in_view(self):
-        """The level's doors and pipes ([kind, x, width] on the stage) all in this scene."""
-        px = self.level["pieces"][self.piece_i][5][1]
-        return [
-            (kind, x - px, w) for kind, x, w in self.level.get("exits", []) if 0 <= x - px <= W - w
-        ]
-
     @property
     def _clearing(self):
         """Something done with is still walking off (a Dry Bones back on its feet, a
@@ -1133,7 +1068,7 @@ class MarioScene(Scene):
     def weights(self):
         """This scene's enemy mix, less any group left out of it."""
         return {
-            k: w for k, w in self.floor["enemies"].items() if k not in getattr(self, "left_out", ())
+            k: w for k, w in self.stage.enemies.items() if k not in getattr(self, "left_out", ())
         }
 
     def _spawn(self, kind=None):
@@ -1195,9 +1130,9 @@ class MarioScene(Scene):
         """(frames, faces_left, behavior) of this kind as it's drawn here: in the
         level's indoor colors indoors, with teal outlines where the scene says so."""
         frames, variants, faces_left, behavior = self.enemy_kinds[kind]
-        if self.floor["outlines"] == "teal" and "teal" in variants:
+        if self.stage.outlines == "teal" and "teal" in variants:
             frames = variants["teal"]
-        elif self.indoor:
+        elif self.stage.indoor:
             frames = variants.get(self.level["indoor"], variants.get("underground", frames))
         puff = self.puff_fx.get(self.level.get("game", "SMB1"))
         if puff and "poof" not in frames:
@@ -1214,69 +1149,6 @@ class MarioScene(Scene):
     def _too_long(self, kind):
         """Whether it would still be about when the quiet spell before the minute starts."""
         return self._takes(kind) > self.to_change - SYNC_QUIET
-
-    def _free_pipes(self, near=None):
-        """The pipes in view, at least half of each (this piece's window: [x,
-        width]), the hero isn't on at all (4 px clear of him); with near=(lo,
-        hi), only those lo..hi px from him."""
-        px = self.level["pieces"][self.piece_i][5][1]
-        out = []
-        for x0, w in self.level.get("pipes", []):
-            x = x0 - px
-            gap = edge_gap(self.hero.x, x, w)
-            if 0 <= x + w / 2 <= W and gap >= 4 and (near is None or near[0] <= gap <= near[1]):
-                out.append((x, w))
-        return out
-
-    def _grinder_lift(self):
-        """Where a Grinder's bottom is, px over the ground, riding the level's line
-        guide ("grinder_line": [x0, x1, y] on the stage) in this scene; None if
-        the line isn't in it."""
-        line = self.level.get("grinder_line")
-        if not line:
-            return None
-        _, px, top = self.level["pieces"][self.piece_i][5]
-        x0, x1, y = line
-        if x1 < px + 8 or x0 > px + W - 8 or not top <= y < top + GROUND_Y:
-            return None
-        return GROUND_Y - (y - top) - 16
-
-    def _net(self):
-        """The fence a net Koopa can climb in this scene ("nets": [[x0, x1, y], ...] on the
-        stage, y its mesh's bottom row): (left, right, lift) on the panel, lift how high
-        its feet can come down to, px over the ground. Only a fence reaching a side (for
-        one to climb in from) with some of it in view; one right across first. None if
-        there isn't one."""
-        _, px, top = self.level["pieces"][self.piece_i][5]
-        found = []
-        for x0, x1, y in self.level.get("nets", ()):
-            left, right = x0 - px, x1 - px
-            if not top <= y < top + GROUND_Y or right < 4 or left > W - 5:
-                continue
-            if left <= 0 or right >= W - 1:
-                found.append((left, right, GROUND_Y - 1 - (y - top)))
-        found.sort(key=lambda n: not (n[0] <= 0 and n[1] >= W - 1))
-        return found[0] if found else None
-
-    def _clear_of_a_pipe(self):
-        """Where the hero could stand, nearest him, 4 px clear of some pipe in view."""
-        px = self.level["pieces"][self.piece_i][5][1]
-        spots = []
-        for x0, w in self.level.get("pipes", []):
-            x = x0 - px
-            if 0 <= x + w / 2 <= W:
-                spots += [s for s in (x - 16 - 5, x + w + 5) if STAND_MIN <= s <= STAND_MAX]
-        return min(spots, key=lambda s: abs(s - self.hero.x)) if spots else None
-
-    def _pipe_spot(self):
-        """Where the hero could stand, nearest him, a short jump from a pipe in view."""
-        px = self.level["pieces"][self.piece_i][5][1]
-        spots = []
-        for x0, w in self.level.get("pipes", []):
-            x = x0 - px
-            if 0 <= x + w / 2 <= W:
-                spots += [s for s in (x - 16 - 10, x + w + 10) if STAND_MIN <= s <= STAND_MAX]
-        return min(spots, key=lambda s: abs(s - self.hero.x)) if spots else None
 
     def _clock_pop(self, now):
         """The clock pops up out of the enemy just stomped, showing the time now."""
@@ -1353,7 +1225,7 @@ class MarioScene(Scene):
 
     def _update_cast(self, dt, now):
         self.on_piece += dt
-        if self.level.get("floating"):
+        if self.stage.floating:
             self.float_t += dt
             if self.float_t >= floating.duration(self._rise):  # back at rest: the next rise
                 self.float_t -= floating.duration(self._rise)
@@ -1479,8 +1351,8 @@ class MarioScene(Scene):
                 e.popped = True  # the seabed: it drops the time
                 self._clock_pop(now)
         self.hero.others = self.walking_off
-        self.hero.exits = self._exits_in_view()
-        if (self.level.get("floating") or self.overlay) and not self.hero.airborne:
+        self.hero.exits = self.stage.exits_in_view()
+        if (self.stage.floating or self.stage.overlay) and not self.hero.airborne:
             # the water's surface where it is this frame (in a jump, where it was as he set off:
             # the way he worked out to go is the way he goes, the water rising or not)
             self.hero.water_top = self._floating_top()
@@ -1533,7 +1405,7 @@ class MarioScene(Scene):
         """Whether he may let a donut lift fall (Hero.donut_quiet): nothing's about or coming
         (no enemy, none waiting or walking off, no star, its timer not due for as long as the
         lift is down), and the minute change is far enough off that the lift is back first."""
-        if not self.floor["donuts"]:
+        if not self.stage.donuts:
             return False
         # down, gone and back, and a margin
         cut = self.tune.DONUT_TIME + self.tune.DONUT_BACK + 2
@@ -1649,7 +1521,7 @@ class MarioScene(Scene):
         steps, step = self.water_bands.get(self.level["game"]) or _water_band(None, None)
         band = steps[int(self.t / step) % len(steps)]
         # (the blocks on the map's 16 px grid)
-        x0 = -(self.level["pieces"][self.piece_i][5][1] % 16)
+        x0 = -(self.stage.x % 16)
         im = band.crop((-x0, top - row, W - x0, H - row))
         img.paste(im, (0, top), im)
 
@@ -1657,19 +1529,18 @@ class MarioScene(Scene):
         """An SMW water overlay (scenes.json "water") in front of everything: its 16 px column tiled across,
         drifting by its "drift" (px a game frame, slowed like the fish's), at its offset down from where the map has
         it at rest: the scene's, or the tide's now."""
-        _, x, _top = self.level["pieces"][self.piece_i][5]
         shift = int(self.t * -water["drift"] * FPS * DRIFT_SCALE)
-        phase = (x + shift) % 16
+        phase = (self.stage.x + shift) % 16
         im = water["wide"].crop((phase, 0, phase + W, water["wide"].height))
         img.paste(im, (0, self._overlay_row(water)), im)
 
     def render(self, now, dt):
         """The next frame, dt seconds on, with the clock showing `now`."""
         self.t += dt
-        piece, *_, sky, backdrop, steps, _ = self.level["pieces"][self.piece_i]
-        img = Image.new("RGB", (W, H), sky)  # the level's own sky, as the game draws it
-        if backdrop:
-            frames, fps = backdrop
+        stage = self.stage
+        img = Image.new("RGB", (W, H), stage.sky)  # the level's own sky, as the game draws it
+        if stage.backdrop:
+            frames, fps = stage.backdrop
             im = frames[int(self.t * fps) % len(frames)].get()
             img.paste(im, (0, 0), im)
         self._update_cast(dt, now)
@@ -1677,25 +1548,24 @@ class MarioScene(Scene):
         for e in cast:
             if e.behind_scenery:  # (a net Koopa on the fence's far side: the mesh over it)
                 e.draw(img)
-        if steps:
-            frames, fps = steps
+        piece = stage.image
+        if stage.steps:
+            frames, fps = stage.steps
             piece = frames[int(self.t * fps) % len(frames)]
         im = piece.get()
         # donut lifts gone or falling: their cells show the sky (what's behind), and one
         # falling is drawn below its cell, as the game's falls
         gaps = [
             ((x0, y, x1, y + 16), self.hero.lift_drop(i))
-            for i, (x0, x1, y) in enumerate(self.floor["donuts"])
+            for i, (x0, x1, y) in enumerate(self.stage.donuts)
             if self.hero.lift_drop(i) is not None or self.hero.lift_gone(i) is not None
         ]
         falling = [(box, im.crop(box), drop) for box, drop in gaps if drop is not None]
         if gaps:
             im = im.copy()
             for box, _ in gaps:
-                im.paste((0, 0, 0, 255 if self.floor["dark"] else 0), box)
-        shaking = [
-            d for d, t in zip(self.floor["donuts"], self.hero.donut_t, strict=False) if t > 0
-        ]
+                im.paste((0, 0, 0, 255 if self.stage.dark else 0), box)
+        shaking = [d for d, t in zip(self.stage.donuts, self.hero.donut_t, strict=False) if t > 0]
         behind = img.copy() if shaking else None
         img.paste(im, (0, 0), im)
         if shaking and int(self.t / PANEL_FRAME) % 2:
@@ -1725,10 +1595,10 @@ class MarioScene(Scene):
             for bx, by, age in self.bubbles:
                 x = round(bx + 0.8 * math.sin(age * 5) - im.width / 2)
                 img.paste(im, (x, round(by - im.height / 2)), im)
-        water = self.waters.get(self.level["pieces"][self.piece_i][5])
+        water = stage.overlay
         if water:  # (in front of everything, as the game draws its layer 3)
             self._paint_overlay(img, water)
-        drift = self.drifts.get(self.level["pieces"][self.piece_i][5])
+        drift = stage.drift
         if drift:  # (in front of everything, as the game draws its fish)
             band, speed = drift
             im = band.get()

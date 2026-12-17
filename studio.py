@@ -202,35 +202,33 @@ class Board:
             self.scene, self.lacking = None, f"{e} (looked in {sprites_dir()})"
             return
         for li, lv in enumerate(self.scene.levels):
-            for pi, piece in enumerate(lv["pieces"]):
-                x = piece[5][1]  # (its key: level, x, top)
-                floor = piece[9]
+            for pi, stage in enumerate(lv["pieces"]):
                 water = (
                     "waterfall"
-                    if floor["waterfall"]
+                    if stage.waterfall
                     else "wading"
-                    if floor["surface"] is not None
+                    if stage.surface is not None
                     else "underwater"
                 )
-                ice = floor["ice"] and (
+                ice = stage.ice and (
                     "ice"
-                    if floor["ice"] is True
-                    else "ice " + " ".join(f"{a}-{b}" for a, b in floor["ice"])
+                    if stage.ice is True
+                    else "ice " + " ".join(f"{a}-{b}" for a, b in stage.ice)
                 )
                 tags = [
                     t
                     for t, on in (
-                        ("night", floor["night"]),
-                        (water, piece[4]),
+                        ("night", stage.night),
+                        (water, stage.underwater),
                         (ice, ice),
-                        ("teal outlines", floor["outlines"] == "teal"),
-                        ("indoor", piece[3] and not piece[4] and lv["game"] != "SMW"),
+                        ("teal outlines", stage.outlines == "teal"),
+                        ("indoor", stage.indoor and not stage.underwater and lv["game"] != "SMW"),
                     )
                     if on
                 ]
-                label = f"{lv['name'] or '?'}, x={x}"
+                label = f"{lv['name'] or '?'}, x={stage.x}"
                 self.scene_list.append(
-                    (li, pi, label + (f" ({', '.join(tags)})" if tags else ""), x, tags)
+                    (li, pi, label + (f" ({', '.join(tags)})" if tags else ""), stage.x, tags)
                 )
         order = {g: i for i, g in enumerate(GAMES)}
         # each level's world and place in it, as the Scenes tab lists them (stages.py)
@@ -271,7 +269,7 @@ class Board:
                 order.get(lv["game"], len(order)),
                 self.level_stage[li][0],
                 natural(lv["name"] or ""),
-                lv["pieces"][pi][5][1],
+                lv["pieces"][pi].x,
             )
 
         self.scene_list.sort(key=key)
@@ -333,15 +331,15 @@ class Board:
         for lv in self.scene.levels:
             scenes = [
                 {
-                    "x": piece[5][1],
-                    "group": piece[9]["group"],
-                    "group_name": named(lv["game"], piece[9]["group"]),
-                    "enemies": piece[9]["enemies"],
-                    "adds": piece[9]["adds"],
-                    "held": piece[9]["held"],
-                    "own": piece[9]["enemies"] != lv["enemies"],
+                    "x": stage.x,
+                    "group": stage.group,
+                    "group_name": named(lv["game"], stage.group),
+                    "enemies": stage.enemies,
+                    "adds": stage.adds,
+                    "held": stage.held,
+                    "own": stage.enemies != lv["enemies"],
                 }
-                for piece in lv["pieces"]
+                for stage in lv["pieces"]
             ]
             shared = any(not sc["own"] for sc in scenes)
             out.append(
@@ -468,10 +466,10 @@ class Board:
         if h.waterfall:
             parts.append("in a waterfall")
         elif h.water_top not in (None, float("inf")):
-            tide = s.floor["tide"]
+            tide = s.stage.tide
             rising = (
                 ""
-                if not s.level.get("floating")
+                if not s.stage.floating
                 else f", rising and falling between map y {tide[0]} and {tide[1]}"
                 if tide
                 else f", rising to {s.float_rise} height and falling"
@@ -483,12 +481,12 @@ class Board:
             parts.append("ice")
         elif h.ice:
             parts.append("ice at x " + ", ".join(f"{a}-{b}" for a, b in h.ice))
-        if s.floor["outlines"] == "teal":
+        if s.stage.outlines == "teal":
             parts.append("enemies outlined in teal (a dark area)")
-        if s.floor["enemies"] != s.level["enemies"]:
+        if s.stage.enemies != s.level["enemies"]:
             parts.append("its own enemies (not the level's)")
-        if s.floor["group"] != s.level["group"]:
-            parts.append(f"its own group ({s.floor['group']})")
+        if s.stage.group != s.level["group"]:
+            parts.append(f"its own group ({s.stage.group})")
         return "; ".join(parts)
 
     # --- controls -------------------------------------------------------------------
@@ -575,7 +573,7 @@ class Board:
             if self._files_stamp() == self.stamp:
                 return False  # nothing changed: carry on as we were
             self._tour_stop("the scenes were rebuilt")
-            where = self.scene.level["pieces"][self.scene.piece_i][5]
+            where = self.scene.stage.key
             self._build()
             if self.scene is None:
                 self.gen += 1
@@ -584,7 +582,7 @@ class Board:
                 (
                     i
                     for i, (li, pi, *_) in enumerate(self.scene_list)
-                    if self.scene.levels[li]["pieces"][pi][5] == where
+                    if self.scene.levels[li]["pieces"][pi].key == where
                 ),
                 None,
             )
@@ -667,7 +665,7 @@ class Board:
         for k, (li, pi, *_rest) in enumerate(self.scene_list):
             lv = s.levels[li]
             if lv["game"] in self.games:
-                scenes.append((k, lv["name"] or "?", lv["pieces"][pi][9]["enemies"]))
+                scenes.append((k, lv["name"] or "?", lv["pieces"][pi].enemies))
         if mode == "scenes":
             return [
                 {

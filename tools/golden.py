@@ -87,7 +87,7 @@ def enemy_runs(game, keep=None):
     t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=TZ)
     for li, lv in enumerate(sc.levels):
         for pi in range(len(lv["pieces"])):
-            for kind in list(lv["pieces"][pi][9]["enemies"]):
+            for kind in list(lv["pieces"][pi].enemies):
                 name = f"{game} | {lv['name']} | {pi} | {kind}"
                 if keep and name != keep:
                     continue

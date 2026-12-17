@@ -46,7 +46,7 @@ class BowserFlames(Enemy):
             scene.hold(kind)
             return None
         # the room's left edge on the panel
-        room_x = -scene.level["pieces"][scene.piece_i][5][1]
+        room_x = -scene.stage.x
         if scene.flame_start is None:
             scene.flame_start = 16 * random.randrange(FLAME_ROOM // 16)
         gap = [

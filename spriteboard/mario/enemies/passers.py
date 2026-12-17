@@ -747,7 +747,7 @@ class Climber(Passer):
 
     @classmethod
     def available(cls, scene):
-        return scene._net() is not None
+        return scene.stage.net() is not None
 
     def start(self):
         super().start()
@@ -784,7 +784,7 @@ class Climber(Passer):
         hero = scene.hero
         h, w = frames["walk"][0].h, frames["walk"][0].w
         speed = cls.set(frames, scene, "speed")
-        net = scene._net()
+        net = scene.stage.net()
         if net is None:
             return None
         left, right, lift = net
@@ -823,7 +823,7 @@ class Climber(Passer):
     @staticmethod
     def _overhead_fence(scene):
         """The fence's edge is over his head (he's under it, not in front of it)."""
-        net = scene._net()
+        net = scene.stage.net()
         return net is not None and net[2] >= art_height(scene.hero.look.stand)
 
     @property
@@ -853,7 +853,7 @@ class Hopper(Passer):
         hx = hero.x if hx is None else hx
         d = hop_side(hx)
         # (the other way, if one lands over a drop)
-        ways = (d,) if scene.ground == (-math.inf, math.inf) else (d, -d)
+        ways = (d,) if scene.stage.ground == (-math.inf, math.inf) else (d, -d)
         for way in ways:
             plan = plan_hops(
                 hx,
@@ -863,7 +863,7 @@ class Hopper(Passer):
                 way,
                 frames["walk"][0].w,
                 art_height(hero.look.stand),
-                scene.ground,
+                scene.stage.ground,
             )
             if plan:
                 return plan
@@ -876,7 +876,7 @@ class Hopper(Passer):
         hero = scene.hero
         if (
             hero.state == "idle"
-            and scene.ground != (-math.inf, math.inf)
+            and scene.stage.ground != (-math.inf, math.inf)
             and cls.plan(scene, frames, behavior) is None
         ):
             spots = [

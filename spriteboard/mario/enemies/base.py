@@ -80,7 +80,7 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
         scene.hold(kind)
         return None
     hx, w = hero.x, frames["walk"][0].w
-    x0, x1 = scene.ground
+    x0, x1 = scene.stage.ground
     spots = [x for x in spots_a_way_off(hx, w, *gap) if x0 <= x + w / 2 <= x1]  # (over the floor)
     if not spots:
         scene.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
@@ -232,7 +232,7 @@ class Enemy:
             left = False
         elif not left and hero.x > W - 36:
             left = True
-        x0, x1 = scene.ground
+        x0, x1 = scene.stage.ground
         if cls.ON_FOOT and (x0 > -math.inf) != (x1 < math.inf):
             # on foot, only from the side with floor (the other's a drop), and not on top of him
             left = x1 < math.inf

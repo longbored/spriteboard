@@ -282,10 +282,10 @@ class Koopaling(RisesUp):
             scene.hold(kind)
             return None
         scene.pending = None
-        pipes = scene._free_pipes()
+        pipes = scene.stage.free_pipes(scene.hero.x)
         if not pipes:
             # he's on (or by) every pipe in view: step over to leave one clear, then she comes
-            spot = scene._clear_of_a_pipe()
+            spot = scene.stage.spot_by_a_pipe(scene.hero.x, 5)
             if spot is None:
                 scene.try_later()
                 return None
@@ -310,10 +310,10 @@ class Koopaling(RisesUp):
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
         """Up out of a pipe a jump away from him, in time to be stomped on the minute."""
         hero = scene.hero
-        pipes = scene._free_pipes(near=(4, SAFE_GAP + 6))
+        pipes = scene.stage.free_pipes(scene.hero.x, near=(4, SAFE_GAP + 6))
         if not pipes:
             # Step over to a jump away from a pipe first (or, with none, the clock catches up).
-            spot = scene._pipe_spot()
+            spot = scene.stage.spot_by_a_pipe(scene.hero.x, 10)
             if spot is None:
                 return SKIP
             if hero.state == "idle":

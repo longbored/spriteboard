@@ -72,7 +72,7 @@ class Grinder(Enemy):
 
     @classmethod
     def available(cls, scene):
-        return scene._grinder_lift() is not None  # its line is in this scene
+        return scene.stage.grinder_lift() is not None  # its line is in this scene
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -94,7 +94,7 @@ class Grinder(Enemy):
             "grinder",
             tune=scene.tune,
         )
-        e.lift = scene._grinder_lift()
+        e.lift = scene.stage.grinder_lift()
         return e
 
     def stomp(self):
