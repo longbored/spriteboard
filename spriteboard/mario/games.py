@@ -326,7 +326,7 @@ class SMB3(Tuning):
     # (the count starts again if he steps or hops off) it falls. Counted in the game's
     # frames on the panel's scale for up and down (dodge.GAME_FRAME: the game's 60 a second
     # slowed by UP_SLOWDOWN, as heights are), so 32 of them are 0.77 s, not the 2.29 s that
-    # 32 frames of his walk would be. Most he steps off first; some he lets fall (hero.DONUT_DROP).
+    # 32 frames of his walk would be. Most he steps off first; some he lets fall (donuts.LET_GO).
     DONUT_TIME = 32 / FPS / UP_SLOWDOWN
     DONUT_BACK = 3.0           # s: the game never brings a fallen donut lift back (its tile stays sky); here it does, once he's off that spot
     DONUT_GRAVITY = pull(2)        # 217 px/s/s: a donut lift falling (SMB3: 2/16 px a frame more each frame)

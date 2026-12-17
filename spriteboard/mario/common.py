@@ -98,6 +98,8 @@ def flight(t, height, gravity):
 HERO_W = 16
 HERO_MID = 8
 STAND_MIN, STAND_MAX = -4, W - 12
+# what of his 16 px frame stands on the floor (4 px of it is blank either side)
+FEET = (4, 12)
 KICK_REACH = 17
 # px beside a stomped shell the hero comes down at (then steps up and kicks it)
 KICK_GAP = 2

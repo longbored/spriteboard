@@ -21,6 +21,7 @@ from .common import (
     minute_of,
 )
 from .director import CATCH, SYNC_QUIET, Director
+from .donuts import DonutLifts
 from .games import tuning
 from .hero import Hero
 from .playlist import Playlist
@@ -110,7 +111,7 @@ class MarioScene(Scene):
         self.hero.waterfall = stage.waterfall
         self.hero.ice = stage.ice
         self.hero.belt = stage.belt * self.tune.BELT_SPEED  # px/s across: negative is left
-        self.hero.donuts = list(stage.donuts)
+        self.hero.donuts = DonutLifts(self.hero, stage.donuts)
         self.enemy = None
         self.walking_off = []
         # the game's own digits for the clock (SMW's HUD, SMB1's and SMB3's font)
@@ -295,9 +296,9 @@ class MarioScene(Scene):
             self.auto
             and self.on_piece > self.piece_seconds
             and to_change > 30
-            and not self.hero.donut_out
+            and not self.hero.donuts.out
         )
-        self.hero.donut_quiet = self._donut_quiet(syncing, leaving)
+        self.hero.donuts.quiet = self._donut_quiet(syncing, leaving)
         for e in self.walking_off:
             self._keep_up(e)
             e.update(dt)
@@ -331,7 +332,7 @@ class MarioScene(Scene):
             and self.hero.state == "idle"
             and not syncing
             and not self.director.clearing
-            and not self.hero.donut_out
+            and not self.hero.donuts.out
         ):
             if (
                 self.auto
@@ -344,7 +345,7 @@ class MarioScene(Scene):
             else:
                 self.director.send(self.director.pending)
         elif (
-            syncing and not self.hero.donut_out
+            syncing and not self.hero.donuts.out
         ):  # (a donut lift that's gone: nothing till it's back)
             if not self.hero.busy:
                 self.director.send_for_minute(now, change)
@@ -353,7 +354,7 @@ class MarioScene(Scene):
             and not leaving
             and not self.hero.busy
             and not self.director.clearing
-            and not self.hero.donut_out
+            and not self.hero.donuts.out
         ):
             self.director.count_down(dt)
         e = self.enemy
@@ -444,7 +445,7 @@ class MarioScene(Scene):
         self._update_bubbles(dt)
 
     def _donut_quiet(self, syncing, leaving):
-        """Whether he may let a donut lift fall (Hero.donut_quiet): nothing's about or coming
+        """Whether he may let a donut lift fall (DonutLifts.quiet): nothing's about or coming
         (no enemy, none waiting or walking off, no star, its timer not due for as long as the
         lift is down), and the minute change is far enough off that the lift is back first."""
         if not self.stage.donuts:
@@ -597,26 +598,22 @@ class MarioScene(Scene):
         im = piece.get()
         # donut lifts gone or falling: their cells show the sky (what's behind), and one
         # falling is drawn below its cell, as the game's falls
-        gaps = [
-            ((x0, y, x1, y + 16), self.hero.lift_drop(i))
-            for i, (x0, x1, y) in enumerate(self.stage.donuts)
-            if self.hero.lift_drop(i) is not None or self.hero.lift_gone(i) is not None
-        ]
+        gaps = [((d.x0, d.y, d.x1, d.y + 16), d.drop) for d in self.hero.donuts.lifts if d.out]
         falling = [(box, im.crop(box), drop) for box, drop in gaps if drop is not None]
         if gaps:
             im = im.copy()
             for box, _ in gaps:
                 im.paste((0, 0, 0, 255 if self.stage.dark else 0), box)
-        shaking = [d for d, t in zip(self.stage.donuts, self.hero.donut_t, strict=False) if t > 0]
+        shaking = [d for d in self.hero.donuts.lifts if d.on > 0]
         behind = img.copy() if shaking else None
         img.paste(im, (0, 0), im)
         if shaking and int(self.t / PANEL_FRAME) % 2:
             # a donut lift he's on shakes (SMB3: 1 px to the left every other frame)
-            for x0, x1, y in shaking:
-                box = (max(x0, 0), y, min(x1, W), min(y + 16, H))
+            for d in shaking:
+                box = (max(d.x0, 0), d.y, min(d.x1, W), min(d.y + 16, H))
                 img.paste(behind.crop(box), box[:2])
                 tile = im.crop(box)
-                img.paste(tile, (box[0] - 1, y), tile)
+                img.paste(tile, (box[0] - 1, d.y), tile)
         for box, tile, drop in falling:
             img.paste(tile, (box[0], box[1] + round(drop)), tile)
         self._paint_water(img)

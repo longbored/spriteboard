@@ -199,7 +199,7 @@ class Beetle(Swimmer):
     @classmethod
     def plan(cls, scene, frames, behavior):
         if random.random() < cls.RIDE_SHARE:
-            lo, hi = scene.hero._walk_span()
+            lo, hi = scene.hero.walk_span()
             hx = scene.hero.x
             # across him from the side he has room behind him on: he hops off the way it's come
             ds = [d for d, room in ((1, hx - lo), (-1, hi - hx)) if room >= cls.RIDE_ROOM]

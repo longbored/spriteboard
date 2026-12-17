@@ -3,7 +3,7 @@
 import math
 import random
 
-from ..scene import GROUND_Y, H, W, clamp
+from ..scene import GROUND_Y, W, clamp
 from .common import (
     HERO_MID,
     HERO_W,
@@ -30,6 +30,7 @@ from .dodge import (
     plans,
     run_distance,
 )
+from .donuts import DonutLifts
 from .games import tuning
 from .jumps import Jump, WadingJump, WaterfallJump
 from .settings import settings_of
@@ -46,31 +47,6 @@ RIDE_HEAD = 2
 RIDE_HOP = 2  # px up he hops off one (back the way it's come, to the floor)
 # px from a side of the panel he's carried to, riding one: he hops off before that
 RIDE_SIDE = 14
-# s to spare: he steps off a donut lift in time to be off it this long before tune.DONUT_TIME (a
-# skid he's in the middle of, 0.2 s, and the panel's frames)
-DONUT_SPARE = 0.25
-DONUT_STEP = 20  # px at most he has to step, to be off the ones he's on (from straddling two)
-DONUT_FRESH = 0.25  # ...onto ones he's been on less than this of DONUT_TIME (or off them)
-# px still clear of a walker timed to the minute, when he takes off for it, he'll step off one
-# towards
-DONUT_NEAR = 3
-# chance a donut lift he gets on is one he lets fall (when nothing's about: Hero.donut_quiet)
-DONUT_DROP = 0.15
-# px up at least a hop off a donut lift goes (higher only as far as needs to get him across)
-DONUT_HOP_UP = 8
-# px up at most a running jump over a gone donut lift goes (SMB3's full jump, A held: 70.7 px; off
-# the top of the panel for a moment), so how far across one gets him
-DONUT_LEAP_UP = 70
-# px of his walk at least, with only donut lifts in it, he keeps to; less, and he jumps over a gone
-# one to more room (or the floor) when he can
-DONUT_ROOM = 40
-# chance, on donut lifts with no floor to go to, he hops where he is to keep one up
-DONUT_STILL = 0.3
-# px along at least he runs to, on donut lifts with no floor (not the next one over)
-DONUT_FAR = 24
-DONUT_PAUSE = 0.2  # s he's on one before he moves on, on donut lifts with no floor
-# what of his 16 px frame stands on the floor (4 px of it is blank either side)
-FEET = (4, 12)
 # px of water over the point that counts him in it, at least (less is only a ripple on a hop that
 # grazes the surface: he stays dry, or in, rather than flicker in and out of it)
 SKIM = 2.0
@@ -202,29 +178,11 @@ class Hero:
         self.extra_clear = 0  # px higher this jump goes (onto a Grinder)
         # enemies still about but done with (a Dry Bones walking off): keep clear
         self.others = []
-        self.donuts = []  # donut lifts in the floor (SMB3): [(x0, x1), ...] on the panel
-        self.donut_t = []  # ...s he's been on each, this time (0 off it)
-        self.donut_most = 0.0  # the longest he's been on one, this scene (for the checks)
-        # lifts that fell under him he didn't mean to let go (for the checks)
-        self.donut_missed = 0
-        self.donut_stuck = 0  # ...with nowhere to hop off to (for the checks)
-        self.donut_to = None  # where he's stepping to, to get off the one he's been on
-        # ...little hops where he is in a row, on donut lifts with no floor
-        self.donut_hops = 0
-        self.donut_next = None  # ...what he's to do next there ("hop"), once he's stood a moment
-        # nothing's about, or coming (the scene says each frame): he may let one fall
-        self.donut_quiet = False
-        # ...per lift: he's to stay on it and let it fall (rolled as he gets on it)
-        self.donut_plan = []
-        self.donut_fall = []  # ...per lift: None, or [px down, px/s down] while it falls
-        # ...per lift: None, or s since it fell below the panel (it's back at DONUT_BACK)
-        self.donut_gone = []
+        self.donuts = DonutLifts(self)  # the donut lifts in the floor (SMB3), if any
         self.dodge_to = None  # where he's stepping to, out of the way of something thrown
         self.dodge_run = False  # ...running there (picking up speed from his walk)
         self.dodge_v = 0.0  # ...at this speed now (px/s)
         self.dodge_duck = False  # ducking under something thrown (this frame)
-        # Micro-Goombas stuck to him (a Bomber Paragoomba's): no proper jumps
-        self.stuck = 0
         # a jump onto a Boss Bass's head as it leaps: {"peak", "land"} (s from take-off)
         self.fish_jump = None
         self.ride_dx = 0.0  # riding a Para-Beetle: where he is on its top, from its x
@@ -442,6 +400,32 @@ class Hero:
             for o in self.others
         )
 
+    @property
+    def stand_span(self):
+        """The stretch of the floor he can stand on, (lo, hi): this scene's, short of the panel's
+        sides."""
+        return max(self.lo, STAND_MIN), min(self.hi, STAND_MAX)
+
+    def walk_span(self):
+        """...and what of it he can walk to from where he is: short of any donut lift that's gone
+        or falling."""
+        return self.donuts.within(*self.stand_span)
+
+    def hop_to(self, target, up):
+        """Hop over to target, drifting across in one jump (a hurdle, as his dodges' hops are): at
+        his run, or slower if the hop can be short (at least `up` px up)."""
+        dist = target - self.x
+        total = max(abs(dist) / self.top_speed, self.jump_of(up).time)
+        # (so its time is total)
+        peak = self.tune.JUMP_GRAVITY * (total / 2) ** 2 / 2
+        if dist:
+            self.face(1 if dist > 0 else -1, skid=False)
+        self.state, self.air_t, self.hurdle = "jump", 0.0, True
+        self.jump_h, self.hop_vx = 0.0, dist / total
+        self.hop_lo, self.hop_hi = STAND_MIN, STAND_MAX
+        # (a low hop, just as high as gets him across at his run: under his clearance over an enemy)
+        self.spin, self.extra_clear = False, peak - self.clearance
+
     def step_to(self, spot):
         """Step over to spot (to make room for what's coming), then stand there."""
         self.state, self.shift_to = "shift", spot
@@ -458,7 +442,7 @@ class Hero:
     def face(self, d, skid=True):
         if self.ducking and not self.airborne:
             return  # ducked, he stays as he is till it's past
-        if self.donut_to is not None and not self.airborne:
+        if self.donuts.to is not None and not self.airborne:
             return  # stepping off a donut lift: that way till he's off it
         if d != self.dir:
             self.dir = d
@@ -478,15 +462,14 @@ class Hero:
         if self.swimming:
             speed *= self.tune.SWIM_SLOW if self.stroking else self.tune.SEABED_SLOW
         if (
-            self.donuts
-            and self.state in ("walk", "enter", "idle", "hunt")
+            self.state in ("walk", "enter", "idle", "hunt")
             and not self.airborne
-            and self._donuts_at(self.x)
+            and self.donuts.at(self.x)
             and self.can("run")
         ):
             # over donut lifts, at a run: his walk takes longer to cross one than the 32
             # frames it holds him (as a player, he doesn't dawdle on them)
-            speed, self.running = max(speed, self._donut_speed), True
+            speed, self.running = max(speed, self.donuts.speed), True
         if self.slippery:
             # slow to pick up speed (and to turn round), however hard his feet are going
             speed *= self.tune.ICE_SLOW
@@ -551,7 +534,7 @@ class Hero:
         if not v:
             return 0.0
         x = self.x if x is None else x
-        lo, hi = self._walk_span()
+        lo, hi = self.walk_span()
         to = x + v * t
         # (a man already past the end is not pulled back to it)
         to = max(to, min(lo, x)) if v < 0 else min(to, max(hi, x))
@@ -685,7 +668,7 @@ class Hero:
             self.dust.append([self.mid - self.dir * 5, 0.0])
             self.dust_t = self.tune.DUST_EVERY
         x_was = self.x
-        self._on_donuts(dt, enemy)  # (even mid-skid)
+        self.donuts.count(dt, enemy)  # (even mid-skid)
         self.ducking = self._overhead(enemy)  # (even mid-skid)
         self.looking = not self.ducking and self._look_up(enemy)
         if enemy and enemy.state == "fly":
@@ -737,7 +720,7 @@ class Hero:
         elif self.state in ("walk", "idle", "watch", "hunt", "kick"):
             before = self.x, self.skid
             event = self._deal_with(dt, enemy, leaving)
-            self._off_donut(dt, enemy, before, event)
+            self.donuts.step_off(dt, enemy, before, event)
         elif self.state == "jump" and self.fish_jump is not None:
             event = self._fish_jump(dt, enemy)
         elif self.state == "jump":
@@ -915,7 +898,7 @@ class Hero:
         if self.state == "sink":
             self.air_t += dt
         if self.state not in ("walk", "idle", "watch", "hunt", "kick"):
-            self.donut_to = None
+            self.donuts.to = None
         self._slide(dt, enemy)
         self._swim(dt, enemy)
         self._splash(dt)
@@ -924,7 +907,7 @@ class Hero:
             # (a conveyor belt, SMB3 6-F3, or SMW's current: carried along)
             self.x += self.belt_drift(dt, walking=self.moved)
         # (on foot, never over a donut lift that's gone or falling)
-        self._keep_off_holes(x_was)
+        self.donuts.keep_off_holes(x_was)
         if self.state not in ("enter", "exit"):
             self.x = clamp(self.x, STAND_MIN, STAND_MAX)
         self.ducking = self._overhead(enemy)
@@ -932,531 +915,6 @@ class Hero:
         if not self.airborne:
             self.spin = False  # (a spin jump's over)
         return event
-
-    # --- donut lifts ------------------------------------------------------------------
-    # SMB3: a lift he's been on for tune.DONUT_TIME without a break (stepping or hopping off
-    # starts that again) falls, in the game, and here: always, whatever's about. He steps off
-    # them as he goes, at a run, onto ones he isn't on (or the floor, walking about), however
-    # he's standing. Where there's no floor, only lifts, he keeps them up without pacing from
-    # one to the next: runs to one well along, a little hop where he is, or, penned in between
-    # gone ones, a running jump over one (as high as SMB3's full jump: off the top of the panel
-    # for a moment). Of those he gets on, DONUT_DROP of them (and only with nothing about:
-    # donut_quiet) he lets fall: he stays on till it starts to, and hops off as it does. A
-    # lift that's fallen is gone: he never stands over it, nor walks onto it (he turns back at
-    # its edge, or jumps over it), and no enemy comes till it's back, DONUT_BACK later, once
-    # he's off that spot.
-
-    def _donuts_at(self, x):
-        """The donut lifts his feet are on, standing at x."""
-        f0, f1 = int(x) + FEET[0], int(x) + FEET[1]  # (where he's drawn)
-        return [i for i, (x0, x1, _) in enumerate(self.donuts) if f0 < x1 and f1 > x0]
-
-    @property
-    def donut_out(self):
-        """A donut lift is falling or gone: nothing new comes in till it's back."""
-        return any(
-            self.lift_drop(i) is not None or self.lift_gone(i) is not None
-            for i in range(len(self.donuts))
-        )
-
-    def lift_drop(self, i):
-        """How far (px) donut lift i is down so far, if it's falling, else None."""
-        f = self.donut_fall[i] if i < len(self.donut_fall) else None
-        return f[0] if f else None
-
-    def lift_gone(self, i):
-        """How long (s) donut lift i has been gone, if it has (None: there, or falling)."""
-        return self.donut_gone[i] if i < len(self.donut_gone) else None
-
-    def _size_donuts(self):
-        """The state of each donut lift in this piece, sized to them."""
-        n = len(self.donuts)
-        if len(self.donut_t) != n:
-            self.donut_t = [0.0] * n
-            self.donut_plan = [False] * n
-            self.donut_fall = [None] * n
-            self.donut_gone = [None] * n
-
-    def _on_donuts(self, dt, enemy=None):
-        """Count how long he's been on each donut lift (none in the air), let go of those
-        he's to let fall, and fall the ones that have started."""
-        if not self.donuts:
-            return
-        self._size_donuts()
-        on = self._donuts_at(self.x) if not self.airborne and self.lift <= 0 else []
-        self._fall_donuts(dt)
-        for i in range(len(self.donuts)):
-            if i not in on:
-                self.donut_t[i], self.donut_plan[i] = 0.0, False
-                continue
-            # (just got on it, with nothing about: once he
-            if self.donut_t[i] == 0.0:
-                # has, he sees it through)
-                self.donut_plan[i] = self.donut_quiet and random.random() < DONUT_DROP
-            self.donut_t[i] += dt
-        self.donut_most = max(self.donut_most, max(self.donut_t, default=0.0))
-        if self.state not in ("idle", "walk"):
-            self.donut_plan = [False] * len(self.donuts)  # (something come: none is let go)
-        # A lift falls once he's been on it DONUT_TIME, as the game's do, whatever's about:
-        # one he's let go of (a plan), or one he didn't get off in time. He hops off as it
-        # starts: onto the floor beside it, or, with nowhere there, a running jump over to
-        # the nearest spot he can stand.
-        ripe = [i for i in on if self.donut_t[i] >= self.tune.DONUT_TIME]
-        if ripe and not self.airborne:
-            i = ripe[0]
-            planned = self.donut_plan[i]
-            self.donut_missed += not planned
-            self.donut_plan[i], self.donut_t[i] = False, 0.0
-            # it starts to fall now, and he hops off as it does
-            self.donut_fall[i] = [0.0, 0.0]
-            target = self._drop_target(i, enemy)
-            if target is None:
-                target = self._cross_spot(enemy, fresh=False)
-            if target is None:
-                # (nowhere in a jump's reach: for the checks)
-                self.donut_stuck += 1
-                target = self._nearest_clear(self.x)
-            self._note(
-                (
-                    "Lets this donut lift fall: nothing's about, and as its 32 frames on him run out "
-                    if planned
-                    else "This donut lift's 32 frames on him are up: "
-                )
-                + "it starts to fall, so he hops off",
-                ("tune", "DONUT_TIME"),
-                ("tune", "DONUT_GRAVITY"),
-            )
-            self._hop_to(target)
-
-    @property
-    def _donut_speed(self):
-        """How fast he steps from one donut lift to the next: at a run (32 frames of the
-        game's is less than his walk takes to get off one), walking about, waiting for an
-        enemy or going to meet it; at a walk lining up a kick (a run there throws the shell's
-        timing out)."""
-        if self.can("run") and self.state in ("walk", "enter", "idle", "watch", "hunt"):
-            return self.tune.RUN_SPEED
-        return self.tune.WALK_SPEED
-
-    def _off_donut(self, dt, enemy, before, event):
-        """On a donut lift too long: step over onto ones he's hardly been on (or off them),
-        in place of whatever he'd have done this frame (before: where he was, and his skid),
-        unless he's jumped or stomped. One he's to let fall, he stays on till it starts to."""
-        if not self.donuts or self.airborne or self.ducking or event:
-            self.donut_to = None
-            return
-        on = self._donuts_at(self.x)
-        if not on:
-            self.donut_next = None
-        if on and all(self.donut_plan[i] for i in on):
-            self.donut_to = None  # (stood still on it: it falls, and he hops off)
-            self.state, self.timer = "idle", max(self.timer, 0.3)
-            self.x, self.skid = before
-            return
-        if on and self._last_hop(enemy):
-            self._note(
-                "Waiting on donut lifts: a little hop where he is, timed so this one's count "
-                "starts again late enough to last till he takes off for the minute",
-                ("tune", "DONUT_TIME"),
-            )
-            self.x, self.skid = before
-            self._hop_to(self.x)
-            return
-        if on and self.state == "idle" and self.donut_to is None:
-            floor = self._floor_spots()
-            # stopped on one with nothing to do: over onto the floor to stand
-            if floor:
-                self.donut_to = min(floor, key=lambda x: (abs(x - self.x), random.random()))
-        if self.donut_to is not None:
-            lo, hi = self._walk_span()
-            if abs(self.donut_to - self.x) <= 0.5 and not self._over_hole(self.donut_to):
-                self.x, self.donut_to = self.donut_to, None  # (there: right on it, feet and all)
-                return
-            if not lo <= self.donut_to <= hi or self._over_hole(self.donut_to):
-                # (a lift between them has gone since: he picks again)
-                self.donut_to = None
-        if self.donut_to is None and self.state == "walk":
-            # walking across: on over the lift to the floor beyond, if he's there before it falls
-            # (a 16 px lift takes him longer than DONUT_SPARE leaves: 8-Bowser's Castle)
-            ahead = [x for x in self._floor_spots() if (x - self.x) * self.dir > 0]
-            if ahead:
-                near = min(ahead, key=lambda x: abs(x - self.x))
-                if (
-                    abs(near - self.x) / self._donut_speed
-                    < self.tune.DONUT_TIME - max(self.donut_t, default=0.0) - 0.05
-                ):
-                    return
-        if self.donut_to is None:
-            left = self.tune.DONUT_TIME - DONUT_SPARE - max(self.donut_t, default=0.0)
-            if (
-                enemy is not None
-                and enemy.sync_at is not None
-                and not enemy.popped
-                and enemy.state == "walk"
-                and enemy.t_off is not None
-                and 0 < enemy.t_off < left + DONUT_SPARE / 2
-            ):
-                # (he'll have taken off for its stomp, on the minute, before it drops)
-                return
-            ahead = self._donut_ahead(enemy, left)
-            if ahead is not None:
-                if abs(ahead - self.x) / self._donut_speed + 0.1 < left:
-                    return
-                self.donut_to = ahead
-            else:
-                if left > DONUT_STEP / self._donut_speed:
-                    return
-                if (
-                    self.state in ("walk", "idle")
-                    and not self._floor_spots()
-                    and self._lifts_only(enemy, before)
-                ):
-                    return
-                if (
-                    self.state in ("watch", "hunt")
-                    and not self._floor_spots()
-                    and random.random() < 0.5
-                    and self._hop_safe(enemy)
-                ):
-                    self._note(
-                        "Waiting on donut lifts: a little hop where he is, so this one's count "
-                        "starts again",
-                        ("tune", "DONUT_TIME"),
-                    )
-                    self.x, self.skid = before
-                    self._hop_to(self.x)
-                    return
-                if self.donut_to is None:
-                    self.donut_to = self._donut_spot(enemy, left * self._donut_speed)
-                if self.donut_to is None:
-                    # (none he can walk to: across a gone one, if he must)
-                    spot = self._cross_spot(enemy)
-                    if spot is not None:
-                        self._hop_to(spot)
-                    return
-        self.x, self.skid = before  # (not where he was walking to, nor turning round)
-        gap = self.donut_to - self.x
-        if abs(gap) <= 0.5:
-            self.x, self.donut_to = self.donut_to, None
-            return
-        self.dir = 1 if gap > 0 else -1
-        self.x += clamp(gap, -self._donut_speed * dt, self._donut_speed * dt)
-        self.running = self._donut_speed > self.tune.WALK_SPEED
-        self.moved = True
-
-    def _donut_ahead(self, enemy, left):
-        """Waiting to time a stomp to the minute: the nearest fresh spot over towards it
-        (so it's still in reach when he has to jump), if he can get there in time and
-        it's clear of it; None otherwise (he steps off wherever's nearest)."""
-        if enemy is None or enemy.sync_at is None or enemy.popped or enemy.state != "walk":
-            return None
-        long = {i for i, t in enumerate(self.donut_t) if t >= DONUT_FRESH * self.tune.DONUT_TIME}
-        if not long & set(self._donuts_at(self.x)):
-            return None
-        toward = 1 if enemy.x > self.x else -1
-        lo, hi = self._walk_span()
-        here = round(self.x)
-        keep = self._donut_keep(enemy, SAFE_GAP + 4)
-        for x in range(here, (math.floor(hi) if toward > 0 else math.ceil(lo)) + toward, toward):
-            if (
-                abs(x - self.x) > left * self._donut_speed
-                or edge_gap(x, enemy.x, enemy.frame.w) < keep
-            ):
-                return None
-            if not long & set(self._donuts_at(x)) and not self._over_hole(x):
-                return x
-        return None
-
-    def _donut_spot(self, enemy, reach):
-        """The nearest spot where his feet are on no donut lift he's been on for long (on
-        fresh ones, or the floor); clear of what's coming, if there's one within reach px."""
-        long = {i for i, t in enumerate(self.donut_t) if t >= DONUT_FRESH * self.tune.DONUT_TIME}
-        # (where he can walk to from here)
-        lo, hi = self._walk_span()
-        spots = sorted(
-            (
-                x
-                for x in range(math.ceil(lo), math.floor(hi) + 1)
-                if not long & set(self._donuts_at(x)) and not self._over_hole(x)
-            ),
-            key=lambda x: (abs(x - self.x), random.random()),
-        )
-        if self.state in ("walk", "idle"):
-            floor = [x for x in spots if not self._donuts_at(x) and abs(x - self.x) <= reach]
-            # (the floor, not the next lift, to pace back and forth on)
-            spots = floor or spots
-        if self.state in ("hunt", "kick") and enemy is not None:
-            # (hunting it across lifts with no floor, or going to kick a shell: on towards it, not
-            # back the way he came, or he steps to and fro between two lifts, never getting there)
-            toward = 1 if enemy.x > self.x else -1
-            spots = [x for x in spots if (x - self.x) * toward > 0] or spots
-        if enemy is not None and enemy.on_screen and not enemy.done and self.state != "kick":
-            # (clear of it, but not of a shell he's going to kick: back off that, and he never
-            # gets to it, his walk to it taking him onto a lift: 8-Bowser's Castle)
-            keep = self._donut_keep(enemy, SAFE_GAP)
-            clear = [
-                x
-                for x in spots
-                if edge_gap(x, enemy.x, enemy.frame.w) >= keep and abs(x - self.x) <= reach
-            ]
-            spots = clear or spots
-        return spots[0] if spots else None
-
-    def _lifts_only(self, enemy, before):
-        """Walking about with only donut lifts in his walk, no floor: he keeps them up without
-        pacing from one to the next. A little hop where he is (off it, its count starts again,
-        as players do), a run to one well along, or, with little room, a running jump over a
-        gone one to the floor or more lifts. True if he's jumped (else he may have somewhere
-        to run to: donut_to). He picks as he gets on; a hop waits DONUT_PAUSE first."""
-        if self.donut_next is None:
-            lo, hi = self._walk_span()
-            r = random.random()
-            if hi - lo < DONUT_ROOM:
-                out = self._cross_spot(enemy, floor=True) or self._cross_spot(
-                    enemy, outside=(lo, hi)
-                )
-                if out is not None and r > DONUT_STILL:
-                    self._note(
-                        "Little room on the donut lifts between the gone ones: a running jump "
-                        "over to more",
-                        ("tune", "RUN_SPEED"),
-                    )
-                    self.x, self.skid = before
-                    self._hop_to(out)
-                    return True
-            if r > DONUT_STILL or self.donut_hops >= 2:
-                long = {
-                    i for i, t in enumerate(self.donut_t) if t >= DONUT_FRESH * self.tune.DONUT_TIME
-                }
-                far = [
-                    x
-                    for x in range(math.ceil(lo), math.floor(hi) + 1)
-                    if abs(x - self.x) >= DONUT_FAR
-                    and not long & set(self._donuts_at(x))
-                    and self._clear_of(enemy, x)
-                    and self._run_ok(x)
-                ]
-                if far:
-                    self.donut_to, self.donut_hops = random.choice(far), 0
-                    return False
-            self.donut_next = "hop"
-        if max(self.donut_t) < DONUT_PAUSE:
-            self.x, self.skid = before  # (stands a moment first)
-            return True
-        self.donut_next = None
-        self._note(
-            "Only donut lifts underfoot: a little hop where he is, so this one's count "
-            "starts again",
-            ("tune", "DONUT_TIME"),
-        )
-        self.donut_hops += 1
-        self.x, self.skid = before
-        self._hop_to(self.x)
-        return True
-
-    def _last_hop(self, enemy):
-        """Waiting on donut lifts for a walker timed to the minute, in the last hop's time before
-        he takes off for it: whether to hop where he is now. Yes if the lift he's on won't last
-        till then, and a hop now still lands before (its count starts again as he lands, so
-        it then lasts: he never has one fall under him as he should be taking off)."""
-        if (
-            enemy is None
-            or enemy.sync_at is None
-            or enemy.popped
-            or enemy.state != "walk"
-            or enemy.t_off is None
-            or self.state not in ("watch", "hunt")
-        ):
-            return False
-        hop = self.jump_of(DONUT_HOP_UP).time
-        last = self.tune.DONUT_TIME - DONUT_SPARE / 2  # (s on a lift it's sure to last)
-        if not hop + 0.05 < enemy.t_off < hop + last:
-            return False
-        if max(self.donut_t, default=0.0) + enemy.t_off < last:
-            return False  # (this one lasts)
-        return edge_gap(self.x, enemy.x, enemy.frame.w) > abs(enemy.v) * hop + 2
-
-    def _hop_safe(self, enemy):
-        """Whether a little hop where he is is safe while he waits: what's coming is well off,
-        and (timed to the minute) not about to need him to take off for it."""
-        if enemy is None or not enemy.on_screen or enemy.done:
-            return True
-        if enemy.t_off is not None and enemy.t_off < self.jump_of(DONUT_HOP_UP).time + 0.3:
-            return False
-        return edge_gap(self.x, enemy.x, enemy.frame.w) > SAFE_GAP + 8
-
-    def _run_ok(self, x):
-        """Whether a run over to x keeps every donut lift up: off the ones he's on in time, and
-        on the one he stops on (from where his feet get onto it) a while short of its time (a
-        hop where he is, there, starts it again)."""
-        v, d = self._donut_speed, 1 if x > self.x else -1
-        for i, t in enumerate(self.donut_t):
-            a, b = self._span(i)
-            if t > 0:  # (on it now)
-                if (
-                    a <= x < b
-                    or ((b - self.x) if d > 0 else (self.x - a)) / v
-                    > self.tune.DONUT_TIME - t - 0.05
-                ):
-                    return False
-            elif a <= x < b and ((x - a) if d > 0 else (b - x)) / v > self.tune.DONUT_TIME - 0.15:
-                return False
-        return True
-
-    def _floor_spots(self):
-        """The spots in his walk (from where he is) where his feet are on no donut lift."""
-        lo, hi = self._walk_span()
-        return [x for x in range(math.ceil(lo), math.floor(hi) + 1) if not self._donuts_at(x)]
-
-    def _donut_keep(self, enemy, gap):
-        """px he keeps from it, stepping off a donut lift: gap; or, from a walker timed to the
-        minute, only what it'll close before he takes off for it, and DONUT_NEAR more (so he
-        steps towards it, to meet it on time, rather than away, and later still)."""
-        if (
-            enemy.sync_at is not None
-            and not enemy.popped
-            and enemy.state == "walk"
-            and enemy.t_off is not None
-        ):
-            return min(gap, abs(enemy.v) * enemy.t_off + DONUT_NEAR)
-        return gap
-
-    def _span(self, i):
-        """The stretch of his x (a <= x < b) where his feet are over donut lift i."""
-        x0, x1, _ = self.donuts[i]
-        return x0 - (FEET[1] - 1), x1 - FEET[0]
-
-    def _holes(self):
-        """The stretches of x where his feet are over a donut lift that's gone or falling."""
-        return [
-            self._span(i)
-            for i in range(len(self.donuts))
-            if self.lift_drop(i) is not None or self.lift_gone(i) is not None
-        ]
-
-    def _over_hole(self, x):
-        """Whether standing at x, his feet are over a donut lift that's gone or falling."""
-        return any(a <= x < b for a, b in self._holes())
-
-    def _walk_span(self):
-        """The stretch of the floor he can walk on from where he is, (lo, hi): where he wanders,
-        short of any donut lift that's gone or falling (he turns back at its edge)."""
-        lo, hi = max(self.lo, STAND_MIN), min(self.hi, STAND_MAX)
-        for a, b in self._holes():
-            if b <= self.x:
-                lo = max(lo, b)
-            elif a > self.x:
-                hi = min(hi, a)
-        return lo, hi
-
-    def _fall_donuts(self, dt):
-        """Donut lifts falling as SMB3's do (2/16 px a frame more each frame, at most $41/16 a
-        frame), till they're below the panel: then gone, and back once DONUT_BACK s are up and
-        he's off that spot (the game never brings one back: this is the panel's own)."""
-        for i, f in enumerate(self.donut_fall):
-            if f is None:
-                continue
-            f[1] = min(f[1] + self.tune.DONUT_GRAVITY * dt, self.tune.DONUT_FALL_CAP)
-            f[0] += f[1] * dt
-            if self.donuts[i][2] + f[0] >= H:
-                self.donut_fall[i], self.donut_gone[i] = None, 0.0
-        for i, g in enumerate(self.donut_gone):
-            if g is None:
-                continue
-            g += dt
-            a, b = self._span(i)
-            if g >= self.tune.DONUT_BACK and not a <= self.x < b:
-                g = None
-            self.donut_gone[i] = g
-
-    def _drop_target(self, i, enemy=None):
-        """Where he hops off donut lift i as it starts to fall: the nearer spot just off either
-        side of it, that's floor (in his walk), not over one that's gone and clear of what's
-        coming; None if neither is."""
-        x0, x1, _ = self.donuts[i]
-        lo, hi = max(self.lo, STAND_MIN), min(self.hi, STAND_MAX)
-        spots = [
-            t
-            for t in (x1 - 3, x0 - 13)
-            if lo <= t <= hi and not self._over_hole(t) and self._clear_of(enemy, t)
-        ]
-        return min(spots, key=lambda t: abs(t - self.x), default=None)
-
-    def _hop_to(self, target):
-        """Hop over to target, drifting across in one jump (a hurdle, as his dodges' hops are):
-        at his run, or slower if the hop can be short. Over any lift that's gone or falling."""
-        dist = target - self.x
-        total = max(abs(dist) / self.top_speed, self.jump_of(DONUT_HOP_UP).time)
-        # (so its time is total)
-        peak = self.tune.JUMP_GRAVITY * (total / 2) ** 2 / 2
-        if dist:
-            self.face(1 if dist > 0 else -1, skid=False)
-        self.state, self.air_t, self.hurdle = "jump", 0.0, True
-        self.jump_h, self.hop_vx = 0.0, dist / total
-        self.hop_lo, self.hop_hi = STAND_MIN, STAND_MAX
-        # (a low hop, just as high as gets him across at his run: under his clearance over an enemy)
-        self.spin, self.extra_clear, self.donut_to = False, peak - self.clearance, None
-
-    def _clear_of(self, enemy, x):
-        """Whether a spot at x is clear of what's coming (SAFE_GAP from an enemy on the panel)."""
-        return (
-            enemy is None
-            or not enemy.on_screen
-            or enemy.done
-            or edge_gap(x, enemy.x, enemy.frame.w) >= SAFE_GAP
-        )
-
-    @property
-    def _leap_reach(self):
-        """px across a running jump gets him, at most (as high as DONUT_LEAP_UP)."""
-        return self.top_speed * self.jump_of(DONUT_LEAP_UP).time
-
-    def _cross_spot(self, enemy, fresh=True, floor=False, outside=None):
-        """Where to jump to, off a donut lift he can't walk off (every spot he can walk to is on
-        one he's been on for long), over a gone one: the nearest clear of what's coming (and,
-        fresh, of lifts he's been on for long; floor, of any lift), within a running jump's
-        reach; None if none is."""
-        long = (
-            {i for i, t in enumerate(self.donut_t) if t >= DONUT_FRESH * self.tune.DONUT_TIME}
-            if fresh
-            else set()
-        )
-        lo, hi = max(self.lo, STAND_MIN), min(self.hi, STAND_MAX)
-        reach = self._leap_reach
-        spots = [
-            x
-            for x in range(math.ceil(lo), math.floor(hi) + 1)
-            if abs(x - self.x) <= reach
-            and not self._over_hole(x)
-            and not long & set(self._donuts_at(x))
-            and not (floor and self._donuts_at(x))
-            and self._clear_of(enemy, x)
-            and not (outside and outside[0] <= x <= outside[1])
-        ]
-        return min(spots, key=lambda x: abs(x - self.x), default=None)
-
-    def _nearest_clear(self, x):
-        """The nearest spot to x he can stand on, clear of any donut lift that's gone or falling."""
-        lo, hi = max(self.lo, STAND_MIN), min(self.hi, STAND_MAX)
-        for k in range(129):
-            for c in (x - k / 2, x + k / 2):
-                if lo <= c <= hi and not self._over_hole(c):
-                    return c
-        return x
-
-    def _keep_off_holes(self, was):
-        """On foot, he's never over a donut lift that's gone or falling: he turns back to where
-        he was, or, if he's come down over one, goes to the nearest spot clear of it."""
-        if (
-            self.airborne
-            or self.state in ("enter", "exit", "to_exit", "pipe", "door")
-            or not self._over_hole(self.x)
-        ):
-            return
-        if not self._over_hole(was):
-            self.x, self.dir = was, -self.dir
-        else:
-            self.x = self._nearest_clear(self.x)
 
     # --- dealing with the enemy ------------------------------------------------------
     # On the ground and free to act, he asks the enemy what to do about it
@@ -1683,7 +1141,7 @@ class Hero:
         self.unride_t = air_time(RIDE_HOP, self.tune.JUMP_GRAVITY, self.lift)
         self.unride_from = enemy
         self.hop_vx = back * (self.tune.RUN_SPEED if self.can("run") else self.tune.WALK_SPEED)
-        self.hop_lo, self.hop_hi = self._walk_span()
+        self.hop_lo, self.hop_hi = self.walk_span()
 
     def _unride(self, dt):
         """Hopping off a Para-Beetle: down onto the floor, then on back from it at the same pace till
@@ -1718,7 +1176,7 @@ class Hero:
         zone = enemy.blast
         if zone is not None:
             # a lit Bob-omb: out of reach of its blast first (his body, 2..14 px of him, clear of it)
-            lo, hi = max(self.lo, STAND_MIN), min(self.hi, STAND_MAX)
+            lo, hi = self.stand_span
             spots = [
                 x for x in (zone[0] - 14 - BLAST_CLEAR, zone[1] - 2 + BLAST_CLEAR) if lo <= x <= hi
             ]

@@ -11,8 +11,7 @@ from dataclasses import dataclass, field
 
 from ..scene import GROUND_Y, W
 from ..sprites import Sprite
-from .common import HERO_W, STAND_MAX, STAND_MIN, edge_gap
-from .hero import FEET
+from .common import FEET, HERO_W, STAND_MAX, STAND_MIN, edge_gap
 
 
 @dataclass

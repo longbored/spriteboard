@@ -93,7 +93,7 @@ def frame_of(hero):
         return look.skid if (hero.vx > 0) != (hero.dir > 0) and hero.can("skid") else look.stand
     if (
         hero.state in ("walk", "hunt", "kick", "enter", "exit", "shift", "to_exit")
-        or hero.donut_to is not None
+        or hero.donuts.to is not None
     ) and look.walk:
         # (SMW: on ice his feet race; on the seabed, at 30 px/s, they step every 8
         # frames against 6 at a walk)

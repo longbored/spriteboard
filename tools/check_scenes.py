@@ -29,7 +29,6 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import spriteboard.mario as m
-from spriteboard.mario.hero import FEET
 from spriteboard.mario.touch import touching
 from spriteboard.sheets import load_cast
 
@@ -148,7 +147,7 @@ for li, lv in enumerate(sc.levels):
                     issues[(lv.name, kind)].append(
                         "ERROR " + repr(ex) + " " + traceback.format_exc().splitlines()[-3]
                     )
-# donut lifts (SMB3): nothing about, so he may let one go (hero.donut_quiet); 36 s of each
+# donut lifts (SMB3): nothing about, so he may let one go (DonutLifts.quiet); 36 s of each
 # scene that has them, to the minute change's quiet spell (the scene's clock starts at :01)
 for li, lv in enumerate(sc.levels):
     for pi in range(len(lv.stages)):
@@ -175,23 +174,18 @@ for li, lv in enumerate(sc.levels):
                     if (sc.level_i, sc.stage_i) != (li, pi):
                         break
                     h = sc.hero
-                    fall = [h.lift_drop(i) is not None for i in range(len(h.donuts))]
-                    gone = [h.lift_gone(i) is not None for i in range(len(h.donuts))]
-                    for i in range(len(h.donuts)):
+                    lifts = h.donuts.lifts
+                    fall = [d.drop is not None for d in lifts]
+                    for i, d in enumerate(lifts):
                         if fall[i] and not (was and was[i]) and not (h.airborne and h.hurdle):
                             issues[key].append(
                                 "a donut lift fell with him on it (he didn't hop off as it started)"
                             )
-                        if (
-                            not h.airborne
-                            and (fall[i] or gone[i])
-                            and int(h.x) + FEET[0] < h.donuts[i][1]
-                            and int(h.x) + FEET[1] > h.donuts[i][0]
-                        ):
+                        if not h.airborne and d.out and d.under(h.x):
                             issues[key].append(
                                 "he stood over a donut lift that was falling or gone"
                             )
-                    if (any(fall) or any(gone)) and sc.enemy is not None:
+                    if h.donuts.out and sc.enemy is not None:
                         issues[key].append("an enemy came in while a donut lift was out")
                     was = fall
             except Exception as ex:
