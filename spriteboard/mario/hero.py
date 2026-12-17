@@ -35,8 +35,9 @@ SKIM = 2.0
 # standing still (on the floor, swimming) and what a walk or swim in it is changed by
 CURRENT_IDLE = (0.5, 1.0)
 CURRENT_MOVING = (0.25, 0.5)
-# on the floor, where a belt carries him (not entering, leaving by a door or pipe, or stepping over)
-BELT_STATES = ("walk", "idle", "watch", "hunt", "kick")
+# on the floor and free to act (not entering, leaving by a door or pipe, or stepping over): what
+# he does is up to the enemy, and a belt carries him
+ON_FOOT = ("walk", "idle", "watch", "hunt", "kick")
 
 
 class Hero:
@@ -439,11 +440,7 @@ class Hero:
 
     def _held_to_floor(self):
         """On ice, on the floor's own ends (lo, hi): carried out to one, he stops there."""
-        if (
-            not self.slippery
-            or self.state not in ("walk", "idle", "watch", "hunt", "kick")
-            or not self.vx
-        ):
+        if not self.slippery or self.state not in ON_FOOT or not self.vx:
             return
         edge = self.hi if self.vx > 0 else self.lo
         if (self.x - edge) * self.vx >= 0:
@@ -452,7 +449,7 @@ class Hero:
     def _carried(self, walking=False):
         """px/s the floor's belt and the water's current carry him (negative: left): the belt standing on the floor,
         the current in the water (SMW's), on the floor or afloat, a walk or swim in it changed by less than standing."""
-        on_floor = not self.airborne and self.state in BELT_STATES
+        on_floor = not self.airborne and self.state in ON_FOOT
         v = self.belt if on_floor else 0.0
         if self.current and self.in_water and (on_floor or self.state == "sink"):
             v += (
@@ -590,13 +587,55 @@ class Hero:
         self.x += self.vx * dt
         self._held_to_floor()
 
+    # --- a frame of him --------------------------------------------------------------
+
     def update(self, dt, enemy, leaving):
-        """Advance; returns 'stomp' or 'kick' when the hero does that to the enemy."""
+        """Advance; returns what he does to the enemy, if he does: 'stomp', 'kick', 'star' or
+        'starkill'."""
         if self.state != "jump":
             self.ground_x = self.x  # (so, in a jump, where he took off)
             self.bass_jump = None
         self.moved = False
         self.running = False
+        self._count_down(dt)
+        x_was = self.x
+        self.donuts.count(dt, enemy)  # (even mid-skid)
+        self._look_about(enemy)  # (even mid-skid)
+        if enemy and enemy.state == "fly":
+            self.skid = 0.0  # no time for a skid with a Bullet Bill coming
+        if self.skid > 0 and not self.airborne:
+            self.skid -= dt
+            if self.slippery:
+                self._skid_ice(dt, enemy)
+            # (turning on the spot: a belt doesn't carry him meanwhile, or he'd be into what he's
+            # turned to kick, as he kicks it)
+            return None
+        if self.state in ON_FOOT:
+            event = self._on_foot(dt, enemy, leaving)
+        else:
+            event = self._DOING[self.state](self, dt, enemy)
+        if self.state == "sink":
+            self.air_t += dt
+        if self.state not in ON_FOOT:
+            self.donuts.to = None
+        self._slide(dt, enemy)
+        self._swim(dt, enemy)
+        self._splash(dt)
+        self.soaked = self.in_water
+        if not self._belt_heels(enemy):
+            # (a conveyor belt, SMB3 6-F3, or SMW's current: carried along)
+            self.x += self.belt_drift(dt, walking=self.moved)
+        # (on foot, never over a donut lift that's gone or falling)
+        self.donuts.keep_off_holes(x_was)
+        if self.state not in ("enter", "exit"):
+            self.x = clamp(self.x, STAND_MIN, STAND_MAX)
+        self._look_about(enemy)
+        if not self.airborne:
+            self.spin = False  # (a spin jump's over)
+        return event
+
+    def _count_down(self, dt):
+        """What runs out by itself, whatever he's doing."""
         self.anim += dt
         self.timer -= dt
         self.kick_t = max(0.0, self.kick_t - dt)
@@ -611,254 +650,266 @@ class Hero:
         if self.skid > 0 and not self.airborne and self.can("dust") and self.dust_t <= 0:
             self.dust.append([self.mid - self.dir * 5, 0.0])
             self.dust_t = self.tune.DUST_EVERY
-        x_was = self.x
-        self.donuts.count(dt, enemy)  # (even mid-skid)
-        self.ducking = self.responses.ducks_under(enemy)  # (even mid-skid)
-        self.looking = not self.ducking and self.responses.looks_up_at(enemy)
-        if enemy and enemy.state == "fly":
-            self.skid = 0.0  # no time for a skid with a Bullet Bill coming
-        if self.skid > 0 and not self.airborne:
-            self.skid -= dt
-            if self.slippery:
-                self._skid_ice(dt, enemy)
-            # (turning on the spot: a belt doesn't carry him meanwhile, or he'd be into what he's
-            # turned to kick, as he kicks it)
-            return None
-        walking = enemy if enemy and enemy.state == "walk" and enemy.on_screen else None
-        event = None
 
-        if self.state == "enter":
-            self.walk(dt, self.tune.WALK_SPEED)
-            if (self.x - self.enter_to) * self.dir >= 0:
-                self.state, self.timer = "idle", random.uniform(0.5, 2)
-        elif self.state == "exit":
-            self.face(self.exit_dir)
-            if not self._blocked():
-                # off at a run
-                self.walk(dt, self.tune.RUN_SPEED if self.can("run") else self.tune.WALK_SPEED)
-        elif self.state == "to_exit":
-            # over to the middle of the door, or of the pipe's mouth
-            kind, ex, ew = self.exit_to
-            gap = ex + ew / 2 - 8 - self.x
-            if abs(gap) <= 0.6:
-                self.x, self.state, self.exit_t, self.sink = ex + ew / 2 - 8, kind, 0.0, 0.0
-            else:
-                self.face(1 if gap > 0 else -1)
-                self.walk(dt, self.tune.WALK_SPEED)
-                if abs(ex + ew / 2 - 8 - self.x) > abs(gap):
-                    self.x = ex + ew / 2 - 8  # (don't overshoot)
-        elif self.state == "pipe":
-            self.sink = min(
-                self.sink + self.tune.PIPE_SINK * dt,
-                art_height(self.look.pipe or self.look.stand) + 2,
-            )
-        elif self.state == "door":
-            self.exit_t += dt  # (looking up at it: up opens a door)
-        elif self.state == "shift":  # stepping over to make room for a hopper
-            gap = self.shift_to - self.x
-            if abs(gap) <= 0.5:
-                self.state, self.timer, self.x = "idle", 0.6, self.shift_to  # right on the spot
-            else:
-                self.face(1 if gap > 0 else -1)
-                self.x += clamp(gap, -self.tune.WALK_SPEED * dt, self.tune.WALK_SPEED * dt)
-        elif self.state in ("walk", "idle", "watch", "hunt", "kick"):
-            before = self.x, self.skid
-            event = self.responses.act(dt, enemy, leaving)
-            self.donuts.step_off(dt, enemy, before, event)
-        elif self.state == "jump" and self.bass_jump is not None:
-            event = self.bass_jump.update(self, dt, enemy)
-        elif self.state == "jump":
-            h = self.jump_h
-            jump = self.jump_of(self.peak)
-            target = walking or (enemy if enemy and enemy.steer_onto and not self.hurdle else None)
-            if target and not self.hurdle:
-                # (taken off at it mid-hop: down onto its head where it is now, not where it was)
-                h = min(h, target.lift + target.height)
-            self.air_t += dt
-            self.lift = jump.lift_at(self.air_t)
-            land_t = jump.land_time(h)
-            # Steer so we come down on its head.
-            t_left = max(land_t - self.air_t, 0.05)
-            top = self.top_speed
-            if self.hurdle:
-                # straight up and down (or drifting, a dodge); it goes under us
-                vx = self.hop_vx
-            elif target:
-                # over its middle
-                aim = target.x + (target.frame.w - HERO_W) / 2 + target.v * t_left
-                vx = clamp((aim - self.x) / t_left, -top, top)
-                if self.lift < target.lift + target.height:
-                    # not up over its head yet: no further than its side
-                    room = edge_gap(self.x, target.x + target.v * dt, target.frame.w)
-                    if (target.x - self.x) * vx > 0:
-                        vx = math.copysign(min(abs(vx), max(room, 0.0) / dt), vx)
-            else:
-                vx = self.dir * min(self.tune.WALK_SPEED, top)
-            self.x += vx * dt
-            if self.hurdle and self.hop_vx:
-                # (a dodge's drift: down on the floor)
-                self.x = clamp(self.x, self.hop_lo, self.hop_hi)
-            # down on it with his feet at least LAND_ON px onto its top (as in the game, any
-            # of him on it counts; he aims for its middle)
-            near = (
-                target
-                and not self.hurdle
-                and edge_gap(self.x, target.x, target.frame.w) <= -LAND_ON
-                and abs(target.lift + target.height - h) < 5
-            )
-            if near and self.air_t >= land_t and target.rideable:
-                self.ride = Ride(self, target)  # (a Para-Beetle: he rides it, it's not stomped)
-            elif near and self.air_t >= land_t:
-                self.state, self.air_t, self.lift, self.jump_h = "bounce", 0.0, h, h
-                event = "stomp"
-            elif jump.back_in_water(self.air_t) and not (target and h < self.in_at):
-                # back down to the surface: it stops him there (coming down on something under
-                # the surface, deep water, he sinks onto it still in the jump: WadingJump has it)
-                self._into_water()
-                self.extra_clear = 0
-            elif self.air_t >= jump.time:
-                self.state, self.lift, self.timer, self.extra_clear = "idle", 0.0, 0.5, 0
-        elif self.state == "ride":
-            self.ride.carry(enemy)
-        elif self.state == "unride":
-            self.ride.come_down(dt)
-        elif self.state == "bump":
-            self.air_t += dt
-            f = min(self.air_t / self.tune.jump_time(self.tune.BUMP_HEIGHT), 1.0)
-            self.lift = self.tune.BUMP_HEIGHT * arc(f)
-            if f >= 1:
-                self.state, self.lift, self.timer = "idle", 0.0, random.uniform(1, 2)
-        elif self.state == "bounce" and self.rebound and enemy and enemy.rebound_on:
-            # Off a Rex's head and straight back down on its squashed self.
-            self.air_t += dt
-            low, rise = enemy.height, min(self.tune.BOUNCE_RISE, self.clearance + 1)
-            dur = self.tune.bounce_time(rise, self.jump_h - low)
-            f = min(self.air_t / dur, 1.0)
-            self.lift = self.jump_h + flight(f * dur, rise, self.tune.LET_GO)
-            t_left = max(dur - self.air_t, 0.05)
-            aim = enemy.x + enemy.v * t_left
-            self.x += clamp((aim - self.x) / t_left, -self.top_speed, self.top_speed) * dt
-            if f >= 1:
-                self.state, self.air_t, self.jump_h, self.lift, self.rebound = (
-                    "bounce",
-                    0.0,
-                    low,
-                    low,
-                    False,
-                )
-                event = "stomp"
-        elif self.state == "bounce" and self.spin_drop:
-            # A spin jump goes right through what it kills, with hardly a bounce
-            # (the game gives him 1/2 px a frame up): he just drops to the ground.
-            self.air_t += dt
-            f = min(self.air_t / max(self.tune.bounce_time(0, self.jump_h), 0.05), 1.0)
-            self.lift = self.jump_h * (1 - f * f)
-            if self._dropped_in():
-                self.spin_drop = False
-            elif f >= 1:
-                self.state, self.lift, self.timer, self.spin_drop = (
-                    "idle",
-                    0.0,
-                    random.uniform(0.8, 2),
-                    False,
-                )
-        elif self.state == "bounce":
-            self.air_t += dt
-            if enemy and enemy.heap and self.away is None:
-                # Off a Dry Bones' heap and down just beside it, on the roomier side (as close as
-                # off anything else); he steps back clear of it while it lies there.
-                left = enemy.x - HEAP_GAP - HERO_W
-                right = enemy.x + enemy.frame.w + HEAP_GAP
-                self.away = left if left + 4 > STAND_MAX - right else right
-            # (the game's height off a Spiny's back or a Dry Bones' heap, to clear it on the
-            # way behind it; straight up and down, only as high as his jump peaked)
-            rise = (
-                self.tune.BOUNCE_RISE
-                if self.away is not None
-                else min(self.tune.BOUNCE_RISE, self.clearance + 1)
-            )
-            pull = self.tune.LET_GO
-            if self.poured_on:
-                # (in a waterfall: no higher than a stroke gets him against it, and pulled down by it)
-                pull = self.tune.WADE_DRAG + self.tune.WATERFALL_PULL
-                rise = min(rise, self.tune.WADE_RISE**2 / (2 * pull))
-                natural = air_time(rise, pull, self.jump_h)
-            elif self.high_bounce:
-                natural = self.tune.HIGH_BOUNCE[0]
-            else:
-                natural = self.tune.bounce_time(rise, self.jump_h)
-            dur = natural
-            if self.away is not None:
-                # off to one side: as long as getting there at his top speed takes (a
-                # longer way floats him, the panel's: he never goes faster than his run)
-                if self.away_time is None:
-                    self.away_time = max(
-                        dur, abs(clamp(self.away, STAND_MIN, STAND_MAX) - self.x) / self.top_speed
-                    )
-                dur = self.away_time
-            f = min(self.air_t / dur, 1.0)
-            # off a Grinder: up while it rolls on under, then down
-            if self.high_bounce:
-                high = self.tune.HIGH_BOUNCE[1]
-                self.lift = (
-                    self.jump_h + high * math.sin(math.pi * f / 0.5)
-                    if f < 0.5
-                    else self.jump_h * (1 - ((f - 0.5) / 0.5) ** 2)
-                )
-            else:
-                self.lift = self.jump_h + flight(f * natural, rise, pull)
-            if self.away is not None:  # (or off a Spiny's back, to behind it)
-                to = clamp(self.away, STAND_MIN, STAND_MAX)
-                t_left = max(dur - self.air_t, 0.05)
-                self.x += clamp((to - self.x) / t_left, -self.top_speed, self.top_speed) * dt
-            else:
-                self.walk(dt, 6)
-            if self._dropped_in():
-                # (it stops him dead: no further across, unless he's to get clear of something)
-                self.away_time, self.high_bounce = None, False
-            elif f >= 1:
-                self.state, self.lift, self.timer, self.away = (
-                    "idle",
-                    0.0,
-                    random.uniform(0.8, 2),
-                    None,
-                )
-                self.away_time = None
-                self.high_bounce = False
-        elif self.state == "sink":
-            # Landed in the water (wading): from a standstill at its surface, he sinks back to the floor.
-            self.sink_v = min(self.sink_v + self.tune.WADE_SINK * dt, self.tune.WADE_SINK_CAP)
-            self.lift = max(0.0, self.lift - self.sink_v * dt)
-            if self.away is not None:  # (still to get clear of what he bounced off)
-                to = clamp(self.away, STAND_MIN, STAND_MAX)
-                self.x += clamp((to - self.x) / max(dt, 1e-6), -self.top_speed, self.top_speed) * dt
-            if self.lift <= 0:
-                self.state, self.timer, self.away, self.sink_v = (
-                    "idle",
-                    random.uniform(0.8, 2),
-                    None,
-                    0.0,
-                )
-        if self.state == "sink":
-            self.air_t += dt
-        if self.state not in ("walk", "idle", "watch", "hunt", "kick"):
-            self.donuts.to = None
-        self._slide(dt, enemy)
-        self._swim(dt, enemy)
-        self._splash(dt)
-        self.soaked = self.in_water
-        if not self._belt_heels(enemy):
-            # (a conveyor belt, SMB3 6-F3, or SMW's current: carried along)
-            self.x += self.belt_drift(dt, walking=self.moved)
-        # (on foot, never over a donut lift that's gone or falling)
-        self.donuts.keep_off_holes(x_was)
-        if self.state not in ("enter", "exit"):
-            self.x = clamp(self.x, STAND_MIN, STAND_MAX)
+    def _look_about(self, enemy):
+        """Ducked under what's passing over him, or looking up at it."""
         self.ducking = self.responses.ducks_under(enemy)
         self.looking = not self.ducking and self.responses.looks_up_at(enemy)
-        if not self.airborne:
-            self.spin = False  # (a spin jump's over)
+
+    def _land(self, rest):
+        """Down on the floor: he stands there for `rest` s."""
+        self.state, self.lift, self.timer = "idle", 0.0, rest
+
+    def _steer(self, dt, to, t_left):
+        """In the air: across to `to`, there in t_left s if that's no faster than his top speed."""
+        self.x += clamp((to - self.x) / t_left, -self.top_speed, self.top_speed) * dt
+
+    # What he does in each state he's not free to act in (ON_FOOT: _on_foot), a frame of it. Each
+    # returns "stomp" if he comes down on the enemy.
+
+    def _on_foot(self, dt, enemy, leaving):
+        """On the floor and free to act: he deals with the enemy, or gets on."""
+        before = self.x, self.skid
+        event = self.responses.act(dt, enemy, leaving)
+        self.donuts.step_off(dt, enemy, before, event)
         return event
+
+    def _enter(self, dt, enemy):
+        """Walking on, to a spot picked as he came."""
+        self.walk(dt, self.tune.WALK_SPEED)
+        if (self.x - self.enter_to) * self.dir >= 0:
+            self.state, self.timer = "idle", random.uniform(0.5, 2)
+
+    def _exit(self, dt, enemy):
+        """Off by a side, at a run."""
+        self.face(self.exit_dir)
+        if not self._blocked():
+            self.walk(dt, self.tune.RUN_SPEED if self.can("run") else self.tune.WALK_SPEED)
+
+    def _to_exit(self, dt, enemy):
+        """Over to the middle of the door, or of the pipe's mouth."""
+        kind, ex, ew = self.exit_to
+        to = ex + ew / 2 - 8
+        gap = to - self.x
+        if abs(gap) <= 0.6:
+            self.x, self.state, self.exit_t, self.sink = to, kind, 0.0, 0.0
+            return
+        self.face(1 if gap > 0 else -1)
+        self.walk(dt, self.tune.WALK_SPEED)
+        if abs(to - self.x) > abs(gap):
+            self.x = to  # (don't overshoot)
+
+    def _down_pipe(self, dt, enemy):
+        """Going down it, till he's all in (gone_in)."""
+        self.sink = min(self.sink + self.tune.PIPE_SINK * dt, self._pipe_depth)
+
+    def _at_door(self, dt, enemy):
+        """Looking up at it: up opens a door."""
+        self.exit_t += dt
+
+    def _shift(self, dt, enemy):
+        """Stepping over to make room for what's coming (step_to)."""
+        gap = self.shift_to - self.x
+        if abs(gap) <= 0.5:
+            self.state, self.timer, self.x = "idle", 0.6, self.shift_to  # right on the spot
+        else:
+            self.face(1 if gap > 0 else -1)
+            self.x += clamp(gap, -self.tune.WALK_SPEED * dt, self.tune.WALK_SPEED * dt)
+
+    def _ride(self, dt, enemy):
+        self.ride.carry(enemy)
+
+    def _unride(self, dt, enemy):
+        self.ride.come_down(dt)
+
+    def _bump(self, dt, enemy):
+        """A little hop on the spot: something's come up into the soles of his feet."""
+        self.air_t += dt
+        f = min(self.air_t / self.tune.jump_time(self.tune.BUMP_HEIGHT), 1.0)
+        self.lift = self.tune.BUMP_HEIGHT * arc(f)
+        if f >= 1:
+            self._land(random.uniform(1, 2))
+
+    def _jump(self, dt, enemy):
+        """In a jump, over something or onto it (_take_off)."""
+        if self.bass_jump is not None:
+            return self.bass_jump.update(self, dt, enemy)
+        jump = self.jump_of(self.peak)
+        target, h = None, self.jump_h
+        if enemy and not self.hurdle:
+            on_foot = enemy.state == "walk" and enemy.on_screen
+            target = enemy if on_foot or enemy.steer_onto else None
+        if target:
+            # (taken off at it mid-hop: down onto its head where it is now, not where it was)
+            h = min(h, target.lift + target.height)
+        self.air_t += dt
+        self.lift = jump.lift_at(self.air_t)
+        land_t = jump.land_time(h)
+        if target:
+            self._steer_onto(target, dt, max(land_t - self.air_t, 0.05))
+        elif self.hurdle:
+            # straight up and down (or drifting, a dodge); it goes under us
+            self.x += self.hop_vx * dt
+            if self.hop_vx:
+                self.x = clamp(self.x, self.hop_lo, self.hop_hi)  # (down on the floor)
+        else:
+            self.x += self.dir * min(self.tune.WALK_SPEED, self.top_speed) * dt
+        if target and self.air_t >= land_t and self._over(target, h):
+            if target.rideable:
+                self.ride = Ride(self, target)  # (a Para-Beetle: he rides it, it's not stomped)
+                return None
+            self._bounce_from(h)
+            return "stomp"
+        if jump.back_in_water(self.air_t) and not (target and h < self.in_at):
+            # back down to the surface: it stops him there (coming down on something under
+            # the surface, deep water, he sinks onto it still in the jump: WadingJump has it)
+            self._into_water()
+            self.extra_clear = 0
+        elif self.air_t >= jump.time:
+            self._land(0.5)
+            self.extra_clear = 0
+        return None
+
+    def _steer_onto(self, target, dt, t_left):
+        """In a jump onto it, down on its head t_left s from now: across to over its middle."""
+        top = self.top_speed
+        aim = target.x + (target.frame.w - HERO_W) / 2 + target.v * t_left
+        vx = clamp((aim - self.x) / t_left, -top, top)
+        if self.lift < target.lift + target.height and (target.x - self.x) * vx > 0:
+            # not up over its head yet: no further than its side
+            room = edge_gap(self.x, target.x + target.v * dt, target.frame.w)
+            vx = math.copysign(min(abs(vx), max(room, 0.0) / dt), vx)
+        self.x += vx * dt
+
+    def _over(self, target, h):
+        """Whether he's down on it, h px up, with his feet at least LAND_ON px onto its top (as in
+        the game, any of him on it counts; he aims for its middle)."""
+        return (
+            edge_gap(self.x, target.x, target.frame.w) <= -LAND_ON
+            and abs(target.lift + target.height - h) < 5
+        )
+
+    def _bounce_from(self, h):
+        """Into a bounce, off something h px up."""
+        self.state, self.air_t, self.lift, self.jump_h = "bounce", 0.0, h, h
+
+    def _bounce(self, dt, enemy):
+        """Off what he's come down on."""
+        self.air_t += dt
+        if self.rebound and enemy and enemy.rebound_on:
+            return self._bounce_back(dt, enemy)
+        if self.spin_drop:
+            return self._drop_through()
+        return self._bounce_off(dt, enemy)
+
+    def _bounce_back(self, dt, enemy):
+        """Off a Rex's head and straight back down on its squashed self."""
+        low, rise = enemy.height, min(self.tune.BOUNCE_RISE, self.clearance + 1)
+        dur = self.tune.bounce_time(rise, self.jump_h - low)
+        f = min(self.air_t / dur, 1.0)
+        self.lift = self.jump_h + flight(f * dur, rise, self.tune.LET_GO)
+        t_left = max(dur - self.air_t, 0.05)
+        self._steer(dt, enemy.x + enemy.v * t_left, t_left)
+        if f < 1:
+            return None
+        self._bounce_from(low)
+        self.rebound = False
+        return "stomp"
+
+    def _drop_through(self):
+        """A spin jump goes right through what it kills, with hardly a bounce (the game gives him
+        1/2 px a frame up): he just drops to the ground."""
+        f = min(self.air_t / max(self.tune.bounce_time(0, self.jump_h), 0.05), 1.0)
+        self.lift = self.jump_h * (1 - f * f)
+        if self._dropped_in():
+            self.spin_drop = False
+        elif f >= 1:
+            self._land(random.uniform(0.8, 2))
+            self.spin_drop = False
+
+    def _bounce_off(self, dt, enemy):
+        """Up off it and down: where he was, or, with somewhere to get clear to (`away`), there."""
+        if enemy and enemy.heap and self.away is None:
+            # Off a Dry Bones' heap and down just beside it, on the roomier side (as close as
+            # off anything else); he steps back clear of it while it lies there.
+            left = enemy.x - HEAP_GAP - HERO_W
+            right = enemy.x + enemy.frame.w + HEAP_GAP
+            self.away = left if left + 4 > STAND_MAX - right else right
+        rise, pull, natural = self._bounce_flight()
+        dur = natural
+        if self.away is not None:
+            # off to one side: as long as getting there at his top speed takes (a
+            # longer way floats him, the panel's: he never goes faster than his run)
+            to = clamp(self.away, STAND_MIN, STAND_MAX)
+            if self.away_time is None:
+                self.away_time = max(dur, abs(to - self.x) / self.top_speed)
+            dur = self.away_time
+        f = min(self.air_t / dur, 1.0)
+        if self.high_bounce:
+            # off a Grinder: up while it rolls on under, then down
+            high = self.tune.HIGH_BOUNCE[1]
+            self.lift = (
+                self.jump_h + high * math.sin(math.pi * f / 0.5)
+                if f < 0.5
+                else self.jump_h * (1 - ((f - 0.5) / 0.5) ** 2)
+            )
+        else:
+            self.lift = self.jump_h + flight(f * natural, rise, pull)
+        if self.away is not None:  # (or off a Spiny's back, to behind it)
+            self._steer(dt, to, max(dur - self.air_t, 0.05))
+        else:
+            self.walk(dt, 6)
+        if self._dropped_in():
+            # (it stops him dead: no further across, unless he's to get clear of something)
+            self.away_time, self.high_bounce = None, False
+        elif f >= 1:
+            self._land(random.uniform(0.8, 2))
+            self.away = self.away_time = None
+            self.high_bounce = False
+
+    def _bounce_flight(self):
+        """How his bounce goes: (px up it takes him, the pull on him, s till he's down)."""
+        # (the game's height off a Spiny's back or a Dry Bones' heap, to clear it on the
+        # way behind it; straight up and down, only as high as his jump peaked)
+        rise = (
+            self.tune.BOUNCE_RISE
+            if self.away is not None
+            else min(self.tune.BOUNCE_RISE, self.clearance + 1)
+        )
+        if self.poured_on:
+            # (in a waterfall: no higher than a stroke gets him against it, and pulled down by it)
+            pull = self.tune.WADE_DRAG + self.tune.WATERFALL_PULL
+            rise = min(rise, self.tune.WADE_RISE**2 / (2 * pull))
+            return rise, pull, air_time(rise, pull, self.jump_h)
+        if self.high_bounce:
+            return rise, self.tune.LET_GO, self.tune.HIGH_BOUNCE[0]
+        return rise, self.tune.LET_GO, self.tune.bounce_time(rise, self.jump_h)
+
+    def _sink(self, dt, enemy):
+        """Landed in the water (wading): from a standstill at its surface, he sinks back to the
+        floor."""
+        self.sink_v = min(self.sink_v + self.tune.WADE_SINK * dt, self.tune.WADE_SINK_CAP)
+        self.lift = max(0.0, self.lift - self.sink_v * dt)
+        if self.away is not None:  # (still to get clear of what he bounced off)
+            self._steer(dt, clamp(self.away, STAND_MIN, STAND_MAX), max(dt, 1e-6))
+        if self.lift <= 0:
+            self._land(random.uniform(0.8, 2))
+            self.away, self.sink_v = None, 0.0
+
+    _DOING = {
+        "enter": _enter,
+        "exit": _exit,
+        "to_exit": _to_exit,
+        "pipe": _down_pipe,
+        "door": _at_door,
+        "shift": _shift,
+        "jump": _jump,
+        "ride": _ride,
+        "unride": _unride,
+        "bump": _bump,
+        "bounce": _bounce,
+        "sink": _sink,
+    }
 
     # --- nothing to do about an enemy ------------------------------------------------
 
@@ -913,8 +964,13 @@ class Hero:
         return self.state == "exit" and (self.x > W + 1 if self.exit_dir > 0 else self.x < -17)
 
     @property
+    def _pipe_depth(self):
+        """px down a pipe he's all in it."""
+        return art_height(self.look.pipe or self.look.stand) + 2
+
+    @property
     def gone_in(self):
         """All the way down the pipe, or at the door long enough: the screen can go dark."""
         if self.state == "pipe":
-            return self.sink >= art_height(self.look.pipe or self.look.stand) + 2
+            return self.sink >= self._pipe_depth
         return self.state == "door" and self.exit_t >= self.tune.DOOR_HOLD
