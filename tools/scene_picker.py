@@ -356,7 +356,7 @@ class Handler(SimpleHTTPRequestHandler):
             "/base.css",
             "/scene-list.js",
         ):  # the studio's look and scene list, which the page shares
-            body = (PAGE.parent.parent / "studio" / path[1:]).read_bytes()
+            body = (PAGE.parent.parent / "studio" / "web" / path[1:]).read_bytes()
             self.send_response(200)
             self.send_header(
                 "Content-Type",

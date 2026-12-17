@@ -1,6 +1,6 @@
 // "What would it change?": runs a change (a game's value, or an enemy's entry as
 // edited) through every run it reaches, as things are and with it (tools/impact.py,
-// studio.py's /api/impact), and shows what got worse, what got better and what only
+// studio/server.py's /api/impact), and shows what got worse, what got better and what only
 // moves differently. The Moves and Sprites tabs use it.
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

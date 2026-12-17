@@ -403,7 +403,7 @@
   $("now").onclick = () => control({ action: "time", now: true });
   $("clock-rate").onchange = (e) => control({ action: "clock_rate", rate: +e.target.value });
 
-  // --- the tour: every scene, or every enemy, in turn (studio.py's Board: _tour_start) ---
+  // --- the tour: every scene, or every enemy, in turn (studio/tour.py) ---
   //
   // The server runs it on the frames it draws, so its progress comes with each frame's
   // readout. When it's over we fetch its results once; the table stays until the next tour.

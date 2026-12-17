@@ -14,9 +14,9 @@ import pytest
 import sheet_mapper
 from blank import blank_theme
 
-import studio
 from spriteboard.mario import scene as scenes
 from spriteboard.mario.director import Director
+from studio import server as studio
 
 
 class Client:
