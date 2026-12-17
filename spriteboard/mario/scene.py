@@ -1,12 +1,10 @@
 """The Mario theme's scene: the levels and their scenes, sending enemies in, the
 minute sync, and moving on from scene to scene."""
 
-import json
 import logging
 import math
 import random
 from datetime import timedelta
-from pathlib import Path
 
 from PIL import Image
 
@@ -25,6 +23,7 @@ from .common import (
 from .enemies import SKIP, enemy_class, make_enemy
 from .games import tuning
 from .hero import Hero
+from .playlist import Playlist
 from .theme import THEME_FILE, Theme
 from .tiles import DRIFT_SCALE
 
@@ -51,8 +50,7 @@ class MarioScene(Scene):
     def __init__(
         self, cast, theme_file=THEME_FILE, playlist_file=None, games=None, level_files=None, **kw
     ):
-        """playlist_file: where to keep the shuffled run through the scenes, so a
-        restart carries on with it instead of starting a fresh shuffle.
+        """playlist_file: where to keep the run through the scenes (playlist.Playlist).
         The rest: what to load (theme.Theme). NotEnough if the sheets here don't make up a scene."""
         super().__init__(**kw)
         self.base_clock_size = self.clock_size
@@ -66,14 +64,11 @@ class MarioScene(Scene):
         self.walking_off = []  # Dry Bones back on their feet, walking off (harmless now)
         self.bubbles = []  # underwater: air from the hero, [x, y, age]
         self.bubble_timer = 1.0
-        self.playlist_file = playlist_file
-        self.playlist, self.seen = self._load_playlist()
+        self.playlist = Playlist(self.levels, self.theme.shuffle, playlist_file)
         self.auto = True  # False (the demo): no enemies arrive and the hero never leaves
-        self.level_i = self.stage_i = self.turn = 0
+        self.level_i, self.stage_i = self.playlist.first()
         # which way the hero walked off the last scene, so on to this one
         self.heading = 1
-        if self.theme.shuffle:
-            self.level_i, self.stage_i = self._from_playlist()
         self.clock_pos = None  # None: the corner; else [x, y] while it floats up
         self.shown = None  # the time on the clock (it turns over on a stomp)
         self.synced = None  # the minute change an enemy has been sent in for
@@ -83,7 +78,7 @@ class MarioScene(Scene):
         # a floating level: how far into this rise and fall the water is (s, floating.py)
         self.float_t = 0.0
         self.float_rise = "under"  # and how high this one goes (floating.RISES)
-        self._start_piece()
+        self._start_stage()
 
     @property
     def level(self):
@@ -99,7 +94,7 @@ class MarioScene(Scene):
         """This level's game's tuning (games.py)."""
         return tuning(self.level.game)
 
-    def _start_piece(self):
+    def _start_stage(self):
         stage, game = self.stage, self.level.game
         looks = self.theme.cast_of(game)
         weights = [
@@ -138,78 +133,10 @@ class MarioScene(Scene):
         self.on_piece = 0.0
         self.pending = None  # a hopper waiting for the hero to make room
 
-    def _scene_keys(self):
-        return {
-            stage.key: (li, pi)
-            for li, lv in enumerate(self.levels)
-            for pi, stage in enumerate(lv.stages)
-        }
-
-    def _load_playlist(self):
-        """The saved run through the scenes, as (level, piece) pairs: those still
-        to come and those seen. Scenes added since are slipped in among those to come."""
-        if not self.playlist_file:
-            return [], set()
-        keys = self._scene_keys()
-        try:
-            saved = json.loads(Path(self.playlist_file).read_text())
-            left = [keys[tuple(k)] for k in saved["left"] if tuple(k) in keys]
-            seen = {keys[tuple(k)] for k in saved["seen"] if tuple(k) in keys}
-        except (OSError, ValueError, KeyError, TypeError):
-            return [], set()
-        for new in set(keys.values()) - set(left) - seen:
-            left.insert(random.randint(0, len(left)), new)
-        return left, seen
-
-    def _save_playlist(self):
-        if not self.playlist_file:
-            return
-
-        def key(lp):
-            return self.levels[lp[0]].stages[lp[1]].key
-
-        path = Path(self.playlist_file)
-        tmp = path.with_name(path.name + ".tmp")
-        try:
-            tmp.write_text(
-                json.dumps(
-                    {
-                        "left": [key(lp) for lp in self.playlist],
-                        "seen": [key(lp) for lp in self.seen],
-                    }
-                )
-            )
-            tmp.replace(path)
-        except OSError:
-            pass  # only means a restart reshuffles
-
-    def _from_playlist(self):
-        """The next scene from a shuffled run through every level's scenes: none
-        comes round again until all the others have been."""
-        if not self.playlist:
-            every = [(li, pi) for li, lv in enumerate(self.levels) for pi in range(len(lv.stages))]
-            random.shuffle(every)
-            # no scene twice in a row across runs
-            if len(every) > 1 and every[-1] == (self.level_i, self.stage_i):
-                every[-1], every[0] = every[0], every[-1]
-            self.playlist = every  # drawn from the end
-            self.seen = set()  # a new run
-        lp = self.playlist.pop()
-        self.seen.add(lp)
-        self._save_playlist()
-        return lp
-
-    def _next_piece(self):
-        self.turn += 1
+    def _next_stage(self):
         self.heading = self.hero.exit_dir  # off the left, so on from the right (and vice versa)
-        if self.theme.shuffle:
-            self.level_i, self.stage_i = self._from_playlist()
-        else:
-            self.stage_i += 1
-            if self.stage_i >= len(self.level.stages):
-                self.stage_i = 0
-                self.level_i = (self.level_i + 1) % len(self.levels)
-        self._start_piece()
+        self.level_i, self.stage_i = self.playlist.next((self.level_i, self.stage_i))
+        self._start_stage()
 
     @property
     def oneup(self):
@@ -337,7 +264,7 @@ class MarioScene(Scene):
     def goto(self, level_i, stage_i):
         """Show this piece now, with the hero already on it (for the demo)."""
         self.level_i, self.stage_i = level_i, stage_i
-        self._start_piece()
+        self._start_stage()
         self.hero.look = self.theme.cast_of(self.level.game)[0]  # always Mario here
         self.hero.x, self.hero.state, self.hero.timer = self.hero.enter_to, "idle", 2.0
 
@@ -786,12 +713,12 @@ class MarioScene(Scene):
         if not self.underwater:
             self.bubbles = []
         if self.hero.offstage:
-            self._next_piece()
+            self._next_stage()
         elif self.hero.gone_in:
             # down a pipe or through a door: the screen goes dark, then on to the next scene
             self.fade = min(1.0, self.fade + dt / FADE_TIME)
             if self.fade >= 1.0:
-                self._next_piece()
+                self._next_stage()
                 self.fading_in = True
         elif self.fading_in:
             self.fade = max(0.0, self.fade - dt / FADE_TIME)

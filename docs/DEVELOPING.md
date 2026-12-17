@@ -46,6 +46,7 @@ The theme is the `spriteboard/mario/` package:
 | `stage.py` | `Level` and `Stage`: a level, and one 64×32 scene of a level, with its pictures, its water, ice, pipes and donut lifts, and who comes in. It doesn't change as the board runs. |
 | `theme.py` | `Theme`: everything loaded once, from mario.json, the built scenes and the sheets: the levels, the enemies (`EnemyKind`), each game's cast, 1-up, star, splash and digits. |
 | `tiles.py` | Draws a built scene from its tiles: its animated steps, backdrop, drifting layers and donut lifts. |
+| `playlist.py` | `Playlist`: which scene comes next, a shuffled run saved from one start to the next (or the levels in order). |
 | `scene.py` | `MarioScene`: the board as it runs. It picks the next enemy from the level's mix, the minute sync, leaving and the next scene, drawing a frame. |
 | `hero.py` | `Hero`: his moves (walking, running, jumps and bounces, swimming, ice, ducking, looking up, pipes and doors), and his ways of dealing with an enemy (`_go_for`, `_kick_shell`, `_time_jump`, `_watch_pass`, `_dodge`, `_shake_off`...), and stepping off donut lifts in time. |
 | `enemies/` | One class per kind of behavior. `base.py` has what every enemy shares; `walkers.py` (plain walkers, Dry Bones, Monty Moles), `shells.py` (walkers a stomp changes: shells, Koopas out of their shells, Galoombas on their backs, Rexes squashed; picked from the theme entry by `enemy_class`), `passers.py` (a class per kind of thing passing by on a planned path: swimmers, Thwimps, Boos...), `fliers.py` (Bullet Bills, the Grinder, Super Koopas, Swoopers, the red Paratroopa), `throwers.py` (Magikoopa, Chucks), `bros.py` (SMB3's throwers the hero dodges: the Hammer, Boomerang and Fire Bros, Spike, the Buster Beetle, the walking Ptooie), `goombas.py` (the Paragoomba, the Bomber Paragoomba and its Micro-Goombas), `risers.py` (Rocky Wrench, Wendy and Lemmy), `bass.py` (SMB3's Boss Bass, leaping up out of the water below the panel), `bowser.py`, `items.py` (the 1-up and the star). |
@@ -178,7 +179,7 @@ if it has none), which `MarioScene.weights` picks from, and the picker keeps it 
 
 What's underfoot reaches the hero as `water_top` (None dry, `math.inf` under
 water, else how high the surface is off the floor), `waterfall` and `ice`
-(True or `[(x0, x1), ...]`), set in `MarioScene._start_piece`. His jump times
+(True or `[(x0, x1), ...]`), set in `MarioScene._start_stage`. His jump times
 (`jump_time`, `peak_time`, `contact_time`) and `takeoff_gap` follow them, so
 an enemy class timing a stomp asks him (`hero.contact_time(height)`) rather
 than working it out from the tuning; dry and fully under water, they're the
