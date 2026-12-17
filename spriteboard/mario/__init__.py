@@ -23,7 +23,10 @@ The panel is only 32 rows, with 7 of ground: to land on a 16px Goomba (or a
 
 Where things are:
 
-    scene.py      MarioScene: the levels and their scenes, sending enemies in (each
+    theme.py      Theme: the levels, enemies and everything else, loaded
+    stage.py      Level and Stage: one 64x32 scene, what it's like and who comes in
+    tiles.py      drawing a scene from its tiles
+    scene.py      MarioScene: the board as it runs, sending enemies in (each
                   kind's class brings itself in), the minute sync, scene changes
     hero.py       Hero: how he moves, and his ways of dealing with an enemy
     enemies/      one class per kind of behavior (see enemies/__init__.py); each
@@ -38,7 +41,8 @@ Where things are:
 
 from ..scene import W
 from .common import _visible, art_height, minute_of
-from .scene import THEME_FILE, MarioScene
+from .scene import MarioScene
+from .theme import THEME_FILE
 
 # What's used from outside as spriteboard.mario.<name> (the studio, main.py, demo.py, the tools)
 __all__ = ["THEME_FILE", "MarioScene", "W", "_visible", "art_height", "minute_of"]

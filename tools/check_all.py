@@ -9,9 +9,12 @@
 """
 
 import argparse
+import atexit
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -45,6 +48,10 @@ def checks(same):
     for game in GAMES:
         found.append((f"{game}: every enemy in every scene", scenes(game), scenes_ok))
         found.append((f"{game}: the minute by a stomp", sync(game), sync_ok))
+    out = tempfile.mkdtemp(prefix="spriteboard-check-")
+    atexit.register(shutil.rmtree, out, ignore_errors=True)
+    for mode in ("scenes", "characters"):
+        found.append((f"demo.py's {mode}", ["demo.py", mode, "--sheet", f"{out}/{mode}.png"], None))
     if same:
         found.append(("Every frame as before", ["tools/golden.py", "compare"], same_ok))
     return found

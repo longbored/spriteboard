@@ -86,9 +86,9 @@ def enemy_runs(game, keep=None):
     sc.auto = False
     t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=TZ)
     for li, lv in enumerate(sc.levels):
-        for pi in range(len(lv["pieces"])):
-            for kind in list(lv["pieces"][pi].enemies):
-                name = f"{game} | {lv['name']} | {pi} | {kind}"
+        for pi in range(len(lv.stages)):
+            for kind in list(lv.stages[pi].enemies):
+                name = f"{game} | {lv.name} | {pi} | {kind}"
                 if keep and name != keep:
                     continue
                 seed(game, li, pi, kind)
@@ -144,7 +144,7 @@ def minute_runs(game, keep=None):
     sc = scene(game)
     sc.piece_seconds = 10**9
     for li, lv in enumerate(sc.levels):
-        name = f"{game} | {lv['name']} | minute"
+        name = f"{game} | {lv.name} | minute"
         if keep and name != keep:
             continue
         seed(game, "minute", li)

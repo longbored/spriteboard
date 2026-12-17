@@ -1,4 +1,4 @@
-"""One 64x32 scene of a level: its pictures, what's underfoot and round him there, and who
+"""A level, and its scenes. A Stage is one 64x32 scene: its pictures, what's underfoot and round him there, and who
 comes in. Nothing here changes as the board runs (the water's rise and fall, where the hero
 is: that's MarioScene's), so each is made once, when the levels are loaded.
 
@@ -157,3 +157,19 @@ class Stage:
                 found.append((left, right, GROUND_Y - 1 - (y - self.top)))
         found.sort(key=lambda n: not (n[0] <= 0 and n[1] >= W - 1))
         return found[0] if found else None
+
+
+@dataclass
+class Level:
+    name: str
+    game: str
+    sheet: str  # its map (an ID of sheets.json)
+    stages: list
+    # (its scenes may have their own of these)
+    group: str | None = None
+    enemies: dict = field(default_factory=dict)
+    adds: dict = field(default_factory=dict)
+    held: list = field(default_factory=list)
+    # groups of enemies that never meet, [[kind, ...], ...]: one is picked for a scene (Wendy or Lemmy)
+    one_of: list = field(default_factory=list)
+    indoor_colors: str = "underground"  # its enemies' colors indoors: these, or "castle"

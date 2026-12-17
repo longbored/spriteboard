@@ -20,7 +20,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from spriteboard.mario import MarioScene
-from spriteboard.mario.scene import NotEnough
+from spriteboard.mario.theme import NotEnough
 from spriteboard.scene import ClockScene, H, W
 from spriteboard.sheets import cast_names, load_cast, sprites_dir, use_sheets
 
@@ -129,7 +129,7 @@ def main():
             games=cfg.get("games"),
             **clock_kw,
         )
-        log.info("%d level(s), %d enemies", len(scene.levels), len(scene.enemy_kinds))
+        log.info("%d level(s), %d enemies", len(scene.levels), len(scene.theme.enemy_kinds))
     except NotEnough as e:
         log.warning("%s (looked in %s): showing just the clock", e, sprites_dir())
         scene = ClockScene(**clock_kw)

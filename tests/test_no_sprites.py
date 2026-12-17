@@ -12,7 +12,7 @@ from PIL import Image
 
 import studio
 from spriteboard.mario import MarioScene
-from spriteboard.mario.scene import NotEnough
+from spriteboard.mario.theme import NotEnough
 
 
 def test_a_scene_says_what_is_missing(repo):

@@ -51,8 +51,8 @@ TRIALS = int(args[0]) if args else 3
 issues = collections.defaultdict(list)
 runs = 0
 for li, lv in enumerate(sc.levels):
-    for pi in range(len(lv["pieces"])):
-        for kind in list(lv["pieces"][pi].enemies):
+    for pi in range(len(lv.stages)):
+        for kind in list(lv.stages[pi].enemies):
             if ONLY and kind not in ONLY:
                 continue
             for trial in range(TRIALS):
@@ -78,7 +78,7 @@ for li, lv in enumerate(sc.levels):
                         sc.render(t0 + timedelta(seconds=t), 1 / 30)
                     runs += 1
                     if sc.enemy is None:
-                        issues[(lv["name"], kind)].append("never came in")
+                        issues[(lv.name, kind)].append("never came in")
                         continue
                     e0 = sc.enemy
                     seen_on = False
@@ -129,32 +129,32 @@ for li, lv in enumerate(sc.levels):
                         )
                         last = st
                         if stuck_hero > 90:
-                            issues[(lv["name"], kind)].append(
+                            issues[(lv.name, kind)].append(
                                 f"hero stuck in {h.state} at {round(h.x)}"
                             )
                             break
                     else:
                         e = sc.enemy
-                        issues[(lv["name"], kind)].append(
+                        issues[(lv.name, kind)].append(
                             f"still going after 30 s ({e and e.state}, x {e and round(e.x)}, walking off {len(sc.walking_off)})"
                         )
                     if not seen_on:
-                        issues[(lv["name"], kind)].append("never really on screen")
+                        issues[(lv.name, kind)].append("never really on screen")
                     if touch > 2:
-                        issues[(lv["name"], kind)].append(f"touched him {touch} frames")
+                        issues[(lv.name, kind)].append(f"touched him {touch} frames")
                     if shot_hits:
-                        issues[(lv["name"], kind)].append(f"shot hit him {shot_hits} frames")
+                        issues[(lv.name, kind)].append(f"shot hit him {shot_hits} frames")
                 except Exception as ex:
-                    issues[(lv["name"], kind)].append(
+                    issues[(lv.name, kind)].append(
                         "ERROR " + repr(ex) + " " + traceback.format_exc().splitlines()[-3]
                     )
 # donut lifts (SMB3): nothing about, so he may let one go (hero.donut_quiet); 36 s of each
 # scene that has them, to the minute change's quiet spell (the scene's clock starts at :01)
 for li, lv in enumerate(sc.levels):
-    for pi in range(len(lv["pieces"])):
-        if not lv["pieces"][pi].donuts:
+    for pi in range(len(lv.stages)):
+        if not lv.stages[pi].donuts:
             continue
-        key = (lv["name"], "donut lifts")
+        key = (lv.name, "donut lifts")
         for trial in range(TRIALS):
             random.seed(zlib.crc32(repr(("donut", li, pi, trial)).encode()))
             try:
@@ -172,7 +172,7 @@ for li, lv in enumerate(sc.levels):
                         + timedelta(seconds=t),
                         1 / 30,
                     )
-                    if (sc.level_i, sc.piece_i) != (li, pi):
+                    if (sc.level_i, sc.stage_i) != (li, pi):
                         break
                     h = sc.hero
                     fall = [h.lift_drop(i) is not None for i in range(len(h.donuts))]

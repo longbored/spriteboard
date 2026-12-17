@@ -50,48 +50,46 @@ def label(img, text, color=(255, 255, 255)):
 
 
 def scenes_list(scene):
-    return [(li, pi) for li, lv in enumerate(scene.levels) for pi in range(len(lv["pieces"]))]
+    return [(li, pi) for li, lv in enumerate(scene.levels) for pi in range(len(lv.stages))]
 
 
-def describe(scene, n, li, pi, theme_levels):
-    lv = theme_levels[li]
-    x, *_rest = lv["pieces"][pi]
+def describe(scene, li, pi):
+    """A scene in a few words: its level, where it is on the map, and what's special about it."""
+    level = scene.levels[li]
+    stage = level.stages[pi]
     extra = []
-    piece = scene.levels[li]["pieces"][pi]
-    floor = piece[9]
-    if floor["night"]:
+    if stage.night:
         extra.append("night")
-    if floor["waterfall"]:
+    if stage.waterfall:
         extra.append("waterfall")
-    elif floor["surface"] is not None:
+    elif stage.surface is not None:
         extra.append("wading")
-    elif piece[4]:
+    elif stage.underwater:
         extra.append("underwater")
-    elif piece[3]:
+    elif stage.indoor:
         extra.append("indoor")
-    if floor["ice"]:
+    if stage.ice:
         extra.append("ice")
-    if floor["outlines"] == "teal":
+    if stage.outlines == "teal":
         extra.append("teal outlines")
-    if floor["enemies"] != scene.levels[li]["enemies"]:
+    if stage.enemies != level.enemies:
         extra.append("own enemies")
-    return f"scene {n:2d}: {lv['name']}, x={x}" + (f" ({', '.join(extra)})" if extra else "")
+    return f"{level.name}, x={stage.x}" + (f" ({', '.join(extra)})" if extra else "")
 
 
 def character_tests(scene):
     """(level, piece, enemy kind, colors) for each enemy in each coloring."""
     tests, seen = [], set()
     for li, lv in enumerate(scene.levels):
-        for pi, piece in enumerate(lv["pieces"]):
-            indoor = piece[3]
-            look = lv["indoor"] if indoor else "outdoors"
-            for kind in piece[9]["enemies"]:
-                variants = scene.enemy_kinds[kind][1]
+        for pi, stage in enumerate(lv.stages):
+            look = lv.indoor_colors if stage.indoor else "outdoors"
+            for kind in stage.enemies:
+                variants = scene.theme.enemy_kinds[kind].variants
                 colors = (
                     "teal"
-                    if piece[9]["outlines"] == "teal" and "teal" in variants
+                    if stage.outlines == "teal" and "teal" in variants
                     else look
-                    if indoor and (look in variants or "underground" in variants)
+                    if stage.indoor and (look in variants or "underground" in variants)
                     else "outdoors"
                 )
                 if (kind, colors) not in seen:
@@ -129,7 +127,6 @@ def main():
     cast = load_cast()
     scene = MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast])
     scene.auto = False
-    theme_levels = json.loads((HERE / "spriteboard/sprites/mario.json").read_text())["levels"]
     noon = datetime.now(tz).replace(hour=12, minute=0)
     step = 1 / FPS
 
@@ -148,18 +145,18 @@ def main():
             label(img, str(n))
             X, Y = ((n - 1) % cols) * 200, ((n - 1) // cols) * 112
             sheet.paste(img.resize((192, 96), Image.NEAREST), (X, Y + 14))
-            text = describe(scene, n, li, pi, theme_levels).split(": ", 1)[1]
+            text = describe(scene, li, pi)
             d.text((X, Y + 1), f"{n}: {text}"[:32], fill=(255, 255, 0))
         sheet.save(args.sheet)
         if args.index and args.mode == "scenes":
             cells = [
                 {
                     "n": n,
-                    "level": theme_levels[li]["name"],
-                    "sheet": theme_levels[li]["sheet"],
-                    "game": theme_levels[li].get("game", "SMB1"),
+                    "level": scene.levels[li].name,
+                    "sheet": scene.levels[li].sheet,
+                    "game": scene.levels[li].game,
                     "piece": pi,
-                    "label": describe(scene, n, li, pi, theme_levels).split(": ", 1)[1],
+                    "label": describe(scene, li, pi),
                     "box": [((n - 1) % cols) * 200, ((n - 1) // cols) * 112 + 14, 192, 96],
                 }
                 for n, (li, pi) in enumerate(items, 1)
@@ -180,10 +177,10 @@ def main():
         li, pi = items[i][0], items[i][1]
         scene.goto(li, pi)
         if args.mode == "scenes":
-            print(describe(scene, i + 1, li, pi, theme_levels), flush=True)
+            print(f"scene {i + 1:2d}: {describe(scene, li, pi)}", flush=True)
         else:
             kind, colors = items[i][2], items[i][3]
-            print(f"test {i + 1:2d}: {kind} ({colors}) on {theme_levels[li]['name']}", flush=True)
+            print(f"test {i + 1:2d}: {kind} ({colors}) on {scene.levels[li].name}", flush=True)
             scene._spawn_oneup() if kind == "oneup" else scene._spawn(kind)
         return time.monotonic()
 

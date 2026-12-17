@@ -48,7 +48,7 @@ from spriteboard.mario.games import TUNING_LOCAL
 from spriteboard.mario.levels import EXAMPLE as LEVELS_EXAMPLE
 from spriteboard.mario.levels import LOCAL as LEVELS_LOCAL
 from spriteboard.mario.levels import LevelCatalog
-from spriteboard.mario.scene import NotEnough
+from spriteboard.mario.theme import NotEnough
 from spriteboard.mario.touch import touching
 from spriteboard.scene import H, W
 from spriteboard.sheets import (
@@ -202,7 +202,7 @@ class Board:
             self.scene, self.lacking = None, f"{e} (looked in {sprites_dir()})"
             return
         for li, lv in enumerate(self.scene.levels):
-            for pi, stage in enumerate(lv["pieces"]):
+            for pi, stage in enumerate(lv.stages):
                 water = (
                     "waterfall"
                     if stage.waterfall
@@ -222,11 +222,11 @@ class Board:
                         (water, stage.underwater),
                         (ice, ice),
                         ("teal outlines", stage.outlines == "teal"),
-                        ("indoor", stage.indoor and not stage.underwater and lv["game"] != "SMW"),
+                        ("indoor", stage.indoor and not stage.underwater and lv.game != "SMW"),
                     )
                     if on
                 ]
-                label = f"{lv['name'] or '?'}, x={stage.x}"
+                label = f"{lv.name or '?'}, x={stage.x}"
                 self.scene_list.append(
                     (li, pi, label + (f" ({', '.join(tags)})" if tags else ""), stage.x, tags)
                 )
@@ -251,7 +251,7 @@ class Board:
         }
         self.level_stage = [
             self.stage_at.get(
-                sheet_of.get((lv["game"], lv["name"])), (len(self.stage_at), "Other maps", None)
+                sheet_of.get((lv.game, lv.name)), (len(self.stage_at), "Other maps", None)
             )
             for lv in self.scene.levels
         ]
@@ -266,10 +266,10 @@ class Board:
             li, pi = item[:2]
             lv = self.scene.levels[li]
             return (
-                order.get(lv["game"], len(order)),
+                order.get(lv.game, len(order)),
                 self.level_stage[li][0],
-                natural(lv["name"] or ""),
-                lv["pieces"][pi].x,
+                natural(lv.name or ""),
+                lv.stages[pi].x,
             )
 
         self.scene_list.sort(key=key)
@@ -310,7 +310,7 @@ class Board:
             (
                 i
                 for i, (li, pi, *_) in enumerate(self.scene_list)
-                if (li, pi) == (s.level_i, s.piece_i)
+                if (li, pi) == (s.level_i, s.stage_i)
             ),
             None,
         )
@@ -322,7 +322,7 @@ class Board:
         where some scene uses it. [{"game", "name", "group", "group_name", "enemies", "adds",
         "held", "scenes": [{"x", "group", "group_name", "enemies", "adds", "held", "own"}]}]
         ("own": the scene's mix isn't its level's)."""
-        cat = self.scene.level_catalog
+        cat = self.scene.theme.level_catalog
 
         def named(game, gid):
             return (cat.group(game, gid) or {}).get("name", gid) if gid else None
@@ -333,24 +333,24 @@ class Board:
                 {
                     "x": stage.x,
                     "group": stage.group,
-                    "group_name": named(lv["game"], stage.group),
+                    "group_name": named(lv.game, stage.group),
                     "enemies": stage.enemies,
                     "adds": stage.adds,
                     "held": stage.held,
-                    "own": stage.enemies != lv["enemies"],
+                    "own": stage.enemies != lv.enemies,
                 }
-                for stage in lv["pieces"]
+                for stage in lv.stages
             ]
             shared = any(not sc["own"] for sc in scenes)
             out.append(
                 {
-                    "game": lv["game"],
-                    "name": lv["name"] or "?",
-                    "group": lv["group"],
-                    "group_name": named(lv["game"], lv["group"]),
-                    "enemies": lv["enemies"] if shared else {},
-                    "adds": lv["adds"],
-                    "held": lv["held"],
+                    "game": lv.game,
+                    "name": lv.name or "?",
+                    "group": lv.group,
+                    "group_name": named(lv.game, lv.group),
+                    "enemies": lv.enemies if shared else {},
+                    "adds": lv.adds,
+                    "held": lv.held,
                     "scenes": scenes,
                 }
             )
@@ -360,7 +360,7 @@ class Board:
         """The 1-up a game's levels show in a place ("overground", "underground" or
         "underwater"), as the scene cuts it, or None where it doesn't come in. Under water
         it needs colors of its own for it (MarioScene.oneup_here)."""
-        one = self.scene.oneup_for(game, None if where == "overground" else where)
+        one = self.scene.theme.oneup_for(game, None if where == "overground" else where)
         if one is None or (
             where != "underground" and where != "overground" and where not in one["looks"]
         ):
@@ -381,7 +381,7 @@ class Board:
                 "places": places,
                 **self.oneup_boxes(game, places),
                 "label": f"api/oneup?game={game}&part=label"
-                if self.scene.oneup_for(game)
+                if self.scene.theme.oneup_for(game)
                 else None,
             }
         return info
@@ -390,7 +390,7 @@ class Board:
         """Where a game's 1-up frames (the places it comes in) and its "1UP" are on their
         sheets: {"sheet", "boxes": [{"name", "box": [x, y, w, h]}], "label_sheet"}; a frame
         used in more than one place is one box. {} if it has no 1-up."""
-        one = self.scene.oneup_for(game)
+        one = self.scene.theme.oneup_for(game)
         if one is None:
             return {}
         spec = one["spec"]
@@ -423,16 +423,16 @@ class Board:
         if self.scene is None or game not in GAMES:
             return None
         if part == "label":
-            one = self.scene.oneup_for(game)
+            one = self.scene.theme.oneup_for(game)
             return one["label"].get() if one else None
         one = self.oneup_at(game, where)
         return one["frames"]["walk"][0].get() if one else None
 
     def info(self):
         s, h, e = self.scene, self.scene.hero, self.scene.enemy
-        game = s.level["game"]
+        game = s.level.game
         cast = self.theme.get("games", {}).get(game, {}).get("cast") or []
-        looks = s.casts.get(game) or []
+        looks = s.theme.casts.get(game) or []
         who = (
             cast[looks.index(h.look)] if h.look in looks and looks.index(h.look) < len(cast) else ""
         )
@@ -483,9 +483,9 @@ class Board:
             parts.append("ice at x " + ", ".join(f"{a}-{b}" for a, b in h.ice))
         if s.stage.outlines == "teal":
             parts.append("enemies outlined in teal (a dark area)")
-        if s.stage.enemies != s.level["enemies"]:
+        if s.stage.enemies != s.level.enemies:
             parts.append("its own enemies (not the level's)")
-        if s.stage.group != s.level["group"]:
+        if s.stage.group != s.level.group:
             parts.append(f"its own group ({s.stage.group})")
         return "; ".join(parts)
 
@@ -509,13 +509,13 @@ class Board:
             "games": self.games,
             "all_games": list(GAMES),
             "scenes": [label for _, _, label, *_ in self.scene_list],
-            "scene_games": [s.levels[li]["game"] for li, *_ in self.scene_list],
+            "scene_games": [s.levels[li].game for li, *_ in self.scene_list],
             "stages": self.stages,
             # for the Live page's list: by game, then level, then where in it
             "scene_list": [
                 {
-                    "game": s.levels[li]["game"],
-                    "level": s.levels[li]["name"] or "?",
+                    "game": s.levels[li].game,
+                    "level": s.levels[li].name or "?",
                     "x": x,
                     "tags": tags,
                     "world": self.level_stage[li][1],
@@ -524,7 +524,7 @@ class Board:
                 for li, _, _, x, tags in self.scene_list
             ],
             "enemies": sorted(s.weights) + (["oneup"] if s.oneup else []),
-            "all_enemies": sorted(s.enemy_kinds),
+            "all_enemies": sorted(s.theme.enemy_kinds),
             "characters": Catalog().names(kind="character"),
             "auto": s.auto,
             "time": self.now.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -582,7 +582,7 @@ class Board:
                 (
                     i
                     for i, (li, pi, *_) in enumerate(self.scene_list)
-                    if self.scene.levels[li]["pieces"][pi].key == where
+                    if self.scene.levels[li].stages[pi].key == where
                 ),
                 None,
             )
@@ -608,7 +608,7 @@ class Board:
                 s.pending = None
                 if kind == "oneup":
                     s._spawn_oneup()
-                elif kind in s.enemy_kinds:
+                elif kind in s.theme.enemy_kinds:
                     s._spawn(kind)
                 if s.enemy is not None:
                     self.note = f"{s.enemy.kind} on its way" + (
@@ -664,8 +664,8 @@ class Board:
         scenes = []  # (scene index, level's name, its enemy mix)
         for k, (li, pi, *_rest) in enumerate(self.scene_list):
             lv = s.levels[li]
-            if lv["game"] in self.games:
-                scenes.append((k, lv["name"] or "?", lv["pieces"][pi].enemies))
+            if lv.game in self.games:
+                scenes.append((k, lv.name or "?", lv.stages[pi].enemies))
         if mode == "scenes":
             return [
                 {
@@ -678,7 +678,7 @@ class Board:
             ]
         kinds = [
             k
-            for k in s.enemy_kinds
+            for k in s.theme.enemy_kinds
             if k.split("_")[0].upper() in self.games and k not in ("oneup", "star")
         ]
         items = []
@@ -917,7 +917,7 @@ class Board:
                 run["phase"] = "run"
             elif (s.enemy is None and s.pending is None) or run["t"] - run["t_sent"] >= TOUR_COME:
                 # (an enemy the minute change is too near for its run is dropped, so it's no entry)
-                run["near"] = run["sent"] in s.enemy_kinds and s._too_long(run["sent"])
+                run["near"] = run["sent"] in s.theme.enemy_kinds and s._too_long(run["sent"])
                 self._tour_advance("no entry")
                 return
         if run["phase"] == "run":

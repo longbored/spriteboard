@@ -75,7 +75,7 @@ def _layers(change, theme):
 
 def _init(games, change):
     global _sc, _before, _after
-    from spriteboard.mario.scene import THEME_FILE
+    from spriteboard.mario import THEME_FILE
     from spriteboard.sheets import load_theme
 
     _sc = _scene(None)  # (every game's levels, numbered as plan's)
@@ -83,7 +83,7 @@ def _init(games, change):
     kind = change.get("enemy", {}).get("name")
     _before = {
         "tune": before,
-        "enemy": (kind, dict(_sc.catalog[kind].spec)) if kind in _sc.catalog else None,
+        "enemy": (kind, dict(_sc.theme.catalog[kind].spec)) if kind in _sc.theme.catalog else None,
     }
     _after = {"tune": after, "enemy": (kind, change["enemy"]["spec"]) if kind else None}
 
@@ -110,7 +110,7 @@ def _enemy_run(li, pi, kind, seed):
     for _ in range(20):
         t += DT
         sc.render(t0 + timedelta(seconds=t), DT)
-    if kind in sc.weights or kind in sc.enemy_kinds:
+    if kind in sc.weights or kind in sc.theme.enemy_kinds:
         sc._spawn(kind)
     track, touch, stomp, came, after, start = [], 0, None, False, 0, t
     for n in range(int(MAX_S / DT)):
@@ -197,15 +197,15 @@ def plan(change):
     else:
         kind = change["enemy"]["name"]
         games = sorted(
-            {lv["game"] for lv in sc.levels for stage in lv["pieces"] if kind in stage.enemies}
+            {lv.game for lv in sc.levels for stage in lv.stages if kind in stage.enemies}
         )
         kinds = {kind}
     jobs = []
     for li, lv in enumerate(sc.levels):
-        if lv["game"] not in games:
+        if lv.game not in games:
             continue
         mine = False
-        for pi, stage in enumerate(lv["pieces"]):
+        for pi, stage in enumerate(lv.stages):
             for kind in stage.enemies:
                 if kinds is None or kind in kinds:
                     mine = True
@@ -297,10 +297,10 @@ def judge(sc, job, before, after):
 def where(sc, job):
     lv = sc.levels[job[1]]
     if job[0] == "minute":
-        return f"{lv['name']}, timed to the minute"
-    n = len(lv["pieces"])
+        return f"{lv.name}, timed to the minute"
+    n = len(lv.stages)
     return (
-        lv["name"]
+        lv.name
         + (f" ({job[2] + 1}/{n})" if n > 1 else "")
         + (f", run {job[5] + 1}" if job[5] is not None else "")
     )

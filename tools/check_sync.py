@@ -60,13 +60,13 @@ for hour, label, seed in ((20, "run 1", 3), (11, "run 2", 4)):
             if popped[0]:
                 results["by a stomp"] += 1
                 offsets.append(off)
-                by_level[sc.level["name"]].append(off)
+                by_level[sc.level.name].append(off)
             else:
                 results["caught up late (no stomp)"] += 1
                 e = sc.enemy
                 late.append(
                     (
-                        sc.level["name"],
+                        sc.level.name,
                         now.strftime("%H:%M:%S"),
                         e
                         and (

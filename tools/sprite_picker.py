@@ -494,15 +494,15 @@ def replay(sc, req):
     used = [
         (li, pi)
         for li, lv in enumerate(sc.levels)
-        if lv["game"] == game
-        for pi, stage in enumerate(lv["pieces"])
+        if lv.game == game
+        for pi, stage in enumerate(lv.stages)
         if kind in stage.enemies
     ]
     others = [
         (li, pi)
         for li, lv in enumerate(sc.levels)
-        if lv["game"] == game
-        for pi in range(len(lv["pieces"]))
+        if lv.game == game
+        for pi in range(len(lv.stages))
     ]
     if not others:
         raise ValueError(f"there are no {game} scenes here to try it in")
@@ -572,12 +572,12 @@ def replay(sc, req):
         "came": bool(seen),
         "class": seen or None,
         "at": list(at),
-        "scene": f"{lv['name']}, x={lv['pieces'][at[1]].x}",
+        "scene": f"{lv.name}, x={lv.stages[at[1]].x}",
         "scenes": [
             [
                 li,
                 pi,
-                f"{sc.levels[li]['name']}, x={sc.levels[li]['pieces'][pi].x}",
+                f"{sc.levels[li].name}, x={sc.levels[li].stages[pi].x}",
                 (li, pi) in used,
             ]
             for li, pi in (used + [p for p in others if p not in used])
