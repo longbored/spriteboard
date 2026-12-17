@@ -47,7 +47,8 @@ The theme is the `spriteboard/mario/` package:
 | `theme.py` | `Theme`: everything loaded once, from mario.json, the built scenes and the sheets: the levels, the enemies (`EnemyKind`), each game's cast, 1-up, star, splash and digits. |
 | `tiles.py` | Draws a built scene from its tiles: its animated steps, backdrop, drifting layers and donut lifts. |
 | `playlist.py` | `Playlist`: which scene comes next, a shuffled run saved from one start to the next (or the levels in order). |
-| `scene.py` | `MarioScene`: the board as it runs. It picks the next enemy from the level's mix, the minute sync, leaving and the next scene, drawing a frame. |
+| `director.py` | `Director`: who comes in and when. It picks the next enemy from the scene's mix, the 1-up and the star, and what's sent in to be stomped on the minute. |
+| `scene.py` | `MarioScene`: the board as it runs. The hero and what's on with him, the clock, leaving for the next scene, drawing a frame. |
 | `hero.py` | `Hero`: his moves (walking, running, jumps and bounces, swimming, ice, ducking, looking up, pipes and doors), and his ways of dealing with an enemy (`_go_for`, `_kick_shell`, `_time_jump`, `_watch_pass`, `_dodge`, `_shake_off`...), and stepping off donut lifts in time. |
 | `enemies/` | One class per kind of behavior. `base.py` has what every enemy shares; `walkers.py` (plain walkers, Dry Bones, Monty Moles), `shells.py` (walkers a stomp changes: shells, Koopas out of their shells, Galoombas on their backs, Rexes squashed; picked from the theme entry by `enemy_class`), `passers.py` (a class per kind of thing passing by on a planned path: swimmers, Thwimps, Boos...), `fliers.py` (Bullet Bills, the Grinder, Super Koopas, Swoopers, the red Paratroopa), `throwers.py` (Magikoopa, Chucks), `bros.py` (SMB3's throwers the hero dodges: the Hammer, Boomerang and Fire Bros, Spike, the Buster Beetle, the walking Ptooie), `goombas.py` (the Paragoomba, the Bomber Paragoomba and its Micro-Goombas), `risers.py` (Rocky Wrench, Wendy and Lemmy), `bass.py` (SMB3's Boss Bass, leaping up out of the water below the panel), `bowser.py`, `items.py` (the 1-up and the star). |
 | `planners.py` | Paths for things that pass by, planned up front never to touch him. |
@@ -66,13 +67,13 @@ mixes, exits, pipes...), the enemies (sheet frames and settings, and each one's
 the background and the scene, then `_update_cast`:
 
 1. Times the minute. From `SYNC_QUIET` s before it, nothing new comes. Then the
-   scene picks a kind (`_sync_kind`: the one whose class would most like to be
+   `Director` picks a kind (`_kind_to_time`: the one whose class would most like to be
    timed, by `sync_rank`), and that class's `arrive_on_time` sends it in so the
    stomp lands on the minute.
 2. Otherwise, every so often, picks a kind from the mix and asks its class to
-   bring one in (`arrive`). A class can say "not yet": `scene.hold(kind)` (once
-   he stands still), `scene.step_aside(kind, spot)` (he makes room first) or
-   `scene.try_later()`.
+   bring one in (`arrive`). A class can say "not yet": `scene.director.hold(kind)`
+   (once he stands still), `.step_aside(kind, spot)` (he makes room first) or
+   `.try_later()`.
 3. Updates the enemy (`Enemy.update`, which calls its class's `act`).
 4. Updates the hero. On the ground, he asks the enemy what to do about it
    (`enemy.response(hero)`, the name of one of his ways of dealing with things)
@@ -175,7 +176,7 @@ of the panel) and SMB3's `"outlines": "teal"` (a dark area: `MarioScene.frames_o
 gives its enemies their `"teal"` variant, black swapped for $0C). `exits` and `pipes` are edited in `mario.json` by hand,
 as is a scene's own enemy mix (`{"enemies": {...}}` after its top: the fish in a
 land level's water room); it reaches the scene as `floor["enemies"]` (the level's
-if it has none), which `MarioScene.weights` picks from, and the picker keeps it as it is.
+if it has none), which `Director.weights` picks from, and the picker keeps it as it is.
 
 What's underfoot reaches the hero as `water_top` (None dry, `math.inf` under
 water, else how high the surface is off the floor), `waterfall` and `ice`

@@ -521,11 +521,11 @@ def replay(sc, req):
 
     for _ in range(20):  # (the hero settles in first)
         step()
-    sc._spawn(kind)
+    sc.director.send(kind)
     frames, track, seen, after = [], [], None, 0
     for n in range(int(REPLAY_MAX / REPLAY_DT)):
-        if sc.enemy is None and sc.pending == kind and sc.hero.state == "idle":
-            sc._spawn(kind)  # (one that waits for him to stand still)
+        if sc.enemy is None and sc.director.pending == kind and sc.hero.state == "idle":
+            sc.director.send(kind)  # (one that waits for him to stand still)
         sc.hero.notes = []  # (what he decides this frame, and why)
         frames.append(step())
         said = sc.hero.notes

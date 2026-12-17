@@ -65,18 +65,18 @@ class Passer(Enemy):
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
         if hero.state != "idle":
-            scene.hold(kind)  # it comes once he stops
+            scene.director.hold(kind)  # it comes once he stops
             return None
-        scene.pending = None
+        scene.director.pending = None
         plan = cls.plan(scene, frames, behavior)
         if plan is None and cls.ROOMY:
             # standing mid-panel, he steps over towards the nearer side first
             spot = 38.0 if hero.x + 8 > W / 2 else 10.0
             if abs(hero.x - spot) > 0.5:
-                scene.step_aside(kind, spot)
+                scene.director.step_aside(kind, spot)
                 return None
         if plan is None:
-            scene.try_later()
+            scene.director.try_later()
             return None
         path, seconds, d = plan
         e = cls(kind, frames, faces_left, 0, d, behavior, tune=scene.tune)
@@ -885,7 +885,7 @@ class Hopper(Passer):
                 if cls.plan(scene, frames, behavior, float(x))
             ]
             if spots:
-                scene.step_aside(kind, float(min(spots, key=lambda x: abs(x - hero.x))))
+                scene.director.step_aside(kind, float(min(spots, key=lambda x: abs(x - hero.x))))
                 return None
         return super().arrive(scene, kind, frames, faces_left, behavior)
 
@@ -1177,9 +1177,9 @@ class Leaper(Enemy):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         if scene.hero.state != "idle":
-            scene.hold(kind)
+            scene.director.hold(kind)
             return None
-        scene.pending = None
+        scene.director.pending = None
         return cls(
             kind,
             frames,

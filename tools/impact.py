@@ -110,12 +110,12 @@ def _enemy_run(li, pi, kind, seed):
     for _ in range(20):
         t += DT
         sc.render(t0 + timedelta(seconds=t), DT)
-    if kind in sc.weights or kind in sc.theme.enemy_kinds:
-        sc._spawn(kind)
+    if kind in sc.director.weights or kind in sc.theme.enemy_kinds:
+        sc.director.send(kind)
     track, touch, stomp, came, after, start = [], 0, None, False, 0, t
     for n in range(int(MAX_S / DT)):
-        if sc.enemy is None and sc.pending == kind and sc.hero.state == "idle":
-            sc._spawn(kind)
+        if sc.enemy is None and sc.director.pending == kind and sc.hero.state == "idle":
+            sc.director.send(kind)
         t += DT
         sc.render(t0 + timedelta(seconds=t), DT)
         h = sc.hero
@@ -152,7 +152,7 @@ def _minute_run(li, seed):
     random.seed(seed)
     sc.goto(li, 0)
     sc.fresh_run()
-    sc.synced, sc.on_piece = None, 0.0
+    sc.director.synced, sc.on_piece = None, 0.0
     start = datetime(2026, 11, 24, 12, 4, 40, tzinfo=TZ)
     t, pops = 0.0, []
     while t < 30:

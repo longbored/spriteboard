@@ -60,21 +60,21 @@ for li, lv in enumerate(sc.levels):
                 try:
                     sc.goto(li, pi)
                     sc.enemy = None
-                    sc.pending = None
+                    sc.director.pending = None
                     sc.walking_off = []
                     t = 0
                     for _ in range(20):
                         t += 1 / 30
                         sc.render(t0 + timedelta(seconds=t), 1 / 30)
-                    if kind not in sc.weights:
+                    if kind not in sc.director.weights:
                         break
-                    sc._spawn(kind)
+                    sc.director.send(kind)
                     tries = 0
                     while sc.enemy is None and tries < 90:
                         t += 1 / 30
                         tries += 1
-                        if sc.pending and sc.hero.state == "idle":
-                            sc._spawn(sc.pending)
+                        if sc.director.pending and sc.hero.state == "idle":
+                            sc.director.send(sc.director.pending)
                         sc.render(t0 + timedelta(seconds=t), 1 / 30)
                     runs += 1
                     if sc.enemy is None:
@@ -160,9 +160,9 @@ for li, lv in enumerate(sc.levels):
             try:
                 sc.goto(li, pi)
                 sc.auto = True
-                sc.enemy, sc.pending, sc.walking_off = None, None, []
+                sc.enemy, sc.director.pending, sc.walking_off = None, None, []
                 # (no enemy comes: nothing about, so he may let one go)
-                sc.enemy_timer = 1e9
+                sc.director.timer = 1e9
                 t = 0.0
                 was = None
                 for _ in range(36 * 30):

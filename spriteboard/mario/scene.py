@@ -20,7 +20,7 @@ from .common import (
     frames,
     minute_of,
 )
-from .enemies import SKIP, enemy_class, make_enemy
+from .director import CATCH, SYNC_QUIET, Director
 from .games import tuning
 from .hero import Hero
 from .playlist import Playlist
@@ -33,16 +33,11 @@ CLOCK_RISE = 12.0  # px/s as the clock floats up out of a stomped enemy
 CLOCK_RISE_FAST = 45.0  # ...out of a fish under the hero's feet, so it doesn't sit on him
 # s to black, and back, leaving by a door or pipe (SMW: 15 steps, one every 2 frames)
 FADE_TIME = 0.5
-# The clock only turns over to a new minute when the hero lands on something
-# right as the minute changes. Before each minute no new enemies come for a
-# while, then one is sent in so the hero, waiting for it, lands on it on time.
-SYNC_QUIET = 15  # s before the minute: no more ordinary enemies
+# around a minute change (director.py)
 SYNC_HOLD = 7  # s before: the hero stops wandering and waits
 SYNC_LATE = 6  # s after the minute: show it anyway if nothing was stomped
 RIDE_OFF = 1 / 3  # of a scene's time before he may ride a Para-Beetle off it, to the next
-SYNC_MARGIN = 0.1  # aim this far after the change, so it never lands early
-CATCH = 10  # px apart when the hero has it
-LABEL_RISE = 12.0  # px/s for the "1UP" that floats up from it
+LABEL_RISE = 12.0  # px/s for the "1UP" that floats up from a 1-up
 BUBBLE_RISE = 14.0  # px/s for an air bubble rising underwater
 
 
@@ -56,8 +51,8 @@ class MarioScene(Scene):
         self.base_clock_size = self.clock_size
         self.theme = Theme(cast, theme_file, games, level_files)
         self.levels = self.theme.levels
-        # (the tools set their own pace)
-        self.piece_seconds, self.enemy_every = self.theme.piece_seconds, self.theme.enemy_every
+        self.piece_seconds = self.theme.piece_seconds  # (the tools set their own)
+        self.director = Director(self)
         self.to_change = 60.0  # s till the next minute change
         self.fade, self.fading_in = 0.0, False  # to black, leaving by a door or pipe
         self.popups = []  # "1UP"s floating up: [sprite, x, y, seconds left]
@@ -71,10 +66,6 @@ class MarioScene(Scene):
         self.heading = 1
         self.clock_pos = None  # None: the corner; else [x, y] while it floats up
         self.shown = None  # the time on the clock (it turns over on a stomp)
-        self.synced = None  # the minute change an enemy has been sent in for
-        # where Bowser's fireballs start (kept while he steps over to a gap)
-        self.flame_start = None
-        self.chuck_plan = None  # a Chuck's plan, kept while the hero steps over for it
         # a floating level: how far into this rise and fall the water is (s, floating.py)
         self.float_t = 0.0
         self.float_rise = "under"  # and how high this one goes (floating.RISES)
@@ -121,17 +112,11 @@ class MarioScene(Scene):
         self.hero.donuts = list(stage.donuts)
         self.enemy = None
         self.walking_off = []
-        self.star_given = False
         # the game's own digits for the clock (SMW's HUD, SMB1's and SMB3's font)
         game_digits = self.level.game.lower()
         self.clock_size = game_digits if game_digits in font.HUD else self.base_clock_size
-        # A level can have groups that never meet: one is picked for the scene (Wendy or Lemmy)
-        groups = self.level.one_of
-        mine = random.choice(groups) if groups else []
-        self.left_out = {k for g in groups if g is not mine for k in g}
-        self.enemy_timer = random.uniform(5, 10)
         self.on_piece = 0.0
-        self.pending = None  # a hopper waiting for the hero to make room
+        self.director.start_stage()
 
     def _next_stage(self):
         self.heading = self.hero.exit_dir  # off the left, so on from the right (and vice versa)
@@ -144,17 +129,6 @@ class MarioScene(Scene):
         (underground, castle or under water) where its sheet has them."""
         where = "underwater" if self.underwater else "underground" if self.stage.indoor else None
         return self.theme.oneup_for(self.level.game, where)
-
-    @property
-    def oneup_here(self):
-        """Whether a 1-up can come in here: not in the water, unless it has colors for
-        under water and this is all under water (the seabed, not wading or a waterfall)."""
-        one = self.oneup
-        if one is None:
-            return False
-        if not self.underwater:
-            return True
-        return "underwater" in one["looks"] and self.stage.seabed and not self.stage.floating
 
     @property
     def underwater(self):
@@ -253,7 +227,7 @@ class MarioScene(Scene):
         """Nothing left of what went before (an enemy, the clock floating up, bubbles):
         as the scene is when it's made, after goto, for a run that's to go the same way
         every time it starts there (the studio's replay, tools/impact.py)."""
-        self.enemy, self.pending, self.walking_off = None, None, []
+        self.enemy, self.director.pending, self.walking_off = None, None, []
         self.t, self.popups, self.bubbles, self.bubble_timer = 0.0, [], [], 1.0
         self.clock_pos = self.shown = None
         self.on_piece = 0.0
@@ -267,119 +241,6 @@ class MarioScene(Scene):
         self._start_stage()
         self.hero.look = self.theme.cast_of(self.level.game)[0]  # always Mario here
         self.hero.x, self.hero.state, self.hero.timer = self.hero.enter_to, "idle", 2.0
-
-    def _spawn_oneup(self, d=None):
-        """A 1-up mushroom sliding in from a side (not where the hero is standing)."""
-        if d is None:
-            d = 1 if self.hero.x > W / 2 else -1 if self.hero.x < 20 else random.choice((-1, 1))
-        x = -16 if d > 0 else W
-        self.enemy = make_enemy("oneup", self.oneup["frames"], False, x, d, "item", tune=self.tune)
-
-    # --- what an enemy's class can ask of the scene as it comes in -------------------
-
-    def hold(self, kind):
-        """It comes once the hero is standing still."""
-        self.pending = kind
-
-    def step_aside(self, kind, spot):
-        """The hero steps over to spot to make room for it, then it comes."""
-        self.hero.step_to(spot)
-        self.pending = kind
-
-    def try_later(self):
-        """No room for it now: something (maybe it) in a second."""
-        self.enemy_timer = 1.0
-
-    @property
-    def _clearing(self):
-        """Something done with is still walking off (a Dry Bones back on its feet, a
-        Spiny): nothing new comes in till it's gone (with the star, he's after it)."""
-        return self.hero.star <= 0 and any(-o.frame.w < o.x < W for o in self.walking_off)
-
-    @property
-    def weights(self):
-        """This scene's enemy mix, less any group left out of it."""
-        return {
-            k: w for k, w in self.stage.enemies.items() if k not in getattr(self, "left_out", ())
-        }
-
-    def _spawn(self, kind=None):
-        weights = self.weights
-        if kind is None and self.oneup_here and random.random() < self.oneup["chance"]:
-            self._spawn_oneup()
-            return
-        star = self.theme.stars.get(self.level.game)
-        if kind is None:
-            # nothing that takes a while to see off (a red Paratroopa's three stomps, a slow
-            # swimmer's way across) that would still be about in the quiet spell ahead of the
-            # minute; if nothing's that quick, the quickest
-            fits = {k: wt for k, wt in weights.items() if not self._too_long(k)}
-            if not fits:
-                quickest = min(self._takes(k) for k in weights)
-                fits = {k: wt for k, wt in weights.items() if self._takes(k) == quickest}
-            weights = fits
-        if kind is None and self.hero.star > 0:
-            # with the star: only things on foot, for him to run into
-            walkers = {k: wt for k, wt in weights.items() if self._class_of(k).ON_FOOT}
-            weights = walkers or weights
-        if (
-            kind is None
-            and star
-            and not self.underwater
-            and not self.star_given
-            and self.hero.star <= 0
-            and random.random() < star["chance"]
-            and self.to_change > SYNC_QUIET + self.tune.STAR_TIME + 10
-            and any(self._class_of(k).ON_FOOT and not self._class_of(k).LONG for k in weights)
-        ):
-            # the star, bouncing in from the side he's not at
-            d = 1 if self.hero.x > W / 2 else -1
-            self.enemy = make_enemy(
-                "star", star["frames"], False, -16 if d > 0 else W, d, "star", tune=self.tune
-            )
-            self.star_given = True  # (one a scene at most)
-            return
-        if not weights:
-            return
-        kind = kind or random.choices(list(weights), list(weights.values()))[0]
-        frames, faces_left, behavior = self.frames_of(kind)
-        cls = enemy_class(behavior, frames)
-        if not cls.available(self):
-            # it can't come in this scene (no line for a Grinder): something else
-            others = {k: w for k, w in weights.items() if self._class_of(k).available(self)}
-            if not others:
-                self.enemy_timer = 1.0
-                return
-            kind = random.choices(list(others), list(others.values()))[0]
-            frames, faces_left, behavior = self.frames_of(kind)
-            cls = enemy_class(behavior, frames)
-        e = cls.arrive(self, kind, frames, faces_left, behavior)
-        if e is not None:
-            self.enemy = e
-            self.pending = None  # (it's here: nothing's waiting on him any more)
-
-    def frames_of(self, kind):
-        """(frames, faces_left, behavior) of this kind as it's drawn here: in the
-        level's indoor colors indoors, with teal outlines where the scene says so."""
-        frames, variants, faces_left, behavior = self.theme.enemy_kinds[kind]
-        if self.stage.outlines == "teal" and "teal" in variants:
-            frames = variants["teal"]
-        elif self.stage.indoor:
-            frames = variants.get(self.level.indoor_colors, variants.get("underground", frames))
-        puff = self.theme.puffs.get(self.level.game)
-        if puff and "poof" not in frames:
-            frames = dict(frames, poof=[step[0] for step in puff])
-        return frames, faces_left, behavior
-
-    def _class_of(self, kind):
-        return self.theme.enemy_kinds[kind].cls
-
-    def _takes(self, kind):
-        return self._class_of(kind).takes(self.theme.enemy_kinds[kind].spec, self.tune)
-
-    def _too_long(self, kind):
-        """Whether it would still be about when the quiet spell before the minute starts."""
-        return self._takes(kind) > self.to_change - SYNC_QUIET
 
     def _clock_pop(self, now):
         """The clock pops up out of the enemy just stomped, showing the time now."""
@@ -401,59 +262,6 @@ class MarioScene(Scene):
         self.clock_pos[0] = clamp(self.clock_pos[0], 1, W - 1 - tw)
         self.clock_pos[1] = max(self.clock_pos[1] - self.clock_rise * dt, 1.0)
 
-    def _sync_kind(self):
-        """What to send in for the minute change: the kind its class would most rather
-        time (sync_rank: a walker if the level has any, else a red Paratroopa, a pipe
-        Koopaling, its leaping Cheep-Cheeps, a Bullet Bill, a swimmer), or None."""
-        ranked = {}
-        for k, w in self.weights.items():
-            if self.theme.enemy_kinds[k].spec.get("spiky") and not self.hero.can("spin"):
-                continue  # (landing on one hurts him, where he can't spin-jump: SMB3)
-            rank = self._class_of(k).sync_rank(self.theme.enemy_kinds[k].behavior)
-            if rank is not None:
-                ranked.setdefault(rank, {})[k] = w
-        if not ranked:
-            return None
-        kinds = ranked[min(ranked)]
-        if min(ranked) == 0:
-            # not a Spiny, if there's anything else: timed to the minute, he can't first back
-            # off to make room behind it for coming down off its back
-            kinds = {
-                k: w for k, w in kinds.items() if not self.theme.enemy_kinds[k].spec.get("spiky")
-            } or kinds
-        return random.choices(list(kinds), list(kinds.values()))[0]
-
-    def _send_for_minute(self, now, change):
-        """Send in the enemy for the minute change, if it's time; True once sent (or if
-        nothing can be timed to it). On the hour it's a 1-up instead, caught right as
-        the hour changes."""
-        if change.minute == 0 and self.oneup_here:
-            hx = self.hero.x
-            sides = [(-1, hx + 16), (1, W - hx)]
-            ok = [sd for sd in sides if sd[1] >= CATCH + 12] or sides
-            side, dist = min(ok, key=lambda sd: sd[1])
-            left = (change - now).total_seconds() + SYNC_MARGIN
-            if left > (dist - CATCH) / self.tune.ITEM_SPEED:
-                return False
-            self._spawn_oneup(1 if side < 0 else -1)
-            self.enemy.sync_at = change + timedelta(seconds=SYNC_MARGIN)
-            return True
-        kind = self._sync_kind()
-        if kind is None:
-            return True
-        frames, faces_left, behavior = self.frames_of(kind)
-        left = (change - now).total_seconds() + SYNC_MARGIN  # until it should land
-        e = enemy_class(behavior, frames).arrive_on_time(
-            self, kind, frames, faces_left, behavior, left
-        )
-        if e is SKIP:
-            return True
-        if e is None:
-            return False
-        self.enemy = e
-        e.sync_at = change + timedelta(seconds=SYNC_MARGIN)
-        return True
-
     def _update_cast(self, dt, now):
         self.on_piece += dt
         if self.stage.floating:
@@ -471,7 +279,7 @@ class MarioScene(Scene):
             or (minute_of(self.shown) != minute_of(now) and now.second >= SYNC_LATE)
         ):
             self.shown = now
-        syncing = self.auto and to_change < SYNC_QUIET and self.synced != change
+        syncing = self.auto and to_change < SYNC_QUIET and self.director.synced != change
         self.hero.hurry = syncing
         # a Para-Beetle ridden up to the panel's top: on off it to the next scene, once this one's been
         # up a while (RIDE_OFF of its time) and well clear of the minute (else he hops off it)
@@ -498,7 +306,8 @@ class MarioScene(Scene):
             # Walks off away from the hero, and no longer holds up the next enemy.
             self.enemy.dir = 1 if self.enemy.x > self.hero.x else -1
             self.walking_off.append(self.enemy)
-            self.enemy, self.enemy_timer = None, random.uniform(*self.enemy_every)
+            self.enemy = None
+            self.director.rest()
         if self.enemy:
             self.enemy.hero_x, self.enemy.hero_dir, self.enemy.hero_lift = (
                 self.hero.x,
@@ -516,42 +325,37 @@ class MarioScene(Scene):
                 if self.enemy.state == "puff" and self.enemy.clock_after:
                     self._clock_pop(now)
                 self.enemy = None
-                self.enemy_timer = random.uniform(*self.enemy_every)
+                self.director.rest()
         elif (
-            self.pending
+            self.director.pending
             and self.hero.state == "idle"
             and not syncing
-            and not self._clearing
+            and not self.director.clearing
             and not self.hero.donut_out
         ):
             if (
                 self.auto
-                and self.pending in self.theme.enemy_kinds
-                and self._too_long(self.pending)
+                and self.director.pending in self.theme.enemy_kinds
+                and self.director.too_long(self.director.pending)
             ):
                 # (too near the minute now for its three stomps; with the board's own enemies off,
                 # as on a tour, no minute to keep clear)
-                self.pending = None
+                self.director.pending = None
             else:
-                self._spawn(self.pending)
+                self.director.send(self.director.pending)
         elif (
             syncing and not self.hero.donut_out
         ):  # (a donut lift that's gone: nothing till it's back)
-            if not self.hero.busy and self._send_for_minute(now, change):
-                self.synced = change
+            if not self.hero.busy:
+                self.director.send_for_minute(now, change)
         elif (
             self.auto
             and not leaving
             and not self.hero.busy
-            and not self._clearing
+            and not self.director.clearing
             and not self.hero.donut_out
         ):
-            self.enemy_timer -= dt
-            if self.hero.star > 0:
-                # the star's no fun with nothing to run into
-                self.enemy_timer = min(self.enemy_timer, 1.5)
-            if self.enemy_timer <= 0:
-                self._spawn()
+            self.director.count_down(dt)
         e = self.enemy
         if e and e.sync_at and not e.popped:
             until = (e.sync_at - now).total_seconds()
@@ -598,7 +402,8 @@ class MarioScene(Scene):
             self.popups.append([label, e.x + 8 - label.w / 2, GROUND_Y - 16 - label.h - 2, 1.0])
             if e.sync_at:
                 self._clock_pop(now)  # the new hour comes with it
-            self.enemy, self.enemy_timer = None, random.uniform(*self.enemy_every)
+            self.enemy = None
+            self.director.rest()
             event = None
         if event == "stomp":
             self.hero.extra_clear = 0
@@ -615,11 +420,13 @@ class MarioScene(Scene):
                 self._clock_pop(now)
             if clock == "walks_off":
                 self.walking_off.append(e)  # (a Spiny: on it walks, done with)
-                self.enemy, self.enemy_timer = None, random.uniform(*self.enemy_every)
+                self.enemy = None
+                self.director.rest()
         elif event == "star":
             # his for a while, but over well before the next minute's enemy comes
             self.hero.star = max(3.0, min(self.tune.STAR_TIME, self.to_change - SYNC_QUIET - 1))
-            self.enemy, self.enemy_timer = None, 1.0
+            self.enemy = None
+            self.director.try_later()  # (something to run into)
         elif event == "starkill":
             p = self.hero.prey
             first = not p.hit
@@ -650,9 +457,9 @@ class MarioScene(Scene):
             and not leaving
             and self.enemy is None
             and not self.walking_off
-            and self.pending is None
+            and self.director.pending is None
             and self.hero.star <= 0
-            and self.enemy_timer > cut
+            and self.director.timer > cut
             and self.to_change > SYNC_QUIET + cut
             and self.hero.state in ("idle", "walk")
         )

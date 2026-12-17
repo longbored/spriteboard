@@ -359,7 +359,7 @@ class Board:
     def oneup_at(self, game, where):
         """The 1-up a game's levels show in a place ("overground", "underground" or
         "underwater"), as the scene cuts it, or None where it doesn't come in. Under water
-        it needs colors of its own for it (MarioScene.oneup_here)."""
+        it needs colors of its own for it (Director.oneup_here)."""
         one = self.scene.theme.oneup_for(game, None if where == "overground" else where)
         if one is None or (
             where != "underground" and where != "overground" and where not in one["looks"]
@@ -523,7 +523,7 @@ class Board:
                 }
                 for li, _, _, x, tags in self.scene_list
             ],
-            "enemies": sorted(s.weights) + (["oneup"] if s.oneup else []),
+            "enemies": sorted(s.director.weights) + (["oneup"] if s.oneup else []),
             "all_enemies": sorted(s.theme.enemy_kinds),
             "characters": Catalog().names(kind="character"),
             "auto": s.auto,
@@ -605,16 +605,16 @@ class Board:
             if s.enemy is not None:
                 self.note = f"{s.enemy.kind} is still on: send it once that's dealt with"
             else:
-                s.pending = None
+                s.director.pending = None
                 if kind == "oneup":
-                    s._spawn_oneup()
+                    s.director.send_oneup()
                 elif kind in s.theme.enemy_kinds:
-                    s._spawn(kind)
+                    s.director.send(kind)
                 if s.enemy is not None:
                     self.note = f"{s.enemy.kind} on its way" + (
                         "" if s.enemy.kind == kind else f" ({kind} can't come here)"
                     )
-                elif s.pending:
+                elif s.director.pending:
                     self.note = f"{kind} comes once he's standing still"
                 else:
                     self.note = f"{kind} can't come in right now"
@@ -856,9 +856,9 @@ class Board:
         run, s = self._run, self.scene
         run.update(sent=kind, t_sent=run["t"], phase="come")
         run["rec"]["kind"] = kind
-        s.pending = None
+        s.director.pending = None
         if s.enemy is None:
-            s._spawn(kind)
+            s.director.send(kind)
 
     def _tour_watch(self):
         """One simulated step of the tour: what he and any enemy did, for the audit, and
@@ -896,7 +896,7 @@ class Board:
     def _tour_scene_step(self):
         run, tour, s = self._run, self.tour, self.scene
         if tour["with_enemy"] and run["sent"] is None and run["t"] >= TOUR_SPAWN_AT:
-            mix = s.weights
+            mix = s.director.weights
             if mix:
                 kinds = list(mix)
                 self._tour_send(random.choices(kinds, [mix[k] for k in kinds])[0])
@@ -909,21 +909,24 @@ class Board:
 
     def _tour_enemy_step(self):
         run, s = self._run, self.scene
+        director = s.director
         if run["phase"] == "settle":
             if s.hero.state == "idle" or run["t"] >= TOUR_SETTLE:
                 self._tour_send(run["kind"])
         elif run["phase"] == "come":
             if run["e0"] is not None:
                 run["phase"] = "run"
-            elif (s.enemy is None and s.pending is None) or run["t"] - run["t_sent"] >= TOUR_COME:
+            elif (s.enemy is None and director.pending is None) or (
+                run["t"] - run["t_sent"] >= TOUR_COME
+            ):
                 # (an enemy the minute change is too near for its run is dropped, so it's no entry)
-                run["near"] = run["sent"] in s.theme.enemy_kinds and s._too_long(run["sent"])
+                run["near"] = run["sent"] in s.theme.enemy_kinds and director.too_long(run["sent"])
                 self._tour_advance("no entry")
                 return
         if run["phase"] == "run":
             if run["t"] - run["t_sent"] >= TOUR_RUN:
                 self._tour_advance("timeout")
-            elif s.enemy is None and s.pending is None and not s.walking_off:
+            elif s.enemy is None and director.pending is None and not s.walking_off:
                 run["clear"] += STEP  # (the panel clear for a second more, then on)
                 if run["clear"] >= TOUR_AFTER:
                     self._tour_advance("gone")

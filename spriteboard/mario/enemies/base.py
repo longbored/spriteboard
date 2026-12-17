@@ -77,15 +77,15 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
     he steps over to one first."""
     hero = scene.hero
     if hero.state != "idle":
-        scene.hold(kind)
+        scene.director.hold(kind)
         return None
     hx, w = hero.x, frames["walk"][0].w
     x0, x1 = scene.stage.ground
     spots = [x for x in spots_a_way_off(hx, w, *gap) if x0 <= x + w / 2 <= x1]  # (over the floor)
     if not spots:
-        scene.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
+        scene.director.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
         return None
-    scene.pending = None
+    scene.director.pending = None
     x = random.choice(spots)
     return cls(kind, frames, faces_left, x, 1 if hx > x else -1, behavior, tune=scene.tune)
 
@@ -212,7 +212,7 @@ class Enemy:
         """Its first state (once the shared attributes are set)."""
 
     # --- coming in -------------------------------------------------------------
-    # The scene picks a kind from the level's mix, then asks its class to bring one
+    # The director picks a kind from the level's mix, then asks its class to bring one
     # in (`arrive`); before a minute change it asks the class of the kind it picked
     # to bring one in timed to land on the minute (`arrive_on_time`).
 
@@ -225,7 +225,7 @@ class Enemy:
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         """One coming in now: on from either side, but not right on top of the hero.
         Returns it, or None if it isn't coming yet (the class has told the scene why:
-        `scene.hold`, `scene.step_aside`, `scene.try_later`)."""
+        `scene.director`'s `hold`, `step_aside` or `try_later`)."""
         hero = scene.hero
         left = random.random() < 0.5
         if left and hero.x < 20:
@@ -237,9 +237,9 @@ class Enemy:
             # on foot, only from the side with floor (the other's a drop), and not on top of him
             left = x1 < math.inf
             if (hero.x < 20) if left else (hero.x > W - 36):
-                scene.step_aside(kind, 20.0 if left else W - 36.0)
+                scene.director.step_aside(kind, 20.0 if left else W - 36.0)
                 return None
-        scene.pending = None
+        scene.director.pending = None
         x, d = (-16, 1) if left else (W, -1)
         return cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
 

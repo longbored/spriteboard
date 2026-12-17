@@ -79,9 +79,9 @@ class Grinder(Enemy):
         """Along its line, in from a side (starting well off the side, so he has time to
         see it coming and time his jump)."""
         if scene.hero.state != "idle":
-            scene.hold(kind)
+            scene.director.hold(kind)
             return None
-        scene.pending = None
+        scene.director.pending = None
         w = frames["walk"][0].w
         d = random.choice((1, -1))
         lead = cls.setting_in(frames, scene.tune, "speed") * 0.8
@@ -119,9 +119,9 @@ class SuperKoopa(Enemy):
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
         if hero.state != "idle":
-            scene.hold(kind)
+            scene.director.hold(kind)
             return None
-        scene.pending = None
+        scene.director.pending = None
         w, speed = frames["walk"][0].w, cls.setting_in(frames, scene.tune, "speed")
         if random.random() < 0.5:
             plan = plan_overhead(
@@ -270,7 +270,7 @@ class Paratroopa(Koopa):
         e.state, e.speed = "walk", cls.setting_in(frames, scene.tune, "fly_speed")
         e.hover = [stop, random.uniform(3, 5), 0.0]
         e.lift = e.hover[1]
-        wf, wl, _ = scene.frames_of(frames["_spec"]["wingless"])
+        wf, wl, _ = scene.director.frames_of(frames["_spec"]["wingless"])
         e.wingless = (wf, wl)
         return e
 
@@ -279,12 +279,12 @@ class Paratroopa(Koopa):
         """In low from the side with room, to hover SAFE_GAP short of him."""
         hero = scene.hero
         if hero.state != "idle":
-            scene.hold(kind)
+            scene.director.hold(kind)
             return None
-        scene.pending = None
+        scene.director.pending = None
         plan = cls.hover_plan(hero, frames)
         if plan is None:  # step over towards a side first
-            scene.step_aside(kind, 38.0 if hero.x + 8 > W / 2 else 10.0)
+            scene.director.step_aside(kind, 38.0 if hero.x + 8 > W / 2 else 10.0)
             return None
         return cls.flying_in(scene, kind, frames, faces_left, *plan)
 

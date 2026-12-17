@@ -29,7 +29,7 @@ for hour, label, seed in ((20, "run 1", 3), (11, "run 2", 4)):
     c = load_cast()
     sc = MarioScene(cast=[c["smb1_mario"], c["smb1_luigi"]], games=[GAME])
     sc.piece_seconds = 90
-    sc.enemy_every = [5, 15]
+    sc.director.every = [5, 15]
     start = datetime(2026, 11, 24, hour, 0, 17, tzinfo=ZoneInfo("America/Denver"))
     popped = [False]
     orig = sc._clock_pop

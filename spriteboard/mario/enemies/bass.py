@@ -224,9 +224,9 @@ class BossBass(Enemy):
         """Under the water, 64 px off him (the game's), either side, coming his way."""
         hero = scene.hero
         if hero.state != "idle":
-            scene.hold(kind)
+            scene.director.hold(kind)
             return None
-        scene.pending = None
+        scene.director.pending = None
         d = random.choice((-1, 1))
         x = hero.x + d * cls.setting_in(frames_, scene.tune, "start")
         return cls(kind, frames_, faces_left, x, -d, behavior, tune=scene.tune)

@@ -43,25 +43,25 @@ class BowserFlames(Enemy):
         """They come down 32 px apart on the floor tiles: he stands in a 16 px gap between two."""
         hero = scene.hero
         if hero.state != "idle":
-            scene.hold(kind)
+            scene.director.hold(kind)
             return None
         # the room's left edge on the panel
         room_x = -scene.stage.x
-        if scene.flame_start is None:
-            scene.flame_start = 16 * random.randrange(FLAME_ROOM // 16)
+        if scene.director.flame_start is None:
+            scene.director.flame_start = 16 * random.randrange(FLAME_ROOM // 16)
         gap = [
             px
             for px in range(-4, W - 11)
-            if (px - room_x - scene.flame_start - 16) % FLAME_STEP == 0
+            if (px - room_x - scene.director.flame_start - 16) % FLAME_STEP == 0
         ]
         spot = min(gap, key=lambda px: abs(px - hero.x))
         if abs(hero.x - spot) > 0.5:
-            scene.step_aside(kind, float(spot))
+            scene.director.step_aside(kind, float(spot))
             return None
-        scene.pending = None
+        scene.director.pending = None
         e = cls(kind, frames, False, room_x, 1, "flames", tune=scene.tune)
-        e.drop_flames(room_x, scene.flame_start)
-        scene.flame_start = None
+        e.drop_flames(room_x, scene.director.flame_start)
+        scene.director.flame_start = None
         return e
 
     def act(self, dt):

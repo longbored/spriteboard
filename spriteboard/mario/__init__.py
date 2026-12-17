@@ -26,8 +26,10 @@ Where things are:
     theme.py      Theme: the levels, enemies and everything else, loaded
     stage.py      Level and Stage: one 64x32 scene, what it's like and who comes in
     tiles.py      drawing a scene from its tiles
-    scene.py      MarioScene: the board as it runs, sending enemies in (each
-                  kind's class brings itself in), the minute sync, scene changes
+    playlist.py   Playlist: which scene comes next
+    director.py   Director: who comes in and when, the minute's enemy too (each
+                  kind's class brings itself in)
+    scene.py      MarioScene: the board as it runs, with the hero and what's on
     hero.py       Hero: how he moves, and his ways of dealing with an enemy
     enemies/      one class per kind of behavior (see enemies/__init__.py); each
                   says how it comes in, what it does, how it's drawn, what a stomp

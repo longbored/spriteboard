@@ -103,9 +103,9 @@ class RockyWrench(RisesUp):
         """Up out of a hatch in the deck, a little way from the hero, facing him."""
         hero = scene.hero
         if hero.state != "idle":
-            scene.hold(kind)
+            scene.director.hold(kind)
             return None
-        scene.pending = None
+        scene.director.pending = None
         hx = hero.x
         spots = [
             x
@@ -114,7 +114,7 @@ class RockyWrench(RisesUp):
         ]
         # (mid-panel, no hatch far enough off: he steps over to a side first)
         if not spots:
-            scene.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
+            scene.director.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
             return None
         x = random.choice(spots)
         return cls(kind, frames, faces_left, x, 1 if hx > x else -1, "wrench", tune=scene.tune)
@@ -279,17 +279,17 @@ class Koopaling(RisesUp):
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         """Up out of a pipe he isn't on at all."""
         if scene.hero.state != "idle":
-            scene.hold(kind)
+            scene.director.hold(kind)
             return None
-        scene.pending = None
+        scene.director.pending = None
         pipes = scene.stage.free_pipes(scene.hero.x)
         if not pipes:
             # he's on (or by) every pipe in view: step over to leave one clear, then she comes
             spot = scene.stage.spot_by_a_pipe(scene.hero.x, 5)
             if spot is None:
-                scene.try_later()
+                scene.director.try_later()
                 return None
-            scene.step_aside(kind, spot)
+            scene.director.step_aside(kind, spot)
             return None
         x, w = random.choice(pipes)
         return cls(

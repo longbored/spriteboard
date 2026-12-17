@@ -181,7 +181,7 @@ def main():
         else:
             kind, colors = items[i][2], items[i][3]
             print(f"test {i + 1:2d}: {kind} ({colors}) on {scene.levels[li].name}", flush=True)
-            scene._spawn_oneup() if kind == "oneup" else scene._spawn(kind)
+            scene.director.send_oneup() if kind == "oneup" else scene.director.send(kind)
         return time.monotonic()
 
     started = show(i)
@@ -221,9 +221,11 @@ def main():
         elif paused and args.mode == "characters" and scene.enemy is None and not scene.hero.busy:
             # Another of the same, on the everyday loop's timing.
             if next_enemy is None:
-                next_enemy = frame_start + random.uniform(*scene.enemy_every)
+                next_enemy = frame_start + random.uniform(*scene.director.every)
             elif frame_start >= next_enemy:
-                scene._spawn_oneup() if items[i][2] == "oneup" else scene._spawn(items[i][2])
+                scene.director.send_oneup() if items[i][2] == "oneup" else scene.director.send(
+                    items[i][2]
+                )
                 if scene.enemy:  # (a Cheep-Cheep waits until the hero stands still)
                     next_enemy = None
 

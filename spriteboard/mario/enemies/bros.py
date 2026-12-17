@@ -228,14 +228,14 @@ class Thrower(Enemy):
         isn't `room` px between him and that side)."""
         hero = scene.hero
         if hero.state != "idle":
-            scene.hold(kind)
+            scene.director.hold(kind)
             return None
         w = frames["walk"][0].w
         left = hero.x + 8 > W / 2
         if (hero.x if left else W - 16 - hero.x) < room:
-            scene.step_aside(kind, W - 16 if left else 0)
+            scene.director.step_aside(kind, W - 16 if left else 0)
             return None
-        scene.pending = None
+        scene.director.pending = None
         x, d = (-float(w), 1) if left else (float(W), -1)
         e = cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
         e.home = x
@@ -863,7 +863,7 @@ class BusterBeetle(Thrower):
         if hero.state == "idle":
             far = STAND_MAX if hero.x + 8 > W / 2 else STAND_MIN
             if abs(hero.x - far) > 0.5:
-                scene.step_aside(kind, float(far))
+                scene.director.step_aside(kind, float(far))
                 return None
         return cls.from_far_side(scene, kind, frames, faces_left, behavior, 40)
 

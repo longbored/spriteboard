@@ -285,9 +285,9 @@ class Bomber(WingedMixin, Enemy):
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
         if hero.state != "idle":
-            scene.hold(kind)
+            scene.director.hold(kind)
             return None
-        scene.pending = None
+        scene.director.pending = None
         d = 1 if hero.x + 8 > W / 2 else -1
         x = -16.0 if d > 0 else float(W)
         e = cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)

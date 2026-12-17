@@ -98,18 +98,18 @@ def enemy_runs(game, keep=None):
                 try:
                     sc.goto(li, pi)
                     sc.enemy = None
-                    sc.pending = None
+                    sc.director.pending = None
                     sc.walking_off = []
                     t = 0
                     for _ in range(20):
                         t += DT
                         sc.render(t0 + timedelta(seconds=t), DT)
-                    if kind in sc.weights:
-                        sc._spawn(kind)
+                    if kind in sc.director.weights:
+                        sc.director.send(kind)
                     for _ in range(360):
                         t += DT
-                        if sc.enemy is None and sc.pending and sc.hero.state == "idle":
-                            sc._spawn(sc.pending)
+                        if sc.enemy is None and sc.director.pending and sc.hero.state == "idle":
+                            sc.director.send(sc.director.pending)
                         run.frame(sc, sc.render(t0 + timedelta(seconds=t), DT))
                     yield name, run
                 except Exception as ex:
@@ -155,9 +155,9 @@ def minute_runs(game, keep=None):
         try:
             sc.goto(li, 0)
             sc.enemy = None
-            sc.pending = None
+            sc.director.pending = None
             sc.walking_off = []
-            sc.synced, sc.on_piece = None, 0.0
+            sc.director.synced, sc.on_piece = None, 0.0
             t, dt = 0.0, 0.05
             while t < 70:
                 t += dt
