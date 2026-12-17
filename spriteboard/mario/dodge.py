@@ -187,10 +187,9 @@ def plans(hero, still=False):
     # (the floor he can come down on, and where he is now, if he's stood past it)
     lo, hi = min(max(hero.lo, STAND_MIN), x0), max(min(hero.hi, STAND_MAX), x0)
     for over in STILL_HOPS if still else HOPS:
-        peak = over + hero.clearance
-        total = hero.jump_time(peak)
+        jump = hero.jump_of(over + hero.clearance)
         runs = (
-            tuple(round(hero.tune.RUN_SPEED * total * k) for k in RUN_DRIFT)
+            tuple(round(hero.tune.RUN_SPEED * jump.time * k) for k in RUN_DRIFT)
             if hero.can("run")
             else ()
         )
@@ -200,9 +199,9 @@ def plans(hero, still=False):
             out.append(
                 (
                     ("hop", over, dx),
-                    lambda t, peak=peak, total=total, dx=dx: (
-                        x0 + dx * min(t / total, 1.0),
-                        hero._jump_lift(t, peak) if t < total else 0.0,
+                    lambda t, jump=jump, dx=dx: (
+                        x0 + dx * min(t / jump.time, 1.0),
+                        jump.lift_at(t) if t < jump.time else 0.0,
                         stand,
                     ),
                 )
@@ -270,7 +269,7 @@ def choose(hero, threats, away, close=False, still=False):
             return (1 if (name[1] - hero.x) * away > 0 else 3, ran != runs, abs(name[1] - hero.x))
         if not name[2]:
             return (2, name[1], 2, 0, 0)
-        ran = abs(name[2]) > walk * hero.jump_time(name[1] + hero.clearance) + 0.5
+        ran = abs(name[2]) > walk * hero.jump_of(name[1] + hero.clearance).time + 0.5
         return (2, name[1], 0 if (name[2] * away > 0) == close else 1, ran != runs, -abs(name[2]))
 
     if not safe and any(

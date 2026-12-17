@@ -31,6 +31,7 @@ Where things are:
                   kind's class brings itself in)
     scene.py      MarioScene: the board as it runs, with the hero and what's on
     hero.py       Hero: how he moves, and his ways of dealing with an enemy
+    jumps.py      how each kind of jump of his goes: dry, wading, in a waterfall
     enemies/      one class per kind of behavior (see enemies/__init__.py); each
                   says how it comes in, what it does, how it's drawn, what a stomp
                   does to it, and what the hero should do about it (`response`)

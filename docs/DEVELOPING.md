@@ -50,6 +50,7 @@ The theme is the `spriteboard/mario/` package:
 | `director.py` | `Director`: who comes in and when. It picks the next enemy from the scene's mix, the 1-up and the star, and what's sent in to be stomped on the minute. |
 | `scene.py` | `MarioScene`: the board as it runs. The hero and what's on with him, the clock, leaving for the next scene, drawing a frame. |
 | `hero.py` | `Hero`: his moves (walking, running, jumps and bounces, swimming, ice, ducking, looking up, pipes and doors), and his ways of dealing with an enemy (`_go_for`, `_kick_shell`, `_time_jump`, `_watch_pass`, `_dodge`, `_shake_off`...), and stepping off donut lifts in time. |
+| `jumps.py` | `Jump`, `WadingJump`, `WaterfallJump`: how high he is, and when, in each kind of jump. |
 | `enemies/` | One class per kind of behavior. `base.py` has what every enemy shares; `walkers.py` (plain walkers, Dry Bones, Monty Moles), `shells.py` (walkers a stomp changes: shells, Koopas out of their shells, Galoombas on their backs, Rexes squashed; picked from the theme entry by `enemy_class`), `passers.py` (a class per kind of thing passing by on a planned path: swimmers, Thwimps, Boos...), `fliers.py` (Bullet Bills, the Grinder, Super Koopas, Swoopers, the red Paratroopa), `throwers.py` (Magikoopa, Chucks), `bros.py` (SMB3's throwers the hero dodges: the Hammer, Boomerang and Fire Bros, Spike, the Buster Beetle, the walking Ptooie), `goombas.py` (the Paragoomba, the Bomber Paragoomba and its Micro-Goombas), `risers.py` (Rocky Wrench, Wendy and Lemmy), `bass.py` (SMB3's Boss Bass, leaping up out of the water below the panel), `bowser.py`, `items.py` (the 1-up and the star). |
 | `planners.py` | Paths for things that pass by, planned up front never to touch him. |
 | `touch.py` | Whether an enemy touches him by what's drawn: any pixel of its body over any of him, short of a stomp, the star or a state its class calls harmless (`Enemy.HARMLESS`, `touch_ok`). `check_scenes` and the studio's replay both use it. |
@@ -181,7 +182,7 @@ if it has none), which `Director.weights` picks from, and the picker keeps it as
 What's underfoot reaches the hero as `water_top` (None dry, `math.inf` under
 water, else how high the surface is off the floor), `waterfall` and `ice`
 (True or `[(x0, x1), ...]`), set in `MarioScene._start_stage`. His jump times
-(`jump_time`, `peak_time`, `contact_time`) and `takeoff_gap` follow them, so
+(`jump_of(peak)`, a `Jump`, and `contact_time`) and `takeoff_gap` follow them, so
 an enemy class timing a stomp asks him (`hero.contact_time(height)`) rather
 than working it out from the tuning; dry and fully under water, they're the
 tuning's own numbers as before.
@@ -252,9 +253,9 @@ with the game's value, and add it to BEHAVIOR.md's list of differences.
 - **Ruff** (settings in `pyproject.toml`): `.venv/bin/ruff check .` and
   `.venv/bin/ruff format .`, before every commit. The tuning tables in `games.py` are
   kept by hand (`# fmt: off`): the studio reads the comment beside each value.
-- **`tools/golden.py`:** a fingerprint of everything the theme draws, over 2,443
-  seeded runs: every enemy in every scene, 15 minutes of free play per game, and
-  every level over a minute change.
+- **`tools/golden.py`:** a fingerprint of everything the theme draws, over 2,489
+  seeded runs: every enemy in every scene, hours of play per game, and every level
+  over a minute change; and of what the studio's replay says he's doing.
   - For a change that should look the same (moving code around), run
     `golden.py record` before it and `golden.py compare` after. It counts the
     runs that draw differently, by game, and lists the first 40.
