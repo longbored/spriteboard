@@ -86,6 +86,7 @@ class MarioScene(Scene):
         return tuning(self.level.game)
 
     def _start_stage(self):
+        self.on_piece = 0.0  # s in this scene (first: a tide goes by it)
         stage, game = self.stage, self.level.game
         looks = self.theme.cast_of(game)
         weights = [
@@ -115,7 +116,6 @@ class MarioScene(Scene):
         # the game's own digits for the clock (SMW's HUD, SMB1's and SMB3's font)
         game_digits = self.level.game.lower()
         self.clock_size = game_digits if game_digits in font.HUD else self.base_clock_size
-        self.on_piece = 0.0
         self.director.start_stage()
 
     def _next_stage(self):
