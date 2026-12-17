@@ -222,16 +222,27 @@ class MarioScene(Scene):
                 cls.setting_in(self.enemy_kinds[kind][0], tuning(catalog[kind].game), "swims")
             )
 
-        def who_comes(level, opts, game, group, sea):
+        def too_spiky(kind, game):
+            """Whether he can't get past it wading: it can't be stomped, his game has no spin jump
+            (SMB3), and a hop out of the water and back is too slow to carry him clean over it."""
+            return (
+                bool(self.enemy_kinds[kind][0]["_spec"].get("spiky"))
+                and "spin" not in tuning(game).MOVES
+            )
+
+        def who_comes(level, opts, game, group, sea, wading=False):
             """The enemies of a scene (opts: its own settings, {} for the level): its group's
             pool, cut to the water here (sea: True a seabed, False dry or wading; None, no cut:
-            a floating level), then its level's and its own "enemies" added (the same kind: that
-            weight instead), less their "no_enemies". Only the pool is cut: what a level or a
-            scene lists is its own say. With no group and no "enemies", a Goomba."""
+            a floating level) and, where he's wading, to what he can get past (too_spiky), then
+            its level's and its own "enemies" added (the same kind: that weight instead), less
+            their "no_enemies". Only the pool is cut: what a level or a scene lists is its own
+            say. With no group and no "enemies", a Goomba."""
             pool = {
                 k: w
                 for k, w in self.level_catalog.pool(game, group).items()
-                if k in self.enemy_kinds and (sea is None or swims(k) == sea)
+                if k in self.enemy_kinds
+                and (sea is None or swims(k) == sea)
+                and not (wading and too_spiky(k, game))
             }
             wanted = {**pool, **level.get("enemies", {}), **opts.get("enemies", {})}
             for kind in (*level.get("no_enemies", ()), *opts.get("no_enemies", ())):
@@ -331,7 +342,14 @@ class MarioScene(Scene):
                     if level.get("floating")
                     else bool(underwater and floor["surface"] is None and not floor["waterfall"])
                 )
-                floor["enemies"] = who_comes(level, opts, game, floor["group"], sea)
+                floor["enemies"] = who_comes(
+                    level,
+                    opts,
+                    game,
+                    floor["group"],
+                    sea,
+                    wading=floor["surface"] is not None or bool(floor["waterfall"]),
+                )
                 # (what's added, for the studio)
                 floor["adds"] = {**level.get("enemies", {}), **opts.get("enemies", {})}
                 floor["held"] = [*level.get("no_enemies", ()), *opts.get("no_enemies", ())]

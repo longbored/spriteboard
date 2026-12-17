@@ -236,7 +236,9 @@ and where the board differs on purpose.
     line, the fish in a land level's water room). The pool is cut to the water there: a
     seabed (under water, no `surface` or `waterfall`) has only enemies that swim (the
     `swims` setting of the enemy: Cheep-Cheeps, Bloopers, Blurps, Torpedo Ted...), and
-    nowhere else has them; a floating level isn't cut. What a level or scene lists
+    nowhere else has them; a floating level isn't cut. Where he wades, it has no Spiny if
+    his game has no spin jump (SMB3): a hop out of the water and back is too slow to carry
+    him over one. What a level or scene lists
     itself isn't cut. The studio's Sprites tab shows each level's group and pool, and
     each enemy's groups.
 
