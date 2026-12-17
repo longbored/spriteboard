@@ -254,7 +254,8 @@ with the game's value, and add it to BEHAVIOR.md's list of differences.
 ## Checking a change
 
 - **`tools/check_all.py`:** everything below in one go, about 6 minutes: run it before a
-  deploy. `--same` also checks that every frame is drawn as `golden.py record` had it.
+  deploy. `--same` also checks that every frame is drawn as `golden.py record` had it, and
+  that the studio answers as `golden_studio.py record` had it.
 - **The tests** (`.venv/bin/pytest`, 12 seconds): the studio's saves, the settings and who
   may change them, the data files, the movement math, and starting with no sprites. They
   run on a copy of the repo without sprite sheets, so they never touch your files. GitHub
@@ -275,6 +276,13 @@ with the game's value, and add it to BEHAVIOR.md's list of differences.
     raises an error: `record` counts them) can change the runs after it. Fix
     the first one first.
   - The fingerprint file is `.golden.json`, not kept in git.
+- **`tools/golden_studio.py`:** the same for the studio: what it answers to
+  everything its pages ask, with your sheets. `record` before moving its code
+  around, `compare` after (about 4 minutes each).
+  - It runs the studio on a copy in a temporary folder, so your own files aren't
+    read or changed.
+  - It only talks to it over HTTP, so it doesn't mind where the code is.
+  - The record is `.golden-studio.json`, not kept in git.
 - **`tools/check_scenes.py [--game SMB1]`:** sends every enemy in every scene a
   few times and flags anything odd: it touches him (any of it drawn over any
   of him, in any state: `touch.py`), he gets stuck, it never shows.

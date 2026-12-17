@@ -2,10 +2,10 @@
 (which GitHub doesn't have, so it runs only the first two).
 
     .venv/bin/python tools/check_all.py            # about 6 minutes
-    .venv/bin/python tools/check_all.py --same     # ...and that every frame is drawn as before
+    .venv/bin/python tools/check_all.py --same     # ...and that nothing is different
 
 --same is for a change that should look the same (moving code around): run
-`tools/golden.py record` before it. Exits 1 if anything fails.
+`tools/golden.py record` and `tools/golden_studio.py record` before it. Exits 1 if anything fails.
 """
 
 import argparse
@@ -59,6 +59,9 @@ def checks(same):
         found.append((f"demo.py's {mode}", ["demo.py", mode, "--sheet", f"{out}/{mode}.png"], None))
     if same:
         found.append(("Every frame as before", ["tools/golden.py", "compare"], same_ok))
+        found.append(
+            ("The studio's answers as before", ["tools/golden_studio.py", "compare"], None)
+        )
     return found
 
 
@@ -83,10 +86,11 @@ def main():
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--same", action="store_true", help="every frame drawn as golden.py recorded")
+    ap.add_argument("--same", action="store_true", help="every frame and answer as recorded")
     args = ap.parse_args()
-    if args.same and not (ROOT / ".golden.json").exists():
-        sys.exit("nothing to compare with: run tools/golden.py record before the change")
+    for tool, kept in (("golden", ".golden.json"), ("golden_studio", ".golden-studio.json")):
+        if args.same and not (ROOT / kept).exists():
+            sys.exit(f"nothing to compare with: run tools/{tool}.py record before the change")
     with ThreadPoolExecutor(max_workers=5) as pool:
         failed = [(name, out) for ok, name, out in pool.map(run, checks(args.same)) if not ok]
     for name, out in failed:

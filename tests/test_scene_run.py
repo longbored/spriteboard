@@ -3,29 +3,15 @@ here are two bare floors, and who's in them is a plain block, only for its size.
 
 import random
 from datetime import datetime, timedelta
-from types import SimpleNamespace
 
 import pytest
-from PIL import Image
+from blank import WALKER, blank_theme
 
 from spriteboard.mario import scene as scenes
 from spriteboard.mario.enemies.items import OneUp, Star
-from spriteboard.mario.stage import Level, Stage
-from spriteboard.mario.theme import EnemyKind
-from spriteboard.sheets import Look
-from spriteboard.sprites import Sprite
 
 DT = 0.05
 NOON = datetime(2026, 1, 1, 12, 0)
-
-
-def block(h=16):
-    return Sprite(Image.new("RGBA", (16, h), "white"))
-
-
-WALKER = EnemyKind(
-    {"walk": [block(), block()], "squished": block(8), "_spec": {}}, {}, True, "walk"
-)
 
 
 @pytest.fixture
@@ -34,24 +20,7 @@ def board(monkeypatch):
     random.seed(4)
 
     def make(mix=None, **facts):
-        stages = [
-            Stage("a level", i, 0, 0, 48, image=None, sky=(0, 0, 0), enemies=mix or {}, **facts)
-            for i in range(2)
-        ]
-        look = Look(stand=block(), walk=[block()], spin=[block()])
-        theme = SimpleNamespace(
-            levels=[Level("a level", game="SMW", sheet="", stages=stages, one_of=[])],
-            piece_seconds=180,
-            shuffle=False,
-            cast_weights=[1],
-            cast_of=lambda game: [look],
-            oneup_for=lambda game, where: {"label": block(8), "looks": {}, "chance": 0},
-            bubble=lambda game: None,
-            enemy_kinds={"a": WALKER},
-            enemy_every=[15, 45],
-            stars={},
-            puffs={},
-        )
+        theme = blank_theme(mix, **facts)
         monkeypatch.setattr(scenes, "Theme", lambda *a, **k: theme)
         board = scenes.MarioScene([])
         board.hero.x, board.hero.state, board.hero.timer = 24.0, "idle", 2.0
