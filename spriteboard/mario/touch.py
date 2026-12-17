@@ -8,6 +8,7 @@ stick to him (a Bomber's Micro-Goombas): only its body counts here."""
 
 from PIL import ImageChops
 
+from . import pose
 from .hero import LAND_ON
 
 
@@ -49,7 +50,7 @@ def touching(scene):
     """[(enemy, pixels, box)] for each enemy about that's touching the hero when it
     shouldn't (box: where, on the panel)."""
     hero = scene.hero
-    me = hero.body()
+    me = pose.body(hero)
     if me is None:
         return []
     out = []

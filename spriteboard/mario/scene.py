@@ -10,7 +10,7 @@ from PIL import Image
 
 from .. import font
 from ..scene import GROUND_Y, H, Scene, W, clamp
-from . import floating, tide
+from . import floating, pose, tide
 from .common import (
     FPS,
     HERO_W,
@@ -624,7 +624,7 @@ class MarioScene(Scene):
         for e in cast:
             if not e.behind_scenery:
                 e.draw(img)
-        self.hero.draw(img)
+        pose.draw(self.hero, img)
         for e in cast:
             e.draw_over_hero(img)
         self._draw_water_fx(img)

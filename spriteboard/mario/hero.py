@@ -12,7 +12,6 @@ from .common import (
     SAFE_GAP,
     STAND_MAX,
     STAND_MIN,
-    _hue_shift,
     air_time,
     arc,
     art_height,
@@ -930,6 +929,8 @@ class Hero:
             self.x = clamp(self.x, STAND_MIN, STAND_MAX)
         self.ducking = self._overhead(enemy)
         self.looking = not self.ducking and self._look_up(enemy)
+        if not self.airborne:
+            self.spin = False  # (a spin jump's over)
         return event
 
     # --- donut lifts ------------------------------------------------------------------
@@ -2298,124 +2299,3 @@ class Hero:
         if self.state == "pipe":
             return self.sink >= art_height(self.look.pipe or self.look.stand) + 2
         return self.state == "door" and self.exit_t >= self.tune.DOOR_HOLD
-
-    def draw(self, img):
-        if not self.airborne:
-            self.spin = False
-        if self.state == "pipe":
-            body = self.body()
-            if body:
-                img.paste(body[0], body[1:], body[0])
-            return
-        frame = self._pose()
-        im = frame.get(self.dir < 0)
-        look = self.look
-        for dx, age in self.dust:
-            d = look.dust[min(int(age / self.tune.DUST_FRAME), len(look.dust) - 1)]
-            dim = d.get()
-            img.paste(dim, (round(dx - d.w / 2), GROUND_Y - 2 - d.h // 2), dim)
-        if self.star > 0:
-            # flashing through the colors with the star (more slowly as it runs out)
-            k = (
-                int(
-                    self.anim
-                    / (
-                        self.tune.STAR_FLASH
-                        if self.star > self.tune.STAR_TAIL
-                        else self.tune.STAR_FLASH_TAIL
-                    )
-                )
-                % 4
-            )
-            if k:
-                im = _hue_shift(im, k * 64)
-        img.paste(im, (int(self.x), GROUND_Y - frame.h - round(self.lift)), im)
-        if (
-            look.kick_fx
-            and self.kick_t > self.tune.KICK_POSE - self.tune.KICK_FX
-            and not self.airborne
-        ):
-            # the burst where his foot meets it, on the side he's kicking
-            fx = look.kick_fx[0 if self.dir > 0 else -1]
-            fim = fx.get()
-            img.paste(
-                fim, (round(self.mid + self.dir * 11 - fx.w / 2), GROUND_Y - 6 - fx.h // 2), fim
-            )
-
-    def body(self):
-        """Him as drawn: (image, x, y), or None if none of him shows."""
-        if self.state == "pipe":
-            # facing out of the screen, sinking into the pipe (only what's above its mouth shows)
-            frame = self.look.pipe or self.look.stand
-            keep = frame.h - round(self.sink)
-            if keep <= 0:
-                return None
-            return (
-                frame.get().crop((0, 0, frame.w, keep)),
-                int(self.x),
-                GROUND_Y - frame.h + round(self.sink),
-            )
-        frame = self._pose()
-        return frame.get(self.dir < 0), int(self.x), GROUND_Y - frame.h - round(self.lift)
-
-    def _pose(self):
-        """The frame of him to draw now."""
-        look = self.look
-        if self.ducking:
-            frame = look.duck
-        elif self.looking or (self.state == "door" and self.can("look_up")):
-            frame = look.look_up
-        elif self.kick_t > 0 and self.can("kick") and not self.airborne:
-            frame = look.kick
-        elif self.state == "sink" and look.swim:
-            # sinking back to the floor, treading water
-            frame = look.swim[
-                int(self.air_t / (self.tune.SWIM_FRAME * self.tune.SWIM_TREAD)) % len(look.swim)
-            ]
-        elif self.airborne and self.swimming and look.swim:
-            # under water, up off the seabed (or off a head) is a stroke, from its first
-            # frame as he leaves: no jump
-            stroke_age = (
-                self.jump_of(self.peak).stroke_age(self.air_t)
-                if self.state == "jump"
-                else self.air_t
-            )
-            frame = look.swim[min(int(stroke_age / self.tune.SWIM_FRAME), len(look.swim) - 1)]
-        elif self.airborne and self.spin:
-            frame = look.spin[int(self.anim / self.tune.SPIN_FRAME) % len(look.spin)]
-        elif self.airborne and look.jump:
-            frame = look.jump
-        elif self.skid > 0 and self.can("skid"):
-            frame = look.skid
-        elif self.swimming and look.swim and (self.stroking or self.bob > 0):
-            # strokes, faster as he goes along, slower treading water
-            # the stroke's frames, in step with the lift each stroke gives him
-            frame = look.swim[min(int(self.stroke * len(look.swim)), len(look.swim) - 1)]
-        elif self.can("run") and (
-            self.state == "exit" or self.running or (self.state == "hunt" and self.star > 0)
-        ):
-            # his walk's frames, at his run's faster step (SMB1: 3 frames a step to his walk's
-            # 5; SMB3: 2 to 4. The arms-out frames need the P-meter full: SMB3's at $37,
-            # SMW's at $2F, faster than his run's $28 and $24; never on the panel)
-            frame = look.walk[int(self.anim / self.tune.RUN_STEP) % len(look.walk)]
-        elif self.sliding:
-            frame = (
-                look.skid if (self.vx > 0) != (self.dir > 0) and self.can("skid") else look.stand
-            )
-        elif (
-            self.state in ("walk", "hunt", "kick", "enter", "exit", "shift", "to_exit")
-            or self.donut_to is not None
-        ) and look.walk:
-            # (SMW: on ice his feet race; on the seabed, at 30 px/s, they step every 8
-            # frames against 6 at a walk)
-            ft = (
-                self.tune.ICE_FRAME
-                if self.slippery
-                else self.tune.SEABED_FRAME
-                if self.swimming
-                else self.tune.WALK_STEP
-            )
-            frame = look.walk[int(self.anim / ft) % len(look.walk)]
-        else:
-            frame = look.stand
-        return frame

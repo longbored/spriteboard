@@ -4,8 +4,6 @@ the geometry helpers (jump arcs, gaps, what touches what). Each game's own tunin
 
 import math
 
-from PIL import Image
-
 from ..scene import GROUND_Y, H, W
 
 # Speeds across: the game's px/s, all slowed alike for the 64 px panel, so everything
@@ -107,14 +105,6 @@ CLEAR = 3  # px kept between a passer-by and the hero
 # px the hero keeps between himself and an enemy he'd be hurt by (where things that pass by or stop
 # short of him stay clear of him; he takes off for a stomp from hero.takeoff_gap)
 SAFE_GAP = 14
-
-
-def _hue_shift(im, by):
-    """An RGBA image with its hues turned by `by` (of 256)."""
-    h, s, v = im.convert("RGB").convert("HSV").split()
-    out = Image.merge("HSV", (h.point(lambda x: (x + by) % 256), s, v)).convert("RGB")
-    out.putalpha(im.getchannel("A"))
-    return out
 
 
 def arc(f):
