@@ -35,7 +35,12 @@ def sync_ok(out):
 
 
 def same_ok(out):
-    return re.search(r"^\d+ runs: 0 draw differently, .* 0 missing, 0 new$", out, re.M) is not None
+    return (
+        re.search(
+            r"^\d+ runs: 0 draw differently, .* 0 say something else, 0 missing, 0 new$", out, re.M
+        )
+        is not None
+    )
 
 
 def checks(same):

@@ -12,11 +12,14 @@ code always draws the same frames:
   - free-running play: each game for 15 minutes from just before a minute, twice
     over, with different seeds (spawning, the minute sync, scene changes, exits);
   - each level's first scene for 70 s over a minute change (its enemy timed to the
-    minute).
+    minute);
+  - busy play: each game for half an hour, 16 times over, with a new scene every minute
+    and enemies close together, for what seldom happens (a jump over a gone donut lift).
 
-Each run keeps two digests: of the frames drawn, and of the state (Mario's and the
-enemy's state, place and lift every frame). A state that differs while the frames
-don't is a rounding change too small to show; a frame that differs is a real change.
+Each run keeps three digests: of the frames drawn, of the state (Mario's and the
+enemy's state, place and lift every frame), and of the notes (what the studio's replay
+says he's doing and why). A state that differs while the frames don't is a rounding
+change too small to show; a frame or a note that differs is a real change.
 
     .venv/bin/python tools/golden.py trace "SMW | Donut Plains 1 | 0 | galoomba_smw" out.txt
 
@@ -63,17 +66,22 @@ def state(sc):
 
 class Run:
     def __init__(self):
-        self.img, self.st, self.states = hashlib.md5(), hashlib.md5(), None
+        self.img, self.st, self.notes = hashlib.md5(), hashlib.md5(), hashlib.md5()
+        self.states = None
 
     def frame(self, sc, img):
         self.img.update(img.tobytes())
         s = state(sc)
         self.st.update(s.encode())
+        notes = sc.hero.notes
+        if notes:
+            self.notes.update(repr(notes).encode())
         if self.states is not None:
-            self.states.append(s)
+            self.states.append(s + (f" {notes}" if notes else ""))
+        sc.hero.notes = []  # (a new hero, in the next scene, keeps none till he's asked to)
 
     def result(self):
-        return [self.img.hexdigest(), self.st.hexdigest()]
+        return [self.img.hexdigest(), self.st.hexdigest(), self.notes.hexdigest()]
 
 
 def seed(*parts):
@@ -167,11 +175,34 @@ def minute_runs(game, keep=None):
             yield name, f"ERROR {ex!r}"
 
 
+def busy_runs(game, keep=None):
+    for n in range(16):
+        name = f"{game} | busy play | {n + 1}"
+        if keep and name != keep:
+            continue
+        seed(game, "busy", n)
+        sc = scene(game)
+        sc.piece_seconds, sc.director.every = 60, [4, 12]
+        run = Run()
+        if keep:
+            run.states = []
+        start = datetime(2026, 11, 24, n, 40, tzinfo=TZ)
+        t, dt = 0.0, 0.05
+        try:
+            while t < 30 * 60:
+                t += dt
+                run.frame(sc, sc.render(start + timedelta(seconds=t), dt))
+            yield name, run
+        except Exception as ex:
+            yield name, f"ERROR {ex!r}"
+
+
 def all_runs(keep=None):
     for game in ("SMW", "SMB1", "SMB3"):
         yield from enemy_runs(game, keep)
         yield from free_runs(game, keep)
         yield from minute_runs(game, keep)
+        yield from busy_runs(game, keep)
 
 
 def main():
@@ -210,10 +241,12 @@ def main():
         for n in base
         if n in results and results[n][0] == base[n][0] and results[n][1] != base[n][1]
     ]
+    notes = [n for n in base if n in results and results[n][2] != base[n][2]]
     missing = [n for n in base if n not in results]
     new = [n for n in results if n not in base]
     print(
         f"{len(results)} runs: {len(frames)} draw differently, {len(states)} differ only in state, "
+        f"{len(notes)} say something else, "
         f"{len(missing)} missing, {len(new)} new"
     )
     if frames:
@@ -227,12 +260,13 @@ def main():
     for label, names in (
         ("DRAWN DIFFERENTLY", frames),
         ("state only", states),
+        ("says something else", notes),
         ("missing", missing),
         ("new", new),
     ):
         for n in names[:40]:
             print(f"  {label}: {n}")
-    sys.exit(1 if frames or missing else 0)
+    sys.exit(1 if frames or notes or missing else 0)
 
 
 if __name__ == "__main__":
