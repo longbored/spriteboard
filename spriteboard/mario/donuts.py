@@ -17,7 +17,7 @@ import random
 from dataclasses import dataclass
 
 from ..scene import H, clamp
-from .common import FEET, SAFE_GAP, edge_gap
+from .common import FEET, SAFE_GAP, edge_gap, timed
 
 # s to spare: he steps off one in time to be off it this long before tune.DONUT_TIME (a skid
 # he's in the middle of, 0.2 s, and the panel's frames)
@@ -94,16 +94,6 @@ def clear_of(enemy, x):
         or not enemy.on_screen
         or enemy.done
         or edge_gap(x, enemy.x, enemy.frame.w) >= SAFE_GAP
-    )
-
-
-def timed(enemy):
-    """Whether it's a walker timed to the minute, still to be stomped."""
-    return (
-        enemy is not None
-        and enemy.sync_at is not None
-        and not enemy.popped
-        and enemy.state == "walk"
     )
 
 
@@ -222,7 +212,7 @@ class DonutLifts:
             target = self._across(enemy, fresh=False)
         if target is None:
             target = self._nearest_clear(h.x)  # (nowhere in a jump's reach)
-        h._note(
+        h.note(
             (
                 "Lets this donut lift fall: nothing's about, and as its 32 frames on him run out "
                 if meant
@@ -355,7 +345,7 @@ class DonutLifts:
             if hi - lo < ROOM:
                 over = self._across(enemy, floor=True) or self._across(enemy, outside=(lo, hi))
                 if over is not None and r > STILL:
-                    h._note(
+                    h.note(
                         "Little room on the donut lifts between the gone ones: a running jump "
                         "over to more",
                         ("tune", "RUN_SPEED"),
@@ -528,6 +518,6 @@ class DonutLifts:
 
     def _hop_here(self, before, why):
         """A little hop where he was (before: that, and his skid), so the count starts again."""
-        self.hero._note(why, ("tune", "DONUT_TIME"))
+        self.hero.note(why, ("tune", "DONUT_TIME"))
         self.hero.x, self.hero.skid = before
         self._hop(self.hero.x)

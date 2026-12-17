@@ -367,9 +367,7 @@ class MarioScene(Scene):
                 # (on a belt he's carried along meanwhile, standing: Hero.belt_drift)
                 e.late = edge_gap(
                     self.hero.x + self.hero.belt_drift(t_off), e.x + e.v * t_off, e.frame.w
-                ) > (
-                    self.hero.takeoff_gap(e.lift + e.height, e.frame.w, self.hero._approach(e)) + 1
-                )
+                ) > (self.hero.takeoff_gap(e.lift + e.height, e.frame.w, self.hero.approach(e)) + 1)
             if (
                 e.state == "walk"
                 and self.hero.state == "watch"
@@ -380,10 +378,10 @@ class MarioScene(Scene):
             ):
                 self.hero.jump_onto(e.lift + e.height)  # timed to land on the minute
                 self.hero.pick_spin(e)
-                self.hero._note_takeoff(
+                self.hero.responses.note_takeoff(
                     edge_gap(self.hero.x, e.x, e.frame.w),
                     e,
-                    timed=f"Timed to the minute: takes off {until:.2f} s before it changes, "
+                    first=f"Timed to the minute: takes off {until:.2f} s before it changes, "
                     f"the time his jump takes to come down on it",
                 )
             elif e.state == "path" and until <= 0:
@@ -428,7 +426,7 @@ class MarioScene(Scene):
             self.enemy = None
             self.director.try_later()  # (something to run into)
         elif event == "starkill":
-            p = self.hero.prey
+            p = self.hero.responses.prey
             first = not p.hit
             p.hit = p.popped = True
             p.star_hit(1 if p.x > self.hero.x else -1)
@@ -473,21 +471,21 @@ class MarioScene(Scene):
                 if e.spec.get("stomped") == "fall"
                 else "it drops away"
             )
-            h._note(
+            h.note(
                 f"Stomped: {how}, falling at the game's {t.GRAVITY:.0f} px/s/s",
                 ("setting", "stomped") if e.spec.get("stomped") else None,
                 ("tune", "GRAVITY"),
             )
         elif e.state == "squished":
-            h._note(f"Stomped flat: it's gone after {t.SQUISH_TIME} s", ("tune", "SQUISH_TIME"))
+            h.note(f"Stomped flat: it's gone after {t.SQUISH_TIME} s", ("tune", "SQUISH_TIME"))
         elif e.state == "puff":
-            h._note("Spin-jumped on: gone in a puff of smoke")
+            h.note("Spin-jumped on: gone in a puff of smoke")
         else:
-            h._note(f"Stomped: now it's {e.state}")
+            h.note(f"Stomped: now it's {e.state}")
         if h.spin_drop:
             return
         rise = t.BOUNCE_RISE if h.away is not None else min(t.BOUNCE_RISE, h.clearance + 1)
-        h._note(
+        h.note(
             f"He bounces {rise:.0f} px up off it{' and down beside it' if h.away is not None else ''}, "
             f"jump let go ({t.LET_GO:.0f} px/s/s)",
             ("tune", "BOUNCE_RISE"),

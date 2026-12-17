@@ -22,7 +22,7 @@ each feature; this is the overview.
 |---|---|
 | `main.py` | Reads `config.json`, runs the frame loop on the panel (or the emulator anywhere else). |
 | `spriteboard/scene.py` | The base scene: the panel's size and the clock. |
-| `spriteboard/mario/` | The Mario theme package (see DEVELOPING.md): `scene.py` (`MarioScene`: scenes, spawning, the minute sync, scene changes), `hero.py` (Mario and Luigi), `donuts.py` (donut lifts), `enemies/` (a class per behavior: how each comes in, moves, is drawn and stomped, and what the hero does about it), `planners.py` (paths for things that pass by), `games.py` (each game's tuning), `common.py`. |
+| `spriteboard/mario/` | The Mario theme package (see DEVELOPING.md): `scene.py` (`MarioScene`: scenes, spawning, the minute sync, scene changes), `hero.py` (Mario and Luigi), `responses.py` (what he does about each enemy), `donuts.py` (donut lifts), `enemies/` (a class per behavior: how each comes in, moves, is drawn and stomped, and what the hero does about it), `planners.py` (paths for things that pass by), `games.py` (each game's tuning), `common.py`. |
 | `spriteboard/catalog.py` | Every sprite by name, character or enemy (`Catalog()["smw_luigi"]`, `.look(name)`, `.frames(name, variant)`), and the sheets, opened once; the board, the studio's "send" and the Sprites tab all look sprites up through it. |
 | `spriteboard/sheets.py` | Loads the characters (`characters.json`) into `Look`s: stand, walk, run, swim, skid, jump, spin, kick, duck, look up, pipe, dust, kick burst. |
 | `spriteboard/font.py` | The clock fonts: 3×5, the larger font, and each game's own digits (SMW's HUD, SMB1's and SMB3's fonts). |

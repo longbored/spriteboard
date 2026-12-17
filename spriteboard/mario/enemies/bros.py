@@ -3,7 +3,7 @@ Fire Bros, Spike and his spike balls, the Buster Beetle and its ice block, and t
 walking Ptooie juggling its spike ball.
 
 What they throw flies along paths worked out frame by frame from the game
-(dodge.Missile), and the hero gets out of its way (Hero._dodge: he ducks, steps aside
+(dodge.Missile), and the hero gets out of its way (Responses.dodge: he ducks, steps aside
 or hops, whichever keeps him clear of all of it). Nothing is thrown that he has no way
 out of: before each throw it asks (dodge.dodgeable), and holds it if not.
 

@@ -100,6 +100,7 @@ HERO_MID = 8
 STAND_MIN, STAND_MAX = -4, W - 12
 # what of his 16 px frame stands on the floor (4 px of it is blank either side)
 FEET = (4, 12)
+LAND_ON = 5  # px at least of his feet on something for a stomp to count
 KICK_REACH = 17
 # px beside a stomped shell the hero comes down at (then steps up and kicks it)
 KICK_GAP = 2
@@ -158,3 +159,13 @@ def _check(path, h, hx, t_max=6.0, step=0.02, clear=CLEAR, w=16, hh=16):
             last_seen = t
         t += step
     return None if last_seen is None else last_seen + step
+
+
+def timed(enemy):
+    """Whether it's a walker timed to the minute, still to be stomped."""
+    return (
+        enemy is not None
+        and enemy.sync_at is not None
+        and not enemy.popped
+        and enemy.state == "walk"
+    )

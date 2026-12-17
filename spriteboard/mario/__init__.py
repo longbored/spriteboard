@@ -30,7 +30,10 @@ Where things are:
     director.py   Director: who comes in and when, the minute's enemy too (each
                   kind's class brings itself in)
     scene.py      MarioScene: the board as it runs, with the hero and what's on
-    hero.py       Hero: how he moves, and his ways of dealing with an enemy
+    hero.py       Hero: how he moves
+    responses.py  Responses: his ways of dealing with an enemy
+    riding.py     Ride: on a Para-Beetle's back
+    bass_jump.py  BassJump: his jump onto a Boss Bass's head
     jumps.py      how each kind of jump of his goes: dry, wading, in a waterfall
     donuts.py     SMB3's donut lifts: falling under him, and how he keeps off them
     pose.py       how he's drawn

@@ -420,7 +420,7 @@ class BossBass(Enemy):
 
     @property
     def steer_onto(self):
-        return False  # (the hero's jump onto it is his own: Hero._fish_jump)
+        return False  # (the hero's jump onto it is his own: BassJump)
 
     @property
     def leaping(self):

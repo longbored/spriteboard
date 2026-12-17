@@ -339,7 +339,7 @@ class Enemy:
 
     def response(self, hero):
         """What the hero does about it now: the name of one of his ways of dealing with
-        things (Hero._<name>), or None for nothing (he wanders, waits or heads off)."""
+        things (Responses.<name>), or None for nothing (he wanders, waits or heads off)."""
         if self.dropping:
             return None  # over the edge: nothing to do about it
         if self.state == "slide":  # a shell kicked back at him (by a blue Koopa)
@@ -541,7 +541,7 @@ class Enemy:
         "after" (once its smoke clears), or "walks_off" (now, and it walks on, done
         with: a Spiny)."""
         if self.spec.get("spiky"):
-            hero.away = hero._behind(self)  # off its back and down behind it
+            hero.away = hero.behind(self)  # off its back and down behind it
             return "walks_off"
         if hero.spin and "puff" in self.frames:
             hero.spin_drop = True

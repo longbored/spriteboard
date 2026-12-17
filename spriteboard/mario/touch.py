@@ -9,7 +9,7 @@ stick to him (a Bomber's Micro-Goombas): only its body counts here."""
 from PIL import ImageChops
 
 from . import pose
-from .hero import LAND_ON
+from .common import LAND_ON
 
 
 def overlap(a, b):

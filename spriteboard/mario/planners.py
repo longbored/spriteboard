@@ -72,7 +72,7 @@ def plan_swim(hx, h, speed, bob=0.0, speed_left=None):
 def plan_beetle(h, speed, top, d):
     """A Para-Beetle (h tall) flying straight across, direction d, at a height its top is `top`
     px up: low enough for the hero to hop onto it and ride (passers.Beetle), so it comes across
-    where he's standing (he times a jump onto it: hero._time_jump). Returns (path, seconds, d)."""
+    where he's standing (he times a jump onto it: Responses.time_jump). Returns (path, seconds, d)."""
     x0 = -16.0 if d > 0 else float(W)
     lift = top - h
 

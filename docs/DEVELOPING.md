@@ -49,7 +49,10 @@ The theme is the `spriteboard/mario/` package:
 | `playlist.py` | `Playlist`: which scene comes next, a shuffled run saved from one start to the next (or the levels in order). |
 | `director.py` | `Director`: who comes in and when. It picks the next enemy from the scene's mix, the 1-up and the star, and what's sent in to be stomped on the minute. |
 | `scene.py` | `MarioScene`: the board as it runs. The hero and what's on with him, the clock, leaving for the next scene, drawing a frame. |
-| `hero.py` | `Hero`: his moves (walking, running, jumps and bounces, swimming, ice, ducking, looking up, pipes and doors), and his ways of dealing with an enemy (`_go_for`, `_kick_shell`, `_time_jump`, `_watch_pass`, `_dodge`, `_shake_off`...). |
+| `hero.py` | `Hero`: his moves (walking, running, jumps and bounces, swimming, ice, pipes and doors), and how he sets off on a jump (`jump_onto`, `jump_over`, `hop_to`). |
+| `responses.py` | `Responses`: what he does about an enemy, a method for each way (`go_for`, `kick_shell`, `time_jump`, `watch_pass`, `dodge`, `shake_off`...), and when he ducks or looks up. |
+| `riding.py` | `Ride`: on a Para-Beetle's back, from landing on it to hopping off. |
+| `bass_jump.py` | `BassJump`: his jump onto a Boss Bass's head as it leaps at him. |
 | `jumps.py` | `Jump`, `WadingJump`, `WaterfallJump`: how high he is, and when, in each kind of jump. |
 | `donuts.py` | `DonutLifts`: SMB3's donut lifts under him. How long he's been on each `Lift`, its fall and its coming back, and how he steps off, hops or jumps across in time. |
 | `pose.py` | How he's drawn: which of his frames shows (`frame_of`), where (`body`), and the dust, star colors and kick burst with it. |
@@ -129,12 +132,12 @@ key names (`swoop_time`: "swoop"). Any frame where it touches him
 
 Under the replay is its log: what Mario decides and why, with the numbers that
 decide it, and each change of the enemy's state. Mario says it himself:
-`Hero._note(text, *refs)` at a decision (a take-off, a kick, a stomp's outcome in
+`Hero.note(text, *refs)` at a decision (a take-off, a kick, a stomp's outcome in
 `MarioScene._note_stomp`), with refs to what's behind it (`("tune", NAME)` for
 his game's values, `("setting", key)` for the enemy's own). Notes are kept
 only while `Hero.notes` is a list, as the replay sets it, so the board never
 pays for them; they must never change what he does (the golden runs check).
-A new way of dealing with things (`Hero._<way>`) reads in the log as its entry
+A new way of dealing with things (`Responses.<way>`) reads in the log as its entry
 in `WAYS`, else as its docstring's first sentence.
 
 **One that does something new:**
@@ -156,7 +159,7 @@ in `WAYS`, else as its docstring's first sentence.
    - Drawing hooks: `_draw_behind`, `_draw_front`, `_body_frame`, `_flipped`, `_shown`.
    - `arrive(...)`: how it comes in. The default is on from a side.
    - `response(hero)`: what he does about it, the name of one of his ways of
-     dealing with things (`Hero._<name>`). The base maps its state, and its
+     dealing with things (`Responses.<name>`). The base maps its state, and its
      `WATCHED` states have him stand and watch. A name with no such method
      fails at once, not quietly.
    - To time it to the minute: `sync_rank` (lower is sent first) and

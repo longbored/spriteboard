@@ -171,18 +171,18 @@ class Swimmer(Passer):
 
 class Beetle(Swimmer):
     """A Para-Beetle (SMB3, prg005.asm:3457-3632): flies straight across. Low, its top RIDE_TOP px
-    up, the hero hops onto it and rides it (hero._mount, _ride): landing on it is no stomp, and it's
+    up, the hero hops onto it and rides it (riding.Ride): landing on it is no stomp, and it's
     never timed to the minute. Landed on, it dips under him (DIP, then climbs at CLIMB, carrying him
     across): the game's dip is 4.1 px in its frames, here about 4 px, with the panel's slowed speeds
     and gravity as elsewhere. He hops off before his head is at the panel's top (or, the scene done,
-    rides it off the panel: hero._ride), and it flies on: its climb eases off by PULL once he's off it
+    rides it off the panel: Ride.carry), and it flies on: its climb eases off by PULL once he's off it
     (prg005.asm:3622-3632), so it rises a few px more and flies on level there. High, it passes over
     his head, as a Swimmer does."""
 
     BEHAVIORS = ("beetle",)
     FLAGS = (Setting("swims", False, "flag", "it flies: it comes anywhere but a seabed"),)
     RIDE_SHARE = 0.8  # how often it comes low (one he can ride), not high over his head
-    # px of his walk he needs behind him to hop off backwards, clear of it (hero._hop_off)
+    # px of his walk he needs behind him to hop off backwards, clear of it (Ride.hop_off)
     RIDE_ROOM = 26
     RIDE_TOP = 6  # px its top is up, low: his feet on it, his head still on the panel
     # px/s down as it dips (SMB3: its YVel is $0C, 12/16 px a frame; $14 for big Mario)
@@ -239,7 +239,7 @@ class Beetle(Swimmer):
 
     def response(self, hero):
         if self.state == "path" and self.rideable and not self.rode:
-            return "time_jump"  # (he times a jump onto it: Hero._time_jump)
+            return "time_jump"  # (he times a jump onto it: Responses.time_jump)
         return super().response(hero)
 
     def mount(self):
