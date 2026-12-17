@@ -61,6 +61,9 @@ DEFAULT_ENEMIES = {
     "SMB3": {"smb3_goomba": 3, "smb3_koopa": 1},
 }
 
+# what the page has controls for, of a scene's own settings; the rest goes back as it came
+EDITED = ("water", "underwater", "surface", "waterfall", "ice", "outlines", "moving", "tide")
+
 
 def dump(theme):
     """mario.json's own layout: 4-space indent, number lists on one line."""
@@ -183,7 +186,6 @@ def save(req):
     #  "ice": true | [[x0, x1], ...] | null, "outlines": "black" | "teal", "group", "enemies": {...}, "no_enemies": [...]}]: each scene's own
     opts_in = [p[4] if len(p) > 4 else {} for p in req["pieces"]]
     water = [o.get("water", "none") for o in opts_in]
-    sunk = [w == "underwater" for w in water]
     wet = [w != "none" for w in water]
     ice = [o.get("ice") or None for o in opts_in]
     ice = [True if v is True else [[int(a), int(b)] for a, b in v] if v else None for v in ice]
@@ -191,6 +193,9 @@ def save(req):
     pieces = [[int(x), int(lo), int(hi), int(top)] for x, lo, hi, top, *_ in req["pieces"]]
     levels = theme["levels"]
     i = next((i for i, lv in enumerate(levels) if lv["sheet"] == sheet), None)
+    # (wading in an underwater level: still one of its scenes, with the water's surface in view)
+    was_wet = i is not None and levels[i].get("underwater")
+    sunk = [w == "underwater" or (w == "wading" and bool(was_wet)) for w in water]
     if not pieces:
         if i is not None:
             del levels[i]
@@ -236,10 +241,10 @@ def save(req):
                 # (its water rises and falls between these: a tide part's offsets, or a floating
                 # level's map y)
                 opts["tide"] = tide
-        for key in ("group", "enemies", "no_enemies"):
-            if o.get(key):
-                # its own group, enemies added and held back (set in mario.json), kept
-                opts[key] = o[key]
+        for key, value in o.items():
+            if key not in EDITED and value:
+                # its own group, enemies added and held back, props, belt... (set in mario.json), kept
+                opts[key] = value
         rows.append([*p, opts] if opts else p if p[3] != top else p[:3])
     if i is None:
         level = {
@@ -249,6 +254,12 @@ def save(req):
         }
         if game != "SMB1":  # SMB1 is the default
             level["game"] = game
+        # (one that's already here has its group's pool, and any of its own over it)
+        level["enemies"] = (
+            smw.default_enemies(sheet, any(wet))
+            if game == "SMW"
+            else dict(DEFAULT_ENEMIES.get(game, {}))
+        )
         levels.append(level)
     else:
         level = levels[i]
@@ -257,12 +268,6 @@ def save(req):
         level["sky"] = [int(c) for c in req["sky"]]
     level["top"] = top
     level["pieces"] = rows
-    level.setdefault(
-        "enemies",
-        smw.default_enemies(sheet, any(wet))
-        if game == "SMW"
-        else dict(DEFAULT_ENEMIES.get(game, {})),
-    )
     if all(sunk):
         level["underwater"] = True
     else:
