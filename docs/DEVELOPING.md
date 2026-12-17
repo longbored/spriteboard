@@ -237,10 +237,17 @@ with the game's value, and add it to BEHAVIOR.md's list of differences.
 
 ## Checking a change
 
+- **`tools/check_all.py`:** everything below in one go, about 6 minutes: run it before a
+  deploy. `--same` also checks that every frame is drawn as `golden.py record` had it.
+- **The tests** (`.venv/bin/pytest`, 12 seconds): the studio's saves, the settings and who
+  may change them, the data files, the movement math, and starting with no sprites. They
+  run on a copy of the repo without sprite sheets, so they never touch your files. GitHub
+  runs them and Ruff on every push (`.github/workflows/checks.yml`); the rest needs your
+  sheets.
 - **Ruff** (settings in `pyproject.toml`): `.venv/bin/ruff check .` and
   `.venv/bin/ruff format .`, before every commit. The tuning tables in `games.py` are
   kept by hand (`# fmt: off`): the studio reads the comment beside each value.
-- **`tools/golden.py`:** a fingerprint of everything the theme draws, over 607
+- **`tools/golden.py`:** a fingerprint of everything the theme draws, over 2,443
   seeded runs: every enemy in every scene, 15 minutes of free play per game, and
   every level over a minute change.
   - For a change that should look the same (moving code around), run
