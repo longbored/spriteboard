@@ -98,7 +98,7 @@ class BassJump:
         if fish is not None and fish.leaping and hero.air_t > total / 2:
             top = fish.lift + fish.height
             if hero.lift <= top and edge_gap(hero.x, fish.x, fish.frame.w) <= -LAND_ON:
-                hero.state, hero.air_t, hero.lift, hero.jump_h = "bounce", 0.0, top, top
+                hero.bounce_from(top)
                 hero.bass_jump = None
                 return "stomp"
         if hero.air_t >= total:

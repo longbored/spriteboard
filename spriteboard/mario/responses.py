@@ -125,7 +125,7 @@ class Responses:
         if h.star > 0 and self._find_prey(enemy):
             return self.run_into(dt, enemy)
         if timed(enemy):
-            # Timed to the minute: wait for it; the scene says when to jump. (Something
+            # Timed to the minute: wait for it (time_stomp says when to jump). (Something
             # staying put out of his reach, or running late (it won't be in reach when he
             # has to take off), he goes to meet, just till it's on time.)
             toward = 1 if enemy.x > h.x else -1
@@ -487,6 +487,37 @@ class Responses:
                     self.hunt_v = min(self.hunt_v + h.tune.RUN_ACCEL * dt, h.tune.RUN_SPEED)
                     h.running = True
                 h.walk(dt, self.hunt_v if self.hunt_run else h.tune.HUNT_SPEED)
+
+    def time_stomp(self, e, until):
+        """The enemy timed to the minute, `until` s off: whether it'll be late (e.late: he goes to
+        meet it) and how long till he takes off for it (e.t_off); and he takes off, when it's time."""
+        h = self.hero
+        e.late, e.t_off = False, None
+        if e.state != "walk":
+            return
+        top = e.lift + e.height
+        contact = h.contact_time(top)
+        if not e.still:
+            # late: by the time he has to take off, it won't be near enough
+            t_off = e.t_off = max(until - contact, 0.0)
+            # (on a belt he's carried along meanwhile, standing: Hero.belt_drift)
+            gap = edge_gap(h.x + h.belt_drift(t_off), e.x + e.v * t_off, e.frame.w)
+            e.late = gap > h.takeoff_gap(top, e.frame.w, h.approach(e)) + 1
+        if (
+            h.state == "watch"
+            and (e.still or not e.hover)
+            and until <= contact
+            # (if it's late, he waits for it to come to him)
+            and h.in_reach(e)
+        ):
+            h.jump_onto(top)
+            h.pick_spin(e)
+            self.note_takeoff(
+                edge_gap(h.x, e.x, e.frame.w),
+                e,
+                first=f"Timed to the minute: takes off {until:.2f} s before it changes, "
+                f"the time his jump takes to come down on it",
+            )
 
     def note_takeoff(self, edge, e, first=None):
         """Why he's taken off for something on foot from here (first: how it starts, if it's not

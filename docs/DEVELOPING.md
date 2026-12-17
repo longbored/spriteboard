@@ -70,24 +70,29 @@ mixes, exits, pipes...), the enemies (sheet frames and settings, and each one's
 ## How a frame goes
 
 `MarioScene.render(now, dt)` fills the frame with the level's own sky, draws
-the background and the scene, then `_update_cast`:
+the background and the scene, then `_update_cast`, a step at a time:
 
-1. Times the minute. From `SYNC_QUIET` s before it, nothing new comes. Then the
-   `Director` picks a kind (`_kind_to_time`: the one whose class would most like to be
+1. Reads the time (`_read_time`) and tells the hero what he's to know of it
+   (`_tell_hero`).
+2. With nothing on, brings an enemy in (`_bring_one_in`). From `SYNC_QUIET` s
+   before the minute, only the one timed to it comes: the `Director` picks a kind (`_kind_to_time`: the one whose class would most like to be
    timed, by `sync_rank`), and that class's `arrive_on_time` sends it in so the
    stomp lands on the minute.
-2. Otherwise, every so often, picks a kind from the mix and asks its class to
+   Otherwise, every so often, picks a kind from the mix and asks its class to
    bring one in (`arrive`). A class can say "not yet": `scene.director.hold(kind)`
    (once he stands still), `.step_aside(kind, spot)` (he makes room first) or
    `.try_later()`.
-3. Updates the enemy (`Enemy.update`, which calls its class's `act`).
-4. Updates the hero. On the ground, he asks the enemy what to do about it
+3. Updates the enemy (`_update_enemy`: `Enemy.update`, which calls its class's `act`).
+   If it's timed to the minute, `Responses.time_stomp` says when he takes off for it.
+4. Updates the hero (`_update_hero`). On the ground, he asks the enemy what to do about it
    (`enemy.response(hero)`, the name of one of his ways of dealing with things)
    and does it. With nothing to do, he wanders, waits for the minute, or heads
    off.
-5. Handles what he did. A stomp goes to the enemy's `stomped_by(hero)`, which
+5. Handles what he did (`_act_on`). A stomp goes to the enemy's `stomped_by(hero)`, which
    does what the stomp does to it and where he bounces, and says when the clock
    comes out of it. A kick goes to `kicked_by(hero)`. Then the clock pops.
+6. Once he's off the panel, or in at a door or pipe, moves on to the next scene
+   (`_move_on`).
 
 ## Adding an enemy
 

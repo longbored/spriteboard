@@ -16,7 +16,6 @@ from .common import (
     HERO_W,
     PANEL_FRAME,
     art_height,
-    edge_gap,
     frames,
     minute_of,
 )
@@ -36,6 +35,7 @@ CLOCK_RISE_FAST = 45.0  # ...out of a fish under the hero's feet, so it doesn't 
 FADE_TIME = 0.5
 # around a minute change (director.py)
 SYNC_HOLD = 7  # s before: the hero stops wandering and waits
+MOVE_ON_CLEAR = 30  # s before it at least, for him to move on to the next scene
 SYNC_LATE = 6  # s after the minute: show it anyway if nothing was stomped
 RIDE_OFF = 1 / 3  # of a scene's time before he may ride a Para-Beetle off it, to the next
 LABEL_RISE = 12.0  # px/s for the "1UP" that floats up from a 1-up
@@ -263,183 +263,212 @@ class MarioScene(Scene):
         self.clock_pos[0] = clamp(self.clock_pos[0], 1, W - 1 - tw)
         self.clock_pos[1] = max(self.clock_pos[1] - self.clock_rise * dt, 1.0)
 
+    # --- a frame of what's on ---------------------------------------------------------
+
     def _update_cast(self, dt, now):
+        """Everything that moves, a frame on."""
         self.on_piece += dt
-        if self.stage.floating:
-            self.float_t += dt
-            if self.float_t >= floating.duration(self._rise):  # back at rest: the next rise
-                self.float_t -= floating.duration(self._rise)
-                self._next_rise()
+        self._update_rise(dt)
+        change = self._read_time(now)
+        # (just before the minute, nothing but the enemy that's timed to it)
+        syncing = self.auto and self.to_change < SYNC_QUIET and self.director.synced != change
+        time_up = self._up_for(self.piece_seconds)
+        leaving = time_up and not self.hero.donuts.out
+        self._tell_hero(syncing, leaving)
+        self._update_walking_off(dt)
+        if self.enemy:
+            self._update_enemy(dt, now, wind_down=syncing or time_up)
+        else:
+            self._bring_one_in(dt, now, change, syncing, leaving)
+        self._time_the_stomp(now)
+        event = self._update_hero(dt, leaving)
+        if not self._caught_item(now):
+            self._act_on(event, now)
+        self._update_clock(dt, now)
+        self._update_popups(dt)
+        self._update_bubbles(dt)
+        self._move_on(dt)
+
+    def _update_rise(self, dt):
+        """A floating level's water: on through this rise and fall of it, and into the next."""
+        if not self.stage.floating:
+            return
+        self.float_t += dt
+        if self.float_t >= floating.duration(self._rise):  # back at rest: the next rise
+            self.float_t -= floating.duration(self._rise)
+            self._next_rise()
+
+    def _read_time(self, now):
+        """How long till the minute changes (to_change), and when that is. The clock turns over
+        when something is stomped on the minute; if that somehow didn't happen, it catches up a
+        few seconds late rather than stay wrong."""
         change = now.replace(second=0, microsecond=0) + timedelta(minutes=1)
-        to_change = self.to_change = (change - now).total_seconds()
-        # The clock turns over when something is stomped on the minute; if that
-        # somehow didn't happen, it catches up a few seconds late rather than stay wrong.
+        self.to_change = (change - now).total_seconds()
         if (
             self.shown is None
             or not self.auto
             or (minute_of(self.shown) != minute_of(now) and now.second >= SYNC_LATE)
         ):
             self.shown = now
-        syncing = self.auto and to_change < SYNC_QUIET and self.director.synced != change
-        self.hero.hurry = syncing
-        # a Para-Beetle ridden up to the panel's top: on off it to the next scene, once this one's been
-        # up a while (RIDE_OFF of its time) and well clear of the minute (else he hops off it)
-        self.hero.ride_off = (
-            self.auto and self.on_piece > self.piece_seconds * RIDE_OFF and to_change > 30
+        return change
+
+    def _up_for(self, seconds):
+        """Whether this scene's been up that long, with the minute change well off: time he might
+        be on his way to the next."""
+        return self.auto and self.on_piece > seconds and self.to_change > MOVE_ON_CLEAR
+
+    def _tell_hero(self, syncing, leaving):
+        """What he's to know of the time, before he does anything."""
+        hero, e = self.hero, self.enemy
+        hero.hurry = syncing
+        # (a Para-Beetle ridden up to the panel's top: on off it to the next scene; else he hops off)
+        hero.ride_off = self._up_for(self.piece_seconds * RIDE_OFF)
+        hero.hold = self.auto and (
+            (syncing and self.to_change < SYNC_HOLD)
+            or (e is not None and e.sync_at is not None and not e.popped)
         )
-        self.hero.hold = self.auto and (
-            (syncing and to_change < SYNC_HOLD)
-            or (self.enemy is not None and self.enemy.sync_at is not None and not self.enemy.popped)
-        )
-        # Walk off to the next scene only well clear of a minute change.
-        leaving = (
-            self.auto
-            and self.on_piece > self.piece_seconds
-            and to_change > 30
-            and not self.hero.donuts.out
-        )
-        self.hero.donuts.quiet = self._donut_quiet(syncing, leaving)
+        hero.donuts.quiet = self._donut_quiet(syncing, leaving)
+
+    def _update_walking_off(self, dt):
+        """What he's done with, on its way off; and the enemy joins it once he's done with that."""
         for e in self.walking_off:
             self._keep_up(e)
             e.update(dt)
         self.walking_off = [e for e in self.walking_off if not e.gone]
         if self.enemy and self.enemy.done:
-            # Walks off away from the hero, and no longer holds up the next enemy.
+            # away from the hero, and it no longer holds up the next enemy
             self.enemy.dir = 1 if self.enemy.x > self.hero.x else -1
-            self.walking_off.append(self.enemy)
-            self.enemy = None
-            self.director.rest()
-        if self.enemy:
-            self.enemy.hero_x, self.enemy.hero_dir, self.enemy.hero_lift = (
-                self.hero.x,
-                self.hero.dir,
-                self.hero.lift,
-            )
-            self.enemy.wind_down = syncing or (
-                self.auto and self.on_piece > self.piece_seconds and to_change > 30
-            )
-            self.enemy.hero_h = art_height(self.hero.look.stand)
-            self.enemy.hero = self.hero
-            self._keep_up(self.enemy)
-            self.enemy.update(dt)
-            if self.enemy.gone:
-                if self.enemy.state == "puff" and self.enemy.clock_after:
-                    self._clock_pop(now)
-                self.enemy = None
-                self.director.rest()
-        elif (
-            self.director.pending
-            and self.hero.state == "idle"
-            and not syncing
-            and not self.director.clearing
-            and not self.hero.donuts.out
-        ):
+            self._let_walk_off()
+
+    def _enemy_gone(self):
+        """No enemy now: a rest till the next."""
+        self.enemy = None
+        self.director.rest()
+
+    def _let_walk_off(self):
+        """The enemy's done with: on it walks, harmless."""
+        self.walking_off.append(self.enemy)
+        self._enemy_gone()
+
+    def _update_enemy(self, dt, now, wind_down):
+        """The enemy, a frame on, knowing where he is. wind_down: it's to be off soon."""
+        e, hero = self.enemy, self.hero
+        e.hero_x, e.hero_dir, e.hero_lift = hero.x, hero.dir, hero.lift
+        e.hero_h = art_height(hero.look.stand)
+        e.hero = hero
+        e.wind_down = wind_down
+        self._keep_up(e)
+        e.update(dt)
+        if e.gone:
+            if e.state == "puff" and e.clock_after:
+                self._clock_pop(now)
+            self._enemy_gone()
+
+    def _bring_one_in(self, dt, now, change, syncing, leaving):
+        """Nothing's on: the one that's been waiting for him to stand still, the minute's, or the
+        next when its time's up."""
+        director, hero = self.director, self.hero
+        if hero.donuts.out:
+            return  # (a donut lift that's gone: nothing till it's back)
+        if director.pending and hero.state == "idle" and not syncing and not director.clearing:
             if (
                 self.auto
-                and self.director.pending in self.theme.enemy_kinds
-                and self.director.too_long(self.director.pending)
+                and director.pending in self.theme.enemy_kinds
+                and director.too_long(director.pending)
             ):
                 # (too near the minute now for its three stomps; with the board's own enemies off,
                 # as on a tour, no minute to keep clear)
-                self.director.pending = None
+                director.pending = None
             else:
-                self.director.send(self.director.pending)
-        elif (
-            syncing and not self.hero.donuts.out
-        ):  # (a donut lift that's gone: nothing till it's back)
-            if not self.hero.busy:
-                self.director.send_for_minute(now, change)
-        elif (
-            self.auto
-            and not leaving
-            and not self.hero.busy
-            and not self.director.clearing
-            and not self.hero.donuts.out
-        ):
-            self.director.count_down(dt)
+                director.send(director.pending)
+        elif hero.busy:
+            return
+        elif syncing:
+            director.send_for_minute(now, change)
+        elif self.auto and not leaving and not director.clearing:
+            director.count_down(dt)
+
+    def _time_the_stomp(self, now):
+        """The enemy that's timed to the minute (or a 1-up to the hour): he takes off so as to land
+        on it as it changes."""
         e = self.enemy
-        if e and e.sync_at and not e.popped:
-            until = (e.sync_at - now).total_seconds()
-            # late: by the time he has to take off, it won't be near enough (he goes to meet it)
-            e.late, e.t_off = False, None
-            if e.state == "walk" and not e.still:
-                t_off = e.t_off = max(until - self.hero.contact_time(e.lift + e.height), 0.0)
-                # (on a belt he's carried along meanwhile, standing: Hero.belt_drift)
-                e.late = edge_gap(
-                    self.hero.x + self.hero.belt_drift(t_off), e.x + e.v * t_off, e.frame.w
-                ) > (self.hero.takeoff_gap(e.lift + e.height, e.frame.w, self.hero.approach(e)) + 1)
-            if (
-                e.state == "walk"
-                and self.hero.state == "watch"
-                and (e.still or not e.hover)
-                and until <= self.hero.contact_time(e.lift + e.height)
-                # (if it's late, he waits for it to come to him)
-                and self.hero.in_reach(e)
-            ):
-                self.hero.jump_onto(e.lift + e.height)  # timed to land on the minute
-                self.hero.pick_spin(e)
-                self.hero.responses.note_takeoff(
-                    edge_gap(self.hero.x, e.x, e.frame.w),
-                    e,
-                    first=f"Timed to the minute: takes off {until:.2f} s before it changes, "
-                    f"the time his jump takes to come down on it",
-                )
-            elif e.state == "path" and until <= 0:
-                e.popped = True  # the seabed: it drops the time
-                self._clock_pop(now)
-        self.hero.others = self.walking_off
-        self.hero.exits = self.stage.exits_in_view()
-        if (self.stage.floating or self.stage.overlay) and not self.hero.airborne:
+        if not (e and e.sync_at and not e.popped):
+            return
+        until = (e.sync_at - now).total_seconds()
+        self.hero.responses.time_stomp(e, until)
+        if e.state == "path" and until <= 0:
+            e.popped = True  # the seabed: it drops the time
+            self._clock_pop(now)
+
+    def _update_hero(self, dt, leaving):
+        """Him, a frame on; what he did to the enemy."""
+        hero = self.hero
+        hero.others = self.walking_off
+        hero.exits = self.stage.exits_in_view()
+        if (self.stage.floating or self.stage.overlay) and not hero.airborne:
             # the water's surface where it is this frame (in a jump, where it was as he set off:
             # the way he worked out to go is the way he goes, the water rising or not)
-            self.hero.water_top = self._floating_top()
-        event = self.hero.update(dt, self.enemy, leaving and not self.enemy)
+            hero.water_top = self._floating_top()
+        return hero.update(dt, self.enemy, leaving and not self.enemy)
+
+    # --- what he did -------------------------------------------------------------------
+
+    def _caught_item(self, now):
+        """Whether he's got to the 1-up: it's his, and its "1UP" floats up."""
         e = self.enemy
-        if e and e.state == "item" and abs(e.x - self.hero.x) < CATCH and self.hero.lift < 6:
-            label = self.oneup["label"]
-            self.popups.append([label, e.x + 8 - label.w / 2, GROUND_Y - 16 - label.h - 2, 1.0])
-            if e.sync_at:
-                self._clock_pop(now)  # the new hour comes with it
-            self.enemy = None
-            self.director.rest()
-            event = None
+        if not (e and e.state == "item" and abs(e.x - self.hero.x) < CATCH and self.hero.lift < 6):
+            return False
+        label = self.oneup["label"]
+        self.popups.append([label, e.x + 8 - label.w / 2, GROUND_Y - 16 - label.h - 2, 1.0])
+        if e.sync_at:
+            self._clock_pop(now)  # the new hour comes with it
+        self._enemy_gone()
+        return True
+
+    def _act_on(self, event, now):
+        """What comes of what he did to the enemy (Hero.update's answer)."""
         if event == "stomp":
-            self.hero.extra_clear = 0
-            e = self.enemy
-            # a Rex's second stomp doesn't pop the clock again
-            first = not e.hit
-            e.popped = e.hit = True
-            clock = e.stomped_by(self.hero)  # what it does, and where he bounces
-            if self.hero.notes is not None:
-                self._note_stomp(e)
-            if clock == "after":
-                e.clock_after = first  # the clock comes out as its smoke clears
-            elif first:
-                self._clock_pop(now)
-            if clock == "walks_off":
-                self.walking_off.append(e)  # (a Spiny: on it walks, done with)
-                self.enemy = None
-                self.director.rest()
+            self._stomped(now)
         elif event == "star":
             # his for a while, but over well before the next minute's enemy comes
             self.hero.star = max(3.0, min(self.tune.STAR_TIME, self.to_change - SYNC_QUIET - 1))
             self.enemy = None
             self.director.try_later()  # (something to run into)
         elif event == "starkill":
-            p = self.hero.responses.prey
-            first = not p.hit
-            p.hit = p.popped = True
-            p.star_hit(1 if p.x > self.hero.x else -1)
-            if p is self.enemy and first:
-                self._clock_pop(now)
+            self._star_killed(now)
         elif event == "kick":
             self.enemy.kicked_by(self.hero)
-        self._update_clock(dt, now)
+
+    def _stomped(self, now):
+        """He's come down on it: what that does to it, and the clock comes up out of it."""
+        e = self.enemy
+        first = not e.hit  # (a Rex's second stomp doesn't pop the clock again)
+        e.popped = e.hit = True
+        clock = e.stomped_by(self.hero)  # what it does, and where he bounces
+        if self.hero.notes is not None:
+            self._note_stomp(e)
+        if clock == "after":
+            e.clock_after = first  # the clock comes out as its smoke clears
+        elif first:
+            self._clock_pop(now)
+        if clock == "walks_off":
+            self._let_walk_off()  # (a Spiny)
+
+    def _star_killed(self, now):
+        """He's run into something with the star."""
+        prey = self.hero.responses.prey
+        first = not prey.hit
+        prey.hit = prey.popped = True
+        prey.star_hit(1 if prey.x > self.hero.x else -1)
+        if prey is self.enemy and first:
+            self._clock_pop(now)
+
+    def _update_popups(self, dt):
+        """The "1UP"s floating up."""
         for p in self.popups:
             p[2] -= LABEL_RISE * dt
             p[3] -= dt
         self.popups = [p for p in self.popups if p[3] > 0]
-        self._update_bubbles(dt)
 
     def _donut_quiet(self, syncing, leaving):
         """Whether he may let a donut lift fall (DonutLifts.quiet): nothing's about or coming
@@ -517,6 +546,9 @@ class MarioScene(Scene):
         self.bubbles = [b for b in self.bubbles if b[1] > (-2 if surface is None else surface + 1)]
         if not self.underwater:
             self.bubbles = []
+
+    def _move_on(self, dt):
+        """Once he's off the panel, or in at a door or pipe, on to the next scene."""
         if self.hero.offstage:
             self._next_stage()
         elif self.hero.gone_in:

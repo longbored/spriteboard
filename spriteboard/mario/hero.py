@@ -758,7 +758,7 @@ class Hero:
             if target.rideable:
                 self.ride = Ride(self, target)  # (a Para-Beetle: he rides it, it's not stomped)
                 return None
-            self._bounce_from(h)
+            self.bounce_from(h)
             return "stomp"
         if jump.back_in_water(self.air_t) and not (target and h < self.in_at):
             # back down to the surface: it stops him there (coming down on something under
@@ -789,9 +789,10 @@ class Hero:
             and abs(target.lift + target.height - h) < 5
         )
 
-    def _bounce_from(self, h):
+    def bounce_from(self, h):
         """Into a bounce, off something h px up."""
         self.state, self.air_t, self.lift, self.jump_h = "bounce", 0.0, h, h
+        self.extra_clear = 0
 
     def _bounce(self, dt, enemy):
         """Off what he's come down on."""
@@ -812,7 +813,7 @@ class Hero:
         self._steer(dt, enemy.x + enemy.v * t_left, t_left)
         if f < 1:
             return None
-        self._bounce_from(low)
+        self.bounce_from(low)
         self.rebound = False
         return "stomp"
 
