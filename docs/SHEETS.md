@@ -68,11 +68,6 @@ by its name, an extra by what it is (`smoke`, `bubble`, `SMW splash`,
 
 (with `smb1/characters/luigi` named in `sheets.json`).
 
-`SMW/scenes.png`, `SMW/scene-tiles.png`, `SMW/scene-water.png` and `SMB3/scene-tiles.png` (the
-`.../built/...` IDs) aren't downloads: `tools/build_scenes.py` builds them from
-the other sheets, and without them those scenes are cut from the level maps
-instead.
-
 Every sheet is optional. The board uses what it finds and leaves the rest out:
 an enemy whose sheet isn't there never comes in, a scene whose tiles aren't
 there is cut from its level map instead (or left out, without that either), and
@@ -83,6 +78,39 @@ else from any game. It takes one level, one hero and one enemy (one SMW level
 map, the Mario sheet and the Goomba & Bob-omb sheet is enough); with less, the
 board shows just the clock, the log says what it found and where it looked, and
 the studio's Live tab says so and points to the Sheets tab.
+
+## Why scenes are built from tiles
+
+A scene is a 64x32 piece of a level. The level maps (the big ripped images in
+each game's `Stages/` folder) show where everything goes, but the board doesn't
+draw from them. `tools/build_scenes.py` turns each scene into a grid of tile
+positions on the game's tileset sheets and saves it in `spriteboard/sprites/scenes.json`.
+At run time the board looks each position up on the tileset and pastes the tile in.
+
+Why tiles and not a copy of the map:
+
+- The Pi doesn't need the maps. Deploying leaves out `Stages/` and `Backgrounds/`.
+  The board needs `scenes.json`, the tileset sheets and the built sheets below.
+- SMB1's and SMB3's maps come from other emulator palettes than their sheets, so
+  a tile is cut from the sheet, in the sheet's colors.
+- A map holds one frame of an animated tile (SMW's ?-blocks and coins, SMB3's
+  falling water). The board animates it from the sheet's frames.
+
+"Hunting" a tile is the build's search. It splits a scene's map into 16x16 cells
+and finds where each cell sits on a tileset sheet. SMB1 and SMB3 are matched by
+pattern, since their colors differ. If a cell isn't on any sheet, what happens
+depends on the game. SMW tries a few colors swapped, then 8x8 quarters, then cuts
+the cell from the map. SMB3 redraws it from the map in the sheet's colors. SMB1
+leaves it empty and prints a note (often a label drawn on the map).
+
+To fix a miss, get the missing tileset sheet in place (the Sheets tab, or
+`sheets.json`) and build again. There's no key to add a tile by hand.
+
+`SMW/scenes.png`, `SMW/scene-tiles.png`, `SMW/scene-water.png` and `SMB3/scene-tiles.png` (the
+`.../built/...` IDs) aren't downloads: the build makes them (SMW's backgrounds,
+the cells cut from a map, SMW's water). Like every sheet, they're gitignored, so
+build on your computer. Without them those scenes are cut from the level maps
+instead, if the maps are here.
 
 ## Adding characters from a sprite sheet
 
