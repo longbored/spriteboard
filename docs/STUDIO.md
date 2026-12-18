@@ -8,7 +8,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 ```
 
 Then open <http://localhost:8890> (`--port` for another; it only answers this
-machine unless you give `--host 0.0.0.0`). The studio's Live tab is the panel at its real pace,
+machine unless you give `--host 0.0.0.0`, and then another machine changes
+nothing without the studio token: SETUP.md). The studio's Live tab is the panel at its real pace,
 with controls: pause, step a frame, ×¼ to ×16, any scene (numbered as
 `demo.py` numbers them), walk off now, send in an enemy, the everyday loop on
 or off, the time, the clock's rate, and which games' scenes are in. The
@@ -97,6 +98,7 @@ writes a single frame, scaled up 10×.
 
 ## Picking scenes: the scene picker
 
+It's the studio's Scenes tab. To run it on its own:
 `.venv/bin/python tools/scene_picker.py`, then open http://localhost:8765
 (SMB1, SMB3 and SMW: switch with the buttons above the map list).
 

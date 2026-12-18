@@ -11,10 +11,14 @@ each feature; this is the overview.
   (minus the stage maps, `config.json`, `.env` and `.venv`) and a restart, from
   the studio's Settings page or `tools/site_settings.py`; see SETUP.md.
 - **What:** the Mario theme, with all three games shuffled together (all of
-  them is the default: `config.json`'s `games` picks fewer): 147 scenes in all,
-  23 from SMB1 and 36 from SMB3 alongside SMW's.
-- **The SMW content:** 74 levels, 88 scenes (64×32 windows of the stage maps,
-  each over the game's own background), and 36 SMW enemy kinds.
+  them is the default: `config.json`'s `games` picks fewer): 171 levels, 261
+  scenes (64×32 windows of the stage maps) and 98 enemy kinds in all.
+
+  | | Levels | Scenes | Enemies |
+  |---|---|---|---|
+  | SMB1 | 14 | 24 | 12 |
+  | SMB3 | 82 | 148 | 33 |
+  | SMW | 75 | 89 | 53 |
 
 ## How it's put together
 
@@ -29,7 +33,7 @@ each feature; this is the overview.
 | `spriteboard/sprites/mario.json` | The theme: levels (scenes, enemy mixes, exits, pipes...), enemies (sheet frames and settings) and per-game items (1-up, star, bubble). |
 | `spriteboard/sprites/scenes.json` + `SMW/scenes.png` | The built scenes (from `tools/build_scenes.py`): each scene's foreground as a grid of tileset tiles (SMW: plus plain-color tiles, tiles of 8x8 pieces, its animated tiles, and its background frames in `SMW/scenes.png`; any stage tile on no sheet would go in `SMW/scene-tiles.png`, none today). |
 | `tools/build_scenes.py` | Cuts the scenes from the stage maps. Run it after any change to `pieces` (the user adds levels in the picker). |
-| `studio/tabs/scenes.py` (`tools/scene_picker.py` on its own) | The scene picker: a local web page for choosing scenes on a stage map, its background and sky, each scene's water and ice, and saving them into `mario.json`. |
+| `studio.py`, `studio/` | The studio (STUDIO.md): its server and the board it runs, the Live tab's tour, each tab's code (`studio/tabs/`) and pages (`studio/web/`). Its Scenes tab is the scene picker (`studio/tabs/scenes.py`; `tools/scene_picker.py` runs it on its own): choosing scenes on a stage map, each scene's water and ice, saved into `mario.json`. |
 | `tools/smw.py` | SMW data: the background sheets, the animated tiles, which sprite is which enemy, default enemy mixes, ice levels, Lunar Magic level data. |
 | `tools/check_scenes.py`, `tools/check_sync.py`, `tools/golden.py` | The simulations used to check changes (below). |
 
