@@ -97,11 +97,11 @@
         </fieldset>
         <fieldset><legend>Panel</legend>
           <div class="st-field"><label for="st-cols">One panel's size</label>
-            <span class="st-controls"><input id="st-cols" type="number" min="16" max="256" step="8" aria-label="Columns"> × <input id="st-rows" type="number" min="16" max="128" step="8" aria-label="Rows"> LEDs</span>
+            <span class="st-controls"><select id="st-cols" aria-label="Columns"><option>32</option><option>64</option><option>96</option><option>128</option></select> × <select id="st-rows" aria-label="Rows"><option>32</option><option>64</option><option>96</option><option>128</option></select> LEDs</span>
             <span class="small">Across and down, as it's sold: 64 × 32, 64 × 64, 128 × 64...</span></div>
           <div class="st-field"><label for="st-chain">How many</label>
-            <span class="st-controls"><input id="st-chain" type="number" min="1" max="12" step="1" aria-label="Panels in a chain"> in a chain, <input id="st-parallel" type="number" min="1" max="3" step="1" aria-label="Chains"> chain(s)</span>
-            <span class="small">For a display made of several panels: each wired to the next, side by side, and how many such rows.</span></div>
+            <span class="st-controls"><input id="st-chain" type="number" min="1" max="8" step="1" aria-label="Panels in a chain"> in a chain, <input id="st-parallel" type="number" min="1" max="3" step="1" aria-label="Chains"> chain(s)</span>
+            <span class="small">For a display made of several panels: each wired to the next, side by side, and how many such rows. Up to 128 LEDs a side in all.</span></div>
           <div class="st-field"><label for="st-mapper">Arrangement</label>
             <input id="st-mapper" placeholder="as wired" spellcheck="false" list="st-mappers">
             <datalist id="st-mappers"><option value="U-mapper"><option value="V-mapper"><option value="Rotate:90"><option value="Rotate:180"><option value="Rotate:270"></datalist>

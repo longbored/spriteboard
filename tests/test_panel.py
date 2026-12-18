@@ -67,6 +67,21 @@ def test_the_command_line_then_the_config_say_the_size(tmp_path, monkeypatch):
         assert panel.current() == size
 
 
+@pytest.mark.parametrize("size", ["64x48", "32x32", "192x64", "big"])
+def test_a_size_thats_not_one_is_refused_on_the_command_line(tmp_path, size):
+    with pytest.raises(SystemExit, match="--panel"):
+        panel.from_args(tmp_path / "none.json", ["--panel", size])
+
+
+def test_a_configs_odd_size_is_said_but_still_runs(tmp_path, monkeypatch, capsys):
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({"panel": {"rows": 48}}))
+    monkeypatch.setenv(panel.VAR, "")
+    monkeypatch.delenv(panel.VAR)
+    panel.from_args(config, [])
+    assert panel.current() == (64, 48) and "each side" in capsys.readouterr().err
+
+
 def saved(tmp_path, size, have=None):
     config = tmp_path / "config.json"
     config.write_text(json.dumps({"panel": have} if have else {}))
@@ -76,6 +91,10 @@ def saved(tmp_path, size, have=None):
 def test_the_settings_page_saves_the_size(tmp_path):
     assert not saved(tmp_path, {"cols": 64, "rows": 32})  # (the usual: nothing to write)
     assert saved(tmp_path, {"cols": 128, "rows": 64})["cols"] == 128
+    assert saved(tmp_path, {"cols": 32, "chain_length": 3})["chain_length"] == 3
+    # (eight 32 x 32s folded in two: 128 x 64)
+    folded = {"cols": 32, "chain_length": 8, "pixel_mapper": "U-mapper"}
+    assert saved(tmp_path, folded)["chain_length"] == 8
     assert saved(tmp_path, {}, {"rows": 64, "led_rgb_sequence": "RBG"}) == {
         "rows": 64,
         "led_rgb_sequence": "RBG",
@@ -86,7 +105,18 @@ def test_the_settings_page_saves_the_size(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "bad", [{"cols": 32}, {"rows": 16}, {"chain_length": 0}, {"pixel_mapper": "a=b"}, {"rows": 999}]
+    "bad",
+    [
+        {"cols": 32},  # (32 across in all: narrower than a scene)
+        {"cols": 48, "chain_length": 2},
+        {"rows": 16},
+        {"rows": 48},
+        {"rows": 160},
+        {"chain_length": 0},
+        {"chain_length": 3},  # (192 across)
+        {"rows": 64, "parallel": 3},
+        {"pixel_mapper": "a=b"},
+    ],
 )
 def test_a_size_no_scene_fits_isnt_saved(tmp_path, bad):
     with pytest.raises(ValueError, match="panel"):

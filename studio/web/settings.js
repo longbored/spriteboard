@@ -143,8 +143,9 @@
     }
     const scale = Math.max(1, Math.min(Math.floor(w / 64), Math.floor(h / 32)));
     const tall = Math.max(32, Math.min(Math.floor(h / scale), 64));
-    const fits = w >= 64 && h >= 32, [sw, sh] = [64 * scale, tall * scale], now = window.PANEL.display;
-    $("st-fit").textContent = !fits ? `${w} × ${h} LEDs in all: too small. A scene needs 64 × 32.`
+    const sides = [32, 64, 96, 128], fits = w >= 64 && sides.includes(w) && sides.includes(h), [sw, sh] = [64 * scale, tall * scale], now = window.PANEL.display;
+    $("st-fit").textContent = !fits ? `${w} × ${h} LEDs in all: ` +
+        (w === 32 && sides.includes(h) ? "too narrow. A scene is 64 across." : "each side has to be 32, 64, 96 or 128.")
       : `${w} × ${h} LEDs in all. The scene is 64 × ${tall}` +
         (scale > 1 ? `, each of its pixels ${scale} × ${scale} LEDs` : "") +
         (tall > 32 ? `, showing ${tall - 32} px more above than on a 64 × 32` : "") +

@@ -88,7 +88,7 @@ SIZE = {
     "parallel": 1,
     "pixel_mapper": "",
 }
-SIZE_LIMITS = {"cols": (16, 256), "rows": (16, 128), "chain_length": (1, 12), "parallel": (1, 3)}
+SIZE_LIMITS = {"chain_length": (1, 8), "parallel": (1, 3)}
 MAPPER_RE = re.compile(r"^[A-Za-z0-9:;,_ -]{0,100}$")
 
 # .env's keys: (what it is, default, check)
@@ -249,6 +249,10 @@ def panel_size(new, have):
     """The display's size from the page, checked, as "panel" has it: only what isn't the usual or is
     there already. (A page that doesn't say leaves it as it is.)"""
     size = {k: new.get(k, have.get(k) or default) for k, default in SIZE.items()}
+    for k in ("cols", "rows"):
+        size[k] = int(size[k])
+        if size[k] not in panel.SIDES:
+            raise ValueError(f"panel: one's {k} are {', '.join(map(str, panel.SIDES))}")
     for k, (least, most) in SIZE_LIMITS.items():
         size[k] = int(size[k])
         if not least <= size[k] <= most:
@@ -258,9 +262,9 @@ def panel_size(new, have):
         raise ValueError(
             "panel: the arrangement is a pixel mapper's name, like U-mapper or Rotate:90"
         )
-    w, h = panel.size_of(size)
-    if w < panel.VIEW_W or h < panel.LEAST_H:
-        raise ValueError(f"panel: {w} x {h} in all is too small: a scene needs 64 x 32")
+    why = panel.wrong(*panel.size_of(size))
+    if why:
+        raise ValueError(f"panel: in all, {why}")
     return {k: v for k, v in size.items() if v != SIZE[k] or k in have}
 
 

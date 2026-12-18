@@ -7,6 +7,7 @@ over shows more of the level above it, up to 64 px of it:
     64x32     the scene as it is            128x64    the same, each pixel 2x2
     64x64     32 px more to see above       128x128   the tall one, each pixel 2x2
 
+Each side is 32, 64, 96 or 128 LEDs (SIDES), and the width at least a scene's 64 (wrong()).
 What still doesn't fill the panel (a 128x32's sides) is black round it.
 
 The size is fixed while a program runs. It's SPRITEBOARD_PANEL ("64x64"), which main.py,
@@ -23,6 +24,7 @@ from pathlib import Path
 VAR = "SPRITEBOARD_PANEL"
 VIEW_W, LEAST_H, MOST_H = 64, 32, 64  # px of the scene: its width, and its height's limits
 ROWS, COLS = 32, 64  # one panel's, when the config doesn't say
+SIDES = (32, 64, 96, 128)  # LEDs a side can be: one panel's, and the whole display's
 
 
 def size_of(panel):
@@ -41,6 +43,15 @@ def size_of(panel):
         elif name.lower() == "rotate" and arg.strip() in ("90", "270", "-90"):
             w, h = h, w
     return w, h
+
+
+def wrong(w, h):
+    """Why a display can't be w x h, or None if it can."""
+    if w not in SIDES or h not in SIDES:
+        return f"{w} x {h}: each side has to be {', '.join(map(str, SIDES[:-1]))} or {SIDES[-1]}"
+    if w < VIEW_W:
+        return f"{w} x {h} is too narrow: a scene is {VIEW_W} across"
+    return None
 
 
 def fit(w, h):
@@ -65,6 +76,8 @@ def use_config(path):
         w, h = size_of(json.loads(path.read_text()).get("panel") or {})
     except (ValueError, TypeError, AttributeError):
         return  # (a broken config: whoever reads it next says so)
+    if wrong(w, h):  # (edited by hand: said, but the board's not left dark for it)
+        print(f"{path}: panel: {wrong(w, h)}", file=sys.stderr)
     os.environ[VAR] = f"{w}x{h}"
 
 
@@ -82,6 +95,10 @@ def from_args(config, argv=None):
         return None
 
     if given("--panel"):
+        size = re.fullmatch(r"(\d+)x(\d+)", given("--panel"))
+        why = wrong(int(size[1]), int(size[2])) if size else "a size is like 64x64"
+        if why:
+            sys.exit(f"--panel {given('--panel')}: {why}")
         os.environ[VAR] = given("--panel")
     use_config(given("--config") or config)
 
