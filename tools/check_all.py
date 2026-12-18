@@ -1,8 +1,8 @@
 """Every check, before a deploy: Ruff, the tests, and the simulations with your sprite sheets
 (which GitHub doesn't have, so it runs only the first two).
 
-    .venv/bin/python tools/check_all.py            # about 6 minutes
-    .venv/bin/python tools/check_all.py --same     # ...and that nothing is different
+    .venv/bin/python tools/check_all.py            # about 2½ minutes
+    .venv/bin/python tools/check_all.py --same     # ...and that nothing is different (about 4)
 
 --same is for a change that should look the same (moving code around): run
 `tools/golden.py record` and `tools/golden_studio.py record` before it. Exits 1 if anything fails.

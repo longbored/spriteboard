@@ -16,6 +16,9 @@ code always draws the same frames:
   - busy play: each game for half an hour, 16 times over, with a new scene every minute
     and enemies close together, for what seldom happens (a jump over a gone donut lift).
 
+Each run starts from its own copy of a new scene, so no run changes another, and they go on
+every core at once.
+
 Each run keeps three digests: of the frames drawn, of the state (Mario's and the
 enemy's state, place and lift every frame), and of the notes (what the studio's replay
 says he's doing and why). A state that differs while the frames don't is a rounding
@@ -26,12 +29,14 @@ change too small to show; a frame or a note that differs is a real change.
 writes one run's state, a line a frame, to diff against the same run on the old code
 (git stash, trace, git stash pop) to find where they part."""
 
+import copy
 import hashlib
 import json
 import os
 import random
 import sys
 import zlib
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -88,18 +93,21 @@ def seed(*parts):
     random.seed(zlib.crc32("|".join(map(str, parts)).encode()))
 
 
-def enemy_runs(game, keep=None):
+def enemy_runs(game, keep=None, levels=None):
     seed(game)  # (the scene's first clouds are random)
-    sc = scene(game)
-    sc.auto = False
+    fresh = scene(game)
+    fresh.auto = False
     t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=TZ)
-    for li, lv in enumerate(sc.levels):
+    for li, lv in enumerate(fresh.levels):
+        if levels is not None and li not in levels:
+            continue
         for pi in range(len(lv.stages)):
             for kind in list(lv.stages[pi].enemies):
                 name = f"{game} | {lv.name} | {pi} | {kind}"
                 if keep and name != keep:
                     continue
                 seed(game, li, pi, kind)
+                sc = copy.deepcopy(fresh)  # (each run on its own, whatever ran before it)
                 run = Run()
                 if keep:
                     run.states = []
@@ -124,8 +132,8 @@ def enemy_runs(game, keep=None):
                     yield name, f"ERROR {ex!r}"
 
 
-def free_runs(game, keep=None):
-    for hour in (11, 20):
+def free_runs(game, keep=None, hours=(11, 20)):
+    for hour in hours:
         name = f"{game} | free play | {hour}:59"
         if keep and name != keep:
             continue
@@ -145,17 +153,20 @@ def free_runs(game, keep=None):
             yield name, f"ERROR {ex!r}"
 
 
-def minute_runs(game, keep=None):
+def minute_runs(game, keep=None, levels=None):
     """Each level's first scene for 70 s from just before a minute, staying there: the
     enemy timed to the minute, and what comes after it."""
     seed(game, "minute")
-    sc = scene(game)
-    sc.piece_seconds = 10**9
-    for li, lv in enumerate(sc.levels):
+    fresh = scene(game)
+    fresh.piece_seconds = 10**9
+    for li, lv in enumerate(fresh.levels):
+        if levels is not None and li not in levels:
+            continue
         name = f"{game} | {lv.name} | minute"
         if keep and name != keep:
             continue
         seed(game, "minute", li)
+        sc = copy.deepcopy(fresh)
         run = Run()
         if keep:
             run.states = []
@@ -175,8 +186,8 @@ def minute_runs(game, keep=None):
             yield name, f"ERROR {ex!r}"
 
 
-def busy_runs(game, keep=None):
-    for n in range(16):
+def busy_runs(game, keep=None, ns=range(16)):
+    for n in ns:
         name = f"{game} | busy play | {n + 1}"
         if keep and name != keep:
             continue
@@ -197,12 +208,47 @@ def busy_runs(game, keep=None):
             yield name, f"ERROR {ex!r}"
 
 
+GAMES = ("SMW", "SMB1", "SMB3")
+KINDS = {"enemy": enemy_runs, "free": free_runs, "minute": minute_runs, "busy": busy_runs}
+SPLIT = 8  # each game's enemy and minute runs, in this many parts
+
+
 def all_runs(keep=None):
-    for game in ("SMW", "SMB1", "SMB3"):
+    for game in GAMES:
         yield from enemy_runs(game, keep)
         yield from free_runs(game, keep)
         yield from minute_runs(game, keep)
         yield from busy_runs(game, keep)
+
+
+def parts():
+    """The runs in parts that can go at once, each part as all_runs has them, in its order."""
+    out = []
+    for game in GAMES:
+        n = len(m.MarioScene(cast=[CAST["smb1_mario"]], games=[game]).levels)
+        chunks = [range(i, n, SPLIT) for i in range(SPLIT)]
+        out += [("enemy", game, {"levels": set(c)}) for c in chunks]
+        out += [("free", game, {"hours": (h,)}) for h in (11, 20)]
+        out += [("minute", game, {"levels": set(c)}) for c in chunks]
+        out += [("busy", game, {"ns": (k,)}) for k in range(16)]
+    return out
+
+
+def run_part(part):
+    kind, game, how = part
+    return [
+        (name, run if isinstance(run, str) else run.result())
+        for name, run in KINDS[kind](game, **how)
+    ]
+
+
+def run_all():
+    """{run: its digests}, the parts on every core at once."""
+    with ProcessPoolExecutor() as pool:
+        # the longest first (half an hour of busy play), so no core is left with one at the end
+        todo = sorted(parts(), key=lambda part: part[0] != "busy")
+        done = list(pool.map(run_part, todo))
+    return dict(pair for part in done for pair in part)
 
 
 def main():
@@ -223,9 +269,7 @@ def main():
             Path(out).write_text(run if isinstance(run, str) else "\n".join(run.states))
             print("states of", name, "written to", out)
         return
-    results = {}
-    for name, run in all_runs():
-        results[name] = run if isinstance(run, str) else run.result()
+    results = run_all()
     if mode == "record":
         path.write_text(json.dumps({"runs": results}, indent=0))
         errors = [n for n, r in results.items() if isinstance(r, str)]

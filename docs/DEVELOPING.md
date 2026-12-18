@@ -261,8 +261,11 @@ with the game's value, and add it to BEHAVIOR.md's list of differences.
 
 ## Checking a change
 
-- **`tools/check_all.py`:** everything below in one go, about 6 minutes: run it before a
-  deploy. `--same` also checks that every frame is drawn as `golden.py record` had it, and
+- **`tools/check_all.py`:** everything below in one go, about 2½ minutes (4 with
+  `--same`): run it before a deploy, or at the end of a big change. Each part runs its
+  runs on every core. For a small change run only what it touches: the tests for the
+  studio's saves, `golden.py` for the board, `golden_studio.py` for the studio's server,
+  and nothing more for a change to a page's script or style. `--same` also checks that every frame is drawn as `golden.py record` had it, and
   that the studio answers as `golden_studio.py record` had it.
 - **The tests** (`.venv/bin/pytest`, 12 seconds): the studio's saves, the settings and who
   may change them, the data files, the movement math, and starting with no sprites. They
@@ -280,20 +283,23 @@ with the game's value, and add it to BEHAVIOR.md's list of differences.
     runs that draw differently, by game, and lists the first 40.
   - To find where a run first differs, run `golden.py trace "<run>" out.txt` on
     both versions and diff the two files.
-  - The runs of one kind share a scene per game, so a run that changes (or
-    raises an error: `record` counts them) can change the runs after it. Fix
-    the first one first.
+  - Each run starts from its own copy of a new scene, so one run never changes
+    another, and they run on every core at once (about 1½ minutes).
   - The fingerprint file is `.golden.json`, not kept in git.
 - **`tools/golden_studio.py`:** the same for the studio: what it answers to
   everything its pages ask, with your sheets. `record` before moving its code
-  around, `compare` after (about 4 minutes each).
+  around, `compare` after (about 1 minute each).
   - It runs the studio on a copy in a temporary folder, so your own files aren't
     read or changed.
   - It only talks to it over HTTP, so it doesn't mind where the code is.
+  - It leaves out the pages' own files (they're as git has them) and the Scenes
+    tab's build (`--mock-commands` only says it). To check the build, run
+    `tools/build_scenes.py`: `scenes.json` should come out as git has it.
   - The record is `.golden-studio.json`, not kept in git.
 - **`tools/check_scenes.py [--game SMB1]`:** sends every enemy in every scene a
   few times and flags anything odd: it touches him (any of it drawn over any
-  of him, in any state: `touch.py`), he gets stuck, it never shows.
+  of him, in any state: `touch.py`), he gets stuck, it never shows. Each run on
+  its own copy of the scene, on every core.
 - **`tools/impact.py < change.json`:** what one change would do, before and
   after (the studio's Moves tab and Behavior use it; the change is
   `{"tune": {"game", "name", "value"}}` or `{"enemy": {"name", "spec"}}`).

@@ -9,6 +9,11 @@ read), runs studio.py there with the commands only said, and asks it over HTTP f
 pages do: each tab's data, pictures, frames with the Live controls and both tours, and a save of
 each kind, with what that leaves in the files. The same code always answers the same.
 
+What it leaves out: the pages' own files (only that they're served: they're as git has them,
+so a change to one needs no new record), and the Scenes tab's build, which --mock-commands
+only says (the build is tools/build_scenes.py: run it, and scenes.json should come out as git
+has it).
+
 .golden-studio.json (not kept in git) has a digest of each answer, and of each part of one that's
 JSON, to say which part differs."""
 
@@ -128,6 +133,12 @@ class Studio:
     def get(self, path):
         return self.keep(path, *self.fetch(path))
 
+    def served(self, path):
+        """A page or a file of one: kept as its status and type, its text given back."""
+        status, kind, body = self.fetch(path)
+        self.answers[path] = {"status": status, "kind": kind}
+        return body.decode()
+
     def post(self, path, data, label="", ok=True):
         """A change, and what it did to the files. ok: it's meant to be taken."""
         status, kind, body = self.fetch(path, data)
@@ -150,12 +161,13 @@ def noon(st):
 
 def look(st):
     """Every tab's data, its pages and pictures."""
-    page = st.get("/").decode()
+    # (the pages, scripts and styles are files as git has them: only that they're served)
+    page = st.served("/")
     for name in re.findall(r'(?:src|href)="([\w.-]+\.(?:js|css))"', page):
-        st.get("/" + name)
-    st.get("/scenes/")
-    st.get("/scenes/base.css")
-    st.get("/scenes/scene-list.js")
+        st.served("/" + name)
+    st.served("/scenes/")
+    st.served("/scenes/base.css")
+    st.served("/scenes/scene-list.js")
     st.get("/scenes/api/state")
     st.get("/scenes/api/tiles?sheet=smw/stages/yoshis-island-1")
     for path in ("sprites", "games", "impact", "settings", "state", "tour"):

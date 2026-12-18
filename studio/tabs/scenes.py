@@ -256,7 +256,12 @@ def save(req):
     return {"ok": True, "level": level}
 
 
+MOCK = False  # the studio's --mock-commands: Build scenes says what it would run
+
+
 def build():
+    if MOCK:
+        return {"ok": True, "output": "(not run: the studio was started with --mock-commands)"}
     run = subprocess.run(
         [sys.executable, str(ROOT / "tools" / "build_scenes.py")],
         cwd=ROOT,

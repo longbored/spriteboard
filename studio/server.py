@@ -325,7 +325,7 @@ def main(about=__doc__):
     ap.add_argument(
         "--mock-commands",
         action="store_true",
-        help="the Settings page says what it would deploy or restart, and runs nothing",
+        help="the Settings page's deploy and restart, and the Scenes tab's build, are only said",
     )
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
@@ -333,6 +333,7 @@ def main(about=__doc__):
     use_sheets(cfg.get("sprites_dir"))  # where the sprite sheets are, if not in spriteboard/sprites
     Handler.board = Board(cfg)
     Handler.settings = SettingsPage(site_settings, args.config, args.env, mock=args.mock_commands)
+    scenes.MOCK = args.mock_commands
     if Handler.board.lacking:
         log.warning("%s: the Sheets tab says which file is which", Handler.board.lacking)
     server = Server((args.host, args.port), Handler)
