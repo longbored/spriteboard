@@ -16,7 +16,7 @@ from ..common import (
     launch,
     slowed,
 )
-from ..dodge import Body
+from ..dodge import GAME_FRAME, Body
 from ..settings import PANEL, Frames, Setting, Tune
 from .base import SKIP, THROWING, Enemy, arrive_a_way_off
 
@@ -533,3 +533,109 @@ class LilSparky(Enemy):
 
     def stomp(self):
         return  # (it can't be)
+
+
+# A Ninji's hops (SMW, sprite 51; SMWDisX NinjiSpeedY): up at 48, 64, 80 and 48/16 px a
+# frame in turn, under the sprites' gravity, waiting 96 frames on the ground between.
+NINJI_HOPS = (0x30, 0x40, 0x50, 0x30)
+
+
+class Ninji(Enemy):
+    """A Ninji (SMW) hopping in from the side, then hopping in place a little way off him
+    while he watches; between hops he stomps it, and it drops away."""
+
+    BEHAVIORS = ("ninji",)
+    WATCHED = ("enter", "hop")
+    SETTINGS = (
+        Setting("wait", 96, "frames", "on the ground between hops"),
+        Setting("step", 12, "px", "across each hop as it comes in", game=PANEL),
+        Setting("rest", 0.35, "s", "between its hops coming in", game=PANEL),
+        Setting(
+            "hops", (1, 2), "", "how many times it hops in place before he goes for it", game=PANEL
+        ),
+        Setting("gap", (18, 28), "px", "how far off him it stops", game=PANEL),
+    )
+    DIFFERS = (
+        "It hops in from the side, a little way across each hop; in the game it hops in "
+        "place where it is, and never moves across.",
+        "Each hop goes only as high as keeps it on the panel.",
+    )
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
+        hero = scene.hero
+        if hero.state != "idle":
+            scene.director.hold(kind)
+            return None
+        w = frames["walk"][0].w
+        d = 1 if hero.x + 8 > W / 2 else -1  # (from the side away from him)
+        room = hero.x if d > 0 else W - (hero.x + 16)
+        x0, x1 = scene.stage.ground
+        if x0 > -w or x1 < W + w:
+            scene.director.try_later()  # (a gap it'd hop into)
+            return None
+        if room < 18 + w:
+            scene.director.step_aside(kind, 4.0 if d < 0 else W - 20.0)  # (room for it first)
+            return None
+        scene.director.pending = None
+        return cls(
+            kind, frames, faces_left, -float(w) if d > 0 else float(W), d, behavior, tune=scene.tune
+        )
+
+    def start(self):
+        self.state, self.still = "enter", True
+        self.gap = random.uniform(*self.setting("gap"))
+        self.hops_left = random.randint(*self.setting("hops"))
+        self.n = 0  # hops so far (which of NINJI_HOPS is next)
+        self.air = None  # (s into this hop, its height, its length in s)
+        self.timer = 0.0
+
+    def _hop(self):
+        g = self.tune.GRAVITY
+        h = fit_height(game_rise(NINJI_HOPS[self.n % len(NINJI_HOPS)], 3), self.height)
+        self.n += 1
+        self.air = [0.0, h, 2 * launch(h, g) / g]
+
+    @property
+    def v(self):
+        if self.state == "enter" and self.air is not None:
+            return self.dir * self.setting("step") / self.air[2]
+        return 0.0
+
+    def act(self, dt):
+        if self.state not in ("enter", "hop"):
+            return
+        if self.air is not None:
+            self.air[0] += dt
+            t, h, T = self.air
+            if t < T:
+                self.lift = max(
+                    0.0, launch(h, self.tune.GRAVITY) * t - self.tune.GRAVITY * t * t / 2
+                )
+                return
+            self.lift, self.air, self.timer = 0.0, None, 0.0
+            if self.state == "enter" and self.hero_x is not None:
+                w = self.frames["walk"][0].w
+                on = 0 <= self.x <= W - w  # (all of it on the panel)
+                if on and edge_gap(self.hero_x, self.x, w) <= self.gap + self.setting("step"):
+                    self.state = "hop"
+            elif self.state == "hop":
+                self.hops_left -= 1
+                if self.hops_left <= 0:
+                    self.state, self.walked = "walk", 999.0  # (waits there: he goes for it)
+            return
+        self.timer += dt
+        wait = self.setting("rest") if self.state == "enter" else self.setting("wait") * GAME_FRAME
+        if self.timer >= wait:
+            self._hop()
+
+    @property
+    def frame(self):
+        if self.state in ("squished", "puff", "boom"):
+            return super().frame
+        walk = self.frames["walk"]
+        rising = self.air is not None and self.air[0] < self.air[2] / 2
+        return walk[0] if rising or len(walk) < 2 else walk[1]
+
+    def stomp(self):
+        self.state, self.vy, self.flips, self.still, self.air = "fall", 0.0, True, False, None
