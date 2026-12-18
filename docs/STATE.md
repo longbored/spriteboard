@@ -11,14 +11,8 @@ each feature; this is the overview.
   (minus the stage maps, `config.json`, `.env` and `.venv`) and a restart, from
   the studio's Settings page or `tools/site_settings.py`; see SETUP.md.
 - **What:** the Mario theme, with all three games shuffled together (all of
-  them is the default: `config.json`'s `games` picks fewer): 171 levels, 261
-  scenes (64×32 windows of the stage maps) and 98 enemy kinds in all.
-
-  | | Levels | Scenes | Enemies |
-  |---|---|---|---|
-  | SMB1 | 14 | 24 | 12 |
-  | SMB3 | 82 | 148 | 33 |
-  | SMW | 75 | 89 | 53 |
+  them is the default: `config.json`'s `games` picks fewer), in scenes that are
+  64×32 windows of the stage maps.
 
 ## How it's put together
 

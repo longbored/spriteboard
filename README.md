@@ -7,7 +7,7 @@ Bros. 3* and *Super Mario World*, dealing with whatever comes along. The clock
 in the corner turns over when he lands on something, so he times a stomp to the
 minute.
 
-- **171 levels, 261 scenes and 98 enemies**, moving the way they do in each game
+- **Levels and enemies from all three games**, moving the way they do in each
 - **A studio** in your browser to watch the board, cut new scenes, place sprites,
   tune how things move, and deploy to the Pi
 - **No panel needed to try it**: it runs on your computer too
