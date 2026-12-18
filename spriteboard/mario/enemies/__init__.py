@@ -13,7 +13,7 @@ from .bass import BossBass
 from .bowser import BowserFlames
 from .bros import Bro, BusterBeetle, Ptooie, Spike
 from .dinos import DinoRhino, DinoTorch
-from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
+from .fliers import Bullet, Fuzzy, Grinder, Paratroopa, SuperKoopa, Swooper
 from .goombas import Bomber, ParaGoomba
 from .items import OneUp, Star
 from .passers import (
@@ -63,6 +63,7 @@ CLASSES = (
     Leaper,
     Bullet,
     Grinder,
+    Fuzzy,
     SuperKoopa,
     Swooper,
     Paratroopa,

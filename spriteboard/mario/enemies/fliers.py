@@ -105,6 +105,20 @@ class Grinder(Enemy):
         return "now"
 
 
+class Fuzzy(Grinder):
+    """A Fuzzy (SMW, sprite 68) running along a line guide, as a Grinder does; it can't be
+    bounced off, even spinning (it's no good to jump on), so he jumps clean over it."""
+
+    BEHAVIORS = ("fuzzy",)
+    DIFFERS = (
+        "It goes along its line at a Grinder's speed (the game's line-guide speed isn't known here).",
+    )
+
+    def start(self):
+        super().start()
+        self.plan = "over"
+
+
 TAKE_OFF = 30  # px off him a running Super Koopa takes off at, to clear his head
 
 

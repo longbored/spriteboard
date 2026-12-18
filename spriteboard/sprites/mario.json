@@ -425,7 +425,8 @@
                 [2880, 0, 48]
             ],
             "enemies": {
-                "smw_grinder": 1.5
+                "smw_grinder": 1.5,
+                "smw_fuzzy": 1
             },
             "grinder_line": [368, 1039, 367]
         },
@@ -4852,8 +4853,10 @@
             "faces": "left"
         },
         "smw_fuzzy": {
+            "_comment": "SMW Fuzzy (sprite 68): runs along a line guide, where a level has one (its grinder_line); it hurts even a spin jump, so the hero jumps clean over it (fliers.py)",
             "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
+            "behavior": "fuzzy",
             "frames": {
                 "walk": [
                     [8, 64],
