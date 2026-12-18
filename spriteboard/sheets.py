@@ -266,13 +266,13 @@ def set_sprite(name, entry):
 def recolor(img, pairs):
     """img (RGBA) with each [from, to] color pair swapped: "recolor": [[[r, g, b], [r, g, b]], ...]
     in an entry (SMW's Luigi: Mario's frames in Luigi's colors)."""
-    import numpy as np
-
-    a = np.asarray(img.convert("RGBA"))
-    out = a.copy()
-    for src, dst in pairs:
-        out[(a[..., :3] == tuple(src)).all(2), :3] = tuple(dst)
-    return Image.fromarray(out)
+    swap = {bytes(src): bytes(dst) for src, dst in pairs}
+    img = img.convert("RGBA")
+    a = img.tobytes()
+    out = b"".join(
+        swap.get(a[i : i + 3], a[i : i + 3]) + a[i + 3 : i + 4] for i in range(0, len(a), 4)
+    )
+    return Image.frombytes("RGBA", img.size, out)
 
 
 @dataclass

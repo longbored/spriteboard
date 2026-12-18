@@ -62,6 +62,7 @@ EXCLUDES = (
     "__pycache__",
     ".git",
     ".claude",
+    ".DS_Store",
     ".env",
     "emulator_config.json",
     "/*.png",

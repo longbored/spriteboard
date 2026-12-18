@@ -14,6 +14,7 @@ import argparse
 import json
 import logging
 import os
+import sys
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -58,8 +59,12 @@ def local_zone(name=None):
 def make_matrix(cfg):
     try:
         from rgbmatrix import RGBMatrix, RGBMatrixOptions
-    except ImportError:
-        from RGBMatrixEmulator import RGBMatrix, RGBMatrixOptions
+    except ImportError as e:
+        try:
+            from RGBMatrixEmulator import RGBMatrix, RGBMatrixOptions
+        except ImportError:
+            sys.exit(f"no panel driver ({e}), and no emulator either: see docs/SETUP.md")
+        log.info("no panel driver (%s): showing it in the emulator", e)
     have = cfg.get("panel", {})
     o = RGBMatrixOptions()
     o.rows, o.cols = int(have.get("rows") or panel.ROWS), int(have.get("cols") or panel.COLS)

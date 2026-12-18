@@ -275,6 +275,12 @@ def test_a_change_from_anywhere_else_is_refused(bare, repo, path, headers, why):
     assert files(repo) == before
 
 
+def test_a_refusal_is_heard_however_long_the_change(bare):
+    """(left unread, the body's end closes the connection on the answer)"""
+    status, out = bare.ask("/api/settings/save", {"board": "x" * 500_000}, page=False)
+    assert status == 403 and "the studio's own page" in out["error"]
+
+
 @pytest.mark.parametrize(
     ("ip", "token", "can"),
     [

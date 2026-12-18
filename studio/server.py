@@ -23,7 +23,7 @@ from spriteboard.sheets import find_sheet, use_sheets
 from studio import listing
 from studio.board import FPS, Board
 from studio.impact import Impact
-from studio.settings_page import SettingsPage
+from studio.settings_page import MAX_BODY, SettingsPage
 from studio.tabs import areas, games, moves, scenes, sheets, sprites
 
 PAGE_DIR = HERE / "studio" / "web"
@@ -198,6 +198,8 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlparse(self.path).path
         refused = self.settings.refused(self.client_address[0], self.headers)
         if refused:  # (every change: see SettingsPage.refused)
+            # (read and dropped: closed on an unread body, the browser gets an error, not the reason)
+            self._read(MAX_BODY)
             return self._json(refused[1], refused[0])
         if path in ("/api/settings/save", "/api/settings/run"):
             code, out = self.settings.post(
