@@ -7,13 +7,6 @@ this is for editing by hand, or for working on the code.
 Keys that start with `_` are comments. All positions are pixels: on a sheet for a frame, on the level's map for
 anything in a level.
 
-- [`mario.json`](#mariojson): levels and their scenes, enemies, items
-- [`characters.json`](#charactersjson): the heroes
-- [`games.example.json`](#gamesexamplejson-the-game-catalog): worlds, levels, groups, and the places on a map
-- [`sheets.example.json`](#sheetsexamplejson): which image is which sheet
-- [`scenes.json`](#scenesjson): the built scenes
-- [Your own files](#your-own-files): how they go over the repo's
-
 ## mario.json
 
 In `spriteboard/sprites/`. Besides the three parts below it has `order` (`"shuffle"`, or `"levels"` to play them level
@@ -98,21 +91,22 @@ In `spriteboard/sprites/`. The heroes, in the same form as an enemy: `sheet`, `s
 ## games.example.json: the game catalog
 
 For each game: its `name`; its `images` folder, inside your sprites folder; its `page` on The Spriters Resource;
-its `worlds` and their levels in order, each with an `id` that `mario.json` points to; its `groups`; and its `sheets`,
-which say what's on each level map.
+its `worlds` and their levels in order, each with an `id` that `mario.json` points to (so a level can be renamed); its
+`groups`; and its `sheets`, which say what's on each level map.
 
 ### Groups, and who turns up
 
-A group is a set of look-alike levels (plains, fortress, water, sky) with a pool of enemies, `{kind: how often}`.
+A group is a set of look-alike levels (plains, fortress, water, sky) with a pool of enemies, `{kind: how often}`, and
+`indoor` if it's closed in.
 A scene's group is the first of these that says one: the scene, its area (or the level
 the area names), its level in `mario.json`, its level in the catalog.
 
 Who turns up in a scene is its group's pool, plus the `enemies` of its level and its own, less their `no_enemies`. So
-a level lists only what belongs to it: a boss, a Grinder on its line.
+a level lists only what belongs to it: a boss, a Grinder on its line. One already in the pool takes the weight given here.
 
 The pool is then cut to the water. On a seabed only what swims comes, and nothing that swims comes
 anywhere else. Where he wades in SMB3 there's no Spiny, as he couldn't hop over it. What a level or a scene
-lists itself is never cut.
+lists itself is never cut, nor is a `floating` level.
 
 ### Places on a map
 
@@ -124,13 +118,12 @@ One map often holds several kinds of place. Each entry in `sheets` is for one im
 | `level` | The level the whole image is (`mario.json`'s own comes first) |
 | `size` | The image's size when its areas were drawn. If yours isn't that size, its areas are skipped, and the log says so |
 | `background`, `sky`, `bg_shift` | SMW only: what's behind the stage, its color, and how far it's nudged |
-| `bg_repeat` | SMW only: how the background repeats, where it isn't the whole panel (`levels.py`) |
+| `bg_repeat` | SMW only. `true`: repeat the background down, where the map is taller than it |
 | `areas` | Rectangles with facts of their own: `rect`, `level`, `part` (`"bonus room"`), `group`, `underwater`, `slippery`, `night`, `indoor`, and SMW's three above |
 | `role`, `motion` | For a [moving part](#moving-parts) |
 
 A scene is in the smallest area that holds the middle of its window. Each fact about it comes from the first that
-sets it: the scene, its area, its image, its level in `mario.json`, the catalog. The build and the board work it out
-the same way (`spriteboard/mario/levels.py`).
+sets it: the scene, its area, its image, its level in `mario.json`, the catalog.
 
 ### Moving parts
 
@@ -142,8 +135,8 @@ says `"role": "moving"`, the `level` it belongs to, and its `motion`:
 | `of` | The map it moves over |
 | `kind` | `slide` (solid stage), `tide` (water that rises and falls) or `still` |
 | `layer` | `behind` the stage, or in `front` of everything, as water is |
-| `axis`, `range`, `start` | Which way it goes, how far, and where the game has it as the level loads |
-| `path` | Where the game has it by how far along the level you are |
+| `axis`, `range`, `start` | Which way it goes (`x` or `y`), how far (map pixels; right and down are positive), and where the game has it as the level loads |
+| `path` | Where the game has it by the camera's left edge: `[[camera x, offset], ...]`. A scene at x is at about camera x - 96 |
 | `drift` | How fast its texture slides across, in px a game frame. This is what makes it water the board animates |
 | `about` | What it does, in a sentence |
 
@@ -157,14 +150,7 @@ board; anything else is built into the scene where it stands.
 
 ## scenes.json
 
-In `spriteboard/sprites/`. **Built by `tools/build_scenes.py`; don't edit it.** Each scene has its place on the map and a `grid`
-of where each of its 16×16 tiles is on a tileset sheet. It's built bigger than 64×32, for bigger panels:
-
-- `above`: how many rows there are over the 32 (up to 96)
-- `floor`: how far the floor goes on to the right with nothing on it, and where it ends in a drop, if it does
-
-SMW's scenes also have their background (`bg`), animated tiles (`anims`), and any drifting fish (`drift`) or water
-(`water`). [BUILDING.md](BUILDING.md) says how it's made.
+In `spriteboard/sprites/`. **Built by `tools/build_scenes.py`; don't edit it.** [BUILDING.md](BUILDING.md) says how.
 
 ## Your own files
 

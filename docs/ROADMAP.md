@@ -13,8 +13,7 @@ What the board doesn't do yet, roughly in order within each part, and what it ca
 
 ## Things the board can do that no scene uses
 
-- **Pipes and red doors to leave by:** the exit works (tested on a Koopaling
-  pipe), but no scene has a pipe with its mouth at the floor, or a red door.
+- **Pipes and red doors to leave by:** the exit works, but no scene has a pipe with its mouth at the floor, or a red door.
   Mark one on its map in the studio's Sheets tab.
 - **Enemies with no scene to be in:** Para-Goombas in SMW's Donut Plains 4, both
   parachuters in Chocolate Island 5's main part, and SMB3's Cheep-Cheeps in 2-4,
@@ -31,9 +30,7 @@ the hops, bounces and fliers use the height ([BEHAVIOR.md](BEHAVIOR.md#bigger-di
 - **Timing on a wide scene:** enemies have further to come, so the stomps on the
   minute need their lead worked out again and checked.
 - **Solid things:** ?-blocks and the like with a hard underside, sides and top, so
-  he can bump one, stand on one, or be stopped by one. The ceilings that show in
-  some scenes (SMB3's Bowser's Castle) aren't part of this: those scenes were
-  picked for a 32 px panel, and he jumps in front of them.
+  he can bump one, stand on one, or be stopped by one.
 - **Uneven floors:** a block or a step to hop up on and, less often, a slope.
 - **Below the floor:** some of a tall display's rows could show what's under him
   (water, a pit, the ground's own tiles). Most of what's interesting is above it.

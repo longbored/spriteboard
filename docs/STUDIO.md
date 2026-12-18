@@ -35,7 +35,7 @@ go to the next and previous scene.
   never shows. "Show his reasoning" says what he decided and why.
 - **Export** saves a frame or a GIF.
 
-The board only runs while the page is showing. It picks up what the other tabs save when you come back to it.
+It picks up what the other tabs save when you come back to it.
 
 ## Scenes
 
@@ -74,9 +74,6 @@ Pick a hero, an enemy or an effect, and its frames are boxed on its sheet, a col
 In the list, ● marks one that your `sprites.json` changes ("Back to the repo's" undoes that), and "unused" an
 enemy that's in no scene. Enemies are listed by family, so all of SMW's Koopas are together.
 
-Effects are each game's air bubble, splash, spray and puff of smoke. A splash's frames are its steps in order, or groups
-`step1`, `step2`... with a frame picked at random from each.
-
 ## Sheets
 
 Which of your images is which sheet, and what each sheet adds. [SHEETS.md](SHEETS.md) is the guide to getting the images.
@@ -108,12 +105,11 @@ From **Images** you can give an image to a sheet, or make it the map of a level 
 
 ## Moves
 
-Each game's numbers side by side: Mario's speeds and moves, gravity, water, ice, the enemies, the star. Click one to see
-where it comes from and which enemies go by it. SMB1 and SMB3 use SMW's where they don't have their own.
+Each game's numbers side by side: speeds, gravity, the star. Click one to see where it comes from and which enemies go by
+it. SMB1 and SMB3 use SMW's where they don't have their own.
 
-Before you save a change it's tried in every scene it reaches, before and after, and you're told what gets worse (an enemy
-touches him, the clock misses the minute), what gets better, and what only moves. Click an enemy in it to
-watch that very run.
+Before you save a change it's tried in every scene it reaches, and you're told what gets worse, better, or only moves.
+Click an enemy in the report to watch that very run.
 
 ## Settings and deploying
 

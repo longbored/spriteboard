@@ -121,7 +121,7 @@ Three things to know:
 
 - **Don't change things in both places.** Deploying from your computer replaces the Pi's `mario.json`, `sprites.json` and the
   rest with your computer's. Pick one of the two to work on.
-- **Building scenes there is slow, and needs memory.** It takes over ten minutes on a Pi 4, and about 1 GB, likely too much for a
+- **Building scenes there is slow, and needs memory.** It takes well over a quarter of an hour on a Pi 4, and about 1 GB, likely too much for a
   smaller Pi. You'd also have to copy the level maps over yourself. Build on a computer if you have one.
 - **It takes memory** next to the board: about 140 MB each.
 

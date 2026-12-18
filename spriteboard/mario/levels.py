@@ -1,51 +1,8 @@
-"""The level catalog: every level of each game, and groups of look-alike levels that
-share a pool of enemies.
+"""The level catalog: every level of each game, the groups of look-alike levels that share a
+pool of enemies, and what's where on each map. docs/DATA.md has the format.
 
-games.example.json (this repo's) lists each game's groups and its levels by world;
-games.json (yours, not committed) is read over it, the way sheets.json is read over
-sheets.example.json: its groups and levels are added, or replace the example's of the
-same name (a group's keys one by one, a level by its "id"), unless a game of yours says
-"arranged": true, which makes its worlds all of them (the Games tab writes that when you
-reorder or remove levels). The file's own _comment says the shape.
-
-Each game has its "name", its "images" folder (in sprites_dir) and its "page" on The Spriters
-Resource, and "sheets": {sheet ID: {"level": the level the whole image is, "name": its short label
-within its level ("(1/3)", "Sub area"; for the studio's lists) or, for any other sheet, its display name
-("Mario & Luigi"), "role": "moving" for
-an image that is a moving part of its level (a platform, wall or layer that moves: not a map;
-the board draws no animation for it, but a scene can have it placed in its built image, see
-"motion" below), "size": [w, h], for an SMW map "background", "sky" and
-"bg_shift" (the map's own, behind its see-through stage), "bg_repeat" (true: repeat the
-background down even where the map is taller than it, which it otherwise doesn't), "areas": [...]}}, the places drawn
-on a map image in the studio's Sheets tab. An area is {"rect": [x, y, w, h],
-"level": a catalog level, "part": "bonus room", "group": ..., and any of "underwater",
-"slippery", "night", "indoor" (true or false), and for SMW "background", "sky",
-"bg_shift", and "bg_repeat" for an area with a "background" of its own}. A scene is in the area that holds the center of its 64x32 window (the
-smallest one, where they overlap). Yours replace the example's areas for a sheet. If the
-image's size isn't the one recorded, its areas are skipped (they'd be in the wrong places).
-
-A moving part's "motion" says how it moves over its map, MOTION_KEYS: "of" (the map's sheet ID;
-the part's image is that map's size, drawn in the map's own coordinates at rest), "kind" ("slide": a
-layer-2 stage part that shifts as a whole; "tide": the rising and falling water; "still": never moves),
-"layer" ("behind": drawn behind the stage's own pixels and over the background; "front": over everything),
-"axis" ("x" or "y", not for a still), "range" [min, max] (the offset in map pixels, positive
-= right / down), "start" (where the game has it when the level loads: a scene's default), "path"
-(optional: [[camera x, offset], ...], the game's offset by the camera's left edge; a scene at x is
-about camera x - 96), "drift" (optional, a front part: px a game frame its texture slides across relative to
-the stage, -1 is left, as SMW's water ripples; the board draws such a part itself, over everything, and the
-build doesn't bake it into the scene's tiles) and "about" (a plain sentence). A scene says "moving" in its own
-settings: a number (its offset), false (the part left out), or nothing (the part's "start"). For any part but
-a drifting one it changes nothing but the built image (tools/build_scenes.py draws the part into it), the board
-doesn't read it. A scene on a "tide" part can also say "tide": [upper, lower], offsets in its range (upper <
-lower: the high and low tide), and its water then rises and falls between them on the board (tide_limits()).
-
-A scene gets each of its facts (facts()) from the first of these that sets it: the
-scene's own settings (the 5th item of a piece in mario.json), its area, its image's entry
-under "sheets" (an SMW map's background, sky and nudge), its level entry in mario.json (kept
-for older files: SMW's no longer have them), then the catalog (the area's or the entry's
-level, and its group); an SMW scene with no sky at all gets SMW_SKY, and S00 behind it. Its
-pool is its group's "enemies"; the scene adds its level's and its own "enemies" to that
-and takes off their "no_enemies" (MarioScene).
+games.example.json is this repo's; games.json (yours) is read over it. facts() is what a scene
+is like, the same for the board and the build.
 """
 
 import itertools

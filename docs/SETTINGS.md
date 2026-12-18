@@ -47,8 +47,7 @@ corner where it is and shows more of the level above it and to its right:
 To try one without saving it: `.venv/bin/python studio.py --panel 64x64`, or `--panel 128x64@2` for scale 2. `main.py` and
 `demo.py` take it too.
 
-On a taller display enemies hop and fly as high as in the games. On a wider one Mario walks on as far as the floor stays
-clear. He and the enemies can walk through a wall or pipe out there ([ROADMAP.md](ROADMAP.md#bigger-displays-later)).
+On a wide one, he and the enemies can walk through a wall or pipe out there ([ROADMAP.md](ROADMAP.md#bigger-displays-later)).
 
 ## The Pi: `.env`
 
@@ -69,8 +68,5 @@ Where the board runs, for deploying to it. `.env.example` has every key.
 
 The studio only answers your own machine unless you start it with `--host 0.0.0.0`. Then others on your network can
 look, but to change anything they need the `STUDIO_TOKEN`, typed into their Settings page. Anyone from outside your network can't
-change anything, token or not. `DEPLOY_AFTER` can only be set from the machine the studio is on, as the Pi runs it.
+change anything, token or not.
 
-The page never shows the token, only whether there is one. The commands it runs (rsync, ssh, `systemctl`, `journalctl`) are
-fixed, and what goes into them is checked first. Start it with `--mock-commands` to see what it would run without
-running it.
