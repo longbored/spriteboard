@@ -498,7 +498,10 @@
             "pieces": [
                 [3808, 0, 48],
                 [4672, 0, 48]
-            ]
+            ],
+            "enemies": {
+                "smw_dino_rhino": 3
+            }
         },
         {
             "name": "SMW Chocolate Island 2 (1/4)",
@@ -509,7 +512,11 @@
             "pieces": [
                 [496, 0, 48],
                 [80, 0, 48]
-            ]
+            ],
+            "enemies": {
+                "smw_dino_rhino": 2,
+                "smw_dino_torch": 3
+            }
         },
         {
             "name": "SMW Chocolate Island 2 (2/4) - Variation (3/3)",
@@ -529,7 +536,11 @@
             "top": 344,
             "pieces": [
                 [800, 0, 48]
-            ]
+            ],
+            "enemies": {
+                "smw_dino_rhino": 2,
+                "smw_dino_torch": 2
+            }
         },
         {
             "name": "SMW Chocolate Island 2 (4/4) - Variation (2/2)",
@@ -3968,10 +3979,19 @@
             "bob": 1,
             "frames": {
                 "walk": [
-                    [424, 37, 23, 16],
-                    [452, 36, 23, 16]
+                    [315, 36],
+                    [341, 36]
+                ],
+                "fly": [
+                    [424, 37],
+                    [452, 36]
+                ],
+                "take_off": [
+                    [368, 34, 23, 19],
+                    [396, 34, 23, 19]
                 ]
-            }
+            },
+            "family": "super_koopa"
         },
         "smb1_cheep_swim_green": {
             "_comment": "a green Cheep-Cheep swimming past (2-2), at half the red one's speed (smbdis SwimCCXMoveData: $40 a frame against the red's $80, 1/4 px); 2-2's frenzy sends two green to every red (world 2: the LFSR under $AA); in a water level SMB1's green palette draws it gray and white",
@@ -4649,6 +4669,173 @@
                 [0, 158, 0]
             ],
             "faces": "left"
+        },
+        "smw_porcupuffer": {
+            "sheet": "smw/enemies/aquatic-enemies",
+            "size": [32, 32],
+            "frames": {
+                "walk": [
+                    [192, 192],
+                    [232, 192]
+                ]
+            },
+            "transparent": [
+                [248, 0, 248],
+                [0, 158, 0]
+            ],
+            "faces": "left",
+            "family": "porcupuffer"
+        },
+        "smw_dino_rhino": {
+            "_comment": "SMW Dino-Rhino (sprite 6E): walks at 1/2 px a frame; stomped, it's a Dino-Torch where it is (its small frames: the Torch's, which face right), walking at 1 px a frame; stomped again, squashed (dinos.py)",
+            "sheet": "smw/enemies/rex-blargg-dino-rhino",
+            "size": [16, 16],
+            "behavior": "dinorhino",
+            "frames": {
+                "walk": [
+                    [313, 22, 32, 32],
+                    [352, 22, 32, 32]
+                ],
+                "shrink": [222, 109],
+                "small": [
+                    [222, 109],
+                    [243, 109]
+                ],
+                "squished": [220, 154]
+            },
+            "transparent": [
+                [0, 158, 0]
+            ],
+            "faces": "left",
+            "family": "dino_rhino"
+        },
+        "smw_dino_torch": {
+            "_comment": "SMW Dino-Torch (sprite 6F): walks at 1 px a frame, stops and breathes fire ahead or up for 255 frames (the flame grows from frame 48, full from 72 to 207, out by 232), then comes at the hero to be stomped (squashed) or walks off (dinos.py)",
+            "sheet": "smw/enemies/rex-blargg-dino-rhino",
+            "size": [16, 16],
+            "behavior": "dinotorch",
+            "frames": {
+                "walk": [
+                    [222, 109],
+                    [243, 109]
+                ],
+                "squished": [220, 154],
+                "fire_breathe_up": [242, 136],
+                "fire_breathe_side": [221, 136],
+                "fire_side_a": [
+                    [10, 171],
+                    [30, 171, 27, 16],
+                    [64, 171, 39, 16],
+                    [109, 171, 46, 16]
+                ],
+                "fire_side_b": [
+                    [10, 203],
+                    [30, 203, 27, 16],
+                    [64, 203, 39, 16],
+                    [109, 203, 46, 16]
+                ],
+                "fire_up_a": [
+                    [376, 141],
+                    [394, 130, 16, 27],
+                    [414, 118, 16, 39],
+                    [435, 110, 16, 47]
+                ],
+                "fire_up_b": [
+                    [379, 205],
+                    [394, 194, 16, 27],
+                    [413, 182, 16, 39],
+                    [433, 174, 16, 47]
+                ]
+            },
+            "transparent": [
+                [0, 158, 0]
+            ],
+            "family": "dino_rhino"
+        },
+        "smw_ninji": {
+            "sheet": "smw/enemies/various-enemies",
+            "size": [16, 16],
+            "frames": {
+                "walk": [
+                    [8, 24],
+                    [32, 24]
+                ]
+            },
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "faces": "left"
+        },
+        "smw_fuzzy": {
+            "sheet": "smw/enemies/various-enemies",
+            "size": [16, 16],
+            "frames": {
+                "walk": [
+                    [8, 64],
+                    [32, 64]
+                ]
+            },
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "faces": "left",
+            "family": "fuzzy"
+        },
+        "smw_mega_mole": {
+            "sheet": "smw/enemies/various-enemies",
+            "size": [32, 32],
+            "frames": {
+                "walk": [
+                    [8, 184],
+                    [48, 184]
+                ]
+            },
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "faces": "left",
+            "family": "mega_mole"
+        },
+        "smw_lil_sparky": {
+            "sheet": "smw/enemies/fireball-enemies",
+            "size": [16, 16],
+            "frames": {
+                "walk": [
+                    [112, 24],
+                    [136, 24],
+                    [160, 24],
+                    [184, 24]
+                ]
+            },
+            "transparent": [
+                [0, 158, 0],
+                [37, 104, 10]
+            ],
+            "faces": "left",
+            "family": "lil_sparky"
+        },
+        "smw_fire_snake": {
+            "sheet": "smw/enemies/fireball-enemies",
+            "size": [16, 16],
+            "frames": {
+                "walk": [
+                    [112, 64],
+                    [136, 64]
+                ],
+                "small_walk": [
+                    [112, 88, 16, 8],
+                    [136, 88, 16, 8]
+                ]
+            },
+            "transparent": [
+                [0, 158, 0],
+                [37, 104, 10]
+            ],
+            "faces": "left",
+            "family": "fire_snake"
         }
     },
     "_order": "shuffle: pieces from every level mixed together; levels: each level in turn",

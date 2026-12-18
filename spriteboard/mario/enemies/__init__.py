@@ -12,6 +12,7 @@ from .base import SKIP, Enemy
 from .bass import BossBass
 from .bowser import BowserFlames
 from .bros import Bro, BusterBeetle, Ptooie, Spike
+from .dinos import DinoRhino, DinoTorch
 from .fliers import Bullet, Grinder, Paratroopa, SuperKoopa, Swooper
 from .goombas import Bomber, ParaGoomba
 from .items import OneUp, Star
@@ -89,6 +90,8 @@ CLASSES = (
     HoppingTroopa,
     FlyingTroopa,
     SweepingTroopa,
+    DinoRhino,
+    DinoTorch,
 )
 BY_BEHAVIOR = {b: cls for cls in CLASSES for b in cls.BEHAVIORS}
 
