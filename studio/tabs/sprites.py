@@ -33,6 +33,16 @@ page as an entry like the rest: a bubble as its one frame, "bubble"; a list of
 steps, each one frame, as one animation named for the effect; steps with a
 choice as a group each, "step1", "step2"... (each group the step's choices).
 mario.json is written whole for these (dump lays it out as it is).
+
+The game's other basic elements are listed under headings of their own (ELEMENTS):
+each game's clock digits ("games" → game → "digits"), the 1-up ("oneup", and a
+game's own), its "1UP" where that's off another sheet, the star ("games" → "SMW" →
+"star"), SMW's puff of smoke ("smoke") and the props drawn into scenes ("props").
+Each is shown to the page as an entry in the effects' shape (kind "effect", its
+"effect" one of ELEMENTS), its frames in groups named for what they are, and saved
+back in its own shape as text: only that value's lines in mario.json change
+(files.set_path), so the rest of the file keeps its hand layout and saving one
+unchanged leaves the file as it was.
 """
 
 import json
@@ -51,7 +61,7 @@ from spriteboard.sheets import (
     sprite_diff,
     sprite_overrides,
 )
-from studio.tabs.files import SPRITES, THEME, dump, write
+from studio.tabs.files import SPRITES, THEME, dump, set_path, write
 
 CHARACTERS = SPRITES / "characters.json"
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -230,6 +240,258 @@ def _save_effect(req, to):
     return {"ok": True}
 
 
+# --- the game's other elements: clock digits, the 1-up, the star, smoke, props ---------
+
+ELEMENTS = {
+    "digits": "the clock's digits in this game's scenes (spriteboard/font.py cuts them from its font sheet)",
+    "oneup": "the 1-up mushroom, and the same in an underground or castle scene's colors and under water's",
+    "oneup_label": 'the red "1UP" that floats up when he gets a 1-up',
+    "star": "the star that bounces in, which he catches and runs into whatever's about with",
+    "smoke": "SMW's puff of smoke, for an enemy spin-jumped on or hit by a shot",
+    "prop": "a thing drawn into a scene its tiles leave out (the game moves it; here it stays put)",
+}
+# the heading each is listed under
+SECTIONS = {
+    "digits": "Clock digits",
+    "oneup": "Items",
+    "oneup_label": "Items",
+    "star": "Items",
+    "smoke": "Effects",
+    "prop": "Props",
+}
+# frame groups a 1-up has, and what its entry calls each
+ONEUP_FRAMES = {"oneup": "frame", "underground": "underground", "underwater": "underwater"}
+ONEUP_OWN = ("frame", "underground", "underwater", "label", "label_sheet", "label_transparent")
+DIGITS = [str(d) for d in range(10)]
+
+
+def _slots(theme):
+    """Every element of the theme: [(effect, name, game, path into mario.json)], in the order
+    the page lists them. Names are unique: a game's prefix and what it is."""
+    out = []
+    games = theme.get("games", {})
+    if isinstance(theme.get("oneup"), dict):
+        g = game_of(theme["oneup"].get("sheet", ""))
+        out.append(("oneup", prefix(g) + "oneup", g, ["oneup"]))
+        if theme["oneup"].get("label_sheet"):
+            out.append(("oneup_label", prefix(g) + "oneup_label", g, ["oneup"]))
+    if isinstance(theme.get("smoke"), dict):
+        g = game_of(theme["smoke"].get("sheet", ""))
+        out.append(("smoke", prefix(g) + "smoke", g, ["smoke"]))
+    for game, gspec in games.items():
+        for effect in ("digits", "oneup", "star"):
+            if isinstance(gspec.get(effect), dict):
+                out.append((effect, prefix(game) + effect, game, ["games", game, effect]))
+                if effect == "oneup" and gspec["oneup"].get("label_sheet"):
+                    out.append(
+                        ("oneup_label", prefix(game) + "oneup_label", game, ["games", game, effect])
+                    )
+    for name, spec in theme.get("props", {}).items():
+        if isinstance(spec, dict) and not name.startswith("_"):
+            out.append(("prop", name, game_of(spec.get("sheet", "")), ["props", name]))
+    return out
+
+
+def _wh(frame, size):
+    """The size of a frame: [x, y, w, h] says, [x, y] is the entry's."""
+    return [frame[2], frame[3]] if len(frame) == 4 else list(size)
+
+
+def _element_page(effect, spec):
+    """An element's own entry as the page edits it: {sheet, size, transparent, frames, ...}, its
+    frames in groups named for what they are; whatever the page has no control of stays in it."""
+    if effect == "digits":
+        page = dict(spec)
+        first = spec["frames"][DIGITS[0]]
+        page["size"] = [first[2], first[3]]
+    elif effect == "oneup":
+        page = {k: v for k, v in spec.items() if k not in ONEUP_OWN}
+        page["frames"] = {g: spec[k] for g, k in ONEUP_FRAMES.items() if k in spec}
+        if "label" in spec and not spec.get("label_sheet"):
+            page["frames"]["label"] = spec["label"]
+        page["size"] = list(spec["size"])
+    elif effect == "oneup_label":
+        page = {"sheet": spec["label_sheet"], "frames": {"label": spec["label"]}}
+        if "label_transparent" in spec:
+            page["transparent"] = spec["label_transparent"]
+        page["size"] = [spec["label"][2], spec["label"][3]]
+    elif effect in ("star", "smoke"):
+        page = {k: v for k, v in spec.items() if k != "frames"}
+        page["frames"] = {effect: [list(f) for f in spec["frames"]]}
+        page["size"] = list(spec.get("size") or _wh(spec["frames"][0], (16, 16)))
+    else:  # a prop
+        page = {k: v for k, v in spec.items() if k != "frame"}
+        page["frames"] = {"prop": spec["frame"]}
+        page["size"] = [spec["frame"][2], spec["frame"][3]]
+    return page
+
+
+def _element_entries(theme):
+    out = []
+    for effect, name, game, path in _slots(theme):
+        spec = theme
+        for k in path:
+            spec = spec[k]
+        key = path[-1] if path[0] != "games" else f"{game} {path[-1]}"
+        out.append(
+            {
+                "kind": "effect",
+                "name": name,
+                "game": game,
+                "effect": effect,
+                "shared": False,
+                "section": SECTIONS[effect],
+                "spec": _element_page(effect, spec),
+                "key": f"prop {name}" if effect == "prop" else key,
+                "settings": {"class": None, "settings": [], "notes": [], "frames": []},
+            }
+        )
+    return out
+
+
+def _one(v, where, sizes=(2, 4)):
+    """One frame from a group's value (a frame, or a list of exactly one)."""
+    if isinstance(v, list) and v and isinstance(v[0], list):
+        if len(v) != 1:
+            raise ValueError(f"{where} is one frame")
+        v = v[0]
+    if not (isinstance(v, list) and len(v) in sizes and all(isinstance(n, int) for n in v)):
+        raise ValueError(
+            f"{where}: a frame is "
+            + " or ".join("[x, y, w, h]" if n == 4 else "[x, y]" for n in sizes[::-1])
+        )
+    return list(v)
+
+
+def _rebuild(old, put, drop=()):
+    """old's keys in their order, with `put`'s values in place of theirs, `drop`'s left out,
+    and what's new in `put` after."""
+    out = {k: put.get(k, v) for k, v in old.items() if k not in drop or k in put}
+    out.update({k: v for k, v in put.items() if k not in out})
+    return out
+
+
+def _element_spec(effect, old, page):
+    """The page's entry back in the element's own shape, from the entry it had (raises
+    ValueError if it won't do). What the page has no control of is kept as it was."""
+    frames = page["frames"]
+    shared = {k: page[k] for k in ("_comment", "sheet", "transparent") if k in page}
+    own = ("_comment", "sheet", "transparent")
+
+    def groups(allowed, required):
+        extra = [g for g in frames if g not in allowed]
+        if extra:
+            raise ValueError(f"{effect}'s frames are in groups called {', '.join(allowed)}")
+        missing = [g for g in required if g not in frames]
+        if missing:
+            raise ValueError(f"it needs a group called {missing[0]}")
+
+    def keep_size(put):
+        if "size" in old:
+            put["size"] = list(page["size"])
+        return put
+
+    if effect == "digits":
+        groups(DIGITS, DIGITS)
+        put = dict(shared)
+        put["frames"] = {d: _one(frames[d], f"digit {d}", (4,)) for d in DIGITS}
+        return _rebuild(old, put, drop=own)
+    if effect == "oneup":
+        inline = "label" in old and not old.get("label_sheet")
+        groups(
+            ["oneup", "underground", "underwater"] + (["label"] if inline else []),
+            ["oneup"] + (["label"] if inline else []),
+        )
+        put = keep_size(dict(shared))
+        for g, k in ONEUP_FRAMES.items():
+            if g in frames:
+                put[k] = _one(frames[g], g)
+        if inline:
+            put["label"] = _one(frames["label"], "label", (4,))
+        drop = set(own) | {k for g, k in ONEUP_FRAMES.items() if g not in frames}
+        merged = _rebuild(old, put, drop)
+        return merged
+    if effect == "oneup_label":
+        groups(["label"], ["label"])
+        put = {"label_sheet": page["sheet"], "label": _one(frames["label"], "label", (4,))}
+        if "transparent" in page:
+            put["label_transparent"] = page["transparent"]
+        return _rebuild(old, put, drop=() if "transparent" in page else ("label_transparent",))
+    if effect in ("star", "smoke"):
+        groups([effect], [effect])
+        seq = frames[effect]
+        seq = seq if isinstance(seq[0], list) else [seq]
+        put = keep_size(dict(shared))
+        put["frames"] = [_one(f, f"{effect} frame {i + 1}") for i, f in enumerate(seq)]
+        return _rebuild(old, put, drop=own)
+    groups(["prop"], ["prop"])
+    put = dict(shared)
+    put["frame"] = _one(frames["prop"], "prop", (4,))
+    return _rebuild(old, put, drop=own)
+
+
+def _check_element(page):
+    """Raises ValueError if its frames aren't on its sheet."""
+    sheet = find_sheet(page.get("sheet", ""))
+    if sheet is None:
+        raise ValueError(f"no sheet {page.get('sheet')!r}")
+    size = page.get("size")
+    if not (
+        isinstance(size, list)
+        and len(size) == 2
+        and all(isinstance(v, int) and v > 0 for v in size)
+    ):
+        raise ValueError("size is [width, height]")
+    sw, sh = Image.open(sheet).size
+    for gname, v in page["frames"].items():
+        many = isinstance(v, list) and v and isinstance(v[0], list)
+        for i, o in enumerate(v if many else [v]):
+            if not (
+                isinstance(o, list) and len(o) in (2, 4) and all(isinstance(n, int) for n in o)
+            ):
+                raise ValueError(f"{gname}: a frame is [x, y] or [x, y, w, h]")
+            x, y, w, h = o if len(o) == 4 else (*o, *size)
+            if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > sw or y + h > sh:
+                raise ValueError(f"{gname} {i + 1}: {o} is off the sheet ({sw}x{sh})")
+
+
+def _save_element(req, to):
+    effect, name = req.get("effect"), req.get("name")
+    raw, seen = json.loads(THEME.read_text()), load_theme(THEME)
+    slot = next((s for s in _slots(seen) if s[0] == effect and s[1] == name), None)
+    if slot is None:
+        raise ValueError(f"no {effect} called {name}")
+    _, _, game, path = slot
+    page = req["spec"]
+    _check_element(page)
+
+    def at(theme):
+        for k in path:
+            theme = theme[k]
+        return theme
+
+    old = at(seen)
+    merged = _element_spec(effect, old, page)
+    key = (
+        f"prop {name}"
+        if effect == "prop"
+        else (path[-1] if path[0] != "games" else f"{game} {path[-1]}")
+    )
+    if to == "mine":
+        if effect == "prop":
+            raise ValueError("a prop is saved to the repo (sprites.json doesn't hold props)")
+        repo = at(raw)
+        set_sprite(key, sprite_diff(repo, merged))
+        return {"ok": True}
+    text = THEME.read_text()
+    if merged != at(raw):  # (an unchanged one leaves the file as it is)
+        value = dump(merged).rstrip("\n").replace("\n", "\n" + " " * (4 * len(path)))
+        write(THEME, set_path(text, path, value))
+    if key in sprite_overrides():
+        set_sprite(key, None)
+    return {"ok": True}
+
+
 def state():
     theme = load_theme(THEME)  # (with your sprites.json over it)
     repo = set(json.loads(CHARACTERS.read_text())) | set(json.loads(THEME.read_text())["enemies"])
@@ -245,7 +507,7 @@ def state():
         }
         for e in Catalog(SPRITES).entries()
     ]
-    effects = _effects(theme)
+    effects = _effects(theme) + _element_entries(theme)
     for e in entries + effects:
         e["yours"] = sorted(mine.get(e["key"], {}))  # the keys sprites.json changes
         e["in_repo"] = e["kind"] == "effect" or e["name"] in repo
@@ -261,7 +523,12 @@ def state():
     from spriteboard.mario.games import tuning
 
     rates = {
-        g: {"splash": tuning(g).SPLASH_FRAME, "spray": tuning(g).SPRAY_FRAME, "puff": PUFF_FRAME}
+        g: {
+            "splash": tuning(g).SPLASH_FRAME,
+            "spray": tuning(g).SPRAY_FRAME,
+            "puff": PUFF_FRAME,
+            "smoke": PUFF_FRAME,
+        }
         for g in ("SMB1", "SMB3", "SMW")
     }
     cat = LevelCatalog()
@@ -270,6 +537,7 @@ def state():
         "sheets": _sheets(),
         "sheet_names": {s: n for s in _sheets() if (n := (cat.sheets.get(s) or {}).get("name"))},
         "effects": EFFECTS,
+        "elements": ELEMENTS,
         "effect_rates": rates,
         "behaviors": _behaviors(),
         "families": families,
@@ -414,6 +682,8 @@ def save(req):
     if to not in ("mine", "repo"):
         raise ValueError('save "to" is "mine" (sprites.json) or "repo"')
     if req.get("kind") == "effect":
+        if req.get("effect") in ELEMENTS:
+            return _save_element(req, to)
         return _save_effect(req, to)
     kind, name, spec, new = req["kind"], req["name"], req["spec"], bool(req.get("new"))
     if kind not in ("character", "enemy"):

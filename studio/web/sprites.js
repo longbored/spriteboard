@@ -180,9 +180,15 @@
     for (const game of [GAME]) {
       const chars = S.entries.filter((e) => e.kind === "character" && e.game === game && match(e));
       const list = S.entries.filter((e) => e.kind === "enemy" && e.game === game && match(e));
-      const fx = S.entries.filter((e) => e.kind === "effect" && e.game === game && match(e));
-      if (!chars.length && !list.length && !fx.length) html += `<p class="muted">Nothing${q ? " matches" : ""} here.</p>`;
+      const all = S.entries.filter((e) => e.kind === "effect" && e.game === game && match(e));
+      // the effects, and the game's other elements under headings of their own
+      const fx = all.filter((e) => !e.section || e.section === "Effects");
+      if (!chars.length && !list.length && !all.length) html += `<p class="muted">Nothing${q ? " matches" : ""} here.</p>`;
       if (chars.length) html += "<h4>Characters</h4>" + chars.map((e) => item(e, " in")).join("");
+      for (const head of ["Clock digits", "Items", "Props"]) {
+        const mine = all.filter((e) => e.section === head);
+        if (mine.length) html += `<h4>${head}</h4>` + mine.map((e) => item(e, " in")).join("");
+      }
       if (fx.length || !q) {
         // its effects; a game without a bubble of its own uses every game's
         const shared = S.entries.find((e) => e.kind === "effect" && e.shared);
@@ -292,6 +298,8 @@
     return { title: `1-up, ${GAME}`, html: `
       <table class="sp-places"><tbody>${rows}</tbody></table>${where}
       <div class="small">Its "1UP": <img src="${info.label}" alt="1UP" style="height: 16px; image-rendering: pixelated; vertical-align: middle"></div>
+      <div class="row small">${S.entries.filter((e) => e.kind === "effect" && (e.effect === "oneup" || e.effect === "oneup_label") && e.game === GAME)
+        .map((e) => `<button data-edit-element="${esc(e.name)}" title="Place its frames on their sheet">${e.effect === "oneup" ? "Edit its frames" : 'Edit its "1UP"'}</button>`).join("")}</div>
       <div class="small dim">Under water it comes in only on a seabed (not wading, a waterfall or a floating level), and only with colors of its own for it.</div>` };
   }
 
@@ -593,6 +601,7 @@
 
   // what an effect is, where it shows, and how its frames are laid out
   function effectNote() {
+    if (S.elements && S.elements[M.effect]) return elementNote();
     const what = S.effects[M.effect] || "";
     const whose = M.shared ? "every game's, unless the game has its own (mario.json's \"bubble\")"
       : `${M.game}'s own (mario.json's "games" → "${M.game}" → "${M.effect}")`;
@@ -601,9 +610,33 @@
     return `<div class="sp-used">${esc(what[0].toUpperCase() + what.slice(1))}: ${esc(whose)}.<br><span class="dim">${esc(how)}</span></div>`;
   }
 
+  // what a game's element (clock digits, 1-up, star, smoke, prop) is and where it's kept
+  const ELEMENT_WHERE = {
+    digits: (g) => `"games" → "${g}" → "digits"`,
+    oneup: (g, n) => n === "smb1_oneup" ? '"oneup" (every game\'s unless it has its own)' : `"games" → "${g}" → "oneup"`,
+    oneup_label: (g) => `"games" → "${g}" → "oneup" ("label" and "label_sheet": it's off another sheet)`,
+    star: (g) => `"games" → "${g}" → "star"`,
+    smoke: () => '"smoke"',
+    prop: (g, n) => `"props" → "${n}"`,
+  };
+  const ELEMENT_HOW = {
+    digits: "Ten groups, 0 to 9, one frame each (x, y, width, height); the clock cuts them from the sheet as they are.",
+    oneup: "Groups oneup (overground), underground and underwater (the same mushroom in those colors), and label (its \"1UP\"), one frame each.",
+    oneup_label: "One group, label, one frame: this is its sheet, not the mushroom's.",
+    star: "One group, star: its frames in order, as it flashes.",
+    smoke: "One group, smoke: its frames in order.",
+    prop: "One group, prop, one frame (x, y, width, height). Saved to the repo's mario.json only.",
+  };
+  function elementNote() {
+    const where = ELEMENT_WHERE[M.effect](M.game, M.name);
+    const what = S.elements[M.effect];
+    return `<div class="sp-used">${esc(what[0].toUpperCase() + what.slice(1))}: mario.json's ${esc(where)}.<br>
+      <span class="dim">${esc(ELEMENT_HOW[M.effect])}</span></div>`;
+  }
+
   // where a save goes: "mine" (sprites.json, read over the repo's entries) or "repo"
   // (mario.json / characters.json themselves); remembered in this browser
-  const saveTo = () => localStorage.getItem("spritesSaveTo") || "mine";
+  const saveTo = () => M && M.effect === "prop" ? "repo" : localStorage.getItem("spritesSaveTo") || "mine";   // (props are only in the repo's file)
 
   function yoursNote() {
     if (!original || M.isNew || !original.yours || !original.yours.length) return "";
@@ -721,7 +754,7 @@
         </div>
         <div id="f-groups" class="sp-groups"></div>
         <div class="row">
-          <input id="f-group-name" class="grow" list="f-names" placeholder="${effect ? (M.effect === "bubble" ? "a bubble is one group, bubble" : `new group: step1, step2...`) : "new group, e.g. walk"}">
+          <input id="f-group-name" class="grow" list="f-names" placeholder="${effect ? (S.elements && S.elements[M.effect] ? "its groups are fixed (see above)" : M.effect === "bubble" ? "a bubble is one group, bubble" : `new group: step1, step2...`) : "new group, e.g. walk"}">
           <datalist id="f-names"></datalist>
           <button id="f-add-group">+ group</button>
         </div>
@@ -1045,6 +1078,11 @@
     rIdx = Math.max(0, Math.min(replay.frames - 1, Math.round((ev.clientX - r.left) / r.width * (replay.frames - 1))));
   }
   let scrubbing = false;
+  $("sp-form").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-edit-element]");     // (from the 1-up's view)
+    if (b) open(S.entries.find((e) => e.kind === "effect" && e.name === b.dataset.editElement));
+  });
+
   $("sp-form").addEventListener("mousedown", (ev) => {
     if (ev.target.closest("#f-tl")) { scrubbing = true; rPlay = false; scrub(ev); syncPlay(); ev.preventDefault(); }
     else if (ev.target.id === "f-replay") { rPlay = !rPlay; syncPlay(); }
