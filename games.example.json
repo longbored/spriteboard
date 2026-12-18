@@ -331,7 +331,7 @@
    "groups": {
     "grassland": {"name": "Grassland", "indoor": false,
      "about": "Green hills and rolling ground in daylight: Yoshi's Island, Donut Plains, Cookie Mountain.",
-     "enemies": {"smw_koopa_red": 3, "smw_goomba": 2, "smw_paratroopa": 2, "smw_koopa_blue": 1.5, "smw_koopa": 1.5, "smw_monty_mole": 1.5, "smw_paratroopa_red": 1.5, "smw_bullet": 1, "smw_bobomb": 1, "smw_super_koopa": 1, "smw_masked_koopa_blue": 1, "smw_masked_koopa_yellow": 1, "smw_chuck": 0.5, "smw_spiny": 0.5, "smw_masked_koopa_green": 0.4, "smw_masked_koopa_red": 0.3}},
+     "enemies": {"smw_koopa_red": 3, "smw_goomba": 2, "smw_paratroopa": 2, "smw_koopa_blue": 1.5, "smw_koopa": 1.5, "smw_monty_mole": 1.5, "smw_paratroopa_red": 1.5, "smw_bullet": 1, "smw_bobomb": 1, "smw_super_koopa": 1, "smw_super_koopa_red": 0.5, "smw_super_koopa_green": 0.4, "smw_super_koopa_feather": 0.4, "smw_masked_koopa_blue": 1, "smw_masked_koopa_yellow": 1, "smw_chuck": 0.5, "smw_spiny": 0.5, "smw_masked_koopa_green": 0.4, "smw_masked_koopa_red": 0.3}},
     "cave": {"name": "Cave", "indoor": true,
      "about": "Caves and mountains: Vanilla Dome, Chocolate Island, the Valley of Bowser.",
      "enemies": {"smw_goomba": 3, "smw_paratroopa_red": 3, "smw_koopa_red": 2, "smw_rex": 1, "smw_koopa": 1.5, "smw_beetle": 2, "smw_paratroopa": 1.5, "smw_swooper": 1.5, "smw_spike_top": 1.5, "smw_koopa_blue": 1, "smw_bobomb": 1, "smw_spiny": 0.7, "smw_chuck": 0.5, "smw_bullet": 0.5, "smw_masked_koopa_green": 0.4, "smw_masked_koopa_red": 0.3, "smw_goomba_bubble": 0.4, "smw_bobomb_bubble": 0.4, "smw_cheep_bubble": 0.4, "smw_para_goomba": 0.5, "smw_para_bobomb": 0.3}},
@@ -340,7 +340,7 @@
      "enemies": {"smw_goomba": 3, "smw_paratroopa": 3, "smw_paratroopa_red": 2.5, "smw_koopa_red": 2.5, "smw_koopa": 1, "smw_bobomb": 1, "smw_masked_koopa_blue": 1, "smw_masked_koopa_yellow": 1, "smw_chuck": 0.5, "smw_spiny": 0.6, "smw_masked_koopa_green": 0.4, "smw_masked_koopa_red": 0.3, "smw_goomba_bubble": 0.4, "smw_bobomb_bubble": 0.4, "smw_cheep_bubble": 0.4}},
     "athletic": {"name": "Athletic", "indoor": false,
      "about": "Bridges, mushroom ledges and cloud tops over a drop: the Twin Bridges, a ship's deck.",
-     "enemies": {"smw_paratroopa_red": 3, "smw_paratroopa": 3, "smw_koopa_red": 1.5, "smw_koopa": 1.5, "smw_goomba": 1.5, "smw_koopa_blue": 1, "smw_koopa_yellow": 1, "smw_super_koopa": 1.5, "smw_spiny": 1, "smw_pidget_bill": 0.5}},
+     "enemies": {"smw_paratroopa_red": 3, "smw_paratroopa": 3, "smw_koopa_red": 1.5, "smw_koopa": 1.5, "smw_goomba": 1.5, "smw_koopa_blue": 1, "smw_koopa_yellow": 1, "smw_super_koopa": 1.5, "smw_super_koopa_red": 0.6, "smw_super_koopa_green": 0.5, "smw_spiny": 1, "smw_pidget_bill": 0.5}},
     "castle": {"name": "Castle", "indoor": true,
      "about": "Castles and fortresses: gray stone, lava, black behind.",
      "enemies": {"smw_drybones": 3, "smw_thwimp": 1.5, "smw_magikoopa": 1.25, "smw_bony_beetle": 1.5}},

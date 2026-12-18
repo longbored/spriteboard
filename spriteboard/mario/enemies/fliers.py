@@ -4,7 +4,7 @@ Grinder, Super Koopas, Swoopers, and the red Paratroopa that hovers short of him
 import math
 import random
 
-from ...scene import GROUND_Y, W
+from ...scene import GROUND_Y, H, W
 from ..common import frames, slowed
 from ..planners import plan_overhead
 from ..settings import PANEL, Frames, Setting, Tune
@@ -105,15 +105,43 @@ class Grinder(Enemy):
         return "now"
 
 
+TAKE_OFF = 30  # px off him a running Super Koopa takes off at, to clear his head
+
+
 class SuperKoopa(Enemy):
     """A Super Koopa (SMW) flying in, over his head (he ducks) or level with him
-    (stomped: it drops away)."""
+    (stomped: it drops away). One with take-off frames may come running along the
+    ground first (SMW's flashing-caped one, sprite 73): he stomps it as it runs, or it
+    takes off before it reaches him and climbs away over his head. Stomped, one with a
+    "feather" frame lets go of a feather that sways down."""
 
     BEHAVIORS = ("superkoopa",)
+    FRAMES = (
+        Frames("fly", "flying (without them: its walk frames)", many=True),
+        Frames("take_off", "taking off, after a run along the ground", many=True),
+        Frames("feather", "the feather it lets go of when stomped, swaying down", many=None),
+    )
     SETTINGS = (
         Setting("speed", slowed(90), "px/s", "flying in, over his head or level with him"),
         Setting("bob", 0, "px", "up and down as it flies over his head"),
+        Setting("run", slowed(90), "px/s", "running along the ground before it takes off"),
+        Setting(
+            "runs",
+            0.35,
+            "",
+            "the chance one with take-off frames comes running along the ground",
+            game=PANEL,
+        ),
+        Setting("climb", 1.3, "", "px it climbs for each px across, taking off", game=PANEL),
     )
+    DIFFERS = (
+        "The flashing-caped one runs at most till it's level with him; in the game it runs "
+        "48 frames, whatever's ahead.",
+    )
+    WATCHED = ("run",)
+
+    def start(self):
+        self.feather = None  # [x, lift, s since it let go]
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -123,6 +151,24 @@ class SuperKoopa(Enemy):
             return None
         scene.director.pending = None
         w, speed = frames["walk"][0].w, cls.setting_in(frames, scene.tune, "speed")
+        d = 1 if hero.x > W / 2 else -1  # (running in: from the side away from him)
+        room = hero.x if d > 0 else W - (hero.x + 16)  # ...with this much ground to run on
+        runs = cls.setting_in(frames, scene.tune, "runs")
+        if "take_off" in frames and room >= TAKE_OFF + 12 and random.random() < runs:
+            e = cls(
+                kind,
+                frames,
+                faces_left,
+                -float(w) if d > 0 else float(W),
+                d,
+                "superkoopa",
+                tune=scene.tune,
+            )
+            e.speed = cls.setting_in(frames, scene.tune, "run")
+            e.flips = True
+            if random.random() < 0.5:
+                e.state = "run"  # ...to take off before it reaches him
+            return e
         if random.random() < 0.5:
             plan = plan_overhead(
                 hero.x,
@@ -151,9 +197,83 @@ class SuperKoopa(Enemy):
         e.speed, e.lift, e.flips = speed, 3.0, True
         return e
 
+    @property
+    def running(self):
+        return self.lift == 0 and self.state in ("walk", "run")
+
+    @property
+    def v(self):
+        if self.state == "run":
+            return self.dir * self.speed
+        return super().v
+
+    def act(self, dt):
+        if self.state == "run" and self.hero_x is not None:
+            w = self.frames["walk"][0].w
+            gap = (self.hero_x - (self.x + w)) if self.dir > 0 else (self.x - (self.hero_x + 16))
+            if gap < TAKE_OFF:
+                self._take_off()
+        if self.feather is not None:
+            self.feather[2] += dt
+
+    def _take_off(self):
+        x0, d, speed, climb = self.x, self.dir, self.speed, self.setting("climb")
+        top = H + 4  # (off the top of the panel)
+
+        def path(t):
+            across = speed * t
+            return x0 + d * across, min(climb * across, top), None
+
+        self.follow(path, top / (climb * speed))
+        self.rising = True
+
+    def response(self, hero):
+        if self.state == "path" and getattr(self, "rising", False):
+            return "watch_it"
+        return super().response(hero)
+
+    @property
+    def frame(self):
+        if self.state in ("squished", "puff", "boom"):
+            return super().frame
+        n = int(self.anim / self.step_time)
+        if self.running:
+            walk = self.frames["walk"]
+            return walk[n % len(walk)]
+        if getattr(self, "rising", False) and "take_off" in self.frames:
+            seq = self.frames["take_off"]
+            return seq[n % len(seq)]
+        fly = self.frames.get("fly") or self.frames["walk"]
+        if self.path_frame is not None:
+            return fly[self.path_frame % len(fly)]
+        return fly[n % len(fly)]
+
     def stomp(self):
         # (SMW: it just drops)
         self.state, self.vy, self.flips, self.still = "fall", 0.0, True, False
+        if "feather" in self.frames:
+            self.feather = [self.x + (self.frame.w - 16) / 2, self.lift + self.frame.h, 0.0]
+
+    # --- the feather it lets go of (SMW: the flashing-caped one's) --------------------
+    def _feather_at(self):
+        x, lift, t = self.feather
+        return x + 10 * math.sin(t * 2.6), lift - 14 * t, math.cos(t * 2.6) > 0
+
+    def _draw_front(self, img):
+        super()._draw_front(img)
+        if self.feather is None:
+            return
+        f = self.frames["feather"]
+        f = f[int(self.feather[2] / 0.25) % len(f)] if isinstance(f, list) else f
+        x, lift, right = self._feather_at()
+        im = f.get(right)
+        img.paste(im, (round(x), round(GROUND_Y - lift - f.h)), im)
+
+    @property
+    def gone(self):
+        if self.feather is not None and self._feather_at()[1] > -16:
+            return False
+        return super().gone
 
 
 class Swooper(Enemy):

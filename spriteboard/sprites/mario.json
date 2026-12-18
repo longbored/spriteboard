@@ -3967,7 +3967,7 @@
             "anim": 4
         },
         "smw_super_koopa": {
-            "_comment": "SMW Super Koopa (the yellow-caped ones; the red-caped ones drop a power-up, so they're left out): flies in either just over the hero's head (he ducks) or level with him (he jumps on it, and it drops away)",
+            "_comment": "SMW Super Koopa (the sheet's blue one): flies in either just over the hero's head (he ducks) or level with him (he jumps on it, and it drops away); or comes running along the ground first, to be stomped or take off over him",
             "sheet": "smw/enemies/super-koopas",
             "size": [23, 16],
             "faces": "left",
@@ -3989,6 +3989,71 @@
                 "take_off": [
                     [368, 34, 23, 19],
                     [396, 34, 23, 19]
+                ]
+            },
+            "family": "super_koopa"
+        },
+        "smw_super_koopa_red": {
+            "_comment": "SMW Super Koopa, the sheet's red one: only flies (its walk: its flying frames)",
+            "sheet": "smw/enemies/super-koopas",
+            "size": [23, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 158, 0]
+            ],
+            "anim": 4,
+            "behavior": "superkoopa",
+            "bob": 1,
+            "frames": {
+                "walk": [
+                    [8, 32],
+                    [35, 32]
+                ]
+            },
+            "family": "super_koopa"
+        },
+        "smw_super_koopa_green": {
+            "_comment": "SMW Super Koopa, the sheet's green one: only flies (its walk: its flying frames)",
+            "sheet": "smw/enemies/super-koopas",
+            "size": [23, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 158, 0]
+            ],
+            "anim": 4,
+            "behavior": "superkoopa",
+            "bob": 1,
+            "frames": {
+                "walk": [
+                    [162, 33],
+                    [189, 33]
+                ]
+            },
+            "family": "super_koopa"
+        },
+        "smw_super_koopa_feather": {
+            "_comment": "SMW Super Koopa with the flashing cape (sprite 73): runs along the ground, then takes off (SMWDisX: a 48-frame run, then up at 3 px a frame); stomped, it lets go of a feather once its feather frame is marked (there's none on these sheets). Each frame here is the next of the cape's two colors",
+            "sheet": "smw/enemies/super-koopas",
+            "size": [23, 16],
+            "faces": "left",
+            "transparent": [
+                [0, 158, 0]
+            ],
+            "anim": 4,
+            "behavior": "superkoopa",
+            "bob": 1,
+            "frames": {
+                "walk": [
+                    [315, 62],
+                    [341, 86]
+                ],
+                "take_off": [
+                    [368, 59, 23, 19],
+                    [396, 84, 23, 19]
+                ],
+                "fly": [
+                    [424, 62],
+                    [452, 86]
                 ]
             },
             "family": "super_koopa"
