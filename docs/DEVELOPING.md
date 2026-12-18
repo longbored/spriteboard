@@ -1,79 +1,61 @@
-# Working on the Mario theme
+# Working on the code
 
-How the code is laid out, how to add things, and how to check a change.
-[BEHAVIOR.md](BEHAVIOR.md) is the reference for what each thing does; [STATE.md](STATE.md) is where
-things stand.
+How the code is laid out, how to add things, and how to check a change. Start with
+[ARCHITECTURE.md](ARCHITECTURE.md): the repo is two programs, the board and the studio, and it says how they relate.
 
-## The repo
+- [The board's code](#the-boards-code), [how a frame goes](#how-a-frame-goes), [adding an enemy](#adding-an-enemy),
+  [tuning a game](#tuning-a-game)
+- [The studio's code](#the-studios-code)
+- [The tools](#the-tools)
+- [Running it without a panel](#running-it-without-a-panel)
+- [Checking a change](#checking-a-change)
 
-| Path | What |
-|---|---|
-| `main.py` | Entry point: panel or emulator, clock, main loop |
-| `demo.py` | Test program: every scene numbered, every enemy's defeat |
-| `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live), pick scenes (Scenes), place frames (Sprites), say which file is which sheet (Sheets), arrange each game and browse its images (Games), tune each game (Moves), and set up, deploy and restart the board (Settings, the gear) |
-| `studio/server.py` | What the studio answers to each tab, by address (`studio.py` starts it) |
-| `studio/board.py` | The board the studio runs: the scene, its clock, and the Live tab's controls |
-| `studio/listing.py` | What the tabs list from the scene: its scenes in order, where each enemy comes in, the 1-ups |
-| `studio/settings_page.py` | Who may change anything in the studio (every change is asked), and the Settings page: saving, deploying and restarting (with `tools/site_settings.py`) |
-| `studio/impact.py` | Runs `tools/impact.py` for the Moves and Sprites tabs |
-| `studio/tour.py` | The Live tab's tour: each scene or enemy in turn, audited |
-| `studio/web/` | The studio's pages, scripts and styles: all a browser is given (`requests.js` puts the studio's header and token on every change a page sends) |
-| `studio/tabs/files.py` | Saving into the JSON files as text, one value in its place (`set_path`; `set_member` for one key of a `mario.json` level), the rest of the file as it was |
-| `studio/tabs/scenes.py` | The studio's Scenes tab, the scene picker: choosing scenes by dragging boxes over a map (`tools/scene_picker.py` runs it on its own); it draws a level's marks read only |
-| `studio/tabs/sprites.py` | The studio's Sprites tab: reads and writes where frames are on the sheets, and replays an enemy |
-| `studio/tabs/sheets.py` | The studio's Sheets tab: which file is which sheet |
-| `studio/tabs/areas.py` | The studio's Sheets tab, the places on a map: saves a stage's areas into `games.json` or `games.example.json` as text (leaving the rest of the file alone), and an SMW map's own background, sky and nudge into the image's entry in the same files; and a map's marks (doors, pipes, nets, the Grinder's line) into its level in `mario.json`, as text |
-| `studio/tabs/games.py` | The studio's Games tab: a game's details, worlds, levels and groups saved into `games.json` or `games.example.json` as text, the image browser's data, and giving an image a place |
-| `studio/tabs/moves.py` | The studio's Moves tab: each game's tuning, yours and the repo's over the code's |
-| `spriteboard/sprites.py` | `Sprite`: an image, drawn as it is or mirrored |
-| `spriteboard/catalog.py` | Every sprite by name (`smb1_mario`, `smw_koopa_red`): one lookup for the characters and the enemies, and their frames cut from the sheets |
-| `spriteboard/sheets.py` | Finds a sheet by its ID (through `sheets.example.json` and `sheets.json`) and cuts characters out of it |
-| `spriteboard/sprites/` | `mario.json`, `scenes.json` and `characters.json` (where everything is on the sheets) |
-| `sheets.example.json` | Which file each sheet ID is, as named here; your own `sheets.json` goes over it |
-| `games.example.json` | Each game's name, images folder and page, its levels by world and its groups of look-alike levels, with their enemy pools; your own `games.json` goes over it |
-| `spriteboard/mario/levels.py` | Reads the level catalog (`games.example.json`, then `games.json`) and its areas, and says what a scene is like (its group and facts) |
-| `spriteboard/sprites/SMB1/`, `SMB3/`, `SMW/` | Each game's sheets (not in the repo), laid out alike: a folder per kind (`Playable Characters/`, `Enemies & Bosses/`, `Miscellaneous/`, `Tilesets/`, `Overworld/`, `Backgrounds/`, and SMW's `NPCs/`), and `Stages/` with a folder per world (`World 1/`, `World 1 - Grass Land/`, `Yoshi's Island/`) holding the level maps, named `... - <world> Stages - <level>.png` (only needed where you cut scenes). What's at a game's top is built by `tools/build_scenes.py`: `SMW/scenes.png`, `SMB3/scene-tiles.png` (and `SMW/scene-tiles.png`, if a stage tile is on no sheet) |
-| `spriteboard/scene.py` | The base scene: the panel's size and the clock |
-| `spriteboard/mario/` | The Mario theme: the scene, the hero, the enemies (a class per behavior), the planners, each game's tuning (see below) |
-| `spriteboard/font.py` | Clock digits: our own 3×5 (small) and 5×7 (large); the games' own, once cut from their font sheets |
-| `tools/build_scenes.py` | Rebuilds `scenes.json` (scenes as tileset tiles) from the level maps |
-| `tools/sheets.py` | What sheets are here and what each adds; opens the games' pages |
-| `tools/impact.py` | What a change would do (a game's value, an enemy's entry): every run it reaches, before and after, on all cores |
-| `tools/smw.py` | SMW's backgrounds, stage list and default pairings, shared by the build and the picker |
-| `tools/lunar_magic.py` | Reads a Lunar Magic level export into `tools/smw_levels.json` (each stage's level number, background, sky and enemies) |
-| `tools/site_settings.py` | The studio's Settings page: `config.json` and `.env`, deploying to the Pi and restarting the service (also a command line) |
-| `config.example.json`, `.env.example` | The board's settings and where it runs, with every key; copy to `config.json` and `.env` |
-| `deploy/spriteboard.service` | systemd unit for the Pi |
+**One rule:** nothing in `spriteboard/` or `main.py` imports from `studio/` or `tools/`. The board runs on its own.
 
-## The Mario theme
+## The board's code
 
-The theme is the `spriteboard/mario/` package:
+`main.py` reads the settings, loads everything once, and draws 20 frames a second on the panel, or in an emulator where
+there's no panel driver.
+
+`spriteboard/` is what any board needs:
 
 | File | What's in it |
 |---|---|
-| `stage.py` | `Level` and `Stage`: a level, and one 64×32 scene of a level, with its pictures, its water, ice, pipes and donut lifts, and who comes in. It doesn't change as the board runs. |
-| `theme.py` | `Theme`: everything loaded once, from mario.json, the built scenes and the sheets: the levels, the enemies (`EnemyKind`), each game's cast, 1-up, star, splash and digits. |
-| `tiles.py` | Draws a built scene from its tiles: its animated steps, backdrop, drifting layers and donut lifts. |
-| `playlist.py` | `Playlist`: which scene comes next, a shuffled run saved from one start to the next (or the levels in order). |
-| `director.py` | `Director`: who comes in and when. It picks the next enemy from the scene's mix, the 1-up and the star, and what's sent in to be stomped on the minute. |
-| `scene.py` | `MarioScene`: the board as it runs. The hero and what's on with him, the clock, leaving for the next scene, drawing a frame. |
-| `hero.py` | `Hero`: his moves (walking, running, jumps and bounces, swimming, ice, pipes and doors), and how he sets off on a jump (`jump_onto`, `jump_over`, `hop_to`). |
-| `responses.py` | `Responses`: what he does about an enemy, a method for each way (`go_for`, `kick_shell`, `time_jump`, `watch_pass`, `dodge`, `shake_off`...), and when he ducks or looks up. |
-| `riding.py` | `Ride`: on a Para-Beetle's back, from landing on it to hopping off. |
-| `bass_jump.py` | `BassJump`: his jump onto a Boss Bass's head as it leaps at him. |
-| `jumps.py` | `Jump`, `WadingJump`, `WaterfallJump`: how high he is, and when, in each kind of jump. |
-| `donuts.py` | `DonutLifts`: SMB3's donut lifts under him. How long he's been on each `Lift`, its fall and its coming back, and how he steps off, hops or jumps across in time. |
-| `pose.py` | How he's drawn: which of his frames shows (`frame_of`), where (`body`), and the dust, star colors and kick burst with it. |
-| `enemies/` | One class per kind of behavior. `base.py` has what every enemy shares; `walkers.py` (plain walkers, Dry Bones, Monty Moles), `shells.py` (walkers a stomp changes: shells, Koopas out of their shells, Galoombas on their backs, Rexes squashed; picked from the theme entry by `enemy_class`), `passers.py` (a class per kind of thing passing by on a planned path: swimmers, Thwimps, Boos...), `fliers.py` (Bullet Bills, the Grinder, Super Koopas, Swoopers, the red Paratroopa), `throwers.py` (Magikoopa, Chucks), `bros.py` (SMB3's throwers the hero dodges: the Hammer, Boomerang and Fire Bros, Spike, the Buster Beetle, the walking Ptooie), `goombas.py` (the Paragoomba, the Bomber Paragoomba and its Micro-Goombas), `risers.py` (Rocky Wrench, Wendy and Lemmy), `bass.py` (SMB3's Boss Bass, leaping up out of the water below the panel), `bowser.py`, `items.py` (the 1-up and the star). |
-| `planners.py` | Paths for things that pass by, planned up front never to touch him. |
-| `touch.py` | Whether an enemy touches him by what's drawn: any pixel of its body over any of him, short of a stomp, the star or a state its class calls harmless (`Enemy.HARMLESS`, `touch_ok`). `check_scenes` and the studio's replay both use it. |
-| `dodge.py` | Things thrown at him, on paths worked out frame by frame from the game (`Missile`, `simulate`, `to_panel`), and his ways out of their way (stand, duck, step either way, hop), each tried against all of them (`choose`; a thrower asks `dodgeable` before it throws). An enemy that wants him to dodge answers `response` with `"dodge"` and gives `threats()` and `keep_away`. |
-| `games.py` | Each game's tuning (`Tuning` is SMW's; `SMB1` and `SMB3` override it): speeds, gravities, jumps and bounces, swimming, ice, the star, animation rates, the values kinds share across games, and which moves Mario has (`MOVES`). |
-| `common.py` | How the game's numbers become the panel's (`slowed`, `rising`, `pull`, `frames`, `game_rise`, `fit_height`, `launch`, `air_time`), the hero's geometry (`HERO_W`, `STAND_MIN`/`STAND_MAX`, `KICK_REACH`), `SAFE_GAP`, `CLEAR`, and the geometry helpers (jump arcs, gaps, what touches what). |
+| `scene.py` | The base scene: its size and the clock |
+| `panel.py` | The display's size, and how much of a level it shows |
+| `sheets.py` | Finds a sheet by its ID; cuts the heroes from theirs; your own files over the repo's |
+| `catalog.py` | Every sprite by name (`smw_koopa_red`), with its frames |
+| `sprites.py`, `font.py` | One image, mirrored or not; the clock's digits |
+| `sprites/` | The data ([DATA.md](DATA.md)), and your sheets |
 
-The theme's data is `spriteboard/sprites/mario.json`: the levels (scenes, enemy
-mixes, exits, pipes...), the enemies (sheet frames and settings, and each one's
-`"behavior"`), and per-game items.
+`spriteboard/mario/` is the Mario scenes. Loading them:
+
+| File | What's in it |
+|---|---|
+| `theme.py` | `Theme`: everything, loaded once from the JSON and the sheets |
+| `levels.py` | The game catalog, and what each scene is like |
+| `stage.py` | `Level` and `Stage`: a level, and one scene of it. Neither changes as the board runs |
+| `tiles.py` | Draws a built scene from its tiles |
+| `games.py` | Each game's tuning: speeds, gravities, jumps, timings, and which moves he has |
+| `settings.py` | How an enemy declares its settings |
+| `common.py` | Turning the games' numbers into the panel's, and geometry |
+
+Running them:
+
+| File | What's in it |
+|---|---|
+| `scene.py` | `MarioScene`: the board as it runs. The clock, what's on, moving to the next scene, drawing a frame |
+| `playlist.py` | Which scene comes next |
+| `director.py` | `Director`: who comes in and when, and what's timed to the minute |
+| `hero.py` | `Hero`: how he moves |
+| `responses.py` | What he does about an enemy, a method for each way |
+| `jumps.py`, `riding.py`, `bass_jump.py`, `donuts.py` | His jumps in air and water; riding things; the Boss Bass; donut lifts |
+| `dodge.py` | What's thrown at him, and his ways out of the way |
+| `pose.py` | Which of his frames shows |
+| `touch.py` | Whether an enemy touches him, by the pixels drawn |
+| `planners.py` | Paths for what passes by, worked out so they never touch him |
+| `floating.py`, `tide.py` | Water that rises and falls: SMB3's 3-8, SMW's tide |
+| `enemies/` | A class for each kind of behavior. `base.py` has what they share, `__init__.py` the list of them all |
 
 ## How a frame goes
 
@@ -104,11 +86,14 @@ the background and the scene, then `_update_cast`, a step at a time:
 
 ## Adding an enemy
 
-**One that behaves like an existing one:** add its entry to `"enemies"` in
-`mario.json`: its sheet, `size`, `frames`, `"behavior"` and settings. Then add
-it to a level's `"enemies"` mix. Plain walkers need nothing else, and the
-factory (`enemy_class` in `enemies/__init__.py`) picks a walker's class from
-its entry:
+### One that behaves like another
+
+This needs no code. In the studio, make it in the Sprites tab (New enemy; its sheet
+needs an ID and an image first, in the Sheets tab), then add it to a group of levels in the Games tab. By hand, it's an
+entry under `"enemies"` in `mario.json`, and a place in a group's pool or a level's `"enemies"`
+([DATA.md](DATA.md#enemies)).
+
+A plain walker's class is picked from what its entry has (`enemy_class` in `enemies/__init__.py`):
 
 - `"naked_walk"` frames: a Koopa that slides out of its shell (`Koopa`).
 - `"stomped": "shrink"`: squashed small, then flattened (`Rex`).
@@ -118,46 +103,17 @@ its entry:
 - Otherwise squashed flat (`Walker`). `"stomped": "fall"` drops it instead,
   and `"spiky"` can't be stomped.
 
-Its settings (`"speed"`, `"anim"`, `"bob"`, `"daze"`, a Swooper's `"swoop_time"`,
-a Bob-omb's `"fuse"`...) are whatever its class declares in `SETTINGS`
-(`spriteboard/mario/settings.py`): each with a default, a unit, what it means
-and the game's value. The entry sets only what differs from the default, and
-says why under `"_why"` where its value isn't the game's for it. The studio's
-Sprites tab lists them all. A new number an enemy goes by is a new `Setting` in
-its class (read with `self.setting("key")`, or `cls.setting_in(frames, tune,
-"key")` before it's made), not a module constant: that's how the studio shows it
-and how an entry can change it. What it is rather than how much (`"stomped"`, `"spiky"`, `"explodes"`,
-`"spin"`, `"wingless"`, `"side_on"`...) is declared the same way, in `FLAGS`,
-with a unit saying what control the studio gives it: "flag" (yes or no),
-"choice" (one of its options), "enemy" (another of its game's), "groups" (some
-of its own frame groups). The groups of frames it draws are declared in
-`FRAMES` (`Frames`: what each is for, and whether it's needed), so the studio
-can say what each group does and flag one nothing draws. `"shot"` is still a
-plain key (the form's "Other keys"); `"recolor"` is the Colors tab's.
+Its settings (`"speed"`, `"anim"`, `"bob"`...) are the ones its class declares. The entry sets only what differs from the
+default, and says why under `"_why"` if that isn't the game's value.
 
-The Sprites tab's Behavior replays the enemy being edited against Mario
-(`studio/tabs/sprites.py`'s `replay`: the real class, in a scene of its own game), every
-time a setting changes, unsaved, and draws its path in a color per state (the
-class's own `state` names: "hang", "swoop"...). Hovering a setting picks out
-the states it shapes: those its `Setting` lists in `states`, else those its
-key names (`swoop_time`: "swoop"). Any frame where it touches him
-(`touch.py`) is marked red, on the panel and on the timeline.
+### One that does something new
 
-Under the replay is its log: what Mario decides and why, with the numbers that
-decide it, and each change of the enemy's state. Mario says it himself:
-`Hero.note(text, *refs)` at a decision (a take-off, a kick, a stomp's outcome in
-`MarioScene._note_stomp`), with refs to what's behind it (`("tune", NAME)` for
-his game's values, `("setting", key)` for the enemy's own). Notes are kept
-only while `Hero.notes` is a list, as the replay sets it, so the board never
-pays for them; they must never change what he does (the golden runs check).
-A new way of dealing with things (`Responses.<way>`) reads in the log as its entry
-in `WAYS`, else as its docstring's first sentence.
-
-**One that does something new:**
+Find the file in `spriteboard/mario/enemies/` nearest to what it does: each says at its top what it has. Most are by how they
+move: `walkers.py`, `fliers.py`, `throwers.py`, `risers.py` (up out of something), `passers.py` (by, without stopping).
 
 1. Subclass `Enemy` (or the class nearest it) in the `enemies/` module that fits.
 2. Give it `BEHAVIORS = ("its_name",)`, add it to `CLASSES` in
-   `enemies/__init__.py`, and give its theme entry that `"behavior"` (the red
+   `enemies/__init__.py`, and give its entry in `mario.json` that `"behavior"` (the red
    Paratroopa is `"hover"`, for example).
 3. Override only what's different:
    - `start()`: its first state.
@@ -177,39 +133,39 @@ in `WAYS`, else as its docstring's first sentence.
      fails at once, not quietly.
    - To time it to the minute: `sync_rank` (lower is sent first) and
      `arrive_on_time`.
-4. Its own numbers go at the top of its module, with the game's value in the
-   comment. A number more than one game's kinds use goes in `games.py`
+4. Give it its numbers ([what a class declares](#what-a-class-declares)). One
+   that more than one game's kinds use goes in `games.py`
    instead, so each game can give its own.
+5. Put it in a group's pool, and run `tools/check_scenes.py --kind smw_your_enemy`
+   ([checking a change](#checking-a-change)).
 
 **What the hero asks an enemy** (rather than reading its state): `response`,
 `spin_jump`, `star_prey`, `steer_onto`, `rebound_on`, `heap`, `done`,
 `pops_low`, `falling`, and the class flags `ON_FOOT` and `LONG`. Override these
 in the new class rather than teaching the hero or the scene about it.
 
+### What a class declares
+
+The studio builds its form from these, and an entry can change them, so a new number goes here and not in a module constant:
+
+- `SETTINGS`: its numbers (`spriteboard/mario/settings.py`). Each `Setting` has a default, a unit, what it means and the
+  game's value. Read one with `self.setting("key")`, or `cls.setting_in(frames, tune, "key")` before the enemy is made.
+- `FLAGS`: what it is, not how much (`"stomped"`, `"spiky"`, `"explodes"`...). The unit says which control the
+  studio gives it: "flag" (yes or no), "choice", "enemy" (another of its game's), or "groups" (of its own frames).
+- `FRAMES`: the groups of frames it draws, what each is for, and whether it's needed.
+
 ## Adding a level or scene
 
-Use the scene picker (`tools/scene_picker.py`), then `tools/build_scenes.py` (it builds each
-scene with the map to its right and over it, for a bigger panel);
-see [STUDIO.md](STUDIO.md). The picker sets each scene's water (under water, wading with
-its `"surface"` row, a `"waterfall"`), `"ice"` (all the floor, or stretches
-of the panel) and SMB3's `"outlines": "teal"` (a dark area: `MarioScene.frames_of`
-gives its enemies their `"teal"` variant, black swapped for $0C). `exits` and `pipes` are edited in `mario.json` by hand,
-as is a scene's own enemy mix (`{"enemies": {...}}` after its top: the fish in a
-land level's water room); it reaches the scene as `floor["enemies"]` (the level's
-if it has none), which `Director.weights` picks from, and the picker keeps it as it is.
+Pick it in the studio's Scenes tab, then build ([STUDIO.md](STUDIO.md#scenes)). A scene's own enemies, and a level's
+`one_of`, are edited in `mario.json` by hand; the tab keeps them as they are.
 
-What's underfoot reaches the hero as `water_top` (None dry, `math.inf` under
-water, else how high the surface is off the floor), `waterfall` and `ice`
-(True or `[(x0, x1), ...]`), set in `MarioScene._start_stage`. His jump times
-(`jump_of(peak)`, a `Jump`, and `contact_time`) and `takeoff_gap` follow them, so
-an enemy class timing a stomp asks him (`hero.contact_time(height)`) rather
-than working it out from the tuning; dry and fully under water, they're the
-tuning's own numbers as before.
+What's underfoot reaches the hero as `water_top` (None: dry; `math.inf`: under water; else how high the surface is off
+the floor), `waterfall` and `ice`, set in `MarioScene._start_stage`. How long his jumps take depends on them, so an enemy
+timing a stomp asks him (`hero.contact_time(height)`) and doesn't work it out from the tuning.
 
 ## Tuning a game
 
-`games.py`'s `Tuning` is Super Mario World's (SMWDisX); `class SMB1(Tuning)`
-(smbdis) and `class SMB3(Tuning)` (captainsouthbird-smb3, segaloco-smb3)
+`games.py`'s `Tuning` is Super Mario World's; `class SMB1(Tuning)` and `class SMB3(Tuning)`
 override what differs. Everything reaches its game's tuning as `.tune` (the
 hero, each enemy, the scene), so an SMB1 Goomba walks at SMB1's `ENEMY_SPEED`
 while an SMW Galoomba walks at SMW's.
@@ -220,16 +176,6 @@ Yours (`tuning.json`, not committed) and the repo's (`mario.json`: `"games"` →
 a game → `"tuning"`) are read over the code's when a scene is made
 (`use_overrides`); a value a game's class doesn't set itself follows SMW's.
 The comment on a value's line is where its number comes from: the tab shows it.
-
-Before a change is saved, the tab runs it through `tools/impact.py`: every
-enemy in every scene it reaches (an SMW value also reaches SMB1 and SMB3 if
-they don't set their own) and each such level over a minute change, both ways
-from the same seed, on all cores, in a process of its own (it changes the
-tuning). Its report sorts what differs into worse, better and only moved.
-Both ways start alike only if the scene forgets the run before
-(`MarioScene.fresh_run`); a change to the value it already has must find
-nothing, so check that if you touch it. The replay starts its runs the same
-way, so a report's run replays as it was (its `seed`).
 
 A game's dynamics go in its tuning, not in new classes: its numbers, its
 gravities and its `MOVES` (the hero checks `can(move)`: the game has it and his
@@ -259,8 +205,93 @@ How to give a value, so every game is converted the same way:
 
 Where anything has to differ from the game for the panel, say so next to it,
 with the game's value. One enemy's goes in its class (a setting's `why`, or
-`DIFFERS`) or under `"_why"` in its entry; anything shared goes in BEHAVIOR.md's
-list of differences. Notes on a new enemy go in its `_comment`.
+`DIFFERS`) or under `"_why"` in its entry; anything shared goes in
+[BEHAVIOR.md](BEHAVIOR.md#where-it-differs-on-purpose). Notes on a new enemy go in its `_comment`.
+
+## The studio's code
+
+`studio.py` starts it. It's a plain web server with no framework, and pages with no build step.
+
+| File | What's in it |
+|---|---|
+| `studio/server.py` | What it answers, by address |
+| `studio/board.py` | The board it runs for Live and the previews |
+| `studio/listing.py`, `tour.py`, `impact.py` | The lists of scenes and enemies; Live's tour; "what would this change?" |
+| `studio/settings_page.py` | Settings, and who may change things. Every change of every tab asks it first |
+| `studio/tabs/` | Each tab's data and saves, a file for each; `areas.py` is the places on a map in the Sheets tab |
+| `studio/tabs/files.py` | Saving one value into a JSON file as text, leaving the rest as it was |
+| `studio/web/` | The pages, a script for each tab |
+
+Saves go through `files.py` because `mario.json` and the example files are laid out by hand. Don't load one and write
+it back whole.
+
+### The replay in the Sprites tab
+
+The Sprites tab's Behavior replays the enemy being edited against Mario
+(`studio/tabs/sprites.py`'s `replay`: the real class, in a scene of its own game), every
+time a setting changes, unsaved, and draws its path in a color per state (the
+class's own `state` names: "hang", "swoop"...). Hovering a setting picks out
+the states it shapes: those its `Setting` lists in `states`, else those its
+key names (`swoop_time`: "swoop"). Any frame where it touches him
+(`touch.py`) is marked red, on the panel and on the timeline.
+
+Under the replay is its log: what Mario decides and why, with the numbers that
+decide it, and each change of the enemy's state. Mario says it himself:
+`Hero.note(text, *refs)` at a decision (a take-off, a kick, a stomp's outcome in
+`MarioScene._note_stomp`), with refs to what's behind it (`("tune", NAME)` for
+his game's values, `("setting", key)` for the enemy's own). Notes are kept
+only while `Hero.notes` is a list, as the replay sets it, so the board never
+pays for them; they must never change what he does (the golden runs check).
+A new way of dealing with things (`Responses.<way>`) reads in the log as its entry
+in `WAYS`, else as its docstring's first sentence.
+
+### "What would this change?"
+
+Before a change is saved, the tab runs it through `tools/impact.py`: every
+enemy in every scene it reaches (an SMW value also reaches SMB1 and SMB3 if
+they don't set their own) and each such level over a minute change, both ways
+from the same seed, on all cores, in a process of its own (it changes the
+tuning). Its report sorts what differs into worse, better and only moved.
+Both ways start alike only if the scene forgets the run before
+(`MarioScene.fresh_run`); a change to the value it already has must find
+nothing, so check that if you touch it. The replay starts its runs the same
+way, so a report's run replays as it was (its `seed`).
+
+## The tools
+
+| Tool | What it does |
+|---|---|
+| `build_scenes.py` | Builds the scenes ([BUILDING.md](BUILDING.md)). The Scenes tab runs it |
+| `site_settings.py` | Reads and checks the settings, deploys, restarts. The Settings page uses it |
+| `sheets.py` | Which sheets are here, and what each adds |
+| `impact.py` | What one change would do, before and after. The Moves and Sprites tabs run it |
+| `smw.py`, `stages.py` | Shared by the build and the studio: SMW's backgrounds and levels, and the list of maps |
+| `lunar_magic.py` | Made `smw_levels.json`, once |
+| `scene_picker.py` | The Scenes tab on its own, on port 8765 |
+| `check_all.py`, `check_scenes.py`, `check_sync.py`, `golden.py`, `golden_studio.py` | [The checks](#checking-a-change) |
+
+## Running it without a panel
+
+`main.py` opens an emulator in your browser, at <http://localhost:8888> (`emulator_config.json` sets how it looks):
+
+```bash
+.venv/bin/python main.py --time 11:58                  # start the clock at 11:58
+.venv/bin/python main.py --snapshot out.png            # draw one frame, ten times the size, and stop
+```
+
+It also takes `--date`, `--speed`, `--cast`, `--panel` and `--config`. `config.preview.json` has settings for previewing, so your own
+aren't used.
+
+`demo.py` goes through everything in turn, on the panel or in the emulator:
+
+```bash
+.venv/bin/python demo.py scenes                        # every scene, numbered
+.venv/bin/python demo.py characters                    # every enemy, dealt with
+.venv/bin/python demo.py scenes --sheet out.png        # every scene in one picture
+```
+
+While it runs, press Enter for the next, or type `b` (back), a number, `p` (pause) or `q` (quit), then Enter. On the Pi, stop the
+board first (`sudo systemctl stop spriteboard`), and run it with `sudo`.
 
 ## Checking a change
 
@@ -270,7 +301,7 @@ list of differences. Notes on a new enemy go in its `_comment`.
   studio's saves, `golden.py` for the board, `golden_studio.py` for the studio's server,
   and nothing more for a change to a page's script or style. `--same` also checks that every frame is drawn as `golden.py record` had it, and
   that the studio answers as `golden_studio.py record` had it.
-- **The tests** (`.venv/bin/pytest`, 12 seconds): the studio's saves, the settings and who
+- **The tests** (`.venv/bin/pytest`, about half a minute): the studio's saves, the settings and who
   may change them, the data files, the movement math, and starting with no sprites. They
   run on a copy of the repo without sprite sheets, so they never touch your files. GitHub
   runs them and Ruff on every push (`.github/workflows/checks.yml`); the rest needs your
@@ -278,8 +309,8 @@ list of differences. Notes on a new enemy go in its `_comment`.
 - **Ruff** (settings in `pyproject.toml`): `.venv/bin/ruff check .` and
   `.venv/bin/ruff format .`, before every commit. The tuning tables in `games.py` are
   kept by hand (`# fmt: off`): the studio reads the comment beside each value.
-- **`tools/golden.py`:** a fingerprint of everything the theme draws, over 2,489
-  seeded runs: every enemy in every scene, hours of play per game, and every level
+- **`tools/golden.py`:** a fingerprint of everything the theme draws, over a few
+  thousand seeded runs: every enemy in every scene, hours of play per game, and every level
   over a minute change; and of what the studio's replay says he's doing.
   - For a change that should look the same (moving code around), run
     `golden.py record` before it and `golden.py compare` after. It counts the
@@ -310,8 +341,7 @@ list of differences. Notes on a new enemy go in its `_comment`.
   (two seeds). It counts the minutes landed by a stomp, and how long after the minute,
   and names the latest.
 - Both check SMW unless given `--game`, and give the same run every time.
-- **Filmstrips:** render frames of what changed and look at them before
-  deploying. The panel itself is the last check.
+- **Look at it:** in Live, before deploying. The panel itself is the last check.
 
 Run `check_scenes` and `check_sync` (for each game a change touches) after any
 change to how something moves.

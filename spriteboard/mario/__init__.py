@@ -8,10 +8,12 @@ walks on from either side. The hero watches it come in a way, then heads for
 it, jumps and lands on it: a Goomba flattens; a Koopa drops into its shell,
 which the hero then kicks off the screen. Instead of a score, the clock pops
 up out of the stomped enemy, floats to the top of the panel and stays there
-until the next stomp. After a few minutes on a piece the
-hero walks off one edge (mostly the nearer) and the next piece starts, with him walking on from the other edge: pieces from every
-level are shuffled together (or, with "order": "levels", played level by level). Each piece goes to a
-member of the cast picked at random ("cast_weights": Mario more often than Luigi).
+until the next stomp. After about a minute on a piece (piece_minutes) the hero
+walks off one edge (mostly the nearer) and the next piece starts, with him
+walking on from the other edge: pieces from every level are shuffled together
+(or, with "order": "levels", played level by level). Each piece goes to a
+member of the cast picked at random ("cast_weights": Mario more often than
+Luigi).
 
 A piece with no sky in it (underground, castle) is "indoors": enemies use the
 level's indoor colors ("indoor": "underground" by default, or "castle") if the

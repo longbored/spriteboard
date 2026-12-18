@@ -1,63 +1,50 @@
 # Sprite sheets
 
-Which images the board needs, and how to tell it where they are.
+Getting the images the board needs, and telling it where they are.
 
-The sheets aren't in this repo. They come from The Spriters Resource:
+They aren't in the repo. Download them in a browser from The Spriters Resource (the site doesn't take scripts), or
+anywhere else that has the same sheets:
 [Super Mario Bros.](https://www.spriters-resource.com/nes/supermariobros/),
-[Super Mario Bros. 3](https://www.spriters-resource.com/nes/supermariobros3/) and
-[Super Mario World](https://www.spriters-resource.com/snes/smarioworld/) (or
-anywhere else: a sheet laid out the same way works). The site doesn't take
-scripts, so the downloading is yours, in a browser:
+[Super Mario Bros. 3](https://www.spriters-resource.com/nes/supermariobros3/),
+[Super Mario World](https://www.spriters-resource.com/snes/smarioworld/).
+
+## Which ones to get
+
+Any of them: the board uses what it finds and leaves out the rest. An enemy without its sheet never turns up, and a
+level whose enemies are all missing borrows some from another.
+
+**The least** for a scene is a level's map, a hero and an enemy from the same game. For SMW that's three images: a level
+map, Mario's sheet, and the Goomba and Bob-omb sheet. With less, the board shows only the clock.
+
+To see what's missing and what each would add, open the studio's **Sheets** tab, or run:
 
 ```bash
-.venv/bin/python tools/sheets.py open SMW        # the game's page in your browser (SMB1, SMB3; all three if none)
-.venv/bin/python tools/sheets.py status          # what's here, what's missing, what each would add (--all: every sheet)
+.venv/bin/python tools/sheets.py status          # --all for every sheet
+.venv/bin/python tools/sheets.py open SMW        # the game's page, in your browser
 ```
 
-The board's JSON never names a file. Every sheet has an ID
-(`smw/characters/mario`, `smw/enemies/goomba-bob-omb`, `smw/stages/yoshis-island-1`),
-and a map says which file each one is, by its path in your sprites folder
-(`spriteboard/sprites/`, or `sprites_dir`; see [SETUP.md](SETUP.md)):
+## Where to put them
 
-- `sheets.example.json` is this repo's associations: the names and layout used here (each
-  game's folder, then the sheet's kind as the downloads are grouped, then the
-  stage maps by world). It's the layout to follow.
-- `sheets.json` (not committed) is yours, read over it: only the sheets you've
-  named differently, or keep somewhere else (a `null` says a sheet has no image). A
-  sheet ID has an image or it hasn't.
+In `spriteboard/sprites/`, in a folder for each game: `SMB1/`, `SMB3/`, `SMW/`. To keep them somewhere else, set
+`sprites_dir` ([SETTINGS.md](SETTINGS.md)).
 
-The studio's **Sheets** tab writes `sheets.json` for you. It lists the stage maps by
-level (a level with several images opens to list them; one with none says so),
-then every other sheet by kind, with whether it's here and what it adds (heroes,
-enemies, levels). Pick one and it shows its image (or "No image yet") with **Choose an image…** and **Remove** buttons:
-the image browser (the same one as the Games tab's) shows the game's images
-folder as a tree of thumbnails. Pick one to see it with the boxes the board cuts
-from that sheet drawn over it (on the sprites if it's the right file, off them if
-not), then **Use** it. No sheet is required, and nothing guesses file names: what
-the board hopes for is what the catalog and the sheets name, and an image is
-optionally tied to them. An SMW map is drawn over its background (the toolbar's
-**Background** box), with each area's own over it; a moving part of a level is
-listed under the level; selected, it shows its **motion** (below) and is drawn over its
-map at an offset you set with a slider, to check it lines up. A map that has one gets a
-**Moving part** box in the toolbar that draws it at its start.
+The board knows each sheet by an ID, like `smw/characters/mario`. There are two ways to say which image that is:
 
-The studio's **Games** tab keeps each game's details (its name, images folder and
-Spriters Resource page), its worlds and levels in order (rename, add, move, take
-out: a level that mario.json or an image uses stays), its groups of look-alike
-levels and their enemy pools, a read-only list of its enemies and heroes, and the
-image browser, where clicking an image says what it's for. An image can be
-given to a sheet ID (`sheets.json`), or made the map of a level that has none:
-that makes a sheet ID (`smb3/stages/<level id>`) and notes the level in the
-catalog's `sheets`.
+- **Name it as the repo does.** `sheets.example.json` has a file for every ID, with the names The Spriters Resource gives
+  them, in folders by kind (`Playable Characters/`, `Enemies & Bosses/`, `Tilesets/`, `Stages/Yoshi's Island/`). An
+  image that's already there is found by itself.
+- **Name it what you like**, and choose it for its sheet in the Sheets tab. That's saved in your own `sheets.json`:
 
-A sheet of yours that isn't laid out like the one here (Luigi on his own, a
-Goomba without the Bob-omb, another site's rip) needs its sprites described
-your way: `sprites.json` (not committed) is read over the repo's entries, by
-name. Each entry's keys replace the repo's: `sheet`, `frames`, `size`,
-`transparent`, `recolor` (`[[from, to], ...]` colors swapped, as SMW's Luigi
-is Mario in Luigi's colors); a `null` takes one out. A character or enemy goes
-by its name, an extra by what it is (`smoke`, `bubble`, `SMW splash`,
-`SMW digits`):
+  ```json
+  {"sheets": {"smw/characters/mario": "SMW/downloads/hero.png"}}
+  ```
+
+Then, for every level map you add, [build the scenes](BUILDING.md).
+
+## A sheet laid out another way
+
+If your sheet isn't the one the repo was made from (Luigi on a sheet of his own, another site's rip), its frames are
+in other places. The Sprites tab moves them, and saves what you changed to `sprites.json`. By hand, it looks like this:
 
 ```json
 {"sprites": {
@@ -66,71 +53,17 @@ by its name, an extra by what it is (`smoke`, `bubble`, `SMW splash`,
 }}
 ```
 
-(with `smb1/characters/luigi` named in `sheets.json`).
+Each key you give replaces the repo's for that sprite; the rest stay. `recolor` swaps colors, `[from, to]`: SMW's Luigi is
+Mario's sheet in Luigi's colors. A hero or an enemy goes by its name, and an effect by its game and what it is (`SMW splash`). A new sheet ID, like
+`smb1/characters/luigi` here, needs its image in `sheets.json`.
 
-Every sheet is optional. The board uses what it finds and leaves the rest out:
-an enemy whose sheet isn't there never comes in, a scene whose tiles aren't
-there is cut from its level map instead (or left out, without that either), and
-the 1-up, the star, bubbles, splashes, puffs and the games' clock digits are
-each skipped alone (the clock falls back to its own digits). A level whose
-enemies are all missing gets stand-ins: whoever's on foot from the same game,
-else from any game. It takes one level, one hero and one enemy (one SMW level
-map, the Mario sheet and the Goomba & Bob-omb sheet is enough); with less, the
-board shows just the clock, the log says what it found and where it looked, and
-the studio's Live tab says so and points to the Sheets tab.
+## Adding a hero or an enemy of your own
 
-## Why scenes are built from tiles
+In the Sprites tab, **New character** or **New enemy**. You need a sheet with its frames, and:
 
-A scene is a 64x32 piece of a level. The level maps (the big ripped images in
-each game's `Stages/` folder) show where everything goes, but the board doesn't
-draw from them. `tools/build_scenes.py` turns each scene into a grid of tile
-positions on the game's tileset sheets and saves it in `spriteboard/sprites/scenes.json`.
-At run time the board looks each position up on the tileset and pastes the tile in.
+- **a hero** has to have a `stand` frame. The rest (`walk`, `jump`, `swim`...) are up to you.
+- **an enemy** needs its frames and a behavior to borrow. Then put it in a group of levels in the Games tab, or it
+  never turns up. One that moves in a new way needs code: see
+  [DEVELOPING.md](DEVELOPING.md#adding-an-enemy).
 
-A bigger panel shows more of the map, up to 128x128 with the scene at the bottom left, so the
-build takes that too: 64 px to the right, and up to 96 rows over it. `above` in `scenes.json`
-says how many rows there are (fewer near the top of a map, or of an SMB1 map's 240 px band,
-which is a room of its own), and `floor` how the floor goes on to the right: how many px of it
-are like the floor he walks with nothing new on it, and where it ends in a drop, if it does.
-Past the map it's sky, or black in a scene on black. Over a scene on the sea's bottom it's water
-all the way up, with no surface. Everything else about a scene is told from its own 64x32,
-so a 64x32 panel shows the same whatever is round it.
-
-Why tiles and not a copy of the map:
-
-- The Pi doesn't need the maps. Deploying leaves out `Stages/` and `Backgrounds/`.
-  The board needs `scenes.json`, the tileset sheets and the built sheets below.
-- SMB1's and SMB3's maps come from other emulator palettes than their sheets, so
-  a tile is cut from the sheet, in the sheet's colors.
-- A map holds one frame of an animated tile (SMW's ?-blocks and coins, SMB3's
-  falling water). The board animates it from the sheet's frames.
-
-"Hunting" a tile is the build's search. It splits a scene's map into 16x16 cells
-and finds where each cell sits on a tileset sheet. SMB1 and SMB3 are matched by
-pattern, since their colors differ. If a cell isn't on any sheet, what happens
-depends on the game. SMW tries a few colors swapped, then 8x8 quarters, then cuts
-the cell from the map. SMB3 redraws it from the map in the sheet's colors. SMB1
-leaves it empty and prints a note (often a label drawn on the map). The build
-names the ones it only found round a scene: if one SMB3 redraws is a label, pick the scene elsewhere.
-
-To fix a miss, get the missing tileset sheet in place (the Sheets tab, or
-`sheets.json`) and build again. There's no key to add a tile by hand.
-
-You don't need every game to build: it does the levels whose maps and tilesets are here,
-and leaves the others' scenes as they are.
-
-`SMW/scenes.png`, `SMW/scene-tiles.png`, `SMW/scene-water.png` and `SMB3/scene-tiles.png` (the
-`.../built/...` IDs) aren't downloads: the build makes them (SMW's backgrounds, 128x128 each,
-the cells cut from a map, SMW's water). Like every sheet, they're gitignored, so
-build on your computer. Without them those scenes are cut from the level maps
-instead, if the maps are here. Deploy `scenes.json` and these together: they're one build's.
-
-## Adding characters from a sprite sheet
-
-Give the sheet an ID (`<game>/<kind>/<name>`, e.g. `smb1/characters/mario`), say
-which file it is in `sheets.json` (or the studio's Sheets tab), and add an entry
-to `characters.json` with that ID as its `sheet`: the frame size, the sheet's
-background color (made transparent), and the top-left corner of each frame.
-`stand` is required; `walk` (a list, played in a loop), `skid` and `jump` are
-optional. Frames should face right. Sprites up to 16 px tall fit best: the clock
-takes the top 8 rows.
+Sprites up to 16 pixels tall fit best on a 64×32 panel, where the clock has the top 8 rows.

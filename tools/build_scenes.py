@@ -16,7 +16,7 @@ colors aren't compared exactly; when a pattern appears in several palettes
 (overworld, underground, castle...), the closest colors win.
 
 A scene is picked as 64x32 (its "x" and "top"), but a taller panel shows more of the map over
-it (spriteboard/panel.py), so every scene is built with the 32 rows above "top" too, or as many
+it (spriteboard/panel.py), so every scene is built with the 96 rows above "top" too, or as many
 as there are ("above": fewer under the top of the map, or of an SMB1 map's 240 px band, as what's
 over that is another room). Everything about the scene (its background, whether it's under water,
 which colors stand for which) is still told from the 32 rows picked, so those come out the same

@@ -1,4 +1,4 @@
-"""A 5x7 pixel font for the clock (digits and colon only)."""
+"""The clock's digits: our own, 3x5 and 5x7, and each game's, cut from its font sheet."""
 
 GLYPHS = {
     "0": [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],

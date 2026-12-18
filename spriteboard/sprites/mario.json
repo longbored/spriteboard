@@ -1,5 +1,5 @@
 {
-    "_comment": "The 'mario' theme. Coordinates are pixels on each sheet; see spriteboard/mario.py.",
+    "_comment": "The 'mario' theme. Coordinates are pixels on each sheet; see docs/DATA.md.",
     "levels": [
         {
             "name": "SMB1 1-1",
@@ -4958,7 +4958,7 @@
     "order": "shuffle",
     "piece_minutes": 1,
     "enemy_every": [5, 15],
-    "_night": "night: true marks maps with a black sky drawn in; they join the shuffle only after sunset",
+    "_night": "night: true marks maps with a black sky drawn in",
     "_oneup": "the 1-up mushroom: slides in now and then (chance: of any arrival) for the hero to catch, and always on the hour, caught right as the hour changes",
     "oneup": {
         "sheet": "smb1/misc/items-objects-and-npcs",

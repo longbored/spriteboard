@@ -1,0 +1,181 @@
+# The data files
+
+What's in the JSON files the studio writes and the board reads. You can change almost all of it in the studio;
+this is for editing by hand, or for working on the code.
+[ARCHITECTURE.md](ARCHITECTURE.md#the-files-between-them) has the table of which file is whose.
+
+Keys that start with `_` are comments. All positions are pixels: on a sheet for a frame, on the level's map for
+anything in a level.
+
+- [`mario.json`](#mariojson): levels and their scenes, enemies, items
+- [`characters.json`](#charactersjson): the heroes
+- [`games.example.json`](#gamesexamplejson-the-game-catalog): worlds, levels, groups, and the places on a map
+- [`sheets.example.json`](#sheetsexamplejson): which image is which sheet
+- [`scenes.json`](#scenesjson): the built scenes
+- [Your own files](#your-own-files): how they go over the repo's
+
+## mario.json
+
+In `spriteboard/sprites/`. Besides the three parts below it has `order` (`"shuffle"`, or `"levels"` to play them level
+by level), `piece_minutes` (how long a scene lasts), `enemy_every` (seconds between enemies, `[least, most]`),
+`cast_weights` (how often Mario walks to Luigi's) and `oneup` (the 1-up mushroom's frames, and the `chance` of one).
+
+### `levels`
+
+Each is a level's map with the scenes picked from it:
+
+| Key | What it is |
+|---|---|
+| `name`, `game` | Its name in the studio; `SMB1` (if not given), `SMB3` or `SMW` |
+| `sheet` | Its map's sheet ID |
+| `level` | Its ID in the game catalog |
+| `pieces` | Its scenes (below) |
+| `top` | The map row its scenes start at, unless one says otherwise |
+| `sky` | Its sky color: see-through on the map, and drawn behind its scenes |
+| `group` | For an image that's another kind of place than its catalog level |
+| `enemies`, `no_enemies` | What it adds to its group's enemies (`{kind: how often}`), and which of them it holds back |
+| `one_of` | Groups of enemies that never meet in a scene (Wendy's puppets and Lemmy's) |
+| `underwater`, `night`, `slippery` | Facts about every scene in it |
+| `indoor` | Which colors its indoor scenes' enemies come in: `"castle"`, else underground |
+| `outlines` | `"teal"` for SMB3's dark areas, where a black outline wouldn't show |
+| `exits` | Doors and pipes he can leave by: `[kind, x, width]` |
+| `pipes` | Pipes something comes up out of: `[x, width]` |
+| `nets` | Fences net Koopas climb: `[x0, x1, y of the bottom row]` |
+| `floating` | `true` for SMB3's 3-8, where the water rises and falls |
+| `grinder_line` | What a Grinder or Fuzzy runs along: `[x0, x1, y]` |
+| `erase` | Map boxes, `[x0, y0, x1, y1]`, whose black pixels become sky, for things a 32-row window cuts in half (a palm's trunk) |
+
+A scene in `pieces` is `[x, walk_from, walk_to]`, then optionally its own `top`, then optionally its own settings:
+
+```json
+[1156, 0, 48, 375, {"surface": 8, "enemies": {"smb3_cheep_swim": 2}}]
+```
+
+`walk_from` and `walk_to` are how far across the panel he may walk, 0 to 48. Short of that, the floor ends in a
+drop. The settings are the ones that differ from the level's:
+
+| Setting | What it does |
+|---|---|
+| `underwater` | `true`: on the seabed |
+| `surface` | The panel row the water starts at: he wades |
+| `waterfall` | `true`: in the falls |
+| `ice` | `true`, or the slippery stretches of the panel: `[[32, 64]]` |
+| `belt` | A conveyor belt: `-1` left, `1` right |
+| `moving` | Where a [moving part](#moving-parts) is (a number), or `false` to leave it out |
+| `tide` | `[upper, lower]`: limits its water rises and falls between |
+| `group`, `enemies`, `no_enemies`, `outlines` | As a level's |
+| `props` | Things the game draws as sprites, which the map leaves out: `[name, x, y]` |
+
+### `enemies`
+
+Each is named for its game, then what it is (`smw_koopa_red`):
+
+| Key | What it is |
+|---|---|
+| `sheet`, `size`, `transparent` | Its sheet, the size of a frame, and the sheet colors that are see-through |
+| `frames` | Its frames by group (`walk`, `shell`...): each `[x, y]`, or `[x, y, w, h]` for one of another size |
+| `faces` | `"left"` if the sheet draws it facing left |
+| `underground`, `castle` | The same frames in the colors for those places |
+| `recolor` | Colors to swap: `[[from, to], ...]` |
+| `behavior` | Which class it is (`spriteboard/mario/enemies/`); a plain walker if not given |
+| `family` | The character it's a form of, for the studio's list |
+| `_comment`, `_why` | Notes on it, and why a value isn't its game's |
+
+Everything else is a setting its class declares: a speed, a timing, whether it can be stomped. The Sprites tab
+lists them all for the enemy you pick, with their defaults and the game's own values.
+
+### `games`
+
+Each game's `cast`, its own items and effects (`oneup`, `star`, `bubble`, `splash`, `spray`, `puff`), its clock
+`digits`, and its `tuning` if the repo changes any from the code's.
+
+## characters.json
+
+In `spriteboard/sprites/`. The heroes, in the same form as an enemy: `sheet`, `size`, `transparent`, `frames`,
+`recolor`. `stand` is the only frame he has to have; a move whose frames are missing (`spin`, `duck`,
+`look_up`, `swim`...) is one he doesn't make. Frames should face right, or say `"faces": "left"`.
+
+## games.example.json: the game catalog
+
+For each game: its `name`; its `images` folder, inside your sprites folder; its `page` on The Spriters Resource;
+its `worlds` and their levels in order, each with an `id` that `mario.json` points to; its `groups`; and its `sheets`,
+which say what's on each level map.
+
+### Groups, and who turns up
+
+A group is a set of look-alike levels (plains, fortress, water, sky) with a pool of enemies, `{kind: how often}`.
+A scene's group is the first of these that says one: the scene, its area (or the level
+the area names), its level in `mario.json`, its level in the catalog.
+
+Who turns up in a scene is its group's pool, plus the `enemies` of its level and its own, less their `no_enemies`. So
+a level lists only what belongs to it: a boss, a Grinder on its line.
+
+The pool is then cut to the water. On a seabed only what swims comes, and nothing that swims comes
+anywhere else. Where he wades in SMB3 there's no Spiny, as he couldn't hop over it. What a level or a scene
+lists itself is never cut.
+
+### Places on a map
+
+One map often holds several kinds of place. Each entry in `sheets` is for one image:
+
+| Key | What it is |
+|---|---|
+| `name` | What it's called within its level, in the studio's lists |
+| `level` | The level the whole image is (`mario.json`'s own comes first) |
+| `size` | The image's size when its areas were drawn. If yours isn't that size, its areas are skipped, and the log says so |
+| `background`, `sky`, `bg_shift` | SMW only: what's behind the stage, its color, and how far it's nudged |
+| `bg_repeat` | SMW only: how the background repeats, where it isn't the whole panel (`levels.py`) |
+| `areas` | Rectangles with facts of their own: `rect`, `level`, `part` (`"bonus room"`), `group`, `underwater`, `slippery`, `night`, `indoor`, and SMW's three above |
+| `role`, `motion` | For a [moving part](#moving-parts) |
+
+A scene is in the smallest area that holds the middle of its window. Each fact about it comes from the first that
+sets it: the scene, its area, its image, its level in `mario.json`, the catalog. The build and the board work it out
+the same way (`spriteboard/mario/levels.py`).
+
+### Moving parts
+
+Some SMW levels have a layer that moves: slabs that slide in a castle, pillars, a tide. Its image isn't a map. Its entry
+says `"role": "moving"`, the `level` it belongs to, and its `motion`:
+
+| Key | What it is |
+|---|---|
+| `of` | The map it moves over |
+| `kind` | `slide` (solid stage), `tide` (water that rises and falls) or `still` |
+| `layer` | `behind` the stage, or in `front` of everything, as water is |
+| `axis`, `range`, `start` | Which way it goes, how far, and where the game has it as the level loads |
+| `path` | Where the game has it by how far along the level you are |
+| `drift` | How fast its texture slides across, in px a game frame. This is what makes it water the board animates |
+| `about` | What it does, in a sentence |
+
+A scene needs only one number for it: `moving`. Without it, the part is at its `start`. Only water moves on the
+board; anything else is built into the scene where it stands.
+
+## sheets.example.json
+
+`sheets`: each sheet's ID and its file, inside your sprites folder. An ID is the game, the kind, then the name:
+`smw/characters/mario`, `smb3/stages/1-1`. Nothing else names a file: everything goes by the ID.
+
+## scenes.json
+
+In `spriteboard/sprites/`. **Built by `tools/build_scenes.py`; don't edit it.** Each scene has its place on the map and a `grid`
+of where each of its 16×16 tiles is on a tileset sheet. It's built bigger than 64×32, for bigger panels:
+
+- `above`: how many rows there are over the 32 (up to 96)
+- `floor`: how far the floor goes on to the right with nothing on it, and where it ends in a drop, if it does
+
+SMW's scenes also have their background (`bg`), animated tiles (`anims`), and any drifting fish (`drift`) or water
+(`water`). [BUILDING.md](BUILDING.md) says how it's made.
+
+## Your own files
+
+None of these are committed. Each goes over the repo's, so you only list what you change:
+
+| File | Goes over | How |
+|---|---|---|
+| `sheets.json` | `sheets.example.json` | Sheet by sheet. `null` says a sheet has no image |
+| `games.json` | `games.example.json` | Groups and levels are added, or replace the repo's of the same name. Your areas for an image replace the repo's. A game that says `"arranged": true` has your worlds and no others |
+| `sprites.json` | `characters.json`, `mario.json` | Entry by entry, key by key. `null` takes one out. See [SHEETS.md](SHEETS.md#a-sheet-laid-out-another-way) |
+| `tuning.json` | `games.py`, then `mario.json`'s `tuning` | Value by value: `{"SMW": {"WALK_SPEED": 18}}` |
+
+`config.json` and `.env` are in [SETTINGS.md](SETTINGS.md). The board also writes `.playlist.json`, where it is in its
+shuffle, so a restart carries on.

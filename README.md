@@ -7,11 +7,14 @@ Bros. 3* and *Super Mario World*, dealing with whatever comes along. The clock
 in the corner turns over when he lands on something, so he times a stomp to the
 minute.
 
-- **Enemies from all three games** (12 kinds from SMB1, 33 from SMB3, 65 from SMW),
-  moving the way they do in each
-- **A studio** in your browser to watch the board, cut new scenes, place sprites,
-  tune how things move, and deploy to the Pi
-- **No panel needed to try it**: it runs on your computer too
+It's two programs in one repo:
+
+- **The board** is what you see: the scenes, Mario, the enemies and the clock. It runs on the Pi.
+- **The studio** is how you change it: a web app on your computer to watch the board, pick scenes, place
+  sprites, tune how things move, and send it all to the Pi.
+
+It has 12 kinds of enemy from SMB1, 33 from SMB3 and 65 from SMW, moving the way they do in each. You don't
+need a panel to try it. [How it fits together](docs/ARCHITECTURE.md) has the whole picture.
 
 ## Try it
 
@@ -37,39 +40,36 @@ python3 -m venv .venv
    and lets you pick a file for each. Ones named and filed as in `sheets.example.json`
    are found by themselves.
 3. With a game's level maps and tilesets in place, press **Build scenes** in the
-   **Scenes** tab. Scenes show without it, cut from the maps, but a panel's Pi needs them built.
+   **Scenes** tab. On your computer this is optional: without it, scenes are cut straight
+   from the maps. The Pi doesn't get the maps, so build before you deploy.
 
 [More about sheets](docs/SHEETS.md).
 
+To see the board without the studio, run `.venv/bin/python main.py` and open <http://localhost:8888>. With no
+sheets yet, it shows only the clock.
+
 ## Put it on a panel
 
-You need a Raspberry Pi (3, 4 or Zero 2 W), a 64×32 HUB75 panel, an Adafruit RGB
-Matrix HAT or Bonnet (or direct wiring), and a 5 V supply big enough for the
-panel.
-
-[Settings and the Pi](docs/SETUP.md) covers the driver, the service that starts
-the board at boot, and deploying from the studio.
-
-## Settings
-
-Everything is optional. Change it on the studio's Settings page (the gear), or
-copy `config.example.json` to `config.json`:
-
-| Key | What it does |
-|---|---|
-| `timezone` | The clock's time zone, e.g. `"Europe/London"` |
-| `games` | Which games to show: `"SMB1"`, `"SMB3"`, `"SMW"` |
-| `cast` | Which characters walk in SMB1's scenes |
-| `clock` | Its size and corner |
-| `dark` | Hours to turn the panel off, e.g. `["23:00", "06:30"]` |
-| `panel` | Wiring, GPIO slowdown and brightness |
-| `sprites_dir` | Where your sheets are, if not in `spriteboard/sprites/` |
+You need a Raspberry Pi (3, 4 or Zero 2 W), a HUB75 LED panel (64×32 or bigger), an Adafruit RGB Matrix HAT or
+Bonnet (or direct wiring), and a 5 V supply big enough for the panel. [Putting it on a panel](docs/SETUP.md) goes
+through it.
 
 ## More
 
-- [The studio](docs/STUDIO.md): each tab, and cutting new scenes
-- [How it follows the games](docs/BEHAVIOR.md): what everything does, and the numbers behind it
+**Using it**
+
+- [The studio](docs/STUDIO.md): what each tab does
+- [Sprite sheets](docs/SHEETS.md): which images to get, and where they go
+- [Putting it on a panel](docs/SETUP.md): the Pi, the service, deploying
+- [Settings](docs/SETTINGS.md): the clock, which games, the display's size, hours to turn it off
+
+**Understanding or changing it**
+
+- [How it fits together](docs/ARCHITECTURE.md): the board, the studio, and the files between them. Start here
+- [How it follows the games](docs/BEHAVIOR.md): what Mario and the scenes do, and the numbers behind it
 - [Working on the code](docs/DEVELOPING.md): how it's laid out, adding enemies, checking a change
+- [The data files](docs/DATA.md) and [how scenes are built](docs/BUILDING.md), for reference
+- [What's next](docs/ROADMAP.md): what it doesn't do yet
 
 ---
 

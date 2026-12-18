@@ -1,584 +1,152 @@
 # How it follows the games
 
-Reference: what Mario and the scenes do, the numbers from each game behind it,
-and where the board differs on purpose.
+What Mario and the scenes do, the numbers from the games behind it, and where the board differs on purpose.
+("He" is the hero: Mario, or sometimes Luigi.)
 
-What one enemy does, and how Mario deals with it, is in its own entry in
-`spriteboard/sprites/mario.json`: `_comment` for what's worth knowing, `_why` for a
-number that isn't its game's. Its class (`spriteboard/mario/enemies/`) has what's true
-of every enemy of its kind: its settings and, in `DIFFERS`, what it does otherwise than
-the game. The studio's Sprites tab shows all of it for the enemy you pick.
+**One enemy's behavior isn't here.** It's with the enemy: its notes in `spriteboard/sprites/mario.json` (`_comment`, and `_why` for a
+number that isn't its game's), and what's true of its kind in its class (`spriteboard/mario/enemies/`). The studio's
+Sprites tab shows all of it for the enemy you pick.
 
-## Mario theme
+- [The loop](#the-loop)
+- [The clock](#the-clock)
+- [What he does](#what-he-does)
+- [Water, ice and other floors](#water-ice-and-other-floors)
+- [How scenes look](#how-scenes-look)
+- [Bigger displays](#bigger-displays)
+- [Speeds, heights and timings](#speeds-heights-and-timings)
+- [Where it differs on purpose](#where-it-differs-on-purpose)
 
-- **Levels:** `mario.json` lists levels, each with its 64×32 scenes (where they
-  are on the level's map) and the enemies that appear there. The board draws
-  each scene from tiles of the tileset sheet, as listed in `scenes.json`, so it
-  needs only four sheets: characters, enemies, items and tileset. The level maps
-  are only needed where you cut new scenes (your computer, not the Pi): after changing `pieces`, run
-  `.venv/bin/python tools/build_scenes.py`. It splits each scene into the
-  level's 16 px tiles and finds each one on its game's tileset by its pattern
-  (SMB1's tileset is in tidy cells; SMB3's is searched as a whole, and the
-  few tiles it only shows with colored frames over their edges are redrawn
-  from the map in its palette, into `SMB3/scene-tiles.png`); the maps
-  and tileset use different emulator palettes, so colors come out in the
-  tileset's palette (the same one the sprites use). All the
-  scenes are shuffled together. Scenes only use flat ground with
-  nothing solid, no coins and no blocks to bump into, since the hero can't
-  interact with those.
-- **Sky:** every scene is drawn over its level's own sky color (`sky`), as
-  the game draws it, at any hour: there's no weather and no day or night on
-  the board. Maps with a black night sky drawn in (`"night": true`: 3-1, 3-3,
-  6-2, 6-3) are in the shuffle like any other. A piece with no sky
-  (underground, castle, underwater) has its enemies
-  use the level's indoor colors (`"indoor": "castle"` for 1-4, underground
-  otherwise). A mostly-black scene counts as indoors even with a few
-  sky-colored pixels in it; `"underwater": true` marks a level whose water is
-  its sky color (SMB3 3-1), or a single scene of a level that's partly
-  underwater (see `pieces` below).
-- **The loop:** the hero walks in from one side and wanders. Every so often an
-  enemy comes, from either side, picked from the scene's mix (see "The game
-  catalog" below). One on foot he watches come part of the way in, then heads
-  for, jumps on and lands on; a shell it leaves, he kicks off the panel. Others
-  leap up from below into his feet, or only pass by: swimming, flying or
-  hopping over him, on paths planned so they never touch him. Passers-by wait
-  for him to stop walking before they come. What he can't stomp he hops over,
-  spin-jumps off, rides or keeps clear of.
-- **Dodging:** he looks ahead at everything in the air and ducks, steps aside or
-  hops straight up, whichever keeps him clear of all of it, as late as still
-  works. Nothing is thrown that he has no way out of: the thrower holds it.
-- **With the star** he runs into anything on foot, SMB3's throwers too (they come
-  in then as well). SMB3's puff of smoke (`puff` under `games` → `SMB3` in
-  `mario.json`; the scene hands it to that game's enemies as their `poof`) is
-  for what vanishes there. SMB3 has its own air bubble under water too
-  (`bubble` there, the Particles sheet's).
-- **3-8's water** rises and falls at the game's speeds (its AutoScroll_Floating:
-  ramping up to 1/4 px a frame and back), on both scenes, each time to one of
-  three heights: just under his feet, just over his head (the waves still in
-  view: he can jump up out of it), or over everything, as the game's own rise
-  goes in the lower scene (half as often as the other two); or, for a scene
-  with its own `tide` (see "Moving parts in scenes" in [STUDIO.md](STUDIO.md)), always between two limits
-  you set. It's the game's own water (the Stage Tiles
-  sheet's animated wave block over plain water, the theme's
-  `floating_water`): in front of the floor's blocks and the hills (its body is
-  opaque; only above the waves does the scene show), behind him and the enemies,
-  and he swims while he's under it.
-- **Donut lifts** (SMB3): he never stands on one long enough for it to drop.
-- **The clock as the score:** when an enemy is stomped, the time pops out of it,
-  floats to the top and stays there until the next stomp (before the first
-  stomp it sits in its configured corner).
-- **The minute turns over on a stomp:** the clock only changes to a new minute
-  when the hero lands on something right as the minute changes. For the last
-  15 s of each minute no new enemies come; then the hero stops, one is sent in
-  from the side that gives the right timing, and he jumps so he lands on it
-  0.1 s after the minute. Where nothing can be stomped, something else turns it:
-  on 2-3 a Cheep-Cheep up into his feet; on the seabed, the fish passing over
-  his head drops the new time; in a ghost house, a Boo creeps up behind him and
-  drops it as he turns and it hides. If what's
-  sent in falls behind schedule (he was busy when it should have set off), he
-  walks to meet it, just till it's on time. If that ever fails, the clock
-  catches up 6 s late rather than stay wrong. The hero only walks off
-  to the next scene well clear of a minute change.
-- **1-ups:** on the hour, a 1-up mushroom slides in instead and the hero catches
-  it right as the hour changes: "1UP" floats up and the new time comes with it.
-  Now and then (`oneup.chance`) one slides in at random for him to go and grab.
-- **Underwater**, an air bubble (from the character sheet's tilemap) rises from
-  the hero every couple of seconds.
-- **Wading, waterfalls and ice** (SMB3; set per scene in the picker, see
-  `pieces` below):
-  - *Wading* (`"surface": 8`: the water starts at that panel row, the top of
-    the water tiles; World 3's Hammer Bros. 2 & 3 and 7-2): the game looks
-    for water 12 px up a small Mario (`WET_AT`), so standing in it he's in
-    the water. He walks it at his swim speed. A jump out of it is the game's
-    swim stroke out of the water's surface (up+A: −$34 near the top, then
-    ordinary gravity in the air), so it's a slow, low jump; coming back down
-    into the water, it stops dead (the game zeroes his speed going in) and he
-    sinks slowly (1/16 every other frame, up to $20) with swim frames. A
-    splash (the Particles sheet's 6 steps over 32 frames) plays where he goes
-    in or out, and bubbles only rise while his mouth is under.
-  - *Waterfall* (`"waterfall": true`: 4-1's falls): the game's InWater 2,
-    which adds 1.5/16 a frame of pull down, up to $3C. Each stroke starts from
-    a standstill and the falls stall it at about 13 px, so he climbs to a head
-    stroke by stroke and is pushed back down fast; his bounce is weaker too.
-    The spray plays on his head, and there are no bubbles. Enemies in a
-    waterfall aren't in water (the game's rule).
-  - *Ice* (`"ice": true` for the whole floor, or `"ice": [[32, 64]]` for
-    stretches of the panel, x 0–64; a level's `"slippery": true` is the whole
-    floor of every scene): he slides wherever his middle is over ice. The
-    game has two grades (snow tops a little slippery, ice blocks very), which
-    are one here: the snow's. He gets going as quickly as anywhere, to his
-    usual walk, but takes far longer to stop (`ICE_ACCEL`, `ICE_FRICTION`).
-  - *Conveyor belt* (`"belt": -1` for a left belt, `1` for a right one, on a
-    piece's options: SMB3 6-Fortress 3): on the floor he's carried along at
-    `BELT_SPEED` on top of his own walk, and held at the floor's ends, as the game does.
-- **Teal outlines in SMB3's dark areas** (`"outlines": "teal"`, a level's or a
-  scene's own; the picker's "Enemy outlines"): each level's header picks one
-  of its tileset's four sprite palettes, and the dark areas (8-1, 7-5, 7-1's
-  pipe maze, 5-2, the undergrounds of 1-5, 4-3 and 6-5, the 2-Pyramid's
-  inside, the 8 Hand Traps, 2-Fortress) pick one with dark teal ($0C) where the
-  usual one has black ($0F), so the enemies' outlines don't vanish into the
-  black. The enemies there are drawn with black swapped for the sheet's teal
-  (which gives exactly the sheet's own teal rows).
-- **Scenes:** after `piece_minutes` (1) the hero walks off one edge (mostly the nearer one; on the next scene he walks on from the other, as if he kept going) and
-  the next scene starts, always well clear of a minute change, so each scene
-  gets about a minute and one minute-turnover stomp. Scenes from all levels are shuffled together; each plays
-  once before any repeats (`"order": "levels"` plays them level by level). The
-  run is saved in `.playlist.json` (on the Pi; not in git, and left out of the
-  deploy), so a restart carries on with it rather than reshuffling; scenes added
-  since slip into what's left of it. Mario walks about three scenes to
-  Luigi's one (`cast_weights`), picked at random.
-- **On a 64 px tall scene** (a 64×64 display, or a taller one) heights aren't held down
-  to 32 px: Paratroopas, Para-Goombas, the Bros, Ninjis and the star go as high as
-  the game's; SMB3's red Paratroopa swings 24 px, not 4; and two in three of what
-  flies or swims over him passes anywhere up to the top, not just over his head.
-  He jumps clear of the whole of a hop. Where he's wading his own jump is lower,
-  so there they keep to the 32 px panel's heights. Taller still, only what passes over
-  him goes higher.
-- **On a scene over 64 px wide** he walks as far as the floor goes on like the scene's
-  own, stopping short of something on it or at a drop. With a drop in view, what's on
-  foot or hovers for him comes from the side with floor. Dealing with an enemy he goes
-  anywhere on the panel but out over the drop, walls and pipes or not.
-- **The jump goes off the top:** the panel has 7 rows of ground, so to land on a
-  16 px Goomba (or a 24 px Koopa) the hero leaves the top edge for a moment.
-- **`mario.json` keys:**
-  - each level: `sheet`, `sky` (its sky color: see-through on the map, and
-    drawn behind its scenes), `top` (the map
-    row the slice starts at), `pieces` (`[x, walk_from, walk_to]`: where his
-    walk stops short of the panel's 0..48, the floor ends under his front foot,
-    with a drop past it. Enemies on foot come in only from the floored side and
-    walk off the edge and fall, or turn back (`"edges": "turn"`: red Koopas, as
-    in every game); kicked shells slide off it; hopping Paratroopas land only on
-    the floor, and he steps over first if they couldn't. With an
-    optional 4th number overriding `top`, and after it optionally the scene's
-    own settings where they differ from the level's: `{"underwater": true}`,
-    `{"surface": 8}`, `{"waterfall": true}`, `{"ice": true}`,
-    `{"ice": [[32, 64]]}`, `{"outlines": "teal"}`, `{"group": "sky"}` (a scene
-    that's another kind of place than its level: usually the Sheets tab's areas say
-    this instead), `{"enemies": {...}}` (the fish in a
-    land level's water room: see the level catalog below) or `{"no_enemies": [...]}`),
-    `level` (its ID in the level catalog), `group` (for a whole image that's another
-    kind of area than its level), `enemies` (what it adds to its group's pool: kind →
-    how often it's picked), `no_enemies` (pool enemies to hold back), and optionally
-    `game` (`SMB1` if not given), `night`, `indoor`,
-    `underwater`, `slippery` (ice on every scene's floor), `outlines`
-    (`"teal"`: SMB3's dark-area enemy colors, every scene),
-    and `erase` (map boxes `[x0, y0, x1, y1]` whose black pixels become sky, for
-    things the window cuts off, like palm trunks whose fronds sit above it; a display tall
-    enough to show the rows above has them whole).
-  - `games`: each game's `cast` (characters from `characters.json`), and its
-    own items (1-up, star, bubble, SMB3's splash and spray).
-  - **The game catalog** (`games.example.json`; your own `games.json`, not committed,
-    goes over it the way `sheets.json` goes over `sheets.example.json`: its groups and
-    levels are added, or replace the example's of the same name, and a game of yours
-    that says `"arranged": true` has its worlds as all of them): each game's `name`,
-    its `images` folder (inside `sprites_dir`: the studio's image browser looks there),
-    its `page` on The Spriters Resource, its levels by world, each with a stable `id` that mario.json's levels point to
-    (`"level": "smb3-1-1"`), and its groups of look-alike levels (SMB3's plains,
-    fortress, water, sky...), each with a pool of enemies, `{kind: weight}`. A
-    scene's group is the first of its own `group`, its area's (below), its level's
-    `group`, its catalog level's. Who comes in a scene: its group's pool, then its level's `enemies` and its
-    own added (a kind the pool has: that weight instead), less their `no_enemies`. So a
-    level's `enemies` is only what belongs to it (a boss, Boss Bass, a Grinder on its
-    line, the fish in a land level's water room). The pool is cut to the water there: a
-    seabed (under water, no `surface` or `waterfall`) has only enemies that swim (the
-    `swims` setting of the enemy: Cheep-Cheeps, Bloopers, Blurps, Torpedo Ted...), and
-    nowhere else has them; a floating level isn't cut. Where he wades, it has no Spiny if
-    his game has no spin jump (SMB3): a hop out of the water and back is too slow to carry
-    him over one. What a level or scene lists
-    itself isn't cut. The studio's Sprites tab shows each level's group and pool, and
-    each enemy's groups.
+## The loop
 
-    **Areas:** one map image often holds several kinds of place (SMB3's bonus rooms,
-    a flooded stretch of a cave). Each game's `sheets` in the catalog has, per stage image
-    (by its sheet ID), `{"level": the level the whole image is (for an image mario.json doesn't list; mario.json's own `level` comes first), "role": "moving" (see below), "size": [w, h],
-    for an SMW map "background", "sky" and "bg_shift" (its own, see below),
-    "areas": [{"rect": [x, y, w, h], "level": id,
-    "part": "bonus room", "group": ..., "underwater" / "slippery" / "night" /
-    "indoor": true or false, and for SMW "background", "sky", "bg_shift"}]}`. They're
-    drawn in the studio's Sheets tab (pick a stage map), which saves them to your
-    `games.json` (your areas for an image replace the example's) or to
-    `games.example.json`. A scene is in the smallest area that holds the center of its
-    64×32 window, and takes each of those facts from the first that sets it: its own
-    settings, its area, its image's own (an SMW map's background, sky and nudge), its
-    level in mario.json (older files), then the catalog. So an image with no
-    areas works as it always did. If the image isn't the size the areas were drawn on,
-    the board skips them (and says so in the log, and the tab). `tools/build_scenes.py`
-    uses the same resolution, so an area's SMW background is what gets built: after
-    changing a background or water, the tab offers to build the scenes again.
+He walks in from one side and wanders. Every so often an enemy comes, picked from the scene's mix
+([DATA.md](DATA.md#groups-and-who-turns-up)), one at a time:
 
-    **Moving parts:** some SMW stage images aren't maps but the moving elements or layers
-    of another level (a castle's movable stage objects, a scrolling water overlay, a
-    layer of its background). Their entry says `"role": "moving"` and keeps its `level`:
-    the studio lists them under that level, marked "moving part", with no areas; the scene
-    picker and the build never treat them as maps. The board keeps them still, except
-    water, which drifts and can rise and fall (see "Moving parts in scenes" in [STUDIO.md](STUDIO.md)).
-    The hero is in that water too, as the game has it: it takes him in once it's over his head and keeps
-    him while it's over his middle (swimming, jumping out with a splash), and its current pushes him left
-    (`CURRENT_SPEED`: idle 1 px a frame swimming, 1/2 on the floor, slowed like belts).
-  - `enemies` at the top level: where each enemy's frames are (`walk`, then
-    `squished` or `shell`; Dry Bones' `collapse`, `pile` and `shake`), `faces: left` if the sheet draws it facing left,
-    `underground` / `castle` for the same frames in those colors, and
-    `behavior` for the ones that don't walk on: `leap` (up into the
-    hero's feet), `arc` (flies past), `hop` (hops over him), `bullet` (flies
-    across; stomped or jumped over), `swim` (swims over his head), `flame`
-    (Bowser's fire, over his head), `bones` (walks on; stomped, falls apart and
-    gets up again), `float` (a Boo, creeping up behind him), `fly` (SMW's red
-    Paratroopa: flies in low, bobbing, turns back short of him and flies off,
-    never below the ground), `pipe` (Wendy or a puppet of her, up out of one
-    of the level's `pipes`), `zigzag` (a Zigzag Lava Bubble), `overhead`
-    (straight across just over his head: `speed`, `bob`, and `followers`/`lag`
-    for a line of them, `trail` frames streaming behind), `bubble` (floats in
-    and pops against him; what's in it hops about on the ground, `flop`, and
-    he kicks it once it's really against him), `big_bubble` (SMW's big green
-    bubble: drifts across on the game's wave, down over his head and back up),
-    `thwimp` (hops in, pauses, hops back out), `grinder` (rolls along
-    the level's `grinder_line`), `magikoopa`, `chuck`, `blooper` or `wrench` (Rocky
-    Wrench, with `aim`, `throw`, `duck` and the thrown `wrench`'s spin).
-    SMB3's enemy sheet is full of notes and palette swatches: take frames only
-    from cells on the plain light-blue background (pink are unused enemies,
-    purple are palettes that don't appear), and the palette of the level they're for.
-  - `oneup`: where the 1-up and its "1UP" are on the items sheet, and `chance`.
-  - `order`, `piece_minutes` and `enemy_every` (seconds) set the pace.
+- **On foot:** he watches it come part of the way, then heads for it, jumps and lands on it. A shell it leaves, he kicks away.
+- **Passing by:** it swims, flies or hops over him on a path planned so it never touches him. It waits for him to stand
+  still first, and if it needs room he steps aside.
+- **What he can't stomp** he hops over, spin-jumps off, rides or keeps clear of.
 
-### Super Mario World: stage over background
+After about a minute (`piece_minutes`) he leaves, and the next scene starts. Usually he runs off an edge, and walks on
+from the other side of the next one. If a door or pipe is all in view he mostly leaves by that, and the screen fades to
+black and back. He never leaves close to a minute change.
 
-SMW's stage maps (`SMW/Stages/`) are foreground only, transparent where the
-background shows, so an SMW scene has three layers: the panel's sky, one of
-the game's backgrounds, then the stage. `tools/smw.py` holds what the build
-and the picker share:
+Scenes from all the levels are shuffled together, and each plays once before any repeats. Mario walks about three to
+Luigi's one.
 
-- **The backgrounds:** the two sheets in `SMW/Backgrounds/` are grids of
-  512-wide panels, each a whole background that repeats across. The animated
-  sheet has one background per row, its 4 frames side by side (shown at 7.5 fps, the game's every 8 frames).
-  The exception is Arches (`A17`): its row is the arches, then the wall
-  torches' two flame frames on their own, so its two frames are the flame
-  frames with the arches showing through their placeholder (`under` in
-  `tools/smw.py`). It's Ludwig's boss room's and no other's: the game draws it with
-  sprites there, not as a level's background.
-  It's kept where the game has it, so a 32 px tall panel shows only a few bricks over
-  the floor; the torches (48 px up) and arches show on a taller display. That room's map
-  is painted on solid black: its all-black tiles are taken for see-through (`ON_BLACK`).
-  Each has an id (`S00`... still, `A0`... animated) and a name. The panels'
-  labels are only palette swatches, so the names are ours.
-- **Their sky:** every panel's sky is a placeholder teal (0, 132, 132) that
-  the sheet's notes say to replace with one of 8 sky colors. It's filled
-  with the level's `sky` color, so every SMW scene looks as the game draws
-  it.
-- **Which background:** a map names its own: its image's entry under `sheets` in
-  `games.example.json` has the `background`, `sky` and `bg_shift` of every SMW map
-  (from `smw_levels.json` where it knows them, else a guess below; `games.json`
-  can change them, and an area can set its own). The sheets
-  don't say which goes where, but a Lunar Magic export of every level does
-  (whole levels as the game draws them, named by level number: `105.png` is
-  Yoshi's Island 1). `tools/lunar_magic.py` matches each stage sheet to its
-  export, then finds the background panel and sky color that show through its
-  holes, and writes `tools/smw_levels.json`:
+## The clock
 
-  ```bash
-  .venv/bin/python tools/lunar_magic.py "/path/to/SMW Lunar Magic Data/Exported"
-  ```
+**The time comes out of what he stomps.** It floats up from the enemy and stays at the top until the next one. Before the
+first, it sits in its corner.
 
-  It finds 121 of the 183 stages' backgrounds (about 4 minutes). The rest
-  (some castles, boss rooms, sub-areas) draw theirs on the stage's own layer
-  or have no export. Where it's missing, the guess is by world and kind of
-  stage (ghost houses get the ghost lights, castles the pillars...) on SMW's
-  blue sky; change any in the Sheets tab. The export folder isn't needed after that.
+**The minute turns over on a stomp.** For the last 15 seconds of each minute nothing new comes. Then one enemy is sent in, timed so he
+lands on it 0.1 seconds after the minute. If it's running late he walks to meet it. Where nothing can be stomped, something
+else does it:
 
-  Lunar Magic's saved levels (`Levels/a 105.mwl`...) add where the game puts
-  each enemy, read from the level's sprite list. The table gets
-  `"enemies_at": [[x, y, sprite number], ...]` per stage, in pixels on the
-  stage sheet; `smw.ENEMIES` names the numbers. The command also lists the
-  enemies by how many stages have them:
+- A leaping Cheep-Cheep comes up into his feet.
+- On the seabed, a fish passing over his head drops the new time.
+- In a ghost house, a Boo creeps up behind him and drops it as he turns round.
 
-  ```bash
-  .venv/bin/python tools/lunar_magic.py --levels "/path/to/SMW Lunar Magic Data/Levels"
-  ```
+If all of that fails, the clock catches up 6 seconds late.
 
-  Each `.mwl` also holds the level's full 256-color palette, which we don't
-  need: the ripped sheets already have their colors. Lunar Magic's
-  `Graphics/GFX*.bin` are the game's raw 8×8 tiles, with no colors (those
-  are in the ROM's palettes). The ripped sheets already have their colors,
-  so we don't use the `.bin` files.
-- **Where on it:** as the game draws it (and Lunar Magic's exports show it).
-  The background lies on the stage pixel for pixel, repeating every panel
-  across and down, from the top of the stage, or from `bg_y` rows down it for
-  the few tall stages where the game puts it lower (`smw_levels.json`). So a
-  scene shows just the background around it on the map, and the picker's map,
-  preview and the panel agree. A map's (or an area's) `bg_shift` `[dx, dy]` nudges it.
-- **The fish:** the still sheet's "Stars" panel (`S82`) is really SMW's layer 3
-  fish: the whole 512×512 layer 3 tilemap of little fish, as the game draws
-  it. The game shows it in three levels (tileset 9 with layer 3 setting 3,
-  from SMWDisX's `Layer3Ptr`): Soda Lake, Star World 2 and Forest of Illusion
-  4's water (`smw.FISH_LEVELS`). The fish don't animate. The layer lies on the
-  level vertically (it scrolls up and down with the stage) and drifts left at
-  15 px/s. The build cuts the 512×32 band at the scene's rows into
-  `scenes.json`'s `drift`, and the scene slides it left at 3.5 px/s (the
-  shared slowdown, `DRIFT_SCALE`), wrapping round. As in the game, the fish go
-  in front of everything, Mario and the enemies included. Our Soda
-  Lake and Star World 2 scenes get one fish row at head height, a fish
-  every 73 s or so. The Forest of Illusion 4 scene sits just below it and
-  gets none.
-- **Building:** the stage maps are in the same colors as SMW's sheets, so
-  the build splits each scene's stage window into the stage's 16 px tiles and
-  looks each one up exactly (the sheets' magenta, or the pipes sheet's dark
-  red, for the stage's see-through pixels) on every sheet in `SMW/Tilesets/` (Athletic, Castle, Cloud, Forest,
-  Ghost House, Ground, Switch Palace, Underground, Yoshi's House) and on the
-  loose foreground tiles, pipes and objects in `SMW/Miscellaneous/`. A tile on
-  several sheets comes from the one most of its level's tiles come from. A
-  tile on none of them that's one flat color is drawn as that color (the
-  Bonus Game's tan sky, painted on the stage). Otherwise it's looked for again
-  in slightly other colors: a sheet's color may be a shade off the stage's
-  (Donut Secret 2's ice, a used block's highlight), up to two pixels may be
-  odd ones out (that block's highlight is a pixel longer on the stage), and
-  what's nothing on a sheet (its see-through, its plain background, Switch
-  Palace's light pink) may be the tile's see-through or one backdrop color
-  (the Bonus Game's blocks sit 3 px down the grid, over the stage's tan); the
-  board swaps those colors back and sets those pixels. Failing that, it's
-  looked for in 8x8 quarters (Wendy's Castle's midway goal post, half a tile
-  wide, from the animated sheet's 8x8 pieces). A tile on none even so would be
-  cut from the stage into `SMW/scene-tiles.png`; today all 521 stage tiles in
-  view come from the sheets (22 with colors swapped or pixels set, 2 in
-  quarters) or are a plain color (8), and every scene is drawn from them. The
-  background window (every frame) is cut into `SMW/scenes.png`.
-- **Animated tiles:** the stage sheets are stills, each ?-block, coin and so
-  on caught in one frame. The game's animated tiles sheet
-  (`SMW/Miscellaneous/... Foreground Tiles (Animated).png`) has every frame, so
-  `smw.find_tiles` finds those tiles on a stage by an exact match on any frame
-  (`smw.TILE_ANIMS`: berries in the bushes, ?-blocks, coins, blue coins, Yoshi coins,
-  note blocks, munchers, escalators, water surface). A tile's see-through
-  pixels (a ?-block's rounded corners) match anything, so blocks against a
-  solid backdrop (Bonus Game) are found too, and what's behind those corners
-  stays put as they animate. A scene with any in view
-  lists them (`anims` in `scenes.json`, the frames in its `tile_anims`) and the
-  board draws them cycling, 8 steps at the game's 7.5 fps; the picker's preview cycles them too.
-- SMW scenes star SMW's small Mario and Luigi (`smw_mario`, `smw_luigi` in
-  `characters.json`). In SMW, Luigi is
-  Mario in other colors, so his entry is Mario's sheet and frames with a
-  `recolor`: each `[Mario's color, Luigi's]`, from the game's 10-color Mario
-  and Luigi palettes (its shared palette, entries 276–295). Any entry can have
-  one, and yours can change it (see [SHEETS.md](SHEETS.md)).
-  On their sheets each frame sits in a 48×48 box with a 16 px wide frame
-  drawn around the sprite, all in teal shades (they mark tile edges and
-  bounding boxes). Frames are cut from the 16 px frame with the feet on the
-  bottom row, and every teal shade is see-through.
-- **Stomping and kicking in SMW:** now and then (`SPIN_CHANCE`) he spin-jumps onto
-  an enemy instead (the `spin` frames in `characters.json`) and it goes up in a
-  puff of smoke, the clock coming out as the smoke clears. From an enemy that
-  takes two stomps the clock pops out on the first only. SMW's
-  Mario has a kick pose (`kick` in `characters.json`) for kicking a shell or a
-  Galoomba, and SMW has its own green 1-up mushroom (`oneup` under `games` →
-  `SMW` in `mario.json`; a game without one uses the theme's).
-- **Keeping clear:** a bone, magic or baseball still on its way over him, he
-  waits (ducked) till it's past before going for the one who threw it. Things thrown
-  over his head fly level at `SHOT_LIFT` (16 px: clear of him ducked). The hero keeps `SAFE_GAP` (14 px) between himself and an
-  enemy he'd be hurt by touching. He takes off for a stomp from as far off as
-  his run in the air brings him down on it (`takeoff_gap`, also when the jump
-  is timed to the minute), never so close that he'd be into its side before
-  he's up over its head, and steers in over its middle. While something he's done with is still walking off (a Dry Bones back on
-  its feet, a Spiny), nothing new comes in till it's gone, and one timed to
-  the minute comes from the other side. Off a Dry Bones' heap he comes
-  down just beside it (`HEAP_GAP`, on the roomier side) and steps back clear
-  while it lies there, and he won't walk into one walking off.
-- **What a new level gets:** a level saved in the picker starts with the enemies
-  the game puts there (`smw.default_enemies`), with Rexes only where the game
-  has them (`smw.REX_LEVELS`), and open water (not a ghost house or castle) gets
-  only what swims (`smw.WATER_ENEMIES`): Mario can't jump there as he does on
-  land.
-- **What an enemy needs from its level:** Wendy, Lemmy and their puppets come up
-  out of its `pipes` (`[x, width]` on the stage sheet, only the ones level with
-  the floor), a Grinder or Fuzzy runs along its `grinder_line` (`[x0, x1, y]`),
-  and net Koopas climb its `nets` (`[x0, x1, y]`, y the mesh's bottom row). Its
-  `one_of` lists groups that never meet in a scene: each scene in the boss room
-  picks Wendy (and her puppets) or Lemmy (and his).
-- **Tuned to the game:** speeds and timings follow the SMW disassembly
-  (SMWDisX, a sister repo). All horizontal speeds are slowed by one shared
-  factor of 7/30 (`slowed()` in `spriteboard/mario/common.py`), so a walker's
-  30 px/s in the game is 7 here, and everything keeps the game's proportions:
-  - Mario walks at 17.5 px/s (the game's 75) and runs at 31.5 (135); in SMB1
-    and SMB3, 21 and 35 (their 90 and 150).
-  - SMB1 and SMB3 follow their own disassemblies (smbdis; captainsouthbird-smb3
-    and segaloco-smb3) in `games.py`: Mario's speeds, jump gravities, stomp
-    bounce and step rates, the star (12 s in SMB1, 7.5 in SMB3), enemy gravity,
-    shells, how long a flattened Goomba stays, his skid, ice (SMB3), swimmers,
-    Boos and the Rocky Wrench. SMB1's jump pulls more gently than SMW's and its enemies fall
-    harder; SMB3 pulls gently only early in a jump, so its single pull here is
-    the game's average over a full one.
-  - In the air he goes across no faster than his run (in the water, his swim:
-    14), as the game keeps his speed from the ground. He clears a head by at
-    least 4 px (`HEAD_CLEAR`), to be over it long enough. He takes off from
-    the distance at which that speed brings him down on it (`takeoff_gap`), and
-    comes down with at least 5 px of his feet on it (`LAND_ON`). Bounces off to
-    one side take as long as that speed needs. Timed to the minute, he waits
-    for (or goes to meet) an enemy that's late, rather than lunging at it.
-  - Blue and yellow Koopas and Bob-ombs go 1.5 times as fast (`speed` in
-    `mario.json`), and a squashed Rex twice as fast.
-  - Shells go 40 px/s, Zigzag Lava Bubbles 14, bones and baseballs 21,
-    magic 28, and Super Koopas 21. Swimming Cheep-Cheeps, Blurps, Boos and
-    bubbles go 7 (the game's 1/2 px a frame); red Paratroopas, Boo Buddies,
-    Swoopers and the 1-up 14; Cheep-Cheeps flying past 21–26. Torpedo Ted
-    picks up speed at the game's rate to its 28.
-  - **Up and down**, everything moves at the game's speed × 0.695
-    (`UP_SLOWDOWN`, the fourth root of 7/30), and so falls under the game's
-    gravity × 0.483 (its square, `AIR_SLOWDOWN`): 326 px/s/s for sprites and
-    for Mario holding jump (SMW: 3/16 px a frame each frame). Things stay in
-    the air 1.44 times as long as in the game, and arcs come out half as wide
-    as the game's rather than 4.3 times narrower. Nothing falls faster than
-    the game's 4 px a frame (1 px in water), slowed alike, and he sinks down
-    a pipe at the game's 1 px a frame, slowed alike. Where the game has its own gravity,
-    so does the panel: Mario's bounces off things fall at his let-go gravity
-    (twice as hard), a flying Cheep-Cheep falls at a third of it, a Thwimp rises
-    slowly and drops fast, and in water everything falls at a third of it.
-  - **Water and ice:** under water, enemies move across at 3/4 of their speed
-    (a Dry Bones in Vanilla Fortress), as in the game. On ice, a Koopa out of
-    its shell slides twice as far.
-  - **Heights** are the game's, where they fit; where not, one rule
-    (`fit_height`): only as high as keeps the bottom half of the thing on the
-    panel. No single percentage of the game's heights works (they run from
-    2.7 px to 162, and the small ones already fit), but this cap does. So a
-    16 px tall star, Monty Mole, Thwimp or knocked-out enemy goes 17 px up
-    (the game's 33, 67, 96 and 24), and a 28 px Chuck's clapping jump 11 (43).
-    A Chuck's little hop (2.7 px), a shell-less Koopa's hop (11) and Mario's
-    bounce off a Spiny's back (12) are the game's own. Arcs planned around
-    the hero take what they need instead: his own jumps, his straight-up
-    bounces (as high as his jump peaked), and things passing over him.
-  - **Animation:** each runs at the game's own rate, counted in its frames
-    (`frames()`), but never quicker than the panel draws (20 frames a
-    second). Walkers step every 8 game frames (0.13 s), a squashed Rex,
-    Monty Mole, Mechakoopa, kicked shell, Swooper, Super Koopa, Torpedo Ted's bubbles,
-    Bowser's fireballs and a Koopaling's taunt every 4, a Chuck charging
-    every 2, Blurps and Boo Buddies every 16 (an enemy's `anim`, if not 8).
-    Mario walks at 6 frames a step, runs at 3, races on ice at 2, and plods
-    on the seabed at 8 (9 here; see below); he spins in 2 frames a quarter turn and flashes with
-    the star each frame (4 at the end); his skid dust puffs every 4 frames.
-    (SMW's; SMB1 and SMB3 have their own, in `games.py`.)
+**On the hour** it's a 1-up mushroom instead, and he catches it just as the hour changes. One also turns up now and then for
+him to go and get.
 
-  Short timings stay close to the game's own seconds.
+**The digits** are each game's own, cut from its font sheet, with a colon of ours. Without the sheet, the clock uses plain ones.
 
-  **Each enemy's settings** (its speeds, timings, gaps, hops) are declared by
-  its class in the code (`SETTINGS`, `spriteboard/mario/settings.py`), each with
-  its default, its unit, what it means and, where the default isn't what the
-  game has, the game's value and why. An entry in `mario.json` overrides any of
-  them by its key, and says why under `"_why"` if its value isn't the game's
-  for that one (an override with no reason is taken to be the game's: SMW's
-  blue Koopa is quicker). What a class does differently that isn't a number (a
-  kicked Galoomba arcs away) it says in `DIFFERS`. The studio's Sprites tab
-  shows all of it for the entry you pick: every setting, its default, the
-  game's, any override, and which aren't the game's and why.
+## What he does
 
-  Things that differ from the game for the panel's sake that aren't one enemy's:
-  - His swimming strokes are paced to his slowed swim (0.54 s, the game's
-    0.27).
-  - Anything the game animates quicker than 3 frames (his star flash, spin,
-    ice steps, a charging Chuck) goes at the panel's 20 a second.
-  - Mario's steps (`steps()`) are each held for a whole number of the panel's
-    frames, rounded up: SMB1's walk at 5 game frames and SMB3's at 4 come out
-    every 6 (2 of the panel's), SMB3's run at 2 every 3, and SMW's seabed plod
-    at 8 every 9. A step that doesn't fit beats against the panel's 20 frames
-    a second and shows 2, 2, 1 frames: a hitch in his stride.
-  - His jumps start only as fast as gets him the height he needs (the game's
-    start at 5 px a frame and are cut short by letting go).
-  - Stomped things that fall (Super Koopas, Swoopers, Monty Moles, fish) just
-    drop, as in the game.
-  - Thrown things fly as the game works them out frame by frame, each game
-    frame 0.024 s and each px across 0.336 px (so across is slowed as
-    everything is, and up and down rising() and pull()). Across is slowed
-    more than up and down, so things on the floor take long to go by: he
-    hops as high as 44 px over a Fire Bro's fireball.
+- **Keeps clear.** He stays 14 pixels (`SAFE_GAP`) from anything that would hurt him. While something he's dealt with is still
+  walking off, nothing new comes in.
+- **Stomps.** He takes off from as far away as his run carries him (`takeoff_gap`), clears its head by at least 4 pixels, and
+  comes down on its middle. In SMW he sometimes spin-jumps instead, straight through it, and it goes up in a puff of smoke.
+  From an enemy that takes two stomps, the time comes out on the first.
+- **Bounces.** Off something he'll kick, he comes down just beside it, on the side he came from. Off something knocked away, he goes
+  straight up and down.
+- **Dodges.** He looks ahead at everything in the air and ducks, steps aside or hops, whichever keeps him clear of all of it,
+  as late as still works. Nothing is thrown that he has no way out of: the thrower holds it.
+- **Ducks** when something passes low enough to touch his head. **Looks up** at what goes well over him. Both are SMW's
+  only, as the other games have no such pose for him.
+- **The star** bounces in from the far side, at most once a scene, and only when there's time for all of it before the minute. He flashes, and runs
+  straight into anything on foot, throwers too. Enemies come thick and fast while it lasts: 17 seconds in SMW, 12 in
+  SMB1, 7.5 in SMB3. What's left of it carries on into the next scene.
+- **Donut lifts** (SMB3) drop if he stays on one too long. He steps off in time, mostly. Now and then he lets one go and hops off as
+  it falls.
+- **Doors and pipes.** He walks to the middle of it. At a door he looks up; into a pipe he faces out and sinks.
 
-  What follows the game:
-  - **Arcs:** jumps and bounces are parabolas.
-  - **Spin jumps:** a spin-jump kill goes straight through with no bounce,
-    and every stompable walker can be spin-jumped into a puff (`"spin": true`).
-    A spin jump off a Spiny's back bounces him up and over it.
-- **The stomp bounce:** off anything, the game bounces Mario up at 3 px a
-  frame. Off a Buzzy Beetle's shell or a flipped Galoomba he comes down just
-  beside it (`KICK_GAP`), the side he came from, then kicks it. Off anything
-  knocked away he goes straight up and down.
-- **The star** (`star` under `games` → `SMW` in `mario.json`, `chance` of an
-  ordinary enemy's turn): it bounces in from the side the hero isn't at, and
-  he goes to meet it. With it he flashes through the colors (`STAR_FLASH`,
-  more slowly near the end) and for `STAR_TIME` s runs straight into anything
-  about on foot (shells and enemies walking off included), which flips over
-  and falls away. Enemies come thick and fast meanwhile. It only comes when
-  there's time for all of it before the next minute's enemy, and not under
-  water.
-- **The clock** uses each game's own digits in its scenes, over the `clock`
-  size set in `config.json`, drawn just as the game draws them and nothing
-  added: all three come out 7 px tall, in the sheet's white. They're cut from
-  each game's font sheet when the scenes load (`"digits"` in `mario.json`'s
-  `games`: the sheet, its white as `fill`, its black as `outline` if the font
-  has one, and a box per digit, outline included), so none of the games'
-  pixels are in the code; without the sheet, that game's scenes keep the
-  clock's own digits.
-  - SMW: its HUD digits (the white row of the Fonts sheet: a 5 px fill with
-    2 px strokes) in the sheet's own black outline, with a colon that sits
-    within the digits rather than the sheet's taller one.
-  - SMB1: its font's digits (the top row of the tilemap box on the "Title
-    Screen, HUD and Miscellaneous" sheet: 7 px, 2 px strokes), bare, as the
-    game has them. The font has no colon, so it's two 2 px dots. They sit
-    where the others' outlines reach, so all three line up in the corner.
-  - SMB3: its font's digits (the top row of the "HUD & Font" sheet): a 5 px
-    fill in the sheet's own black outline.
-  - The colon and the blank between blinks are our own (`font.HUD_EXTRAS`),
-    sized to each game's digits, and outlined like SMW's and SMB3's digits.
-- **Ducking**, he stays facing as he was till it's past.
-- **Running, swimming, ice** (`run` and `swim` in `characters.json`, from the
-  top two rows of SMW's Mario sheet):
-  - He runs off the panel at the end of a scene (`RUN_SPEED`) and after
-    enemies with the star.
-  - Under water he stands and walks on the seabed, slowly (`SEABED_SLOW`: the
-    game's 30 px/s against 75 on land), and now and then swims a stretch
-    (`SWIM_TRIP`), on and off the panel too, a little faster (`SWIM_SLOW`).
-    He never skids in water (the game only skids on land). Each stroke lifts
-    him a few px off the seabed (`SWIM_KICK`, easing off by `SWIM_DRAG`) and
-    he sinks back (`SWIM_SINK`), the same shape as the game's swim at a
-    fraction of its height. He strokes again only once he's back down, and
-    stays down while anything passes over him. Going up off the seabed for a
-    stomp (or off a head) is a stroke too, from the frame he leaves the floor,
-    never a jump, and there's no spin jump in water (any button's a stroke).
-  - On ice (`"slippery": true` on a level: Donut Secret 2 and Awesome, the
-    picker starting new SMW ones from the game's own level table,
-    `smw.SLIPPERY`; or a scene's own `"ice"`, see above), he
-    picks up speed slowly with his feet going twice as fast as he's moving,
-    and slides on when he stops (not with an enemy close).
-- **Leaving by a door or pipe** (`"exits": [[kind, x, width], ...]` on a level,
-  on the stage sheet; `"door"` or `"pipe"`, its mouth level with the floor):
-  when one's all in view, he mostly leaves by it (`EXIT_CHANCE`). He walks to
-  its middle. Down a pipe he faces out of the screen (`pipe` in
-  `characters.json`) and sinks out of sight (`PIPE_SINK`; the game takes 32
-  frames). At a door he looks up (`look_up`, as the player presses up to open it)
-  for `DOOR_HOLD` (the game then plays the door sound). Then the screen fades to black and back
-  (`FADE_TIME`; the game takes 30 frames each way) with the clock still
-  showing, and he walks on in the next scene from either side. Doors: Donut
-  Secret House (1/3) and Valley Ghost House (2/3). No scene has a pipe with
-  its mouth at the floor yet.
-- **The star** carries on into the next scene with whatever time is left.
-- **The star** comes at most once a scene, and while he has it only enemies
-  on foot come in (SMB3's throwers count: he runs into them). With the minute near, he kicks a shell rather than wait
-  for its Koopa to get back in.
-- **Effects** (bottom left of SMW's Mario sheet, in `characters.json`): a
-  little puff of `dust` at his feet as he skids round, the `kick_fx` burst
-  where his foot meets a shell or Galoomba (the one for the way he's
-  kicking), and SMW's own air bubble under water (`bubble` under `games` →
-  `SMW` in `mario.json`), rising from his mouth at his height.
-- **Making room:** a Cheep-Cheep's bubble, a Thwimp and a Rip Van Fish need
-  room to one side of him; standing mid-panel, he steps over first.
-- **Looking up:** SMW's Mario and Luigi have a look-up pose (`look_up` in
-  `characters.json`), for Bowser's fireballs coming down and for anything
-  hopping or flying well clear over his head (a Paratroopa's hop).
-- **Ducking:** SMW's small Mario and Luigi can crouch with their caps pulled
-  down (`duck` in `characters.json`: 14 px tall instead of 20). Whenever
-  something passing by is over him and low enough to touch his head standing,
-  he ducks till it's past: the swimming Cheep-Cheep (17 px up, planned for
-  SMB's 16 px Mario) and the shots thrown over him. A Paratroopa's
-  hops are long enough to clear him standing: he doesn't turn or duck, just
-  looks up as it bounces over. The puff of smoke
-  a spin jump leaves is the Mario sheet's own (Smoke, under Other Sprites and
-  Effects). On the enemy sheets each frame sits in a teal
-  (0, 192, 192) box on green (0, 158, 0); both are see-through. Darker teals
-  are real colors (the Buzzy Beetle's shell). A new SMW level's `enemies`
-  come from where the game puts its own (`smw.default_enemies()`, from the
-  Lunar Magic table): Yoshi's Island 1 gets Rexes and Bullet Bills. Stages
-  whose enemies aren't cut yet (Chucks, Podoboos, Piranha Plants...) get
-  Boos in ghost houses, Dry Bones in castles, else Goombas and Koopas.
-  `smw.KINDS` says which kind stands in for which SMW sprite.
+## Water, ice and other floors
+
+- **On the seabed** he walks slowly, and now and then swims a stretch. Each stroke lifts him a little and he sinks
+  back. He never skids, spin-jumps or jumps there: going up for a stomp is a stroke too. A bubble rises from him every couple
+  of seconds. Only enemies that swim come.
+- **Wading** (SMB3), he's in the water as high as 12 pixels up, as the game has it. He walks at his swimming speed, and his
+  jump out is slow and low. Coming back down the water stops him dead, and he sinks. It splashes.
+- **In a waterfall** (SMB3 4-1) each stroke climbs about 13 pixels before the falls push him back down. Enemies there
+  aren't in water, as in the game.
+- **On ice** he gets going as quickly as anywhere but takes far longer to stop. In SMW his feet go twice as fast as he does.
+- **On a conveyor belt** (SMB3's World 6 fortress) he's carried along on top of his own walk.
+- **3-8's water** (SMB3) rises and falls at the game's speeds, each time to one of three heights: under his feet, over his
+  head, or over everything. He swims while he's under it.
+- **SMW's moving water** drifts left all the time, and Mondo 1-2's rises and falls. He swims once it's over his head, and its current pushes him along.
+
+## How scenes look
+
+- **The sky** is the level's own, as the game draws it, at any hour of the day.
+- **SMB3's dark areas** draw enemies with teal outlines where they usually have black, so they don't vanish. The game
+  does this too.
+- **Indoors** (underground, castles), enemies come in those colors.
+- **SMW's fish** that drift in front of everything are in the three levels the game has them in.
+- **Animated tiles and backgrounds** go at the game's 7.5 frames a second.
+- **SMW's Luigi** is Mario in Luigi's colors, as in the game.
+
+The panel has 7 rows of ground and 25 above it, so to land on an enemy he goes off the top for a moment.
+
+## Bigger displays
+
+**Taller** (64 pixels or more): hops go as high as the game's, and two in three of what flies or swims over him pass anywhere up to
+the top, not just over his head. Where he's wading his jump is lower, so there they keep to the small panel's heights.
+
+**Wider** (over 64): he walks as far as the floor goes on as it is in the scene, and stops short of a drop or of something
+on it. With a drop in view, what's on foot comes from the side with floor.
+
+## Speeds, heights and timings
+
+The numbers come from each game's disassembly: SMWDisX for SMW, smbdis for SMB1, and captainsouthbird's and segaloco's for SMB3. A panel 64 pixels wide is a quarter
+of the game's screen, so everything is slowed, by the same amount, to keep the game's proportions. How a number is
+converted is in [DEVELOPING.md](DEVELOPING.md#tuning-a-game).
+
+**Across**, everything goes at 7/30 of the game's speed:
+
+| | On the panel | In the game |
+|---|---|---|
+| Mario walks, runs (SMW) | 17.5, 31.5 px/s | 75, 135 |
+| Mario walks, runs (SMB1, SMB3) | 21, 35 | 90, 150 |
+| A Goomba or Koopa (SMW) | 7 | 30 |
+| A kicked shell (SMW) | 40 | 172 |
+
+In the air he goes no faster than he ran. Under water, enemies go at three quarters of their speed.
+
+**Up and down** it's slowed less, to 0.695 of the game's speed, with gravity to match. Things are in the air 1.44 times
+as long as in the game, and arcs come out half as wide. Where a game gives something its own gravity, so does the board.
+
+**Heights** are the game's, if they fit. If not, a thing goes only as high as keeps its bottom half on the panel (`fit_height`). So a
+star, which bounces 33 pixels in the game, goes 17 here. Jumps he needs to make, and things passing over him, take the height
+they need.
+
+**Animation** goes at the game's rate, counted in its frames, but no quicker than the panel's 20 a second. Walkers step every 8
+game frames.
+
+**Short timings** (a fireball, a pipe, a fade) are close to the game's own seconds.
+
+## Where it differs on purpose
+
+One enemy's differences are with the enemy. These are everyone's:
+
+- His swimming strokes are twice as long, to match his slowed swim.
+- Anything the game animates quicker than the panel can (his star flash, his spin) goes at the panel's 20 a second. Each
+  of his steps is held for a whole number of the panel's frames, or he'd walk with a hitch.
+- His jumps start only as fast as gets him the height he needs. The game starts them all alike and cuts them short when you
+  let go.
+- Things on the floor take long to go by, since across is slowed more than up and down. So he hops higher over a fireball than
+  the game would need.
+- SMB3's two grades of ice are one here, the less slippery.
+- SMB3's jump has two gravities. Here it's their average.
