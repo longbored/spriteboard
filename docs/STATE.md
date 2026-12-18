@@ -13,7 +13,7 @@ each feature; this is the overview.
 - **What:** the Mario theme, with all three games shuffled together (all of
   them is the default: `config.json`'s `games` picks fewer), in scenes that are
   64×32 windows of the stage maps. The enemies it handles: 12 kinds from SMB1,
-  33 from SMB3 and 53 from SMW (`mario.json`'s `enemies`).
+  33 from SMB3 and 65 from SMW (`mario.json`'s `enemies`).
 
 ## How it's put together
 
@@ -147,8 +147,13 @@ Most important first. What's done is in BEHAVIOR.md.
 ### Enemies not drawn yet
 
 - **SMW castles** (from the Lunar Magic table, most common first): Ball 'n' Chains,
-  Thwomps, the wooden spike pillars, Sparky, falling spikes, the free Grinder,
-  Bouncin' Chucks, Ninjis, Hotheads.
+  the wooden spike pillars, falling spikes, the free Grinder, Bouncin' Chucks,
+  Hotheads.
+- **SMW's Mega Mole and Porcupuffer** have entries but no way to deal with them:
+  each is 32 px tall, the whole panel, so the hero can't ride a Mega Mole or jump
+  either one. They're in no pool.
+- **The flashing-caped Super Koopa's feather:** it lets go of one once a "feather"
+  frame is marked on its entry, but none of the SMW sheets here has the feather.
 - **SMW ghost houses:** floating spike balls, Big Boos, Boo Blocks.
 - **SMB3:** the Blooper that shoots its babies out (7-4's water, 6-9's
   underground) and the Heavy Bro (4-3, the Hand Trap).

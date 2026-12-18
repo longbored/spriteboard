@@ -7,7 +7,7 @@ Bros. 3* and *Super Mario World*, dealing with whatever comes along. The clock
 in the corner turns over when he lands on something, so he times a stomp to the
 minute.
 
-- **Enemies from all three games** (12 kinds from SMB1, 33 from SMB3, 53 from SMW),
+- **Enemies from all three games** (12 kinds from SMB1, 33 from SMB3, 65 from SMW),
   moving the way they do in each
 - **A studio** in your browser to watch the board, cut new scenes, place sprites,
   tune how things move, and deploy to the Pi
