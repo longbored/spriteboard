@@ -165,6 +165,7 @@ class Enemy:
     # giants.MegaMole), not stomp
     rideable = False
     carries_off = False  # ...and always off the panel, to the next scene
+    walked_over = False  # ...or he walks along it instead, and down off its far end
 
     def __init__(self, kind, frames, faces_left, x, direction, behavior="walk", tune=None):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left

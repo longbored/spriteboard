@@ -94,6 +94,7 @@ def frame_of(hero):
     if (
         hero.state in ("walk", "hunt", "kick", "enter", "exit", "shift", "to_exit")
         or hero.donuts.to is not None
+        or (hero.ride is not None and hero.ride.crossing)
     ) and look.walk:
         # (SMW: on ice his feet race; on the seabed, at 30 px/s, they step every 8
         # frames against 6 at a walk)

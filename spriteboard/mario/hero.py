@@ -724,7 +724,10 @@ class Hero:
             self.x += clamp(gap, -self.tune.WALK_SPEED * dt, self.tune.WALK_SPEED * dt)
 
     def _ride(self, dt, enemy):
-        self.ride.carry(enemy)
+        if self.ride.over and enemy is not None and enemy.carries:
+            self.ride.cross(dt, enemy)
+        else:
+            self.ride.carry(enemy)
 
     def _unride(self, dt, enemy):
         self.ride.come_down(dt)

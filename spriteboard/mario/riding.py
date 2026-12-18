@@ -1,14 +1,15 @@
 """Riding something: a Para-Beetle (SMB3) or a Mega Mole (SMW). Landing on one, being carried across
-on its top, and hopping off, or on it off the panel. Their side of it is enemies/passers.py's Beetle
+on its top (or walking over it, off its far end), and hopping off, or on it off the panel. Their side of it is enemies/passers.py's Beetle
 and enemies/giants.py's MegaMole."""
 
 import random
 
 from ..scene import GROUND_Y, W, clamp
-from .common import air_time, art_height, edge_gap, flight
+from .common import STAND_MAX, STAND_MIN, air_time, art_height, edge_gap, flight
 
 HEAD = 2  # px: he hops off before his head would be this near the panel's top
 HOP = 2  # px up he hops off (back the way it's come, to the floor)
+FEET = 4  # px of him still on its end as he steps off it, walking over it
 SIDE = 14  # px from a side of the panel he's carried to: he hops off before that
 
 
@@ -23,6 +24,7 @@ class Ride:
         hero.lift = beetle.lift + beetle.height
         hero.spin, hero.extra_clear = False, 0
         self.dx = hero.x - beetle.x  # where he is on its top, from its x
+        self.over = beetle.walked_over  # he walks along it and off its far end
         # he's past where he'd hop off: on it, off the top or a side, to the next scene
         self.off_panel = False
         self.leaving = None  # hopping off: the one he's leaving (till he's clear of its side)
@@ -47,6 +49,22 @@ class Ride:
                 self.off_panel, h.exit_dir = True, beetle.dir  # (on from the other side next)
             else:
                 self.hop_off(beetle)
+
+    @property
+    def crossing(self):
+        """Walking along its back."""
+        return self.hero.state == "ride" and self.over
+
+    def cross(self, dt, beetle):
+        """Over it: along its back at a walk, the way it's come, as it goes on under him, and down
+        off its end, behind it."""
+        h, back = self.hero, -beetle.dir
+        h.face(back, skid=False)
+        x = beetle.x + self.dx + back * h.tune.WALK_SPEED * dt
+        h.x = clamp(x, STAND_MIN, STAND_MAX)
+        self.dx, h.lift = h.x - beetle.x, beetle.lift + beetle.height
+        if edge_gap(h.x, beetle.x, beetle.frame.w) >= -FEET:
+            self.hop_off(beetle)
 
     def hop_off(self, beetle):
         """A small hop back the way it's come, as it goes on past him (the panel's speeds don't get

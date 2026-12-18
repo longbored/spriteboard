@@ -153,7 +153,7 @@ def test_with_the_star_he_runs_into_it_once_its_there():
 
 def beetle(**facts):
     one = {"x": 18.0, "lift": -8, "height": 14, "dir": 1, "state": "path", "carries": True}
-    one |= {"LANDED": "Lands on it", "carries_off": False}
+    one |= {"LANDED": "Lands on it", "carries_off": False, "walked_over": False}
     one |= {"frame": block(14), "gone": False, "mount": lambda: None, "release": lambda: None}
     return SimpleNamespace(**(one | facts))
 

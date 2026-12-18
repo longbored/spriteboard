@@ -78,6 +78,22 @@ def test_he_rides_a_mega_mole_off():
     assert hero.offstage and mole.state == "walk"
 
 
+@pytest.mark.parametrize(("x", "at", "way"), [(64, 12, -1), (-32, 36, 1)])
+def test_he_walks_over_a_mega_mole(x, at, way):
+    hero, mole = him(at), giant("megamole", x, way)
+    mole.rideable = mole.walked_over = True
+    walked = 0
+    for _ in together(hero, mole):
+        assert not hero.offstage
+        walked += hero.state == "ride"
+        if walked and hero.state == "ride":
+            assert hero.lift == 32 and hero.dir == -way
+        if mole.gone:
+            break
+    assert walked > 10 and mole.gone and hero.lift == 0
+    assert 0 <= hero.x <= 48
+
+
 def test_a_porcupuffer_goes_past_him_and_back_then_off():
     hero, fish = him(24), giant("porcupuffer", 64)
     fish.lift, fish.left = -33.0, 2

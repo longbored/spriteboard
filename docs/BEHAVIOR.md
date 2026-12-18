@@ -502,7 +502,8 @@ and the picker share:
   (`megamole`) can't be beaten by a stomp: on a 32 px tall panel, which it
   fills, he watches it come, then runs off the other way, which ends the scene;
   on ice, where he is slow to get going, he sets off sooner;
-  on a 64 px one he mostly lands on its back and rides it off to the next. With
+  on a 64 px one he mostly lands on its back, and rides it off to the next or
+  (half the time) walks along it and drops off behind it, and it goes on. With
   the star he runs into it. A Porcupuffer (`porcupuffer`) chases him back and
   forth at the top of the water under his ledge (Yoshi's Island 4), only its
   spines showing: 1/16 px a frame faster toward him every 4 frames, to 1 px a

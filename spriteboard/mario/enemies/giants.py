@@ -15,7 +15,8 @@ class MegaMole(Enemy):
     """A Mega Mole (SMW, sprite BF; SMWDisX bank_03 MegaMole) walks on at him. A stomp does
     nothing to it: in the game he stands on its back and is carried along, and only a star (or
     such) beats it. Where there's room over it for him he does that, and it carries him off to
-    the next scene; else he runs away from it, off the far side."""
+    the next scene, or he walks along its back and down off its far end; else he runs away from
+    it, off the far side."""
 
     BEHAVIORS = ("megamole",)
     ON_FOOT = True  # (with the star, he runs into it)
@@ -34,18 +35,25 @@ class MegaMole(Enemy):
             "rides",
             0.7,
             "",
-            "the chance he rides it, where there's room over it (a panel 64 px tall), rather than "
+            "the chance he jumps onto it, where there's room over it (a panel 64 px tall), rather than "
             "run away",
+            game=PANEL,
+        ),
+        Setting(
+            "over",
+            0.5,
+            "",
+            "once he's on it, the chance he walks over it and down off its far end, rather than "
+            "ride it off to the next scene",
             game=PANEL,
         ),
     )
     DIFFERS = (
-        "He rides it only on a panel 64 px tall: on one 32 px tall it fills the panel, and he'd "
+        "He jumps onto it only on a panel 64 px tall: on one 32 px tall it fills the panel, and he'd "
         "be off the top.",
-        "Either way it ends the scene: he's off to the next one, on its back or running from it.",
+        "Unless he walks over it, it ends the scene: he's off to the next one, on its back or running from it.",
     )
     ridden = False
-    LANDED = "Lands on the Mega Mole's back: it does it no harm, and it carries him off with it"
     carries_off = True  # ridden, it's off the side with him, to the next scene
 
     def start(self):
@@ -75,6 +83,7 @@ class MegaMole(Enemy):
         e = cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
         room = GROUND_Y - h >= art_height(hero.look.stand) + 2
         e.rideable = room and random.random() < e.setting("rides")
+        e.walked_over = e.rideable and random.random() < e.setting("over")
         return e
 
     def response(self, hero):
@@ -96,6 +105,11 @@ class MegaMole(Enemy):
         return self.speed * tune.SKID_TIME + self.speed**2 / (2 * tune.ICE_ACCEL)
 
     # --- carrying him (riding.Ride) ---
+
+    @property
+    def LANDED(self):
+        then = "he walks over it, off its far end" if self.walked_over else "it carries him off"
+        return f"Lands on the Mega Mole's back: it does it no harm, and {then}"
 
     @property
     def carries(self):
