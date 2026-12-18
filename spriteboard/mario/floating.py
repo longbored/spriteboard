@@ -29,6 +29,7 @@ at the game's speeds, none picked at random: the low turning point moves with th
 import functools
 import math
 
+from ..scene import ABOVE, GROUND_Y
 from .dodge import GAME_FRAME
 
 SURFACE_BASE = 160  # the water's surface on the level map: PosV + 160 (px)
@@ -38,8 +39,8 @@ LIMIT = (148, 234)  # the PosV at which Var flips, by Var
 CYCLE_FRAMES = 816  # game frames in one cycle
 CYCLE_TIME = CYCLE_FRAMES * GAME_FRAME  # s in one cycle, on the panel
 # the PosV whose surface is the panel's row 0 (3-8's lower scene: map top 328 = PosV 168 + 160; its
-# floor's blocks, map 353, are row 25)
-PANEL_TOP = 168
+# floor's blocks, map 353, are row 25; a taller panel's is as much higher)
+PANEL_TOP = 168 - ABOVE
 # px the game's goes on past its turning point while it slows (check())
 OVERSHOOT = 3
 # ...and 5 px past the low one: the water rests there (a cycle starts and ends so)
@@ -104,8 +105,6 @@ def rise_between(upper, lower):
 
 def peak_row(rise, hero_h):
     """The panel row a rise ("feet", "head" or "under") stops at, for a hero hero_h tall."""
-    from ..scene import GROUND_Y
-
     if rise == "feet":
         return GROUND_Y - 1
     if rise == "head":

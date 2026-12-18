@@ -40,6 +40,9 @@ from pathlib import Path
 from zoneinfo import available_timezones
 
 HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+from spriteboard import panel
+
 ENV_FILE = HERE / ".env"
 ENV_EXAMPLE = HERE / ".env.example"
 GAMES = ("SMB1", "SMB3", "SMW")
@@ -77,6 +80,16 @@ DEFAULTS = {
     "clock": {"size": "small", "corner": "top-left"},
     "panel": {"gpio_mapping": "adafruit-hat", "gpio_slowdown": 4, "brightness": 60},
 }
+# the display's size (spriteboard/panel.py), in "panel" too, but written only where it isn't this
+SIZE = {
+    "cols": panel.COLS,
+    "rows": panel.ROWS,
+    "chain_length": 1,
+    "parallel": 1,
+    "pixel_mapper": "",
+}
+SIZE_LIMITS = {"cols": (16, 256), "rows": (16, 128), "chain_length": (1, 12), "parallel": (1, 3)}
+MAPPER_RE = re.compile(r"^[A-Za-z0-9:;,_ -]{0,100}$")
 
 # .env's keys: (what it is, default, check)
 HOST_RE = re.compile(
@@ -216,7 +229,7 @@ def check_env(key, value):
 
 def board_settings(config_path):
     cfg = json.loads(config_path.read_text()) if config_path.exists() else {}
-    clock, panel = cfg.get("clock", {}), cfg.get("panel", {})
+    clock, have = cfg.get("clock", {}), cfg.get("panel", {})
     return {
         "timezone": cfg.get("timezone", ""),
         "sprites_dir": cfg.get("sprites_dir", ""),
@@ -225,10 +238,30 @@ def board_settings(config_path):
         "clock_size": clock.get("size", "small"),
         "clock_corner": clock.get("corner", "top-left"),
         "dark": cfg.get("dark") or [],
-        "gpio_mapping": panel.get("gpio_mapping", "adafruit-hat"),
-        "gpio_slowdown": panel.get("gpio_slowdown", 4),
-        "brightness": panel.get("brightness", 60),
+        "gpio_mapping": have.get("gpio_mapping", "adafruit-hat"),
+        "gpio_slowdown": have.get("gpio_slowdown", 4),
+        "brightness": have.get("brightness", 60),
+        **{k: have.get(k) or default for k, default in SIZE.items()},
     }
+
+
+def panel_size(new, have):
+    """The display's size from the page, checked, as "panel" has it: only what isn't the usual or is
+    there already. (A page that doesn't say leaves it as it is.)"""
+    size = {k: new.get(k, have.get(k) or default) for k, default in SIZE.items()}
+    for k, (least, most) in SIZE_LIMITS.items():
+        size[k] = int(size[k])
+        if not least <= size[k] <= most:
+            raise ValueError(f"panel: its {k.replace('_', ' ')} is {least} to {most}")
+    size["pixel_mapper"] = str(size["pixel_mapper"]).strip()
+    if not MAPPER_RE.match(size["pixel_mapper"]):
+        raise ValueError(
+            "panel: the arrangement is a pixel mapper's name, like U-mapper or Rotate:90"
+        )
+    w, h = panel.size_of(size)
+    if w < panel.VIEW_W or h < panel.LEAST_H:
+        raise ValueError(f"panel: {w} x {h} in all is too small: a scene needs 64 x 32")
+    return {k: v for k, v in size.items() if v != SIZE[k] or k in have}
 
 
 def save_board(config_path, new, characters=()):
@@ -271,7 +304,12 @@ def save_board(config_path, new, characters=()):
         ("clock", {"size": new["clock_size"], "corner": new["clock_corner"]}, DEFAULTS["clock"]),
         (
             "panel",
-            {"gpio_mapping": new["gpio_mapping"], "gpio_slowdown": slow, "brightness": bright},
+            {
+                "gpio_mapping": new["gpio_mapping"],
+                "gpio_slowdown": slow,
+                "brightness": bright,
+                **panel_size(new, cfg.get("panel", {})),
+            },
             DEFAULTS["panel"],
         ),
     ):

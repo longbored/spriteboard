@@ -36,9 +36,13 @@ from datetime import datetime
 from PIL import Image, ImageDraw
 
 from main import HERE, load_config, local_zone, make_matrix
-from spriteboard import font
+from spriteboard import font, panel
+
+if __name__ == "__main__":  # (the display's size, before anything takes it: panel.py)
+    panel.from_args(HERE / "config.json")
+
 from spriteboard.mario import MarioScene
-from spriteboard.scene import W
+from spriteboard.scene import H, W
 from spriteboard.sheets import load_cast
 
 FPS = 20
@@ -117,6 +121,7 @@ def main():
         "--index", help="with --sheet: also write which level and piece each cell is, as JSON"
     )
     ap.add_argument("--config", default=str(HERE / "config.json"))
+    ap.add_argument("--panel", help="the display's size, e.g. 64x64 (default: the config's)")
     args = ap.parse_args()
 
     import json
@@ -135,7 +140,8 @@ def main():
     if args.sheet:
         cols = 6
         rows = (len(items) + cols - 1) // cols
-        sheet = Image.new("RGB", (cols * 200, rows * 112), (50, 50, 50))
+        cell = 3 * H + 16  # (its picture at 3x, under a line of text)
+        sheet = Image.new("RGB", (cols * 200, rows * cell), (50, 50, 50))
         d = ImageDraw.Draw(sheet)
         for n, item in enumerate(items, 1):
             li, pi = item[0], item[1]
@@ -143,8 +149,8 @@ def main():
             for _ in range(10):
                 img = scene.render(noon, step)
             label(img, str(n))
-            X, Y = ((n - 1) % cols) * 200, ((n - 1) // cols) * 112
-            sheet.paste(img.resize((192, 96), Image.NEAREST), (X, Y + 14))
+            X, Y = ((n - 1) % cols) * 200, ((n - 1) // cols) * cell
+            sheet.paste(img.resize((192, 3 * H), Image.NEAREST), (X, Y + 14))
             text = describe(scene, li, pi)
             d.text((X, Y + 1), f"{n}: {text}"[:32], fill=(255, 255, 0))
         sheet.save(args.sheet)
@@ -157,7 +163,7 @@ def main():
                     "game": scene.levels[li].game,
                     "piece": pi,
                     "label": describe(scene, li, pi),
-                    "box": [((n - 1) % cols) * 200, ((n - 1) // cols) * 112 + 14, 192, 96],
+                    "box": [((n - 1) % cols) * 200, ((n - 1) // cols) * cell + 14, 192, 3 * H],
                 }
                 for n, (li, pi) in enumerate(items, 1)
             ]
@@ -231,7 +237,7 @@ def main():
 
         img = scene.render(datetime.now(tz), step)
         label(img, str(i + 1))
-        canvas.SetImage(img)
+        canvas.SetImage(panel.on_panel(img, (matrix.width, matrix.height)))
         canvas = matrix.SwapOnVSync(canvas)
         time.sleep(max(0.0, step - (time.monotonic() - frame_start)))
 

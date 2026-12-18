@@ -24,6 +24,13 @@ into each, and audits each the way tools/check_scenes.py does; its results are a
 /api/tour, and "show his reasoning" lists what the hero decided, from Hero.notes.
 """
 
+from pathlib import Path
+
+from spriteboard import panel
+
+if __name__ == "__main__":  # (the display's size, before anything takes it: panel.py)
+    panel.from_args(Path(__file__).resolve().parent / "config.json")
+
 from studio.server import main
 
 if __name__ == "__main__":

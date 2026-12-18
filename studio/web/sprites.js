@@ -890,7 +890,7 @@
     const r = replay;
     const scenes = r && r.scenes ? r.scenes : [];
     return `<div class="sp-replay">
-        <canvas id="f-replay" width="${64 * RS}" height="${32 * RS}" title="Click to pause or play"></canvas>
+        <canvas id="f-replay" width="${window.PANEL.w * RS}" height="${window.PANEL.h * RS}" title="Click to pause or play"></canvas>
         <div class="sp-tl" id="f-tl">${r && r.segments ? r.segments.map((g) =>
           `<div class="seg" data-state="${esc(g.state)}" style="flex: ${g.n}; ${g.state ? `background: ${stateColor(g.state)}` : ""}"
             title="${esc(g.state || "not on the panel")}: ${(g.n * r.dt).toFixed(1)} s">${g.n * r.dt > 0.6 ? esc(g.state || "") : ""}</div>`).join("")

@@ -71,6 +71,10 @@
       el("input", { type: "checkbox", value: n, checked: b.cast.length ? b.cast.includes(n) : true }),
       n.replace(/^smb1_/, "")[0].toUpperCase() + n.replace(/^smb1_/, "").slice(1)])) : [el("span", { className: "small", textContent: "no characters.json" })]));
     $("st-sprites").value = b.sprites_dir;
+    $("st-cols").value = b.cols; $("st-rows").value = b.rows;
+    $("st-chain").value = b.chain_length; $("st-parallel").value = b.parallel;
+    $("st-mapper").value = b.pixel_mapper;
+    showFit();
     $("st-gpio").replaceChildren(...c.gpio_mappings.map((k) => el("option", { value: k, textContent: k })));
     $("st-gpio").value = b.gpio_mapping;
     $("st-slow").value = b.gpio_slowdown;
@@ -126,6 +130,30 @@
     }
   }
 
+  // the whole display's size, and how the scene fits it (as spriteboard/panel.py has it)
+  function showFit() {
+    const n = (id) => Math.round(+$(id).value) || 0;
+    const cols = n("st-cols"), rows = n("st-rows"), chain = n("st-chain");
+    let w = cols * chain, h = rows * n("st-parallel");
+    for (const m of $("st-mapper").value.split(";")) {
+      const [name, arg] = m.trim().toLowerCase().split(":");
+      if (name === "u-mapper") [w, h] = [Math.floor(w / 2), h * 2];
+      else if (name === "v-mapper") [w, h] = [cols, rows * chain];
+      else if (name === "rotate" && ["90", "270", "-90"].includes((arg || "").trim())) [w, h] = [h, w];
+    }
+    const scale = Math.max(1, Math.min(Math.floor(w / 64), Math.floor(h / 32)));
+    const tall = Math.max(32, Math.min(Math.floor(h / scale), 64));
+    const fits = w >= 64 && h >= 32, [sw, sh] = [64 * scale, tall * scale], now = window.PANEL.display;
+    $("st-fit").textContent = !fits ? `${w} × ${h} LEDs in all: too small. A scene needs 64 × 32.`
+      : `${w} × ${h} LEDs in all. The scene is 64 × ${tall}` +
+        (scale > 1 ? `, each of its pixels ${scale} × ${scale} LEDs` : "") +
+        (tall > 32 ? `, showing ${tall - 32} px more above than on a 64 × 32` : "") +
+        (sw < w || sh < h ? `, with black round it (${[w - sw && `${w - sw} across`, h - sh && `${h - sh} down`].filter(Boolean).join(", ")})` : "") + "." +
+        (now[0] !== w || now[1] !== h ? ` This studio is showing ${now[0]} × ${now[1]}: restart it after saving to see the new size here.` : "");
+    $("st-fit").classList.toggle("dirty", !fits);
+  }
+  for (const id of ["st-cols", "st-rows", "st-chain", "st-parallel", "st-mapper"]) $(id).addEventListener("input", showFit);
+
   // --- saving ----------------------------------------------------------------------------
 
   $("st-bright").addEventListener("input", () => { $("st-bright-n").textContent = $("st-bright").value + "%"; });
@@ -139,6 +167,8 @@
       clock_size: $("st-clock-size").value, clock_corner: $("st-clock-corner").value,
       dark: $("st-dark-on").checked ? [$("st-dark-from").value, $("st-dark-to").value] : [],
       gpio_mapping: $("st-gpio").value, gpio_slowdown: +$("st-slow").value, brightness: +$("st-bright").value,
+      cols: +$("st-cols").value, rows: +$("st-rows").value, chain_length: +$("st-chain").value,
+      parallel: +$("st-parallel").value, pixel_mapper: $("st-mapper").value.trim(),
     };
     if (S.choices.timezones.length && board.timezone && !S.choices.timezones.includes(board.timezone)) {
       return status("st-board-status", `${board.timezone} isn't a timezone (e.g. Europe/London)`, "err");

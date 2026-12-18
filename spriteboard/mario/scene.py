@@ -150,7 +150,7 @@ class MarioScene(Scene):
             return floating.row(
                 self._rise,
                 self.float_t,
-                self.stage.top - floating.SURFACE_BASE,
+                self.stage.view_top - floating.SURFACE_BASE,
             )
         return floating.row(self._rise, self.float_t)
 
@@ -178,7 +178,7 @@ class MarioScene(Scene):
             if "tide" in water
             else water["offset"]
         )
-        return water["y0"] + off - self.stage.top
+        return water["y0"] + off - self.stage.view_top
 
     def _floating_top(self):
         """Hero.water_top on a floating level or under an SMW water overlay: px over the ground of the surface

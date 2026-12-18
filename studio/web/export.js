@@ -1,12 +1,12 @@
 // The Live page's exports: a frame as an SVG, a run of frames as an animated GIF.
 //
-// Both are drawn from the panel's own frames (64×32 RGB, as the server sends them) in
+// Both are drawn from the panel's own frames (RGB, as the server sends them) in
 // the Look picked under the panel: LEDs (round), pixels with gaps, or plain pixels.
 // The GIF is drawn without smoothing, so its colors are exactly the frames' colors
 // and black; it's written here (GIF89a, LZW), with no library. At ×1 both are the bare
-// 64×32 pixels, whatever the Look.
+// scene's pixels, whatever the Look.
 (() => {
-  const W = 64, H = 32;
+  const { w: W, h: H } = window.PANEL;
 
   // --- SVG --------------------------------------------------------------------------
 

@@ -9,7 +9,7 @@ exits, nets and grinder_line are the whole level's) and answered on the panel.
 import math
 from dataclasses import dataclass, field
 
-from ..scene import GROUND_Y, W
+from ..scene import ABOVE, GROUND_Y, W
 from ..sprites import Sprite
 from .common import FEET, HERO_W, STAND_MAX, STAND_MIN, edge_gap
 
@@ -60,6 +60,12 @@ class Stage:
     enemies: dict = field(default_factory=dict)  # {kind: how often}, all told
     adds: dict = field(default_factory=dict)  # ...what the level and it add to the group's pool
     held: list = field(default_factory=list)  # ...and what they hold back
+
+    @property
+    def view_top(self):
+        """The map row at the panel's top: `top`, which is picked for a 32 px tall panel, or as
+        many rows over it as this one's taller."""
+        return self.top - ABOVE
 
     @property
     def key(self):
@@ -138,9 +144,13 @@ class Stage:
         if not self.grinder_line:
             return None
         x0, x1, y = self.grinder_line
-        if x1 < self.x + 8 or x0 > self.x + W - 8 or not self.top <= y < self.top + GROUND_Y:
+        if (
+            x1 < self.x + 8
+            or x0 > self.x + W - 8
+            or not self.view_top <= y < self.view_top + GROUND_Y
+        ):
             return None
-        return GROUND_Y - (y - self.top) - 16
+        return GROUND_Y - (y - self.view_top) - 16
 
     def net(self):
         """The fence a net Koopa can climb here: (left, right, lift) on the panel, lift how
@@ -150,10 +160,10 @@ class Stage:
         found = []
         for x0, x1, y in self.nets:
             left, right = x0 - self.x, x1 - self.x
-            if not self.top <= y < self.top + GROUND_Y or right < 4 or left > W - 5:
+            if not self.view_top <= y < self.view_top + GROUND_Y or right < 4 or left > W - 5:
                 continue
             if left <= 0 or right >= W - 1:
-                found.append((left, right, GROUND_Y - 1 - (y - self.top)))
+                found.append((left, right, GROUND_Y - 1 - (y - self.view_top)))
         found.sort(key=lambda n: not (n[0] <= 0 and n[1] >= W - 1))
         return found[0] if found else None
 

@@ -15,7 +15,7 @@ from PIL import Image
 
 from .. import font
 from ..catalog import VARIANTS, Catalog, game_of
-from ..scene import H, W
+from ..scene import ABOVE, H, W
 from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme
 from ..sprites import Sprite
 from .enemies import enemy_class
@@ -414,7 +414,8 @@ class Theme:
             night=night,
             dark=art.get("dark", False),
             outlines=around["outlines"],
-            surface=around["surface"],
+            # (picked as a row of a 32 px tall panel)
+            surface=None if around["surface"] is None else around["surface"] + ABOVE,
             waterfall=bool(around["waterfall"]),
             floating=floating,
             # (the map y of the water's highest and lowest: floating.py)

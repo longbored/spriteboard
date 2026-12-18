@@ -1,6 +1,6 @@
 # Sprite Board
 
-A Mario clock for a 64×32 RGB LED panel and a Raspberry Pi.
+A Mario clock for an RGB LED panel (64×32 or bigger) and a Raspberry Pi.
 
 Mario or Luigi wanders through scenes from *Super Mario Bros.*, *Super Mario
 Bros. 3* and *Super Mario World*, dealing with whatever comes along. The clock

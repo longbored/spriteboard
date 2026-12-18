@@ -15,6 +15,7 @@ import site_settings  # (tools/site_settings.py)
 from PIL import Image
 
 from main import HERE, load_config
+from spriteboard import panel
 from spriteboard.mario.theme import NotEnough
 from spriteboard.scene import H, W
 from spriteboard.sheets import find_sheet, use_sheets
@@ -142,6 +143,13 @@ class Handler(SimpleHTTPRequestHandler):
             frames = self.board.frames(n, skip)
             return self._json({"gen": gen, "w": W, "h": H, "fps": FPS, "frames": frames})
 
+    def _panel(self, q):
+        """The scene's size, and the display's, for the pages that draw them: a script, run
+        before theirs."""
+        w, h = panel.current()
+        says = json.dumps({"w": W, "h": H, "display": [w, h], "scale": panel.fit(w, h)[1]})
+        return self._send(f"window.PANEL = {says};\n".encode(), "text/javascript")
+
     def _sprites(self, q):
         state = sprites.state()
         b = self.board
@@ -252,6 +260,7 @@ GETS = {
     "/api/tour": lambda h, q: h._with_board(Board.tour_state),
     "/api/frames": Handler._frames,
     "/api/settings": Handler._settings,
+    "/panel.js": Handler._panel,
     # the Sprites tab
     "/api/sprites": Handler._sprites,
     "/api/oneup": Handler._oneup,
@@ -315,6 +324,7 @@ def main(about=__doc__):
         description=about, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     ap.add_argument("--config", type=Path, default=HERE / "config.json")
+    ap.add_argument("--panel", help="the display's size, e.g. 64x64 (default: the config's)")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to open it to the network")
     ap.add_argument(

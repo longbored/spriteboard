@@ -20,7 +20,11 @@ key it doesn't know. Every key is optional:
 - `dark`: hours when the panel is blank, e.g. `["23:00", "06:30"]`
 - `panel`: the rpi-rgb-led-matrix driver's options: `gpio_mapping` (`"adafruit-hat"`
   by default; `"regular"` for a panel wired straight to the GPIO), `gpio_slowdown`
-  (4: lower for older Pis, higher if the picture flickers) and `brightness` (1-100, 60)
+  (4: lower for older Pis, higher if the picture flickers) and `brightness` (1-100, 60). Its size is here too:
+  `cols` and `rows` (64 and 32) are one panel's; `chain_length` and `parallel` (1 and 1)
+  how many are wired in a chain, and how many chains; `pixel_mapper` how they're
+  arranged, if not in a plain row (`"U-mapper"`, `"V-mapper"`, `"Rotate:90"`). See
+  [Other sizes of display](#other-sizes-of-display)
 
 Where the board runs is in `.env` (not committed either; `.env.example` has
 every key), for the Settings page and `tools/site_settings.py`:
@@ -62,8 +66,8 @@ The same from a terminal:
 
 ## On the Pi
 
-What you need: a Raspberry Pi (a 3, 4 or Zero 2 W), a 64×32 HUB75 RGB LED
-panel, and a way to wire it, such as the Adafruit RGB Matrix HAT or Bonnet
+What you need: a Raspberry Pi (a 3, 4 or Zero 2 W), a HUB75 RGB LED
+panel (64×32 or bigger), and a way to wire it, such as the Adafruit RGB Matrix HAT or Bonnet
 (`gpio_mapping: "adafruit-hat"`, the default) or the plain GPIO wiring
 (`"regular"`); and a 5 V supply big enough for the panel.
 
@@ -124,6 +128,25 @@ Then open `http://raspberrypi.local:8890`. Set `STUDIO_TOKEN` in the Pi's `.env`
 first (in the Settings page, from a browser on the Pi, or by hand): without it,
 other machines can look but not change anything. The studio draws the board in
 the browser, not on the panel, so the two run side by side.
+
+### Other sizes of display
+
+Set the size on the studio's Settings page (or in `config.json`), then restart the
+board and the studio: both take it as they start. To try one without saving it, run
+`.venv/bin/python studio.py --panel 64x64` (`main.py` and `demo.py` take it too).
+
+A scene is always 64 px across, and 32 to 64 down; a taller one shows more of the
+level above him. It's drawn as big as fits in whole steps, with black round what's left:
+
+| Display | The scene | Each of its pixels |
+|---|---|---|
+| 64×32 | 64×32 | 1 LED |
+| 64×64 | 64×64 | 1 LED |
+| 128×64 | 64×32 | 2×2 LEDs |
+| 128×128 | 64×64 | 2×2 LEDs |
+| 128×32 | 64×32, black either side | 1 LED |
+
+The smallest is 64×32.
 
 ### Sharing the panel
 

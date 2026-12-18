@@ -7,7 +7,7 @@
 // are dropped, so a change shows at once.
 (() => {
   const $ = (id) => document.getElementById(id);
-  const W = 64, H = 32, FPS = 20;
+  const { w: W, h: H } = window.PANEL, FPS = 20;
   const QUEUE_SECONDS = 0.4, BATCH = 8;
 
   const canvas = $("panel");
@@ -83,6 +83,7 @@
   }
 
   // the home page's small panel: the same frames, as LEDs, a fixed size
+  $("home-panel").height = $("home-panel").width * H / W;
   const homeCanvas = $("home-panel"), hctx = homeCanvas.getContext("2d");
   let homeMask = null;
   function drawHome(frame) {

@@ -7,7 +7,7 @@ import random
 
 from PIL import ImageOps
 
-from ...scene import GROUND_Y, H, W
+from ...scene import ABOVE, GROUND_Y, H, W
 from ..common import (
     SLOWDOWN,
     _check,
@@ -677,7 +677,13 @@ class Thwomp(Passer):
         Frames("fall", "angry, falling and landed (without it: its calm face)", many=False),
     )
     SETTINGS = (
-        Setting("hang", 8, "px", "how far up it hangs (its bottom), before it falls", game=PANEL),
+        Setting(
+            "hang",
+            8,
+            "px",
+            "how far up it hangs (its bottom), before it falls (on a 32 px tall panel: as much higher as it's taller)",
+            game=PANEL,
+        ),
         Setting("gap", (4, 10), "px", "how far off him it comes down", game=PANEL),
         Setting("look", 24, "frames", "it looks at him this long before it falls", game=PANEL),
     )
@@ -695,7 +701,8 @@ class Thwomp(Passer):
             return None
         x = random.choice(spots)
         gf = 1 / (60 * SLOWDOWN)
-        pts = thwomp_path(x, cls.set(frames, scene, "hang"), cls.set(frames, scene, "look"))
+        hang = cls.set(frames, scene, "hang") + ABOVE  # (as near the top on a taller panel)
+        pts = thwomp_path(x, hang, cls.set(frames, scene, "look"))
 
         def path(t):
             return pts[min(int(t / gf), len(pts) - 1)]

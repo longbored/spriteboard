@@ -113,7 +113,7 @@ def test_what_is_saved_is_what_the_page_shows_next(tmp_path):
     f = tmp_path / "config.json"
     new = {**BOARD, "clock_size": "large", "clock_corner": "top-center", "brightness": 35}
     st.save_board(f, new)
-    assert st.board_settings(f) == new
+    assert st.board_settings(f) == {**st.SIZE, **new}
 
 
 @pytest.mark.parametrize(

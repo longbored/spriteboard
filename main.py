@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sprite board: Mario level scenes and a clock for a 64x32 LED panel.
+"""Sprite board: Mario level scenes and a clock for an LED panel (64x32, or bigger).
 
 On the Pi this drives the panel through rpi-rgb-led-matrix. Anywhere else it
 falls back to RGBMatrixEmulator (see emulator_config.json; the browser adapter
@@ -19,12 +19,17 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from spriteboard.mario import MarioScene
-from spriteboard.mario.theme import NotEnough
-from spriteboard.scene import ClockScene, H, W
-from spriteboard.sheets import cast_names, load_cast, sprites_dir, use_sheets
+from spriteboard import panel
 
 HERE = Path(__file__).resolve().parent
+if __name__ == "__main__":  # (the display's size, before anything takes it: panel.py)
+    panel.from_args(HERE / "config.json")
+
+from spriteboard.mario import MarioScene
+from spriteboard.mario.theme import NotEnough
+from spriteboard.scene import ClockScene
+from spriteboard.sheets import cast_names, load_cast, sprites_dir, use_sheets
+
 log = logging.getLogger("spriteboard")
 
 
@@ -55,12 +60,16 @@ def make_matrix(cfg):
         from rgbmatrix import RGBMatrix, RGBMatrixOptions
     except ImportError:
         from RGBMatrixEmulator import RGBMatrix, RGBMatrixOptions
-    panel = cfg.get("panel", {})
+    have = cfg.get("panel", {})
     o = RGBMatrixOptions()
-    o.rows, o.cols = H, W
-    o.hardware_mapping = panel.get("gpio_mapping", "adafruit-hat")
-    o.gpio_slowdown = panel.get("gpio_slowdown", 4)
-    o.brightness = panel.get("brightness", 60)
+    o.rows, o.cols = int(have.get("rows") or panel.ROWS), int(have.get("cols") or panel.COLS)
+    o.chain_length = int(have.get("chain_length") or 1)
+    o.parallel = int(have.get("parallel") or 1)
+    if have.get("pixel_mapper"):
+        o.pixel_mapper_config = have["pixel_mapper"]
+    o.hardware_mapping = have.get("gpio_mapping", "adafruit-hat")
+    o.gpio_slowdown = have.get("gpio_slowdown", 4)
+    o.brightness = have.get("brightness", 60)
     return RGBMatrix(options=o)
 
 
@@ -94,6 +103,7 @@ def main():
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     ap.add_argument("--config", type=Path, default=HERE / "config.json")
+    ap.add_argument("--panel", help="the display's size, e.g. 64x64 (default: the config's)")
     ap.add_argument("--time", help="start the clock at HH:MM (preview)")
     ap.add_argument("--date", help="pretend it's YYYY-MM-DD (preview)")
     ap.add_argument("--speed", type=float, default=1.0, help="clock speed multiplier (preview)")
@@ -142,8 +152,8 @@ def main():
         frames = int(args.warmup * args.fps)
         for _ in range(frames):
             img = scene.render(now, step)
-        img = scene.render(now, step)
-        img.resize((W * 10, H * 10), resample=0).save(args.snapshot)
+        img = panel.on_panel(scene.render(now, step))
+        img.resize((img.width * 10, img.height * 10), resample=0).save(args.snapshot)
         print(f"wrote {args.snapshot}")
         return
 
@@ -168,7 +178,7 @@ def main():
             canvas = matrix.SwapOnVSync(canvas)
             time.sleep(1)
             continue
-        canvas.SetImage(img)
+        canvas.SetImage(panel.on_panel(img, (matrix.width, matrix.height)))
         canvas = matrix.SwapOnVSync(canvas)
         time.sleep(max(0.0, step - (time.monotonic() - real)))
 

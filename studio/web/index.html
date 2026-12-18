@@ -27,7 +27,7 @@
   <div class="home-wrap">
     <section class="home-hero">
       <div class="home-mark"><span data-wordmark="10"></span><span class="home-studio">Studio</span></div>
-      <p class="home-lede">Scenes from Super Mario Bros., SMB3 and Super Mario World on a 64×32 LED panel:
+      <p class="home-lede">Scenes from Super Mario Bros., SMB3 and Super Mario World on an LED panel:
         Mario or Luigi walking through the games' levels, dealing with whatever comes along, a small clock in the corner.
         This is where the board is watched, its scenes cut, its sprites placed, its moves tuned and its settings kept.</p>
     </section>
@@ -96,6 +96,17 @@
             <span class="small">Where your sprite sheets are (~ works). The paths in sheets.json are inside it. Blank: spriteboard/sprites.</span></div>
         </fieldset>
         <fieldset><legend>Panel</legend>
+          <div class="st-field"><label for="st-cols">One panel's size</label>
+            <span class="st-controls"><input id="st-cols" type="number" min="16" max="256" step="8" aria-label="Columns"> × <input id="st-rows" type="number" min="16" max="128" step="8" aria-label="Rows"> LEDs</span>
+            <span class="small">Across and down, as it's sold: 64 × 32, 64 × 64, 128 × 64...</span></div>
+          <div class="st-field"><label for="st-chain">How many</label>
+            <span class="st-controls"><input id="st-chain" type="number" min="1" max="12" step="1" aria-label="Panels in a chain"> in a chain, <input id="st-parallel" type="number" min="1" max="3" step="1" aria-label="Chains"> chain(s)</span>
+            <span class="small">For a display made of several panels: each wired to the next, side by side, and how many such rows.</span></div>
+          <div class="st-field"><label for="st-mapper">Arrangement</label>
+            <input id="st-mapper" placeholder="as wired" spellcheck="false" list="st-mappers">
+            <datalist id="st-mappers"><option value="U-mapper"><option value="V-mapper"><option value="Rotate:90"><option value="Rotate:180"><option value="Rotate:270"></datalist>
+            <span class="small">The driver's pixel mapper, if the panels aren't in a plain row: U-mapper for a chain folded back under itself (two 64 × 32 make a 64 × 64), V-mapper for one stacked down, Rotate:90 for a display turned on its side.</span></div>
+          <p class="small" id="st-fit"></p>
           <div class="st-field"><label for="st-gpio">GPIO mapping</label>
             <select id="st-gpio"></select>
             <span class="small">How the panel is wired to the Pi: adafruit-hat for the Adafruit RGB Matrix HAT or Bonnet, regular for wires straight to the GPIO pins.</span></div>
@@ -419,6 +430,7 @@
   </section>
 </main>
 
+<script src="panel.js"></script>
 <script src="requests.js"></script>
 <script src="shared.js"></script>
 <script src="scene-list.js"></script>

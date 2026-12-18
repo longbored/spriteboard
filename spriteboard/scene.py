@@ -2,13 +2,16 @@
 
 A theme (the Mario theme, spriteboard/mario) draws the scene itself in
 `render(now, dt)`, which advances the animation by dt real seconds and returns
-a 64x32 RGB image; `now` is the (possibly simulated) local time the clock shows.
+a WxH RGB image; `now` is the (possibly simulated) local time the clock shows.
 """
 
-from . import font
+from . import font, panel
 
-W, H = 64, 32
-GROUND_Y = 25  # first ground row; sprites stand on row 24
+# The scene's size: 64 wide, and as tall as the panel has room for (panel.py): 32, to 64. A
+# taller one shows more above; the ground is the same 7 rows at its foot.
+W, H = panel.VIEW_W, panel.fit(*panel.current())[0]
+ABOVE = H - panel.LEAST_H  # rows more than the 32 a scene is picked by (mario.json's "top")
+GROUND_Y = H - 7  # first ground row; sprites stand on the one above
 CLOCK_COLOR = (255, 236, 190)
 
 
