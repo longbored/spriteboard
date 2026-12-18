@@ -12,7 +12,8 @@ each feature; this is the overview.
   the studio's Settings page or `tools/site_settings.py`; see SETUP.md.
 - **What:** the Mario theme, with all three games shuffled together (all of
   them is the default: `config.json`'s `games` picks fewer), in scenes that are
-  64×32 windows of the stage maps.
+  64×32 windows of the stage maps. The enemies it handles: 12 kinds from SMB1,
+  33 from SMB3 and 53 from SMW (`mario.json`'s `enemies`).
 
 ## How it's put together
 
