@@ -138,85 +138,56 @@ the user's check.
 
 ## Still open
 
-- **More castle and ghost house enemies:** what the game puts there that we
-  don't draw yet (from the Lunar Magic table, most common first). Castles:
-  Ball 'n' Chains, Thwomps, the wooden spike pillars, Sparky, falling spikes,
-  the free Grinder, Bouncin' Chucks, Ninjis, Hotheads. Ghost houses: Eeries
-  (straight and wavy), floating spike balls, Big Boos, Boo Blocks. Para-Goombas
-  are also in Donut Plains 4, and both parachuters in Chocolate Island 5's main
-  part, neither of which has a scene yet.
-- **Mario on the fence (an idea):** a scene that's fence from top to bottom,
-  with Mario climbing it himself and dealing with the net Koopas there
-  (in the game he punches them through the fence from the other side).
-- **A stunned Bob-omb blinks** in the game (the sheet has the frames); ours
-  doesn't yet.
-- **SMB1 and SMB3 tuning:** filled in from smbdis and the SMB3 disassemblies
-  (captainsouthbird, segaloco): Mario's speeds, jump gravities, stomp bounce and
-  step rates, the star, enemy gravity, shells, squish times, swimmers, Boos and
-  the Rocky Wrench. Not yet: SMB3's skid dust, the Blooper's pushes, swimming
-  Cheep-Cheeps' wobble, a Koopa waking up in its shell (he always kicks it
-  first, so it never shows), and SMB3's airship minute (up to 0.6 s late).
-- **Pipes to leave by:** the exit works (tested on a Koopaling pipe), but no
-  scene has a pipe with its mouth at the floor. Add `"exits"` to a level that
-  has one.
-- **Red doors:** none in the current scenes. A door is a door either way: he
-  looks up at it (the player presses up), then the fade.
-- **Candles:** the castle-pillar backgrounds (A11 to A15) have the game's own
-  candles: a white candle in a sconce with a ring of glow over it, the ring the
-  game's animated "candle glow" (1-2-3-2). Only Ludwig's Castle (1/3) frames
-  one. The Arches background with
-  its torches (A17) isn't used by any scene.
-- **Berries:** they play 1-2-3-2-1 as the sheet says. (The game steps four
-  berry graphics, 1-2-3-4, but the rip has three.)
+Most important first. What's done is in BEHAVIOR.md.
+
+### The clock
+
+- **SMB3's airship minute** can land up to 0.6 s late.
+
+### Enemies not drawn yet
+
+- **SMW castles** (from the Lunar Magic table, most common first): Ball 'n' Chains,
+  Thwomps, the wooden spike pillars, Sparky, falling spikes, the free Grinder,
+  Bouncin' Chucks, Ninjis, Hotheads.
+- **SMW ghost houses:** floating spike balls, Big Boos, Boo Blocks.
+- **SMB3:** the Blooper that shoots its babies out (7-4's water, 6-9's
+  underground) and the Heavy Bro (4-3, the Hand Trap).
+
+### SMB3 moves that aren't the game's yet
+
+From the disassemblies (captainsouthbird-smb3, segaloco-smb3):
+
+- Skid dust, a Blooper's pushes, and the Micro-Goombas slowing his walk.
+- A swimming Cheep-Cheep's wobble; the green one turning back 48 px either side
+  of where it started (here it swims straight across).
+- The fortresses' own enemy outlines (dark red and brown).
+
+### Things the board can do that no scene uses
+
+- **Pipes and red doors to leave by:** the exit works (tested on a Koopaling
+  pipe), but no scene has a pipe with its mouth at the floor, or a red door.
+  The scene picker doesn't edit `exits` or `pipes` yet: they're hand-edited in
+  `mario.json`.
+- **Enemies with no scene to be in:** Para-Goombas in SMW's Donut Plains 4, both
+  parachuters in Chocolate Island 5's main part, and SMB3's Cheep-Cheeps in 2-4,
+  3-4 and 5-2.
+- **The Arches background** (SMW's A17) and its torches.
+
+### Ideas
+
+- **Mario on the fence:** a scene that's fence from top to bottom, with Mario
+  climbing it himself and dealing with the net Koopas there (in the game he
+  punches them through the fence from the other side).
+
+### Limits we live with
+
 - **Tall enemies:** Mario goes briefly off the top of the panel landing on a
   Koopa, Rex or Dry Bones, and a green Paratroopa is mostly out of view as it
-  bounces over him; the panel's 25 rows above the ground can't fit more.
-- **The scene picker** doesn't edit `exits` or `pipes`. Those are hand-edited
-  in `mario.json`.
-- **Water and ice in SMB3** (from captainsouthbird-smb3, prg008):
-  - Wading: 3-Hammer Bros. 2 & 3 and 7-2, the water from row 8 (the top of
-    the water tiles). A jump is a stroke out of the surface; coming back in,
-    he stops dead and sinks with swim frames; a splash each way.
-  - Waterfall: 4-1 (x 800). The extra pull (1.5/16 a frame, up to $3C), so
-    he climbs in strokes of about 13 px and is pushed down fast; the spray on
-    his head; no bubbles; enemies there aren't in water.
-  - Ice: 6-1, 6-2, 6-5, 6-9 and 6-Fortress 2 whole levels; 6-10's second scene
-    from x 32 to 64 only, its first all of it; 6-7's x 2144. The game's two
-    grades (snow tops a little slippery, ice blocks very) are one here.
-  - Not flagged: 6-3's frosty green floor and 6-7's first scene's wood blocks (not
-    slippery in the game).
-- **SMB3 enemy outlines** (captainsouthbird-smb3, prg027 `PalSet_*` and each
-  level's `LEVEL2_OBJPAL_*`): teal ($0C for $0F) in 1-5's underground scene,
-  2-Pyramid's two inside scenes, 2-Fortress, 4-3, 5-2, 6-5, 7-1, 7-5, 8-1, 8-2
-  and the 8 Hand Traps 1 and 2. Every enemy in those levels (Goombas, Koopas,
-  Boos, Dry Bones) uses sprite palettes 1–3, the ones that turn teal; sprite
-  palette 0 only does in Plains levels (7-5, 8-1), where Mario's own black
-  would turn teal too: he isn't recolored. Not done: the fortresses' own
-  sprite palette (dark red $06 and brown $07 outlines in two of its three
-  enemy palettes) and the airship boss rooms (not among our scenes); its
-  palette 2 is drawn though, as the green Cheep-Cheep's light blue in 3-Fortress
-  1 and 2's water rooms (`"indoor": "castle"` there picks the sheet's own light
-  blue frames).
-- **SMB3 Cheep-Cheeps** (`OBJ_GREENCHEEP`, $77, prg004): every ordinary Cheep-Cheep
-  uses sprite palette 1 (red), the green one palette 2, so its color is the
-  level's: green, teal-outlined (6-6's underground water, `LEVEL2_OBJPAL_09` in
-  the Hills set) or light blue (the fortress set's $2C). With its `Var1` set the
-  same object is the Spike Cheep (the spiky black fish: palette 2's black and
-  green), which only 7-4's water section sends (Level_Event 2, prg005): in from
-  either edge, $08 rightwards and -$10 leftwards on the screen. Green ones swim
-  in 2-2, 3-9, the World 3 fortresses and 6-6's water scenes (each scene's own
-  `"enemies"`), and in all of 3-5 with Bloopers; 7-4 has Spike Cheeps and
-  Bloopers. Differs: the game's green one turns back 48 px either side of
-  where it started (here it swims straight across, like the red one), and both
-  bob 4 px each way (1 here: more would take them off the top). Not added:
-  2-4, 3-4 and 5-2 have one each, in water not among our scenes.
-- **SMB3's throwers and winged Goombas** (captainsouthbird-smb3, prg002-004,
-  prg007): what's done is in BEHAVIOR.md. Checked in the disassembly: a Blooper's
-  babies do hurt Mario (`SObj_PlayerCollide`); Spike's ball flies level (no
-  gravity, `SpecialObj_Data` 0); a Para-Beetle never dives (it flies straight,
-  sagging a little when stood on); a Ptooie's ball has no collision of its own
-  (here it's still kept clear of). Not done: the Blooper that shoots its
-  babies out (7-4's water, 6-9's underground), the Heavy Bro (4-3, the Hand
-  Trap), riding a Para-Beetle, and the Micro-Goombas slowing his walk. The
-  Ptooie's ball is mostly above the panel (the plant, 23 px, fills most of its height).
-
+  bounces over him: the panel's 25 rows above the ground can't fit more. A
+  Ptooie's ball is mostly above the panel too.
+- **Cheep-Cheeps** bob 1 px each way, not the game's 4 (more would take them off
+  the top).
+- **Berries** play 1-2-3-2-1: the game has four graphics, the rip three.
+- **SMB3's ice:** the game's two grades (snow tops a little slippery, ice blocks
+  very) are one here.
+- **A Koopa waking up in its shell** never shows: he always kicks it first.
