@@ -1,4 +1,4 @@
 RGBMatrixEmulator==0.20.0
-pillow==10.4.0
+pillow>=10.4,<14
 ruff==0.17.7
 pytest==8.4.2

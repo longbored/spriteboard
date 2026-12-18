@@ -17,6 +17,8 @@ main.home { height: calc(100vh - var(--header-h)); overflow-y: auto; }
 .home-panel { grid-area: panel; display: flex; flex-direction: column; gap: 6px; align-items: center; text-decoration: none; color: var(--muted); }
 #home-panel { display: block; width: 384px; max-width: 100%; height: auto; image-rendering: pixelated; background: #000;
   border-radius: 10px; padding: 10px; box-sizing: content-box; }
+.home-panel[hidden] { display: none; }
+.home-lacking { grid-area: panel; max-width: 404px; box-sizing: border-box; }
 .home-panel:hover #home-panel { outline: 2px solid #f5c542; }
 .home-now { font-size: 12px; max-width: 404px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-cards { grid-area: cards; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }

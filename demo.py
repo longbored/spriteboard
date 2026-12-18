@@ -42,8 +42,9 @@ if __name__ == "__main__":  # (the display's size, before anything takes it: pan
     panel.from_args(HERE / "config.json")
 
 from spriteboard.mario import MarioScene
+from spriteboard.mario.theme import NotEnough
 from spriteboard.scene import H, W
-from spriteboard.sheets import load_cast
+from spriteboard.sheets import load_cast, sprites_dir, use_config
 
 FPS = 20
 
@@ -129,8 +130,12 @@ def main():
 
     cfg = load_config(Path(args.config))
     tz = local_zone(cfg.get("timezone"))
+    use_config(args.config)  # (where the sprite sheets are)
     cast = load_cast()
-    scene = MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast])
+    try:
+        scene = MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast])
+    except NotEnough as e:
+        sys.exit(f"{e} (looked in {sprites_dir()}): see docs/SHEETS.md")
     scene.auto = False
     noon = datetime.now(tz).replace(hour=12, minute=0)
     step = 1 / FPS

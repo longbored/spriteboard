@@ -30,7 +30,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-TZ = ZoneInfo("America/Denver")
+TZ = ZoneInfo("UTC")
 DT = 1 / 30
 MAX_S = 15.0  # s at most an enemy's watched for
 AFTER_S = 1.0  # ...and this long after it's gone

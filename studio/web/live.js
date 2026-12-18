@@ -351,6 +351,8 @@
     // not enough sheets for a scene yet: say so, and where to say which file is which
     $("lacking").hidden = !s.lacking;
     $("live").classList.toggle("lacking", !!s.lacking);
+    $("home-lacking").hidden = !s.lacking;
+    document.querySelector(".home-panel").hidden = !!s.lacking;
     if (s.lacking) {
       $("lacking-why").textContent = s.lacking;
       return;

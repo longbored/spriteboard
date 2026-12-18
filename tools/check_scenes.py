@@ -32,9 +32,9 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import spriteboard.mario as m
 from spriteboard.mario.touch import touching
-from spriteboard.sheets import load_cast
+from spriteboard.sheets import load_cast, use_config
 
-T0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("America/Denver"))
+T0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("UTC"))
 FRESH = None  # each worker's scene as it starts, copied for every run
 
 
@@ -43,7 +43,9 @@ def start(game):
     global FRESH
     random.seed(1)  # (the scene's first clouds are random)
     cast = load_cast()
-    FRESH = m.MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi")], games=[game])
+    FRESH = m.MarioScene(
+        cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast], games=[game]
+    )
     FRESH.auto = False
 
 
@@ -150,8 +152,7 @@ def donut_run(li, pi, trial):
         for _ in range(36 * 30):
             t += 1 / 30
             sc.render(
-                datetime(2026, 11, 24, 12, 0, 1, tzinfo=ZoneInfo("America/Denver"))
-                + timedelta(seconds=t),
+                datetime(2026, 11, 24, 12, 0, 1, tzinfo=ZoneInfo("UTC")) + timedelta(seconds=t),
                 1 / 30,
             )
             if (sc.level_i, sc.stage_i) != (li, pi):
@@ -180,6 +181,7 @@ def job(what):
 
 
 def main():
+    use_config()  # (where the sprite sheets are)
     args = sys.argv[1:]
     game = args[args.index("--game") + 1] if "--game" in args else "SMW"
     if "--game" in args:

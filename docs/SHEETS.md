@@ -10,8 +10,8 @@ anywhere else: a sheet laid out the same way works). The site doesn't take
 scripts, so the downloading is yours, in a browser:
 
 ```bash
-python tools/sheets.py open SMW        # the game's page in your browser (SMB1, SMB3; all three if none)
-python tools/sheets.py status          # what's here, what's missing, what each would add (--all: every sheet)
+.venv/bin/python tools/sheets.py open SMW        # the game's page in your browser (SMB1, SMB3; all three if none)
+.venv/bin/python tools/sheets.py status          # what's here, what's missing, what each would add (--all: every sheet)
 ```
 
 The board's JSON never names a file. Every sheet has an ID
@@ -115,6 +115,9 @@ names the ones it only found round a scene: if one SMB3 redraws is a label, pick
 
 To fix a miss, get the missing tileset sheet in place (the Sheets tab, or
 `sheets.json`) and build again. There's no key to add a tile by hand.
+
+You don't need every game to build: it does the levels whose maps and tilesets are here,
+and leaves the others' scenes as they are.
 
 `SMW/scenes.png`, `SMW/scene-tiles.png`, `SMW/scene-water.png` and `SMB3/scene-tiles.png` (the
 `.../built/...` IDs) aren't downloads: the build makes them (SMW's backgrounds, 128x128 each,

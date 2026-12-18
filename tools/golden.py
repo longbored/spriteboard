@@ -48,9 +48,9 @@ if os.environ.get("PYTHONHASHSEED") != "0":  # set iteration order must not vary
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import spriteboard.mario as m
-from spriteboard.sheets import load_cast
+from spriteboard.sheets import load_cast, use_config
 
-TZ = ZoneInfo("America/Denver")
+TZ = ZoneInfo("UTC")
 DT = 1 / 30
 CAST = load_cast()
 
@@ -252,6 +252,7 @@ def run_all():
 
 
 def main():
+    use_config()  # (where the sprite sheets are)
     args = sys.argv[1:]
     if (
         not args

@@ -15,6 +15,7 @@ way); they're mirrored for walking left.
 """
 
 import json
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -43,7 +44,15 @@ BUILT = {
 # name, so any sprite can come from a file of yours laid out your way (its own sheet,
 # frames, see-through colors, recoloring). See sprite_overrides().
 SPRITES_LOCAL = ROOT / "sprites.json"
-_where = {"dir": SPRITES_DIR, "local": MAP_LOCAL, "map": None, "sprites": SPRITES_LOCAL}
+# The folder the sheets are in, for the programs this one starts (the studio's build, a check's
+# workers): use_sheets() sets it, and they take it from here.
+VAR = "SPRITEBOARD_SPRITES"
+_where = {
+    "dir": Path(os.environ.get(VAR) or SPRITES_DIR),
+    "local": MAP_LOCAL,
+    "map": None,
+    "sprites": SPRITES_LOCAL,
+}
 
 
 class MissingSheet(FileNotFoundError):
@@ -53,12 +62,24 @@ class MissingSheet(FileNotFoundError):
 def use_sheets(sprites_dir=None, local=MAP_LOCAL, sprites=SPRITES_LOCAL):
     """Where the sheets are (the config's "sprites_dir"; spriteboard/sprites if None),
     the map of your names to read over the example's, and your own sprites' entries."""
+    if sprites_dir:
+        os.environ[VAR] = str(Path(sprites_dir).expanduser().resolve())
+    else:
+        os.environ.pop(VAR, None)
     _where.update(
         dir=Path(sprites_dir).expanduser() if sprites_dir else SPRITES_DIR,
         local=Path(local),
         map=None,
         sprites=Path(sprites),
     )
+
+
+def use_config(path=ROOT / "config.json"):
+    """use_sheets() with the folder a config names, for a tool run by itself; one the studio
+    started has the studio's already."""
+    if VAR not in os.environ:
+        path = Path(path)
+        use_sheets(json.loads(path.read_text()).get("sprites_dir") if path.exists() else None)
 
 
 def sprites_dir():

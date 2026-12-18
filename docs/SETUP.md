@@ -73,8 +73,10 @@ panel (64×32 or bigger), and a way to wire it, such as the Adafruit RGB Matrix 
 
 1. Install the driver, [rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix),
    and its Python bindings, as its README says.
-2. Copy this folder over, from your computer (or the Settings page's Deploy, once
-   `.env` says where the Pi is):
+2. Build the scenes on your computer first (the Scenes tab's **Build scenes**, or
+   `.venv/bin/python tools/build_scenes.py`): the level maps stay behind, so the Pi
+   has only what's built. Then copy this folder over (or use the Settings page's Deploy,
+   once `.env` says where the Pi is):
 
    ```bash
    rsync -av --exclude .venv --exclude __pycache__ --exclude .git --exclude .env --exclude emulator_config.json --exclude '/*.png' --exclude 'Stages/' --exclude 'Backgrounds/' --exclude config.json --exclude '.playlist.json*' ./ pi@raspberrypi.local:spriteboard/

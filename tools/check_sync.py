@@ -21,16 +21,17 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from spriteboard.mario import MarioScene, minute_of
-from spriteboard.sheets import load_cast
+from spriteboard.sheets import load_cast, use_config
 
+use_config()  # (where the sprite sheets are)
 GAME = sys.argv[sys.argv.index("--game") + 1] if "--game" in sys.argv else "SMW"
 for hour, label, seed in ((20, "run 1", 3), (11, "run 2", 4)):
     random.seed(seed)
     c = load_cast()
-    sc = MarioScene(cast=[c["smb1_mario"], c["smb1_luigi"]], games=[GAME])
+    sc = MarioScene(cast=[c[n] for n in ("smb1_mario", "smb1_luigi") if n in c], games=[GAME])
     sc.piece_seconds = 90
     sc.director.every = [5, 15]
-    start = datetime(2026, 11, 24, hour, 0, 17, tzinfo=ZoneInfo("America/Denver"))
+    start = datetime(2026, 11, 24, hour, 0, 17, tzinfo=ZoneInfo("UTC"))
     popped = [False]
     orig = sc._clock_pop
 

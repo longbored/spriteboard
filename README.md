@@ -15,12 +15,15 @@ minute.
 
 ## Try it
 
-You need Python 3.11 or so, and the games' sprite sheets. **The sheets aren't
+You need Python 3.11 or newer, and the games' sprite sheets. **The sheets aren't
 included**: download them from The Spriters Resource
 ([SMB](https://www.spriters-resource.com/nes/supermariobros/),
 [SMB3](https://www.spriters-resource.com/nes/supermariobros3/),
 [SMW](https://www.spriters-resource.com/snes/smarioworld/)). You don't need them
-all: the board uses what it finds and leaves out the rest.
+all: the board uses what it finds and leaves out the rest. One level's map, Mario's
+sheet and an enemy's sheet from the same game make a first scene.
+
+In a copy of this repo:
 
 ```bash
 python3 -m venv .venv
@@ -28,8 +31,15 @@ python3 -m venv .venv
 .venv/bin/python studio.py
 ```
 
-Open <http://localhost:8890>. The **Sheets** tab shows which images are missing
-and lets you pick a file for each. [More about sheets](docs/SHEETS.md).
+1. Put the images you download in `spriteboard/sprites/SMB1/`, `SMB3/` and `SMW/`
+   (make the folders). Any names and subfolders will do.
+2. Open <http://localhost:8890>. The **Sheets** tab shows which images are missing
+   and lets you pick a file for each. Ones named and filed as in `sheets.example.json`
+   are found by themselves.
+3. With a game's level maps and tilesets in place, press **Build scenes** in the
+   **Scenes** tab. Scenes show without it, cut from the maps, but a panel's Pi needs them built.
+
+[More about sheets](docs/SHEETS.md).
 
 ## Put it on a panel
 

@@ -234,7 +234,8 @@ async function load() {
   sceneList.reveal(mapList);
   // the hero's stand frame, keyed and turned to face right
   const c = S.characters[g.hero];
-  const sheet = await image(spriteUrl(c.sheet));
+  const sheet = await image(spriteUrl(c.sheet)).catch(() => null);
+  if (!sheet) { hero = null; return; }       // (his sheet isn't here: the preview goes without him)
   const st = c.frames.stand, [fx, fy] = st, [w, h] = st.length === 4 ? st.slice(2) : c.size;
   const t = document.createElement("canvas"); t.width = w; t.height = h;
   const tc = t.getContext("2d");

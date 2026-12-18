@@ -769,7 +769,7 @@ def replay(sc, req):
     sc.goto(*at)
     # (as tools/impact.py's runs: the same seed, the same run)
     sc.fresh_run()
-    t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("America/Denver"))
+    t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("UTC"))
     clock = [0.0]
 
     def step():
