@@ -42,7 +42,7 @@ from .risers import Koopaling, RockyWrench
 from .shells import BobOmb, Galoomba, Koopa, ParaBobOmb, ParaGaloomba, Rex, Shelled
 from .throwers import Chuck, Magikoopa
 from .troopas import FlyingTroopa, HoppingTroopa, SweepingTroopa
-from .walkers import BonyBeetle, DryBones, MontyMole, Walker
+from .walkers import BonyBeetle, DryBones, LilSparky, MontyMole, Walker
 
 CLASSES = (
     Walker,
@@ -69,6 +69,7 @@ CLASSES = (
     Paratroopa,
     DryBones,
     MontyMole,
+    LilSparky,
     Magikoopa,
     Chuck,
     RockyWrench,

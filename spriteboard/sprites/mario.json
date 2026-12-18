@@ -4887,8 +4887,10 @@
             "family": "mega_mole"
         },
         "smw_lil_sparky": {
+            "_comment": "SMW Lil Sparky (sprite A5): crawls along the floor at the hero and on past (1 px a frame); it can't be stomped, so he hops it (walkers.py)",
             "sheet": "smw/enemies/fireball-enemies",
             "size": [16, 16],
+            "behavior": "sparky",
             "frames": {
                 "walk": [
                     [112, 24],

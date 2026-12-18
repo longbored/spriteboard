@@ -6,7 +6,16 @@ import math
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import SAFE_GAP, arc, edge_gap, fit_height, frames, game_rise, launch, slowed
+from ..common import (
+    SAFE_GAP,
+    arc,
+    edge_gap,
+    fit_height,
+    frames,
+    game_rise,
+    launch,
+    slowed,
+)
 from ..dodge import Body
 from ..settings import PANEL, Frames, Setting, Tune
 from .base import SKIP, THROWING, Enemy, arrive_a_way_off
@@ -466,3 +475,61 @@ class MontyMole(Enemy):
             ch = self.frames["wall_chunk" if self.wall and "wall_chunk" in self.frames else "chunk"]
             cim = ch.get(cvx < 0)
             img.paste(cim, (round(cx), round(GROUND_Y - clift - ch.h)), cim)
+
+
+class LilSparky(Enemy):
+    """A Lil Sparky (SMW, sprite A5) crawling along the floor at him and on past; it
+    can't be stomped, so he hops it as it comes (as a Rocky Wrench's wrench)."""
+
+    BEHAVIORS = ("sparky",)
+    WATCHED = ("crawl",)
+    SETTINGS = (
+        Setting(
+            "speed",
+            30.0,
+            "px/s",
+            "along the floor",
+            game=slowed(60),
+            why="at the game's 1 px a frame slowed, it's under him longer than any hop keeps him up",
+        ),
+    )
+    DIFFERS = (
+        "It comes along the floor only where the floor goes right across; in the game it "
+        "follows the floor's edges round, down walls and under ledges.",
+    )
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
+        hero = scene.hero
+        if hero.state != "idle":
+            scene.director.hold(kind)
+            return None
+        if scene.stage.ground != (-math.inf, math.inf):
+            scene.director.try_later()  # (no floor right across: it'd go down a gap)
+            return None
+        scene.director.pending = None
+        w = frames["walk"][0].w
+        d = 1 if hero.x + 8 > W / 2 else -1  # (from the side away from him)
+        return cls(
+            kind, frames, faces_left, -float(w) if d > 0 else float(W), d, behavior, tune=scene.tune
+        )
+
+    def start(self):
+        self.state = "crawl"
+
+    @property
+    def v(self):
+        return self.dir * self.setting("speed") if self.state == "crawl" else 0.0
+
+    @property
+    def wrench_threat(self):
+        from .risers import Thrown
+
+        f = self.frame
+        x0, y0, x1, y1 = f.image.getbbox() or (0, 0, f.w, f.h)  # (its art, not its cell)
+        if self._flipped():
+            x0, x1 = f.w - x1, f.w - x0  # (drawn mirrored)
+        return Thrown(self.x + x0, self.v, float(f.h - y1), x1 - x0, y1 - y0)
+
+    def stomp(self):
+        return  # (it can't be)
