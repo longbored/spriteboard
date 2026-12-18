@@ -166,7 +166,10 @@
     const on = M && !M.isNew && M.kind === e.kind && M.name === e.name ? " on" : "";
     const label = e.shared ? `${e.name} <span class="muted">every game's</span>` : shown(e);
     const yours = e.yours && e.yours.length ? ` <span class="sp-yours" title="Yours: sprites.json changes ${e.yours.join(", ")}">●</span>` : "";
-    return `<div class="side-item${on}${cls}" data-kind="${e.kind}" data-name="${e.name}" title="${e.name}"><span>${label}${yours}</span><span class="muted">${n}</span></div>`;
+    // an enemy no scene brings in (known once the board's scenes are loaded)
+    const unused = e.kind === "enemy" && S.used_in && !S.used_in[e.name]
+      ? ' <span class="sp-unused" title="No scene brings it in: no group\'s pool or level lists it">unused</span>' : "";
+    return `<div class="side-item${on}${cls}${unused ? " dim" : ""}" data-kind="${e.kind}" data-name="${e.name}" title="${e.name}"><span>${label}${yours}${unused}</span><span class="muted">${n}</span></div>`;
   }
 
   function renderList() {
@@ -585,7 +588,7 @@
       : `<a href="#games" data-togroups title="This group in the Games tab's Groups">${esc(u.where)}</a>`}${!u.added && u.levels > 1 ? ` <span class="dim">(${u.levels} levels)</span>` : ""}${
       u.weight !== 1 ? ` <span class="dim">×${u.weight}</span>` : ""}${u.added ? ' <span class="dim">(added)</span>' : ""}`).join(", ");
     return `<div class="sp-used" title="Each group of look-alike levels that has it in its pool, and each level that adds it, with its weight there">Used in: ${
-      list || '<span class="dim">no group or level yet: it only comes on where the pool of a group or a level lists it</span>'}</div>`;
+      list || '<span class="warn">not used anywhere</span> <span class="dim">(it only comes on where the pool of a group or a level lists it)</span>'}</div>`;
   }
 
   // what an effect is, where it shows, and how its frames are laid out

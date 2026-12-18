@@ -160,6 +160,8 @@ main.sheets .note { background: var(--panel); padding: 6px 8px; border-radius: 6
 main.sheets code { overflow-wrap: anywhere; }
 .lacking-card a { color: #9fc3ff; }
 .sp-yours { color: #e0b44c; font-size: 10px; vertical-align: middle; }
+.sp-unused { color: #f0a35e; font-size: 10px; margin-left: 4px; }
+.ga-unused { color: #f0a35e; }
 .sp-yours-note button { margin-left: 6px; }
 
 /* Sprites tab: what each frame group is for, the ones it hasn't got, flags and Other */

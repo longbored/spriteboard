@@ -223,14 +223,27 @@
     cx.drawImage(off, 0, 0, w, h, Math.floor((48 - w * s) / 2), 48 - h * s - Math.floor((48 - h * s) / 2), w * s, h * s);
   }
 
+  // how an enemy comes on: in the pools of groups that levels use, or only where a level adds it
+  // to its own, or not at all (a pool of a group nothing uses doesn't count)
+  function use(e) {
+    const pools = e.groups.filter((g) => G.groups[g].users.length);
+    const added = e.levels.length
+      ? `${esc(e.levels.slice(0, 5).join(", "))}${e.levels.length > 5 ? ` and ${e.levels.length - 5} more` : ""}` : "";
+    if (!pools.length && !added) {
+      const idle = e.groups.length ? ` (only in the pools of ${e.groups.map((g) => esc(G.groups[g].name)).join(", ")}, which no level uses)` : "";
+      return `<span class="ga-unused">Not used anywhere</span>${idle}`;
+    }
+    const inPools = pools.map((g) => `${esc(G.groups[g].name)} (×${G.groups[g].enemies[e.name]})`).join(", ");
+    if (!pools.length) return `Only where a level adds it: ${added}`;
+    return `In the pools of ${inPools}${added ? `<br>Also added by ${added}` : ""}`;
+  }
+
   function enemies(el) {
     const person = (e, extra) => `<div class="ga-person"><canvas width="48" height="48" data-frame="${esc(JSON.stringify(e.frame || null))}"></canvas>
       <div><a href="#sprites" data-open="${esc(e.name)}" title="Open it in the Sprites tab">${esc(e.short)}</a>${extra}</div></div>`;
     el.innerHTML = `<p class="small muted">The ${esc(G.name)} enemies and heroes, as mario.json and characters.json have them: they're edited in the Sprites tab, not here.</p>
       <h3>Enemies <span class="small">${G.enemies.length}</span></h3>
-      <div class="ga-people">${G.enemies.map((e) => person(e, `<div class="small">${e.groups.length
-        ? "In the pools of " + e.groups.map((g) => `${esc(G.groups[g].name)} (×${G.groups[g].enemies[e.name]})`).join(", ")
-        : "In no pool"}${e.levels.length ? `<br>Added by ${esc(e.levels.slice(0, 5).join(", "))}${e.levels.length > 5 ? "…" : ""}` : ""}</div>`)).join("")
+      <div class="ga-people">${G.enemies.map((e) => person(e, `<div class="small">${use(e)}</div>`)).join("")
         || `<p class="small muted">None.</p>`}</div>
       <h3>Heroes <span class="small">${G.heroes.length}</span></h3>
       <div class="ga-people">${G.heroes.map((e) => person(e, "")).join("") || `<p class="small muted">None.</p>`}</div>`;
