@@ -14,7 +14,6 @@ CLEAR, BLACK = (0, 0, 0, 0), (0, 0, 0, 255)
 
 @pytest.fixture(params=[32, 48, 64])
 def high(request, monkeypatch):
-    """How many rows over a scene this panel shows."""
     h = request.param
     for module in (tiles, theme):
         monkeypatch.setattr(module, "H", h)
@@ -90,7 +89,7 @@ def test_what_the_panels_top_cuts_off_is_erased(high):
 
 
 def test_smw_backgrounds_have_their_rows_over_it(high):
-    """A cell of the atlas is 64x64 where the scene has an "above", 64x32 in an older build."""
+    """A cell of the atlas is 64x64 where the scene has an "above", else 64x32."""
     atlas = Image.new("RGBA", (64, 64), RED)
     atlas.paste(BLUE, (0, 32, 64, 64))
     sc = scene([fill(GREEN)], image="the atlas", bg=[[0, 0]], above=0, dy=0)
@@ -229,7 +228,7 @@ def test_a_background_cell_is_as_big_as_the_build_says(wide):
         (48, [20, 20], (72, 84)),  # a drop
         (48, [0, 0], (52, 64)),
         (30, [64, None], (30, None)),  # it ended in the scene already
-        (48, None, (48, None)),  # an older build
+        (48, None, (48, None)),  # no floor info
     ],
 )
 def test_how_far_he_walks_on_a_wider_panel(wide, hi, floor, walk):

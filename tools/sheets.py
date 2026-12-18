@@ -36,7 +36,7 @@ from spriteboard.sheets import (
     use_sheets,
 )
 
-# each game's page on The Spriters Resource is in games.example.json (its "page"); these are for if it's gone
+# the games' Spriters Resource pages are in games.example.json ("page"); these are for if it's gone
 FALLBACK_PAGES = {
     "SMB1": "https://www.spriters-resource.com/nes/supermariobros/",
     "SMB3": "https://www.spriters-resource.com/nes/supermariobros3/",
@@ -53,8 +53,7 @@ WORDS = {
 
 
 def pages():
-    """{game: its page on The Spriters Resource}: the game catalog's (games.json over
-    games.example.json), else the built-in one."""
+    """{game: its page on The Spriters Resource}: the catalog's, else the built-in one."""
     try:
         found = {g: spec["page"] for g, spec in LevelCatalog().games.items() if spec.get("page")}
     except (OSError, ValueError):
@@ -63,7 +62,7 @@ def pages():
 
 
 def sheets_in(obj):
-    """Every sheet ID named anywhere in this bit of JSON (a string the maps know)."""
+    """Every sheet ID named anywhere in this bit of JSON."""
     if isinstance(obj, dict):
         for v in obj.values():
             yield from sheets_in(v)
@@ -78,7 +77,7 @@ class Uses:
     """Every sheet the board's JSON names, and what each is for."""
 
     def __init__(self, folder=SPRITES_DIR):
-        theme = load_theme(folder / "mario.json")  # (with your sprites.json over them)
+        theme = load_theme(folder / "mario.json")
         chars = load_characters(folder / "characters.json")
         scenes_file = folder / "scenes.json"
         scenes = json.loads(scenes_file.read_text()) if scenes_file.exists() else {"scenes": []}
@@ -95,8 +94,8 @@ class Uses:
             need = set(sheets_in({k: v for k, v in sc.items() if k != "level"}))
             if "anims" in sc:
                 need.add(scenes["tile_anims"]["sheet"])
-            # (a scene that also needs a sheet built here, the SMW backgrounds' atlas, comes
-            # from downloads only once that's built: until then it's not theirs to add)
+            # a scene that also needs a sheet built here (the SMW backgrounds' atlas) comes from
+            # downloads only once that's built: until then it's not theirs to add
             if all(s not in BUILT or find_sheet(s) for s in need):
                 built[sc["level"]].append(need)
         self.levels = {}  # name: (game, map, [sheets of each built scene])

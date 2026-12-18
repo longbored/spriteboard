@@ -3,33 +3,15 @@ over its map (its page: web/scenes.html). It also runs on its own:
 
     .venv/bin/python tools/scene_picker.py        # then open http://localhost:8765
 
-It reads and writes spriteboard/sprites/mario.json (only the "pieces", "top",
-"sky" (not SMW's), "underwater" and "slippery" of the level being saved, adding the level if it's
-new) and can run tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps. The level's marks
-("exits", "pipes", "nets", "grinder_line": doors, pipes, nets and the Grinder's line) are drawn
-on the map, read only, with SMB3's donut lifts; they're edited in the Sheets tab (areas.py), and
-a save here leaves them as they are. An SMW
-map's background, sky and nudge belong to its image: they're set in the studio's Sheets tab
-(the image's entry in games.example.json or games.json, and per place on it: its areas), so
-a save here never writes them; a map without them is drawn on SMW's blue sky and S00.
-
-The water and the ice are set per scene. Where all of a level's scenes agree, the
-level says it ("underwater": true, "slippery": true); where they don't, a scene
-that differs says so after its top: [x, lo, hi, top, {...}] with "underwater":
-true, "surface": 8 (wading: the water starts at that panel row, 0 at the top),
-"waterfall": true, "ice": true, or "ice": [[32, 64]] (ice only on those
-stretches of the panel, x from 0 to 64). SMB3's dark areas give their enemies teal
-outlines: "outlines": "teal", the same way (the level's, or a scene's own).
-A scene on a map that has a moving part (games.example.json: the part's "motion") can say where it has
-it, "moving": a number (its offset along the part's axis, px) or false (left out); without it the part
-is where the game starts it. Only the built image shows it (tools/build_scenes.py), except SMW's water overlays,
-which the board draws itself, drifting; for a part that is a "tide" (Mondo 1-2's water) a scene can also say
-"tide": [upper, lower] (offsets in the part's range: the water rises and falls between them). A scene of
-a level with "floating": true (SMB3 3-8) can say "tide": [upper, lower] too, the map y of the water's surface at its
-highest and lowest (floating.py); without it the water rises to random heights.
-A scene's own "group" (of look-alike levels: games.example.json; a place on the map says
-it in the Sheets tab instead), "enemies" (added to its group's pool: the fish in a level's
-water room) and "no_enemies" (held back), set in mario.json, are kept as they are.
+It reads and writes spriteboard/sprites/mario.json (only the "pieces", "top", "sky" (not SMW's),
+"underwater" and "slippery" of the level being saved, adding the level if it's new) and can run
+tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps. The level's marks (doors, pipes, nets,
+the Grinder's line) are drawn read only, with SMB3's donut lifts; the Sheets tab edits them, and
+a save here leaves them as they are. An SMW map's background, sky and nudge belong to its image
+(Sheets tab), so a save here never writes them. Per-scene settings (water, ice, "moving",
+"tide", "outlines"...) are in docs/DATA.md; where all of a level's scenes agree the level says
+it, else a differing scene says so after its top: [x, lo, hi, top, {...}]. A scene's own
+"group", "enemies" and "no_enemies" set in mario.json are kept as they are.
 """
 
 import base64
@@ -42,7 +24,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-import site_settings  # (tools/: these three)
+import site_settings  # tools/
 import smw
 import stages
 
@@ -74,7 +56,7 @@ def state():
     for game in GAMES:
         levels = {lv["sheet"]: lv for lv in theme["levels"] if lv.get("game", "SMB1") == game}
         maps = []
-        # (a map's world: its catalog level's, in the Games tab's order)
+        # a map's world: its catalog level's, in the Games tab's order
         worlds = stages.world_names(game, cat)
         for sheet, folder, title in stages.stages_in_order(game, level_of, cat):
             m = {
@@ -86,8 +68,8 @@ def state():
             }
             # its maps are foreground only: a background and sky go behind
             if game == "SMW":
-                # (the image's own, else an older mario.json entry's, else the Lunar Magic table's or a guess by the
-                # folder's world name (smw.py's _WORLD: it only seeds a default, the catalog's worlds aren't used))
+                # the image's own, else the mario.json entry's, else the Lunar Magic table's, or
+                # a guess by the folder's world name (smw.py's _WORLD)
                 have, old = cat.map_facts(sheet), levels.get(sheet) or {}
                 m.update(
                     {
@@ -105,7 +87,7 @@ def state():
                         "slippery": smw.slippery(sheet),
                     }
                 )
-                # (its moving part, if the map has one: its motion, and what it's called)
+                # its moving part, if the map has one
                 part = cat.moving_part(sheet)
                 if part:
                     m["moving"] = {
@@ -115,7 +97,6 @@ def state():
                     }
             maps.append(m)
         cast = theme["games"][game]["cast"][0]
-        # (the maps by catalog level, as the Sheets tab lists them: the Scenes list's shape)
         out["games"][game] = {
             "maps": maps,
             "hero": cast,
@@ -155,9 +136,8 @@ _DONUTS = {}
 
 
 def donut_marks(level_name):
-    """Where the build found SMB3 donut lifts in a level's scenes, on its map: [[x0, x1, y of the
-    top], ...] (from scenes.json, the last build; none if it hasn't been built). Read only: the
-    lifts come from the tiles ("games" > "donut_tiles" in mario.json)."""
+    """Where the last build found SMB3 donut lifts on a level's map: [[x0, x1, y of the top],
+    ...]; none if not built. They come from the tiles ("games" > "donut_tiles" in mario.json)."""
     from spriteboard.mario.tiles import donut_lifts
     from spriteboard.scene import ABOVE
 
@@ -183,7 +163,8 @@ def save(req):
     theme = json.loads(THEME.read_text())
     game, sheet = req["game"], req["sheet"]
     # [x, lo, hi, top, {"water": "none" | "underwater" | "wading" | "waterfall", "surface": rows,
-    #  "ice": true | [[x0, x1], ...] | null, "outlines": "black" | "teal", "group", "enemies": {...}, "no_enemies": [...]}]: each scene's own
+    #  "ice": true | [[x0, x1], ...] | null, "outlines": "black" | "teal", "group", "enemies":
+    #  {...}, "no_enemies": [...]}]: each scene's own
     opts_in = [p[4] if len(p) > 4 else {} for p in req["pieces"]]
     water = [o.get("water", "none") for o in opts_in]
     wet = [w != "none" for w in water]
@@ -193,7 +174,7 @@ def save(req):
     pieces = [[int(x), int(lo), int(hi), int(top)] for x, lo, hi, top, *_ in req["pieces"]]
     levels = theme["levels"]
     i = next((i for i, lv in enumerate(levels) if lv["sheet"] == sheet), None)
-    # (wading in an underwater level: still one of its scenes, with the water's surface in view)
+    # wading in an underwater level is still one of its scenes, with the surface in view
     was_wet = i is not None and levels[i].get("underwater")
     sunk = [w == "underwater" or (w == "wading" and bool(was_wet)) for w in water]
     if not pieces:
@@ -224,7 +205,6 @@ def save(req):
         if o.get("moving") is False or (
             isinstance(o.get("moving"), (int, float)) and not isinstance(o.get("moving"), bool)
         ):
-            # (its moving part's offset, or left out)
             opts["moving"] = o["moving"] if o["moving"] is False else round(o["moving"])
         tide = o.get("tide")
         if (
@@ -238,12 +218,11 @@ def save(req):
                 lo, hi = part.get("range", tide)
                 tide = [max(min(lo, hi), min(max(lo, hi), v)) for v in tide]
             if tide[0] < tide[1]:
-                # (its water rises and falls between these: a tide part's offsets, or a floating
-                # level's map y)
+                # a tide part's offsets, or a floating level's map y
                 opts["tide"] = tide
         for key, value in o.items():
             if key not in EDITED and value:
-                # its own group, enemies added and held back, props, belt... (set in mario.json), kept
+                # group, enemies, no_enemies, props, belt... are set in mario.json: kept
                 opts[key] = value
         rows.append([*p, opts] if opts else p if p[3] != top else p[:3])
     if i is None:
@@ -254,7 +233,7 @@ def save(req):
         }
         if game != "SMB1":  # SMB1 is the default
             level["game"] = game
-        # (one that's already here has its group's pool, and any of its own over it)
+        # one that's already here has its group's pool, and any of its own over it
         level["enemies"] = (
             smw.default_enemies(sheet, any(wet))
             if game == "SMW"
@@ -263,7 +242,7 @@ def save(req):
         levels.append(level)
     else:
         level = levels[i]
-    # (SMW's sky, background and nudge are its image's: the Sheets tab's)
+    # SMW's sky, background and nudge are its image's: the Sheets tab's
     if game != "SMW":
         level["sky"] = [int(c) for c in req["sky"]]
     level["top"] = top
@@ -273,16 +252,16 @@ def save(req):
     else:
         level.pop("underwater", None)
     if all(teal):
-        level["outlines"] = "teal"  # SMB3: a dark area, the enemies outlined in teal
+        level["outlines"] = "teal"
     else:
         level.pop("outlines", None)
     if all_ice:
-        level["slippery"] = True  # an ice level: Mario slides
+        level["slippery"] = True
     else:
         level.pop("slippery", None)
-    level.pop("day_sky", None)  # (the level's sky is always drawn now)
+    level.pop("day_sky", None)
     for k in ("surface", "waterfall", "ice"):
-        level.pop(k, None)  # (each scene says its own)
+        level.pop(k, None)  # each scene says its own
     THEME.write_text(dump(theme))
     return {"ok": True, "level": level}
 
@@ -361,7 +340,7 @@ class Handler(SimpleHTTPRequestHandler):
             "/base.css",
             "/scene-list.js",
             "/requests.js",
-        ):  # the studio's look and scene list, which the page shares
+        ):
             body = (PAGE.parent / path[1:]).read_bytes()
             self.send_response(200)
             self.send_header(
@@ -377,11 +356,11 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(state())
         elif path == "/api/scenes":
             self._json(scenes())
-        elif path == "/api/donuts":  # an SMB3 level's donut lifts, found by the last build
+        elif path == "/api/donuts":
             self._json(donut_marks(parse_qs(urlparse(self.path).query).get("name", [""])[0]))
-        elif path == "/api/tiles":  # an SMW stage's animated tiles
+        elif path == "/api/tiles":
             self._json(stage_tiles(parse_qs(urlparse(self.path).query).get("sheet", [""])[0]))
-        elif path.startswith("/sprites/"):  # a sheet, by its ID
+        elif path.startswith("/sprites/"):
             sheet = path[len("/sprites/") :]
             f = find_sheet(sheet)
             if f is None:
@@ -399,7 +378,7 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlparse(self.path).path
         if not site_settings.request_ok(self.headers) or not site_settings.host_ok(
             self.headers.get("Host")
-        ):  # (the studio asks more of its own: SettingsPage.refused)
+        ):  # the studio asks more of its own: SettingsPage.refused
             return self._json(
                 {"ok": False, "error": "that didn't come from the picker's own page"}, 403
             )
@@ -411,7 +390,7 @@ class Handler(SimpleHTTPRequestHandler):
                 self._json(build())
             else:
                 self.send_error(404)
-        except Exception as e:  # shown in the page
+        except Exception as e:
             self._json({"ok": False, "error": repr(e)}, 500)
 
 

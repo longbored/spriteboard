@@ -1,8 +1,6 @@
-"""Walkers a stomp changes rather than squashes: a shell to kick (a Buzzy Beetle, a
-masked Koopa), a Koopa that slides out of its shell (SMW), a Galoomba (or Bob-omb,
-or Mechakoopa) flipped on its back, and a Rex squashed small. The factory picks one
-from the theme entry: "shell" frames, "naked_walk" frames, "stomped": "flip" or
-"shrink"."""
+"""Walkers a stomp changes rather than squashes: Shelled (Buzzy Beetle, Koopa), Koopa (SMW,
+slides out of its shell), Galoomba (and Bob-omb), and Rex. The factory picks one from the
+theme entry: "shell" frames, "naked_walk" frames, "stomped": "flip" or "shrink"."""
 
 import random
 
@@ -31,8 +29,7 @@ from .walkers import Walker
 
 
 class Shelled(Walker):
-    """Stomped, it's a shell (a Buzzy Beetle, a masked Koopa) that he kicks away. With a
-    "wake" (SMB3's Koopas), the shell shakes, then wakes up and walks at him again."""
+    """Stomped, it's a shell he kicks away. With a "wake" (SMB3's Koopas) it walks again."""
 
     FRAMES = (
         Frames(
@@ -58,7 +55,7 @@ class Shelled(Walker):
         ),
         Setting("shake", 96, "frames", "the last of those, when it shakes (SMB3: 96)"),
     )
-    wake_left = None  # s till a stomped shell wakes (None: it doesn't, or it's not a shell now)
+    wake_left = None  # s till a shell wakes (None: it doesn't, or isn't one)
 
     def start(self):
         super().start()
@@ -67,8 +64,8 @@ class Shelled(Walker):
     def _stomped(self):
         self.state = "shell"
         wake, shake = self.setting("wake"), self.setting("shake")
-        # (the game's timer: from $FF down to $60 a tick every 2 frames (318 frames), then
-        # a tick a frame for the last $60 (prg000:C997), the shake, and at 0 it's up)
+        # the game's timer: from $FF down to $60 a tick every 2 frames (318 frames), then a
+        # tick a frame for the last $60 (prg000:C997), the shake, and at 0 it's up
         self.wake_left = None if wake is None else frames(wake - shake) + frames(shake)
 
     def act(self, dt):
@@ -78,15 +75,15 @@ class Shelled(Walker):
                 self._wake()
 
     def _wake(self):
-        """Up out of its shell, a walker again, walking at him (ObjectHeld_WakeUpDir, prg000:3431)."""
+        """Faces him as it wakes (ObjectHeld_WakeUpDir, prg000:3431)."""
         self.wake_left, self.state = None, "walk"
         if self.hero_x is not None:
             self.dir = 1 if self.hero_x > self.x else -1
 
     def _shaking(self):
-        """Its last frames in the shell: drawn 1 px left on the game's frames where its wake
-        timer's low bits are 2, 4 or 6 (prg000:2267 sets Timer4 to Timer3 & 7 below $60, and
-        D59F's LSR of 2, 4 or 6 leaves a 0 in carry for the SBC to take a px off)."""
+        """Drawn 1 px left on the game's frames where its wake timer's low bits are 2, 4 or 6
+        (prg000:2267 sets Timer4 to Timer3 & 7 below $60, and D59F's LSR of 2, 4 or 6 leaves
+        a 0 in carry for the SBC to take a px off)."""
         if (
             self.state != "shell"
             or self.wake_left is None
@@ -98,21 +95,20 @@ class Shelled(Walker):
     def _body_dx(self, frame):
         return super()._body_dx(frame) - (1 if self._shaking() else 0)
 
-    # (the feet flicker out faster as it nears waking: by its timer's 16s, the bit that
-    # shows them, prg000:2143 PRG000_CAF1; none from $50 to $40, as $40-$4F lack bit 4)
+    # The feet flicker faster as it nears waking: by its timer's 16s, the bit that shows
+    # them (prg000:2143 PRG000_CAF1); none from $50 to $40, as $40-$4F lack bit 4.
     FEET_BITS = (0b10, 0b10, 0b100, 0b1000, 0b10000)
 
     def _feet_out(self):
-        """Its feet showing on this frame: under $50 of its timer, when the bit for its 16s is
-        set (PRG000_CBB4, prg000:2328)."""
+        """Under $50 of its timer, when the bit for its 16s is set (PRG000_CBB4, prg000:2328)."""
         if self.state != "shell" or self.wake_left is None or "feet" not in self.frames:
             return False
         t = round(self.wake_left * FPS)
         return t < 0x50 and bool(t & self.FEET_BITS[t >> 4])
 
     def _draw_behind(self, img):
-        """Its feet (sprites after the shell's, so behind it): out 3 px past each side of its
-        shell's halves (SUB/ADD #$03), at its bottom (+10, the foot in its 8x16 tile [I])."""
+        """Feet: sprites after the shell's, so behind it, 3 px out each side (SUB/ADD #$03), at
+        its bottom (+10, the foot in its 8x16 tile [I])."""
         super()._draw_behind(img)
         if not self._feet_out():
             return
@@ -124,13 +120,12 @@ class Shelled(Walker):
         img.paste(right, (x + frame.w + 3 - right.width, y - right.height), right)
 
     def kick_reach(self, hero):
-        """Whether he's near enough to kick it: KICK_REACH from its left edge, as for a 16 px
-        shell, and out by the width of a wider one (a giant's 22 px), so he kicks it from
-        beside it, not from inside it."""
+        """KICK_REACH from its left edge for a 16 px shell, more by a wider one's extra width, so
+        he kicks it from beside it, not inside it."""
         return abs(self.x - hero.x) <= KICK_REACH + max(self.frame.w - 16, 0)
 
     def kick(self, direction):
-        self.wake_left = None  # kicked, it slides: it doesn't wake
+        self.wake_left = None  # it slides, not wakes
         self.state, self.dir = "slide", direction
 
     @property
@@ -146,9 +141,8 @@ class Shelled(Walker):
 
 
 class Koopa(Shelled):
-    """A Koopa (SMW): stomped, it slides out of its shell, sits dazed, then walks back
-    and hops in (a whole Koopa again) or walks off; a kicked shell knocks it out. A
-    blue one catches a shell coming at it and kicks it back."""
+    """A Koopa (SMW): stomped, it slides out of its shell, sits dazed, then walks back and hops
+    in or walks off; a kicked shell knocks it out. A blue one catches a shell and kicks it back."""
 
     FRAMES = (
         Frames(
@@ -163,10 +157,8 @@ class Koopa(Shelled):
 
     # the hero always kicks its shell at it (a red Paratroopa's, once it's a Koopa)
     always_kick = False
-    # Out of its shell (SMW) it slides out, slowing to a stop (the game: out at 4 px a
-    # frame, slowing by 2/16 px a frame each frame, so 32 frames; on ice by 1/16, so
-    # twice as long), sits dazed, comes round with a hop, and walks back to its shell
-    # and hops in, or walks off.
+    # SMW: it slides out at 4 px a frame, slowing by 2/16 px a frame each frame (32 frames;
+    # on ice 1/16, twice as long).
     SETTINGS = (
         Setting(
             "slide_time", 32, "frames", "out of its shell, sliding to a stop (twice as long on ice)"
@@ -204,13 +196,13 @@ class Koopa(Shelled):
                         and (n["x"] - self.x) * (hero.x - self.x) > 0
                     )
                 )
-            ):  # (on his side of it)
-                return "let_back_in"  # the Koopa that came out of it
+            ):  # on his side of it
+                return "let_back_in"
         return super().response(hero)
 
     @property
     def koopa(self):
-        """The Koopa out of its shell: (x, what it's doing), or None."""
+        """(x, state) of the Koopa out of its shell, or None."""
         return (self.naked["x"], self.naked["state"]) if self.naked else None
 
     @property
@@ -219,16 +211,12 @@ class Koopa(Shelled):
 
     def start(self):
         super().start()
-        # out of its shell: where it is and what it's doing
-        self.naked = None
-        self.reentered = False  # ...that's been back in it once
-        # ...whether the hero kicks its shell at it
-        self.kick_plan = True
+        self.naked = None  # the Koopa out of its shell: a dict of where it is and what it's doing
+        self.reentered = False  # it's been back in once
+        self.kick_plan = True  # whether the hero kicks its shell at it
 
     def _stomped(self):
         if "naked_walk" in self.frames and self.state == "walk":
-            # out of its shell it slides, away from the hero
-            # on, away from him (he bounces back the way he came)
             away = self.hero_dir
             self.state = "shell"
             self.naked = {
@@ -239,7 +227,6 @@ class Koopa(Shelled):
                 "lift": 0.0,
                 "vy": 0.0,
             }
-            # does the hero kick its shell at it?
             self.kick_plan = self.always_kick or random.random() < 0.5
             return
         super()._stomped()
@@ -247,8 +234,7 @@ class Koopa(Shelled):
     def _bounce_off(self, hero):
         n = self.naked
         if n and n["state"] == "slide":
-            # Out of its shell it slides on, away from him; he bounces back the way he
-            # came, down just beside the shell (he steps back if the Koopa comes back to it).
+            # it slides on away from him; he lands just beside the shell, the way he came
             side = 1 if hero.ground_x > self.x else -1
             n["dir"] = -side
             hero.away = self.x + 16 + KICK_GAP if side > 0 else self.x - 16 - KICK_GAP
@@ -256,8 +242,8 @@ class Koopa(Shelled):
         super()._bounce_off(hero)
 
     def kicked_by(self, hero):
-        """At the Koopa that came out of it if that's about on the far side of it from
-        him, else away from him (at one behind him, it'd go through him)."""
+        """At the Koopa if it's on the far side of the shell from him, else away from him (at one
+        behind him, it would go through him)."""
         n = self.naked
         if n and n["state"] != "dead" and (n["x"] - self.x) * (self.x - hero.x) > 0:
             self.kick(1 if n["x"] > self.x else -1)
@@ -274,15 +260,14 @@ class Koopa(Shelled):
             self._update_naked(dt)
 
     def _update_naked(self, dt):
-        """Out of its shell: slides out (behind the hero), then walks back and hops in
-        (it's a whole Koopa again) or walks off; a kicked shell knocks it out."""
+        """The Koopa out of its shell."""
         n = self.naked
         n["t"] += dt
         speed = (self.speed or self.tune.ENEMY_SPEED) * self.pace
         if n["state"] == "slide":
             f = min(n["t"] / (self.setting("slide_time") / 60 * (2 if self.slippery else 1)), 1.0)
             n["x"] += n["dir"] * self.setting("slide_speed") * (1 - f) * dt
-            # (it stops short of the edge, in view; never pulled back past where it started)
+            # it stops short of the edge, in view; never pulled back past where it started
             if n["dir"] > 0:
                 n["x"] = min(n["x"], max(W - 12.0, n.setdefault("x0", self.x)))
             else:
@@ -296,7 +281,7 @@ class Koopa(Shelled):
                     if not self.reentered and random.random() < self.setting("go_back")
                     else "away"
                 )
-                # it hops as it comes round (not a blue one)
+                # a blue one doesn't hop
                 n["t"], n["hop"] = 0.0, not self.setting("catches")
                 if n["state"] == "back" and self.state == "shell":
                     n["dir"] = 1 if self.x > n["x"] else -1
@@ -304,7 +289,6 @@ class Koopa(Shelled):
             if self.state == "shell":
                 n["dir"] = 1 if self.x > n["x"] else -1
                 if abs(n["x"] - self.x) < 10:
-                    # it jumps into its shell
                     n["state"], n["t"], n["from"] = "hop_in", 0.0, n["x"]
                 else:
                     n["x"] += n["dir"] * speed * dt
@@ -315,7 +299,7 @@ class Koopa(Shelled):
             n["x"] = n["from"] + (self.x - n["from"]) * f
             n["lift"] = self.setting("hop") * arc(f)
             if f >= 1:
-                # in it, and off it goes again as a whole Koopa, facing him (as in the game)
+                # as in the game, it walks off facing him
                 toward = n["dir"] if self.hero_x is None else (1 if self.hero_x > self.x else -1)
                 self.state, self.dir, self.naked, self.reentered = "walk", toward, None, True
                 return
@@ -341,24 +325,24 @@ class Koopa(Shelled):
             and (n["x"] - self.x) * self.dir > 0
             and abs(n["x"] - self.x) < 18
         ):
-            # A blue one stops the shell coming at it under its foot, then kicks it back
+            # a blue one stops the shell under its foot, then kicks it back
             n["state"], n["t"], n["caught"], n["lift"], n["hop"] = "catch", 0.0, True, 0.0, False
             n["dir"] = -self.dir
-            # (under its foot: 14 px short of it, never back the way the shell came, at him)
+            # 14 px short of it, never back the way the shell came
             stop = n["x"] - self.dir * 14
             self.state, self.x = "shell", max(self.x, stop) if self.dir > 0 else min(self.x, stop)
             return
         if n["state"] == "catch" and n["t"] >= self.setting("catch_hold"):
             n["state"], n["t"] = "kick", 0.0
-            self.state, self.dir = "slide", n["dir"]  # back the way it came, at him
+            self.state, self.dir = "slide", n["dir"]  # back the way it came
         elif n["state"] == "kick" and n["t"] >= self.setting("kick_back"):
-            n["state"], n["t"], n["dir"] = "away", 0.0, -n["dir"]  # and off it goes the other way
+            n["state"], n["t"], n["dir"] = "away", 0.0, -n["dir"]
         if (
             self.state == "slide"
             and n["state"] not in ("dead", "catch", "kick")
             and abs(n["x"] - self.x) < 14
         ):
-            # knocked out by its own shell: flipped over, up and off the bottom, carried along the shell's way
+            # knocked out by its own shell: flips, goes up and off the bottom, the shell's way
             n["state"], n["vy"], n["lift"], n["dir"] = (
                 "dead",
                 launch(fit_height(self.tune.KNOCK_RISE, self.height), self.gravity),
@@ -378,7 +362,7 @@ class Koopa(Shelled):
             return
         n = self.naked
         if n["state"] == "slide" and "naked_skid" in self.frames:
-            seq = [self.frames["naked_skid"]]  # lying flat as it slides out
+            seq = [self.frames["naked_skid"]]
         elif n["state"] in ("catch", "kick") and "naked_kick" in self.frames:
             seq = (
                 [self.frames["naked_kick"]]
@@ -386,7 +370,7 @@ class Koopa(Shelled):
                 else self.frames["naked_walk"][:1]
             )
         elif n["state"] in ("slide", "dazed", "dead"):
-            seq = self.frames["naked_slide"]  # sitting, dazed
+            seq = self.frames["naked_slide"]
         else:
             seq = self.frames["naked_walk"]
         f = seq[int(n["t"] / frames(self.setting("naked_anim"))) % len(seq)]
@@ -397,8 +381,7 @@ class Koopa(Shelled):
 
 
 class Galoomba(Walker):
-    """A Galoomba (SMW), a Bob-omb, a Mechakoopa: stomped, it's flipped on its back,
-    feet kicking, and he kicks it away in an arc."""
+    """A Galoomba (SMW), Mechakoopa: stomped, it's flipped on its back and kicked away in an arc."""
 
     FRAMES = (
         Frames(
@@ -424,34 +407,31 @@ class Galoomba(Walker):
     def start(self):
         super().start()
         self.upside = False  # on its back
-        # a kicked Bob-omb: so it lands at the far end
-        self.throw_vx = None
+        self.throw_vx = None  # a kicked Bob-omb's, so it lands at the far end
 
     def _stomped(self):
-        self.state, self.upside = "shell", True  # on its back, to be kicked like a shell
+        self.state, self.upside = "shell", True  # on its back, kicked like a shell
 
     def kick(self, direction):
         self.throw(direction)
 
     @property
     def frame(self):
-        if self.upside and self.state != "boom":  # still trying to walk, feet in the air
+        if self.upside and self.state != "boom":
             flipped = self.frames["flipped"]
             return flipped[int(self.anim / self.step_time) % len(flipped)]
         return super().frame
 
 
-# A Bob-omb (SMW): stomped, its fuse is lit (its stun timer, as in the game); kicked,
-# it goes on burning, and it goes off wherever it is when the fuse runs out (the
-# explosion: 64 frames, BOOM_TIME). For the fuse's last frames it flashes: the game
-# changes its palette every frame; the sheet has one other ("Blinking"), so it swaps
-# between the two at the panel's rate. (A Bob-omb left walking lights its own after
-# 255 frames in the game; here he always deals with it first.)
+# A Bob-omb (SMW): stomped, its fuse is lit (its stun timer, as in the game) and goes on
+# burning once kicked; it goes off wherever it is (the explosion: 64 frames, BOOM_TIME).
+# In the fuse's last frames the game changes its palette every frame; the sheet has one
+# other ("Blinking"), so it swaps between the two at the panel's rate. (Left walking, the
+# game's lights its own after 255 frames; here he always deals with it first.)
 
 
 class BobOmb(Galoomba):
-    """A Bob-omb: as a Galoomba, but stomped, its fuse is lit. He kicks it away to the
-    far end of the panel, where it lies kicking its feet till it goes off."""
+    """A Galoomba whose stomp lights its fuse; kicked to the far end, it lies there till it goes off."""
 
     FRAMES = (
         Frames("flash", "its fuse about to go, flashing", many=True),
@@ -469,16 +449,16 @@ class BobOmb(Galoomba):
 
     def start(self):
         super().start()
-        self.fuse = None  # s left to burn, once lit
-        self.throw_land = None  # where it comes down, kicked
+        self.fuse = None  # s left to burn
+        self.throw_land = None  # where it comes down
 
     def _stomped(self):
         super()._stomped()
         self.fuse = frames(self.setting("fuse"))
 
-    # The explosion's reach (SMW: its clipping $11, bank_03.asm SprClippingDispX/Width: 24 px out
+    # The explosion's reach (SMW clipping $11, bank_03.asm SprClippingDispX/Width: 24 px out
     # from the Bob-omb's 16 px each way, 64 px across, and as far up and down; it hurts him for
-    # the middle half second of it, bank_02.asm ExplodeBombSubRt): he keeps out of it.
+    # the middle half second, bank_02.asm ExplodeBombSubRt).
     BLAST_REACH = 24
 
     @property
@@ -490,8 +470,7 @@ class BobOmb(Galoomba):
 
     def kick(self, direction):
         super().kick(direction)
-        # so it comes down at the far end of the panel, well away from him
-        # (all of it in view: it lies there a while)
+        # comes down at the far end, all in view, well away from him
         land = W - 16.0 if direction > 0 else 0.0
         self.throw_land = land
         self.throw_vx = direction * abs(land - self.x) / (2 * self.vy / self.gravity)
@@ -499,12 +478,11 @@ class BobOmb(Galoomba):
     def act(self, dt):
         super().act(dt)
         if self.state == "thrown" and self.lift <= 0 and self.vy < 0:
-            # down, on its back, still burning
             self.state, self.lift, self.vy = "lying", 0.0, 0.0
         if self.fuse is not None and self.state != "boom":
             self.fuse -= dt
             if self.fuse <= 0:
-                self.state, self.timer, self.lift = "boom", 0.0, self.lift - 28.0  # it goes off
+                self.state, self.timer, self.lift = "boom", 0.0, self.lift - 28.0
 
     @property
     def frame(self):
@@ -516,7 +494,6 @@ class BobOmb(Galoomba):
             and "flash" in self.frames
             and int(self.fuse / PANEL_FRAME) % 2
         ):
-            # the same pose in the flash colors
             for plain, flash in (("flipped", "flash_flipped"), ("walk", "flash")):
                 seq = self.frames.get(plain) or []
                 if f in seq and flash in self.frames:
@@ -524,15 +501,13 @@ class BobOmb(Galoomba):
         return f
 
 
-# Parachuting (SMW's Para-Goomba and Para-Bomb): it floats down, 1 px every 2 frames,
-# swinging (its swing goes 0..15 and back, a step every 2 frames; across at up to 14/16
-# px a frame, slowed), a way off from the hero; landed, it's a Galoomba or a Bob-omb.
+# Parachuting (SMW's Para-Goomba and Para-Bomb): it floats down 1 px every 2 frames, swinging
+# (a step every 2 frames, across at up to 14/16 px a frame, slowed).
 PARA_SWING = (0, 2, 4, 6, 8, 10, 12, 14, 14, 12, 10, 8, 6, 4, 2, 0)  # 1/16 px a frame across
 
 
 class Parachuting:
-    """Floats down on its parachute, swinging, then walks at him (mixed into the class
-    of what it is once it lands)."""
+    """Floats down on its parachute, then walks at him: mixed into what it is once it lands."""
 
     FRAMES = (
         Frames("parachute", "floating down under its parachute, swinging", need=True, many=True),
@@ -564,21 +539,19 @@ class Parachuting:
     def act(self, dt):
         if self.state == "float":
             self.swing_t += dt
-            n = int(self.swing_t * 30)  # a swing step every 2 frames
+            n = int(self.swing_t * 30)  # a step every 2 frames
             p, back = n % 16, (n // 16) % 2
             vx = PARA_SWING[p] / 16 * 60 * SLOWDOWN * (-1 if back else 1)
             self.x += vx * dt
             self.lift -= self.setting("fall") * dt
             if self.lift <= 0:
-                # down: off with the parachute, and at him
                 self.state, self.lift, self.walked = "walk", 0.0, 999.0
                 self._face_hero()
             return
         super().act(dt)
 
     def _flipped(self):
-        # the swing's frames go from leaning one way to the other: never mirrored, or
-        # it leans against the way it's drifting
+        # the swing's frames lean one way to the other: mirrored, it'd lean against its drift
         return False if self.state == "float" else super()._flipped()
 
     @property
@@ -601,8 +574,7 @@ class ParaBobOmb(Parachuting, BobOmb):
 
 
 class Rex(Walker):
-    """A Rex (SMW): the first stomp squashes it small, and it walks on quicker; the
-    second flattens it."""
+    """A Rex (SMW): the first stomp squashes it small and quicker; the second flattens it."""
 
     FRAMES = (
         Frames("shrink", "squashed by the first stomp", need=True, many=False),
@@ -624,7 +596,7 @@ class Rex(Walker):
 
     def start(self):
         super().start()
-        self.small = False  # stomped once: squashed, faster
+        self.small = False  # stomped once
 
     def _stomped(self):
         if not self.small:
@@ -656,7 +628,7 @@ class Rex(Walker):
         if self.state == "shrink":
             self.timer -= dt
             if self.timer <= 0:
-                self.state = "walk"  # on again, small and quicker
+                self.state = "walk"
 
     @property
     def frame(self):

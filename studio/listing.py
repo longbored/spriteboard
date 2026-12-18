@@ -1,9 +1,9 @@
-"""What the studio's tabs list from the board's scene: its scenes in order (Live), where each
-enemy comes in and each game's 1-up (Sprites)."""
+"""What the studio's tabs list from the board's scene: scenes (Live), enemy uses and 1-ups
+(Sprites)."""
 
 import re
 
-import stages  # (tools/stages.py)
+import stages  # tools/stages.py
 
 from spriteboard.mario.levels import LevelCatalog
 from studio.tabs import areas
@@ -16,7 +16,6 @@ ONEUP_PLACES = ("overground", "underground", "underwater")  # where a 1-up's col
 
 
 def _tags(lv, stage):
-    """What the Live list says of a scene: night, water, ice..."""
     water = (
         "waterfall" if stage.waterfall else "wading" if stage.surface is not None else "underwater"
     )
@@ -37,14 +36,13 @@ def _tags(lv, stage):
 
 
 def map_order(scene, games, theme):
-    """Each game's maps as the Sheets tab lists them (stages.level_tree: {game: tree}), and for
-    each of the scene's levels its map's place: [(n, world, sheet)], in scene.levels' order."""
+    """Each game's maps as the Sheets tab lists them (stages.level_tree: {game: tree}), and for each
+    of the scene's levels its map's place: [(n, world, sheet)], in scene.levels' order."""
     stage_at, trees = {}, {}
     cat = LevelCatalog()
     level_of = areas.sheet_levels(cat)
     for game in games:
         trees[game] = stages.level_tree(game, level_of, cat)
-        # (a map's world: its catalog level's, in the Games tab's order)
         worlds = stages.world_names(game, cat)
         for n, (sheet, _folder, _title) in enumerate(stages.stages_in_order(game, level_of, cat)):
             stage_at[sheet] = (n, worlds.get(level_of.get(sheet), "Other maps"), sheet)
@@ -64,8 +62,8 @@ def _natural(text):
 
 
 def scene_list(scene, places):
-    """Every scene, as the Live list has them: [(level, piece, label, x, tags)], by game, then
-    its map's place (places: map_order's), then level, then x."""
+    """Every scene, as the Live list has them: [(level, piece, label, x, tags)], by game, then its
+    map's place (places: map_order's), then level, then x."""
     found = []
     for li, lv in enumerate(scene.levels):
         for pi, stage in enumerate(lv.stages):
@@ -91,12 +89,9 @@ def scene_list(scene, places):
 
 
 def level_mixes(scene):
-    """Each level's enemy mix as the scene uses it (after the stand-ins), and each
-    scene's (piece's), with its group and which of it is added (its level's and its own
-    "enemies": the rest is the group's pool) or held back; the level's mix is only listed
-    where some scene uses it. [{"game", "name", "group", "group_name", "enemies", "adds",
-    "held", "scenes": [{"x", "group", "group_name", "enemies", "adds", "held", "own"}]}]
-    ("own": the scene's mix isn't its level's)."""
+    """Each level's enemy mix as the scene uses it (after the stand-ins), and each scene's, with
+    its group and which of it is added (the rest is the group's pool) or held back; the level's
+    mix is only listed where some scene uses it."""
     cat = scene.theme.level_catalog
 
     def named(game, gid):
@@ -133,9 +128,9 @@ def level_mixes(scene):
 
 
 def enemy_uses(levels):
-    """{enemy: [{"where", "levels", "weight", "added"}, ...]} from level_mixes: where each
-    comes in, by group ("SMB3 Fortress": the levels whose scenes are in it, "weight" the
-    most it has there), and, apart, each level it's added to ("SMB3 3-8", "added": true)."""
+    """{enemy: [{"where", "levels", "weight", "added"}, ...]} from level_mixes: where each comes in,
+    by group ("SMB3 Fortress": the levels whose scenes are in it, "weight" the most it has there),
+    and, apart, each level it's added to ("SMB3 3-8", "added": true)."""
     found = {}
     for lv in levels:
         for sc in lv["scenes"]:
@@ -162,9 +157,8 @@ def enemy_uses(levels):
 
 
 def oneup_at(scene, game, where):
-    """The 1-up a game's levels show in a place ("overground", "underground" or
-    "underwater"), as the scene cuts it, or None where it doesn't come in. Under water
-    it needs colors of its own for it (Director.oneup_here)."""
+    """The 1-up a game's levels show in a place ("overground", "underground" or "underwater"), as
+    the scene cuts it, or None where it doesn't come in."""
     one = scene.theme.oneup_for(game, None if where == "overground" else where)
     if one is None or (
         where != "underground" and where != "overground" and where not in one["looks"]
@@ -174,9 +168,6 @@ def oneup_at(scene, game, where):
 
 
 def oneups(scene):
-    """Each game's 1-up by place: the URL of its frame there (None where it doesn't come
-    in), the URL of its "1UP" label (None if it has no 1-up), and where they are on
-    their sheet (oneup_boxes)."""
     info = {}
     for game in GAMES:
         places = {
@@ -192,9 +183,9 @@ def oneups(scene):
 
 
 def oneup_boxes(scene, game, places):
-    """Where a game's 1-up frames (the places it comes in) and its "1UP" are on their
-    sheets: {"sheet", "boxes": [{"name", "box": [x, y, w, h]}], "label_sheet"}; a frame
-    used in more than one place is one box. {} if it has no 1-up."""
+    """Where a game's 1-up frames (the places it comes in) and its "1UP" are on their sheets:
+    {"sheet", "boxes": [{"name", "box": [x, y, w, h]}], "label_sheet"}; a frame used in more
+    than one place is one box."""
     one = scene.theme.oneup_for(game)
     if one is None:
         return {}
@@ -221,8 +212,6 @@ def oneup_boxes(scene, game, places):
 
 
 def oneup_image(scene, game, part, where):
-    """A game's 1-up frame in a place, or its "1UP" label, as the scene cuts them (a PIL
-    image), or None."""
     if scene is None or game not in GAMES:
         return None
     if part == "label":

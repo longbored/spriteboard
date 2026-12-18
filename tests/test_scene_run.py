@@ -30,7 +30,6 @@ def board(monkeypatch):
 
 
 def run(board, start, seconds):
-    """A frame at a time from `start`: the time, each frame."""
     for n in range(1, round(seconds / DT) + 1):
         now = start + timedelta(seconds=n * DT)
         board._update_cast(DT, now)
@@ -38,7 +37,6 @@ def run(board, start, seconds):
 
 
 def put(board, x=40, of=None, **facts):
-    """This enemy, on the floor at x."""
     enemy = (of or WALKER.cls)("a", WALKER.frames, True, x, -1)
     vars(enemy).update(facts)
     board.enemy = enemy

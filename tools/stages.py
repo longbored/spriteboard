@@ -1,9 +1,7 @@
-"""The stage maps, every game alike: the sheets whose IDs are "<game>/stages/..."
-(sheets.example.json), and where each one's file is says its world and title: our
-layout has a folder per world (SMB1's 'World 1', SMB3's 'World 1 - Grass Land', SMW's
-'Yoshi's Island'), each map named '<game prefix> - <world> Stages - <title>.png'
-('1-1', '2-Fortress', 'Yoshi's Island 4 (1_2)'). Shared by the studio's Scenes tab (studio/tabs/scenes.py) and
-lunar_magic.py.
+"""The stage maps, every game alike: the sheets whose IDs are "<game>/stages/...". Where a
+file is says its world and title: a folder per world (SMB1's 'World 1', SMB3's 'World 1 - Grass
+Land', SMW's 'Yoshi's Island'), each map named '<game prefix> - <world> Stages - <title>.png'
+('1-1', '2-Fortress', 'Yoshi's Island 4 (1_2)'). Shared by the Scenes tab and lunar_magic.py.
 """
 
 import re
@@ -13,8 +11,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from spriteboard.sheets import find_sheet, sheet_ids
 
-# Not stages to pick from: the moving parts of a level (games.example.json marks each image
-# "role": "moving"; these names catch one not marked yet), and Japanese versions (SMW's).
+# Not stages to pick from: moving parts of a level ("role": "moving" in games.example.json;
+# these names catch one not marked yet), and Japanese versions (SMW's).
 SKIP = ("movable-stage-object", "scrolling-water-overlay", "jpn", "-background")
 
 
@@ -26,7 +24,6 @@ def moving_parts():
 
 
 def stage_files(game):
-    """[(sheet ID, world, title)] for every pickable stage of a game that's here."""
     out, moving = [], moving_parts()
     for sheet in sheet_ids(f"{game.lower()}/stages/"):
         p = find_sheet(sheet)
@@ -42,8 +39,8 @@ def _natural(text):
 
 
 def world_names(game, cat=None):
-    """{catalog level ID: its world's name} for a game, as the Games tab has them (and in its
-    order: the dict is in world order, levels in each world's order)."""
+    """{catalog level ID: its world's name} for a game, as the Games tab has them (and in its order:
+    the dict is in world order, levels in each world's order)."""
     from spriteboard.mario.levels import LevelCatalog
 
     cat = cat or LevelCatalog()
@@ -53,11 +50,8 @@ def world_names(game, cat=None):
 
 
 def stages_in_order(game, level_of=None, cat=None):
-    """stage_files(game) in the Games catalog's order: by the world each map's level is in (the
-    Games tab's order), then the level's place in it, then by title (1-2 before 1-10); the maps
-    that belong to no catalog level after them, by folder and title. This is the order the Scenes
-    tab and the studio's Live list show. level_of: {sheet: catalog level ID}
-    (studio/tabs/areas.py: sheet_levels); without it, only the folders order the maps."""
+    """stage_files(game) in the catalog's order, maps in no catalog level after (1-2 before
+    1-10)."""
     from spriteboard.mario.levels import LevelCatalog
 
     cat = cat or LevelCatalog()
@@ -74,20 +68,14 @@ def stages_in_order(game, level_of=None, cat=None):
 
 
 def level_name(game, title):
-    """A new level's name: the game and its title ('SMB1 1-1', 'SMB3 2-Fortress',
-    'SMW Yoshi's Island 4 (1/2)')."""
     title = re.sub(r"\((\d)_(\d)", r"(\1/\2", title)
     return f"{game} {title}"
 
 
 def level_tree(game, level_of, cat=None):
     """The game's maps the way the Sheets tab lists them, for the Scenes tab and the Live list:
-    {"levels": [{"id", "name", "world", "images": [{"sheet", "label", "title"}]}], "other": [image]}.
-    Every catalog level in the catalog's order (an empty "images" if none of its maps is here),
-    each image labeled by its "name" in games.json / games.example.json's "sheets" ('(2/3)',
-    'Sub area'; its title less the level's name if it has none yet), and
-    "other" for the maps that belong to no level of the game. Moving parts aren't maps (stage_files
-    leaves them out). level_of: {sheet: catalog level ID} (studio/tabs/areas.py: sheet_levels)."""
+    {"levels": [{"id", "name", "world", "images": [{"sheet", "label", "title"}]}], "other":
+    [image]}."""
     from spriteboard.mario.levels import LevelCatalog
 
     cat = cat or LevelCatalog()

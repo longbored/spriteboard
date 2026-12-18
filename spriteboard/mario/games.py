@@ -1,15 +1,7 @@
-"""Each game's tuning: how Mario moves (walking, running, jumping, swimming, on ice,
-with the star) and the physics every game has (walkers, shells, bullets, gravity).
+"""Each game's tuning: how Mario moves, and the physics every game has.
 
-The numbers come from the game's disassembly, slowed for the panel: one shared
-slowdown of about 4.3 for horizontal speeds (SMW's walker 30 px/s is 7 here), and
-the game's gravity slowed by its square root (common.py: AIR_SLOWDOWN), the short
-timings close to the game's own. Where the panel differs from the game on purpose
-(a height the 32 px panel can't fit, a speed some move needs), the comment says so. `Tuning` is Super Mario World's (from
-SMWDisX). A game tuned differently subclasses it and overrides what differs (SMB1,
-SMB3); what it doesn't set is SMW's.
-
-The hero, each enemy and the scene reach theirs as `.tune` (the current level's game).
+The numbers are the game's, from its disassembly, slowed for the panel (common.py). Where one differs on
+purpose, its comment says so. `Tuning` is SMW's; SMB1 and SMB3 override what differs.
 """
 
 import json

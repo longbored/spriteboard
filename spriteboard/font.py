@@ -64,19 +64,17 @@ TINY = {  # 3x5 digits: the small clock and score pop-ups
 }
 TINY_HEIGHT = 5
 
-# The games' own digits, for the clock in that game's scenes, aren't here: they're cut
-# from each game's font sheet ("digits" in mario.json's "games") when its scenes load,
-# with add_hud. Without the sheet the clock keeps its own digits (TINY or GLYPHS).
-# HUD: {game: (glyphs, height, outlined)}, glyphs as above ("#" lit), and OUTLINED:
-# {game: {digit: rows}}, the digits as the sheets draw them, outline and all ("#" fill,
-# "x" their own black outline, one px round the fill), which the clock draws rather than
-# its own outline, which would round off corners the games leave square.
+# The games' own digits are cut from each game's font sheet by add_hud when its scenes load.
+# HUD: {game: (glyphs, height, outlined)}, glyphs as above ("#" lit). OUTLINED: {game: {digit:
+# rows}}, the digits as the sheets draw them ("#" fill, "x" their own black outline, one px
+# round the fill): the clock draws those rather than its own outline, which would round off
+# corners the games leave square.
 HUD = {}
 OUTLINED = {}
-HUD_WHITE = {}  # ...in the white each sheet draws them in, day and night, as the games do
+HUD_WHITE = {}  # the white each sheet draws them in, day and night, as the games do
 
-# What the fonts don't have (no colon in SMB1's or SMB3's, and SMW's reaches a row
-# above and below its digits): our own, sized to each game's digits
+# What the fonts don't have (no colon in SMB1's or SMB3's, and SMW's reaches a row above and
+# below its digits): our own, sized to each game's digits
 HUD_EXTRAS = {
     5: {
         ":": ["..", "##", "..", "##", ".."],
@@ -92,9 +90,8 @@ HUD_EXTRAS = {
 
 
 def add_hud(game, cells, fill, outline=None):
-    """A game's digits for the clock (game: "smw", "smb1"...), from cells
-    {digit: RGBA image}: each digit's fill color lit, in a one px ring of its
-    outline color if the font has one (outline), else just the lit pixels."""
+    """A game's digits for the clock (game: "smw", "smb1"...), from cells {digit: RGBA image}:
+    the fill color lit, in a one px ring of the outline color if the font has one."""
     glyphs, drawn = {}, {}
     fill, outline = tuple(fill), tuple(outline) if outline else None
     for d, img in cells.items():
@@ -138,9 +135,8 @@ def hud_width(game, text):
 
 
 def draw_hud(game, img, text, x, y, color, outline=None):
-    """A game's own digits (HUD's key: smw, smb1, smb3), top-left at (x, y), in their
-    own outline where the sheet gives one (OUTLINED), and none where the game has none
-    (SMB1's), whatever outline is asked for."""
+    """A game's own digits, top-left at (x, y), in their own outline where the sheet gives
+    one (OUTLINED), and none where the game has none (SMB1's), whatever outline is asked for."""
     glyphs, drawn = HUD[game][0], OUTLINED.get(game, {})
     if not outline or not HUD[game][2]:
         _plot(img, _pixels(glyphs, text, x, y), color, None)
@@ -170,7 +166,7 @@ def draw_hud(game, img, text, x, y, color, outline=None):
 
 
 def draw_tiny(img, text, x, y, color, outline=None):
-    """3x5 text with its top-left at (x, y); an outline color adds a 1px border."""
+    """3x5 text with its top-left at (x, y)."""
     _plot(img, _pixels(TINY, text, x, y), color, outline)
 
 

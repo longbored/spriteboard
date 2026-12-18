@@ -4,22 +4,21 @@
   python demo.py scenes              # every scene in turn, numbered in the top-right corner
   python demo.py characters          # every enemy (in each coloring) getting dealt with
 
-Scene numbers follow the order of the levels and pieces in mario.json, and are
-printed as they come up (number, level, x on the map), so "scene 37" can be
-found again later. While it runs, type into the terminal (each followed by Enter):
+Scene numbers follow the order of the levels and pieces in mario.json, and are printed as
+they come up (number, level, x on the map). While it runs, type into the terminal (each
+followed by Enter):
 
   (just Enter)  next              b   back
   a number      jump to it        p   pause / resume auto-advance
   q             quit
 
-Paused in the characters demo, the same enemy keeps arriving the way it does
-in the everyday loop: a new one every enemy_every seconds (from mario.json)
-after the last is dealt with.
+Paused in the characters demo, the same enemy keeps arriving: a new one every enemy_every
+seconds (from mario.json) after the last is dealt with.
 
 On the Pi, stop the sprite board first (the two can't share the panel):
 
   sudo systemctl stop spriteboard
-  sudo ~/spriteboard/.venv/bin/python demo.py scenes      # (from ~/spriteboard; root, for the panel)
+  sudo ~/spriteboard/.venv/bin/python demo.py scenes      # from ~/spriteboard; root, for the panel
   sudo systemctl start spriteboard
 
 --sheet out.png writes every scene into one image instead (no panel needed).
@@ -38,7 +37,7 @@ from PIL import Image, ImageDraw
 from main import HERE, load_config, local_zone, make_matrix
 from spriteboard import font, panel
 
-if __name__ == "__main__":  # (the display's size, before anything takes it: panel.py)
+if __name__ == "__main__":  # the display's size, before anything takes it
     panel.from_args(HERE / "config.json")
 
 from spriteboard.mario import MarioScene
@@ -50,7 +49,7 @@ FPS = 20
 
 
 def label(img, text, color=(255, 255, 255)):
-    """Text in the top-right corner, outlined so it reads on any background."""
+    """Text in the top-right corner."""
     font.draw_tiny(img, text, W - 1 - font.tiny_width(text), 1, color, outline=(0, 0, 0))
 
 
@@ -59,7 +58,7 @@ def scenes_list(scene):
 
 
 def describe(scene, li, pi):
-    """A scene in a few words: its level, where it is on the map, and what's special about it."""
+    """A scene in a few words: its level, x on the map, and what's special about it."""
     level = scene.levels[li]
     stage = level.stages[pi]
     extra = []
@@ -130,7 +129,7 @@ def main():
 
     cfg = load_config(Path(args.config))
     tz = local_zone(cfg.get("timezone"))
-    use_config(args.config)  # (where the sprite sheets are)
+    use_config(args.config)  # where the sprite sheets are
     cast = load_cast()
     try:
         scene = MarioScene(cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast])
@@ -145,7 +144,7 @@ def main():
     if args.sheet:
         cols = 6
         rows = (len(items) + cols - 1) // cols
-        cell = 3 * H + 16  # (its picture at 3x, under a line of text)
+        cell = 3 * H + 16  # its picture at 3x, under a line of text
         sheet = Image.new("RGB", (cols * 200, rows * cell), (50, 50, 50))
         d = ImageDraw.Draw(sheet)
         for n, item in enumerate(items, 1):
@@ -230,14 +229,13 @@ def main():
             next_enemy = None
             started = show(i)
         elif paused and args.mode == "characters" and scene.enemy is None and not scene.hero.busy:
-            # Another of the same, on the everyday loop's timing.
             if next_enemy is None:
                 next_enemy = frame_start + random.uniform(*scene.director.every)
             elif frame_start >= next_enemy:
                 scene.director.send_oneup() if items[i][2] == "oneup" else scene.director.send(
                     items[i][2]
                 )
-                if scene.enemy:  # (a Cheep-Cheep waits until the hero stands still)
+                if scene.enemy:  # a Cheep-Cheep waits until the hero stands still
                     next_enemy = None
 
         img = scene.render(datetime.now(tz), step)

@@ -1,42 +1,40 @@
-"""Riding something: a Para-Beetle (SMB3) or a Mega Mole (SMW). Landing on one, being carried across
-on its top (or walking over it, off its far end), and hopping off, or on it off the panel. Their side of it is enemies/passers.py's Beetle
-and enemies/giants.py's MegaMole."""
+"""Riding a Para-Beetle (SMB3) or a Mega Mole (SMW): landing on one, being carried across on
+its top (or walking over it, off its far end), and hopping off, or on it off the panel."""
 
 import random
 
 from ..scene import GROUND_Y, W, clamp
 from .common import air_time, art_height, edge_gap, flight
 
-HEAD = 2  # px: he hops off before his head would be this near the panel's top
-HOP = 2  # px up he hops off (back the way it's come, to the floor)
-FEET = 4  # px of him still on its end as he steps off it, walking over it
-SIDE = 14  # px from a side of the panel he's carried to: he hops off before that
+HEAD = 2  # px: he hops off before his head is this near the panel's top
+HOP = 2  # px up he hops off
+FEET = 4  # px of him still on its end as he steps off, walking over it
+SIDE = 14  # px from a side of the panel: he hops off before that
 
 
 class Ride:
-    """One ride, from landing on it (his state "ride") till he's down and clear of it ("unride")."""
+    """One ride: state "ride" from landing, "unride" till he's down and clear."""
 
     def __init__(self, hero, beetle):
-        """Landed on it: he's held on its top and carried across with it (SMB3
-        prg005.asm:3586-3595). Its dip starts under him (Beetle.mount)."""
+        """Landed on it: he's held on its top and carried (SMB3 prg005.asm:3586-3595)."""
         self.hero = hero
         hero.state, hero.air_t = "ride", 0.0
         hero.lift = beetle.lift + beetle.height
         hero.spin, hero.extra_clear = False, 0
         self.dx = hero.x - beetle.x  # where he is on its top, from its x
         self.over = beetle.walked_over  # he walks along it and off its far end
-        # he's past where he'd hop off: on it, off the top or a side, to the next scene
+        # he's past where he'd hop off: on it, off the panel to the next scene
         self.off_panel = False
-        self.leaving = None  # hopping off: the one he's leaving (till he's clear of its side)
-        self.top = self.time = 0.0  # ...its top when he left it, and how long the hop takes
+        self.leaving = None  # hopping off: the one he's leaving, till he's clear of its side
+        self.top = self.time = 0.0  # its top when he left it, and how long the hop takes
         beetle.mount()
         hero.note(beetle.LANDED)
 
     def carry(self, beetle):
-        """Carried on its top as it dips and climbs (the game has it climb as long as he's on). If
-        the scene may end (hero.ride_off), or it always takes him with it (carries_off), he rides it on,
-        off the top of the panel or a side, and the next scene comes on (Hero.offstage). Else he hops off before his head is at the panel's top
-        (HEAD) or he's carried to a side (SIDE), or once it's gone."""
+        """Carried on its top as it dips and climbs (the game has it climb as long as he's on).
+        If the scene may end (hero.ride_off) or it always takes him with it (carries_off), he
+        rides it off the panel (Hero.offstage). Else he hops off at the top (HEAD), a side
+        (SIDE), or once it's gone."""
         h = self.hero
         if beetle is None or not beetle.carries:
             self.hop_off(beetle)
@@ -56,8 +54,7 @@ class Ride:
         return self.hero.state == "ride" and self.over
 
     def cross(self, dt, beetle):
-        """Over it: along its back at a walk, the way it's come, as it goes on under him, and down
-        off its end, behind it."""
+        """Walk back along it, the way it's come, and down off its end."""
         h, back = self.hero, -beetle.dir
         h.face(back, skid=False)
         x = beetle.x + self.dx + back * h.tune.WALK_SPEED * dt
@@ -67,9 +64,8 @@ class Ride:
             self.hop_off(beetle)
 
     def hop_off(self, beetle):
-        """A small hop back the way it's come, as it goes on past him (the panel's speeds don't get
-        him clear of its side in one drop, so he keeps on back from it once down, till he is:
-        come_down). Within his walk, never over a gap."""
+        """A small hop back the way it's come. One drop doesn't get him clear of its side at the
+        panel's speeds, so come_down keeps him going back. Within his walk, never over a gap."""
         h = self.hero
         back = -beetle.dir if beetle is not None else -h.dir
         if beetle is not None:
@@ -81,8 +77,8 @@ class Ride:
         h.hop_lo, h.hop_hi = h.walk_span()
 
     def come_down(self, dt):
-        """Down onto the floor, then on back from it at the same pace till he's clear of its side (or
-        it's gone). Touching it while he does is no harm (Beetle.touch_ok)."""
+        """Down, then on back at the same pace till clear of its side (or it's gone). Touching it
+        meanwhile is no harm (Beetle.touch_ok)."""
         h, beetle = self.hero, self.leaving
         h.air_t += dt
         h.x = clamp(h.x + h.hop_vx * dt, h.hop_lo, h.hop_hi)

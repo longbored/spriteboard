@@ -1,8 +1,5 @@
-"""The level catalog: every level of each game, the groups of look-alike levels that share a
-pool of enemies, and what's where on each map. docs/DATA.md has the format.
-
-games.example.json is this repo's; games.json (yours) is read over it. facts() is what a scene
-is like, the same for the board and the build.
+"""The level catalog: levels, groups of look-alike levels, and what's where on each map.
+docs/DATA.md has the format. games.json (yours) is read over games.example.json (the repo's).
 """
 
 import itertools
@@ -18,35 +15,32 @@ ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "games.example.json"
 LOCAL = ROOT / "games.json"
 
-# what a game says about itself, besides its groups, worlds and sheets
 DETAILS = ("name", "images", "page")
 
-# what an area can say about its place, besides its group
 FACTS = ("underwater", "slippery", "night", "indoor", "background", "sky", "bg_shift", "bg_repeat")
 
-# what a moving part's "motion" says (see above), in the order they're written
 MOTION_KEYS = ("of", "kind", "layer", "axis", "range", "start", "path", "drift", "about")
 
-# what an SMW map image says of itself (its "sheets" entry), the part of FACTS that's the map's
+# the part of FACTS that's the map image's own (its "sheets" entry)
 MAP_FACTS = ("background", "sky", "bg_shift", "bg_repeat")
-# the sky of an SMW map that says none (SMW's blue), and its background S00
+# SMW's blue, for a map that says no sky
 SMW_SKY = [0, 96, 184]
 
 
 def _merge(example, local):
     """The two files' "games" as one: {game: {"name", "images", "page", "groups": {id: group},
-    "worlds": [world], "sheets"}}. A game's name, images and page: yours if you have them. Yours over the example's: a group's keys one by one (a null group takes it out), a
-    level by its "id" (where it sits in the example unless your file puts it in another world;
-    a world of your file is added if it's new)."""
+    "worlds": [world], "sheets"}}. Yours over the example's: a game's name, images and page; a
+    group's keys one by one (a null group takes it out); a level by its "id" (where it sits in
+    the example unless your file puts it in another world)."""
     games = {}
     for source, data in (("repo", example), ("mine", local)):
         for game, spec in data.get("games", {}).items():
             have = games.setdefault(game, {"groups": {}, "worlds": [], "sheets": {}})
             have.update({k: spec[k] for k in DETAILS if spec.get(k)})
-            # (a sheet's keys one by one: yours replace the example's areas)
+            # a sheet's keys one by one: yours replace the example's areas
             for sid, sheet in spec.get("sheets", {}).items():
                 old = have["sheets"].get(sid, {})
-                # (from: whose areas)
+                # "from": whose areas
                 have["sheets"][sid] = {
                     **old,
                     **sheet,
@@ -57,7 +51,7 @@ def _merge(example, local):
                     have["groups"].pop(gid, None)
                 else:
                     have["groups"][gid] = {**have["groups"].get(gid, {}), **group}
-            # (your worlds are all of them: the example's aren't used)
+            # your worlds are all of them: the example's aren't used
             if source == "mine" and spec.get("arranged"):
                 have["worlds"] = []
             for world in spec.get("worlds", []):
@@ -78,18 +72,18 @@ def _merge(example, local):
                         mine["levels"].append(dict(level))
                         continue
                     old = next(x for x in home["levels"] if x["id"] == level["id"])
-                    if home is mine or source == "repo":  # (changed where it is)
+                    if home is mine or source == "repo":  # changed where it is
                         home["levels"][home["levels"].index(old)] = {**old, **level}
-                    else:  # (yours puts it in another world)
+                    else:  # yours puts it in another world
                         home["levels"].remove(old)
                         mine["levels"].append({**old, **level})
     return games
 
 
 def moving_offset(part, opts):
-    """Where a scene (opts: its own settings) has its map's moving part (moving_part()): a number
-    (px along the part's axis; 0 for a part that is still), or None if the scene leaves it out.
-    Its "moving": a number, false, or {part sheet: number}; else the part's "start"."""
+    """Where a scene (opts: its own settings) has its map's moving part: px along the part's
+    axis (0 for a part that is still), or None if the scene leaves it out. Its "moving": a
+    number, false, or {part sheet: number}; else the part's "start"."""
     have = (opts or {}).get("moving")
     if isinstance(have, dict):
         have = have.get(part["sheet"])
@@ -104,14 +98,14 @@ def moving_offset(part, opts):
 
 
 def is_water(part):
-    """Whether a moving part (moving_part()) is drawn by the board itself, in front of everything:
-    one with a front layer and a "drift" (SMW's water overlays)."""
+    """Whether the board draws a moving part itself, in front: a front layer with a "drift"
+    (SMW's water overlays)."""
     return part.get("layer") == "front" and bool(part.get("drift"))
 
 
 def tide_limits(part, opts):
-    """A scene's tide on a "tide" part: [upper, lower] (its "tide", the offsets of its high and low tide, upper
-    < lower, inside the part's range), or None: the scene's water stays where "moving" has it."""
+    """A scene's tide on a "tide" part: [upper, lower], the offsets of its high and low tide
+    (upper < lower, inside the part's range), or None: the water stays where "moving" has it."""
     have = (opts or {}).get("tide")
     if part.get("kind") != "tide" or not isinstance(have, (list, tuple)) or len(have) != 2:
         return None
@@ -121,8 +115,8 @@ def tide_limits(part, opts):
 
 
 def path_offset(path, cam_x):
-    """A moving part's offset at the camera's left edge cam_x, from its "path"
-    ([[camera x, offset], ...]): straight lines between the points, the end ones held."""
+    """A moving part's offset at camera x, from its "path" [[camera x, offset], ...]: straight
+    lines between the points, the end ones held."""
     pts = sorted(path)
     if cam_x <= pts[0][0]:
         return pts[0][1]
@@ -133,7 +127,7 @@ def path_offset(path, cam_x):
 
 
 def image_size(sheet):
-    """(w, h) of a sheet's file (read from its header), or None if it isn't here."""
+    """(w, h) of a sheet's file, or None if it isn't here."""
     from PIL import Image
 
     found = find_sheet(sheet)
@@ -146,9 +140,8 @@ def image_size(sheet):
 class LevelCatalog:
     """The merged catalog: games[game]["groups"] ({id: {"name", "about", "indoor", "enemies"}}),
     games[game]["worlds"] ([{"name", "levels": [{"id", "name", "group"}]}]) and
-    games[game]["sheets"] ({sheet: {"level", "role", "size", "background", "sky", "bg_shift", "motion", "areas",
-    "from": "repo" or "mine"}}); sheets
-    is all the games' together, by sheet ID."""
+    games[game]["sheets"] ({sheet: {"level", "role", "size", "background", "sky", "bg_shift",
+    "motion", "areas", "from": "repo" or "mine"}}); self.sheets is all the games' together."""
 
     def __init__(self, example=EXAMPLE, local=LOCAL, size_of=image_size):
         files = [
@@ -165,13 +158,13 @@ class LevelCatalog:
         self.size_of, self._fits = size_of, {}
 
     def areas(self, sheet):
-        """A sheet's areas, [] if it has none or its image isn't the size they were drawn on."""
+        """[] if it has none or its image isn't the size they were drawn on."""
         have = self.sheets.get(sheet)
         if not have or not have.get("areas"):
             return []
         if sheet not in self._fits:
             size, now = have.get("size"), self.size_of(sheet)
-            # (no file here: can't tell)
+            # no file here: can't tell
             self._fits[sheet] = now is None or size is None or tuple(size) == tuple(now)
             if not self._fits[sheet]:
                 log.warning(
@@ -183,8 +176,7 @@ class LevelCatalog:
         return have["areas"] if self._fits[sheet] else []
 
     def area_at(self, sheet, x, top):
-        """The area holding the center of the scene at x, top (the smallest, where they
-        overlap), or None."""
+        """The area holding the scene's center (the smallest, where they overlap), or None."""
         cx, cy = x + 32, top + 16
         around = [
             a
@@ -195,10 +187,9 @@ class LevelCatalog:
         return min(around, key=lambda a: a["rect"][2] * a["rect"][3], default=None)
 
     def facts(self, level, x, top, opts=None):
-        """What a scene (at x, top in a level of mario.json; opts: its own settings) is like:
-        {"area", "group", and each of FACTS}: from its opts, else its area, else its level
-        entry (not "indoor": the entry's is the look of its indoor colors), else None;
-        the group goes on to the catalog levels (group_id)."""
+        """What a scene (opts: its own settings) is like: {"area", "group", and each of FACTS}
+        from its opts, else its area, else its level entry (not "indoor": the entry's is the
+        look of its indoor colors), else None."""
         opts = opts or {}
         area = self.area_at(level.get("sheet"), x, top)
         out = {"area": area, "group": self.group_id(level, opts, area)}
@@ -215,13 +206,13 @@ class LevelCatalog:
         return out
 
     def map_facts(self, sheet):
-        """What an image says of itself, {"background", "sky", "bg_shift"} (only those it has)."""
+        """The MAP_FACTS the image has."""
         have = self.sheets.get(sheet) or {}
         return {k: have[k] for k in MAP_FACTS if have.get(k) is not None}
 
     def moving_part(self, sheet):
-        """The moving part of a map image, {"sheet": the part's sheet ID, **its motion}, or None.
-        (A map has at most one; the first, by ID, if two say they are its.)"""
+        """{"sheet": the part's sheet ID, **its motion}, or None. A map has at most one: the
+        first, by ID, if two say they are its."""
         for sid in sorted(self.sheets):
             have = self.sheets[sid]
             if have.get("role") == "moving" and (have.get("motion") or {}).get("of") == sheet:
@@ -233,9 +224,8 @@ class LevelCatalog:
         return (self.sheets.get(sheet) or {}).get("role")
 
     def group_id(self, level, opts=None, area=None):
-        """The group of a scene (opts: its own settings; area: the one it's in) of a level of
-        mario.json: the scene's "group", else its area's (or its area's level's), else the
-        level's, else its catalog level's; None if none names one."""
+        """The scene's "group", else its area's (or its area's level's), else the level's, else
+        its catalog level's; None if none names one."""
         found = (opts or {}).get("group") or (area or {}).get("group")
         if not found and area and area.get("level"):
             found = self.levels.get(area["level"], (None, {}))[1].get("group")
@@ -249,17 +239,14 @@ class LevelCatalog:
         return entry.get("group")
 
     def level_id(self, level):
-        """The catalog level an entry of mario.json is: its own "level", else the one the
-        catalog says its whole image is (a sheet's "level"), else None."""
+        """Its own "level", else the one the catalog says its whole image is, else None."""
         return level.get("level") or (self.sheets.get(level.get("sheet")) or {}).get("level")
 
     def group(self, game, gid):
-        """A group of a game ({"name", "enemies"...}), or None."""
         found = self.games.get(game, {}).get("groups", {}).get(gid)
         if gid and found is None:
             log.warning("no %s group %r in the level catalog", game, gid)
         return found
 
     def pool(self, game, gid):
-        """The group's enemies, {kind: weight} (empty for none)."""
         return dict((self.group(game, gid) or {}).get("enemies", {}))

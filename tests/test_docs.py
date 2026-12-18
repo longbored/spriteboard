@@ -14,12 +14,10 @@ BOARD = [ROOT / "main.py", *sorted((ROOT / "spriteboard").rglob("*.py"))]
 
 
 def prose(path):
-    """A doc without its code blocks."""
     return re.sub(r"^ *```.*?^ *```", "", path.read_text(), flags=re.S | re.M)
 
 
 def anchors(path):
-    """The anchors GitHub gives a doc's headings."""
     heads = re.findall(r"^#+ (.+)$", prose(path), flags=re.M)
     return {re.sub(r"[^\w\- ]", "", h.lower()).strip().replace(" ", "-") for h in heads}
 

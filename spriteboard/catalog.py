@@ -1,18 +1,8 @@
-"""Every sprite by name: one lookup for the characters (sprites/characters.json) and
-the enemies (sprites/mario.json's "enemies").
+"""Every sprite by name: one lookup for the characters (characters.json) and the enemies
+(mario.json's "enemies"). A name is its game, then what it is (smb1_mario, smw_koopa_red).
 
-A name is its game, then what it is (smb1_mario, smw_koopa_red, smb3_cheep_swim),
-so one name finds one sprite whichever file it's in:
-
-    cat = Catalog()
-    cat["smw_luigi"].kind              # "character"
-    cat.look("smw_luigi")              # a Look, for the hero
-    cat.frames("smb1_goomba")          # {"walk": [Sprite, Sprite], "squished": Sprite}
-    cat.frames("smb1_goomba", "castle")
-    cat.names(kind="enemy", game="SMW")
-
-Sheets are opened once per catalog and shared by everything cut from them. A
-sheet that isn't here raises MissingSheet; available(name) says beforehand.
+Sheets are opened once per catalog. A sheet that isn't here raises MissingSheet;
+available(name) says beforehand.
 """
 
 import json
@@ -38,13 +28,13 @@ VARIANTS = ("underground", "castle")  # an enemy's frames again in those levels'
 
 
 def game_of(sheet):
-    """The game a sheet is from (its ID's first part: "smw/..." is SMW's), or "other"."""
+    """The game a sheet is from, by its ID's first part ("smw/..."), or "other"."""
     top = sheet.split("/", 1)[0].upper()
     return top if top in GAMES else "other"
 
 
 def prefix(game):
-    """What a name starts with in this game (smw_koopa_red, smb3_mario); "" for no game."""
+    """What a name starts with in this game (smw_koopa_red); "" for no game."""
     return "" if game == "other" else game.lower() + "_"
 
 
@@ -72,7 +62,6 @@ class Catalog:
         for kind, path, key in (("character", chars, None), ("enemy", theme, "enemies")):
             if not path.exists():
                 continue
-            # (with sprites.json's over them)
             data = load_theme(path) if key else load_characters(path)
             for name, spec in (data[key] if key else data).items():
                 if name.startswith("_"):
@@ -106,22 +95,20 @@ class Catalog:
         return [e.name for e in self.entries(kind, game)]
 
     def put(self, name, kind, spec):
-        """Use this entry for this sprite (new, or in place of the file's)."""
+        """Use this entry for this sprite, new or in place of the file's."""
         self._entries[name] = Entry(name, kind, game_of(spec["sheet"]), spec)
 
     # --- cutting them out -----------------------------------------------------------
 
     def has(self, path):
-        """Whether this sheet is here (find_sheet)."""
         return path in self._sheets or find_sheet(path) is not None
 
     def available(self, name):
-        """Whether this sprite's sheet is here."""
         return self.has(self[name].spec["sheet"])
 
     def sheet(self, path, recolored=None):
         """A sheet (by its ID), opened once; MissingSheet if it isn't here. recolored:
-        [[from, to], ...] colors swapped (an entry's "recolor")."""
+        [[from, to], ...] colors swapped."""
         key = (path, json.dumps(recolored)) if recolored else path
         if key not in self._sheets:
             self._sheets[key] = (
@@ -132,12 +119,11 @@ class Catalog:
         return self._sheets[key]
 
     def source(self, spec):
-        """The sheet an entry's frames are cut from: its "sheet", with its "recolor"."""
         return self.sheet(spec["sheet"], spec.get("recolor"))
 
     def frames(self, name, variant="frames"):
-        """Its frames as Sprites, by frame name: a list for an animation, else one.
-        variant: "frames", or an enemy's "underground" / "castle" colors."""
+        """Its frames as Sprites, by frame name: a list for an animation, else one. variant:
+        "frames", or an enemy's "underground" / "castle" colors."""
         spec = self[name].spec
         src, size, key = self.source(spec), spec["size"], spec.get("transparent")
         return {
@@ -155,7 +141,7 @@ class Catalog:
         if e.kind != "character":
             raise KeyError(f"{name} is an {e.kind}, not a character")
         spec = e.spec
-        mirror = spec.get("faces") == "left"  # (the SMB3 sheet draws them facing left)
+        mirror = spec.get("faces") == "left"  # the SMB3 sheet draws them facing left
 
         def right(s):
             return Sprite.from_image(s.image.transpose(Image.FLIP_LEFT_RIGHT)) if mirror else s

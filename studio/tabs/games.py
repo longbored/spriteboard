@@ -1,28 +1,21 @@
-"""The studio's Games tab: everything about a game in one place.
+"""The studio's Games tab: a game's details, worlds and levels, groups of look-alike levels with
+their enemy pools, its enemies and heroes (read-only here), and a browser of its images folder.
 
-A game's details (its name, its images folder inside sprites_dir, its page on The
-Spriters Resource), its worlds and levels in order, its groups of look-alike levels (with
-their pools of enemies), its enemies and heroes (read from mario.json and characters.json,
-not edited here), and a browser of its images folder with what each image is for.
+The catalog is games.example.json (the repo's) with games.json (yours, not committed) read over
+it (docs/DATA.md has the shape). Saving goes to either, as text: areas.py's
+helpers write only the parts that changed. Yours holds only what differs from the repo's, except
+the worlds: once you reorder or remove a level they're all in your file, with "arranged": true.
 
-The catalog is games.example.json (this repo's) with games.json (yours, not committed)
-read over it (spriteboard/mario/levels.py has the shape). Saving goes to either, as text:
-areas.py's helpers write only the parts that changed, in the layout the files have.
-Yours holds only what differs from the repo's, except the worlds: once you reorder or
-remove a level they're all in your file, with "arranged": true.
-
-Images aren't required. What the board hopes for is what the catalog and the sheet maps
-name; a sheet ID has an image or it hasn't (sheets.example.json is the repo's associations,
-sheets.json yours over them). An image can be given to a sheet ID (as the Sheets tab does) or
-be the map of a level that has none, which makes a new sheet ID and records the level in the
-catalog; and some stage images are moving parts of a level ("role": "moving" in the catalog).
+Images aren't required: a sheet ID has an image or it hasn't (sheets.json yours over
+sheets.example.json). An image can be given to a sheet ID or be the map of a level that has none,
+which makes a new sheet ID and records the level in the catalog.
 """
 
 import json
 import re
 from pathlib import Path
 
-from sheets import Uses, pages, unlocks  # (tools/sheets.py)
+from sheets import Uses, pages, unlocks
 
 from spriteboard.catalog import Catalog, game_of, prefix
 from spriteboard.mario.levels import DETAILS, EXAMPLE, LOCAL, SMW_SKY, LevelCatalog, image_size
@@ -40,8 +33,8 @@ ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 
 def _frame(spec):
-    """A picture of an entry for the page: {"sheet", "box": [x, y, w, h], "transparent"} (its
-    first frame), or None."""
+    """An entry's first frame for the page: {"sheet", "box": [x, y, w, h], "transparent"}, or
+    None."""
     frames = spec.get("frames") or {}
     if not isinstance(frames, dict) or not spec.get("sheet"):
         return None
@@ -59,7 +52,6 @@ def _frame(spec):
 
 
 def _people(game, cat, kind):
-    """The game's enemies or heroes: [{"name", "short", "frame"}], by name."""
     return [
         {"name": e.name, "short": e.short, "frame": _frame(e.spec)}
         for e in sorted(Catalog(SPRITES_DIR).entries(), key=lambda e: e.name)
@@ -109,7 +101,6 @@ def group_users(game, cat=None, worlds=None):
 
 
 def state(game):
-    """The Games tab's data for one game."""
     cat = LevelCatalog()
     spec = cat.games.get(game)
     if spec is None:
@@ -178,8 +169,8 @@ def state(game):
 
 
 def render_groups(groups):
-    """The "groups" value, as the files have it: a group a line or three (its name and
-    indoor, its about, its enemies). A group that is None is written null (yours takes one out)."""
+    """The "groups" value, as the files have it: a group a line or three (its name and indoor, its
+    about, its enemies)."""
     rows = []
     for gid, g in groups.items():
         if g is None:
@@ -261,9 +252,8 @@ def _structure(worlds):
 
 
 def save(req):
-    """Save a game as the page has it: {"game", "to", "name", "images", "page", "worlds": [{"name",
-    "levels": [{"id", "name", "group"}]}], "groups": {id: {"name", "indoor", "about", "enemies"}}}.
-    A level that mario.json or an image or area uses can't be taken out, nor a group any of them uses."""
+    """Save a game as the page has it. A level or group that mario.json, an image or an area uses
+    can't be taken out."""
     game, to = req["game"], req.get("to", "mine")
     path = target(to)
     cat = LevelCatalog()
@@ -289,13 +279,11 @@ def save(req):
             )
     example, own = _raw(EXAMPLE, game), _raw(path, game)
     text = read(path)
-    # its details
     for key in DETAILS:
         value = str(req.get(key) or "").strip()
         changed = to == "repo" or value != example.get(key, "") or key in own
         if changed and (value or key in own):
             text = set_path(text, ["games", game, key], json.dumps(value, ensure_ascii=False))
-    # its groups
     if to == "repo":
         text = set_path(text, ["games", game, "groups"], render_groups(groups))
     else:
@@ -317,12 +305,9 @@ def save(req):
                 diff[gid] = None
         if diff or "groups" in own:
             text = set_path(text, ["games", game, "groups"], render_groups(diff))
-    # its worlds
     if to == "repo":
         text = set_path(text, ["games", game, "worlds"], render_worlds(worlds))
-    elif _structure(worlds) == _structure(
-        example.get("worlds", [])
-    ):  # (the same worlds and order: only what differs)
+    elif _structure(worlds) == _structure(example.get("worlds", [])):
         base = {lv["id"]: lv for w in example.get("worlds", []) for lv in w["levels"]}
         diff = []
         for w in worlds:
@@ -340,10 +325,10 @@ def save(req):
             text = set_path(text, ["games", game, "worlds"], render_worlds(diff))
         if own.get("arranged"):
             text = set_path(text, ["games", game, "arranged"], "false")
-    else:  # (arranged your way: all of them)
+    else:
         text = set_path(text, ["games", game, "worlds"], render_worlds(worlds))
         text = set_path(text, ["games", game, "arranged"], "true")
-    if path.exists() or text != read(path):  # (nothing to say: no file made for it)
+    if path.exists() or text != read(path):
         path.write_text(text)
     note = ""
     if to == "repo" and _raw(LOCAL, game):
@@ -366,7 +351,6 @@ def _natural(s):
 
 
 def _files_of():
-    """{absolute path: [sheet IDs]} the maps give each file."""
     root = sprites_dir()
     out = {}
     for sid, f in sheet_map().items():
@@ -410,7 +394,8 @@ def images(game):
 
 def image_info(path):
     """What an image is for: its size, and each sheet ID that points at it (what that sheet is for,
-    its level(s), its areas, its "name" within its level (if it has one), and its role: "moving" for a moving part of its level)."""
+    its level(s), its areas, its "name" within its level (if it has one), and its role: "moving" for
+    a moving part of its level)."""
     found = sheet_tab.file_path(path)
     if found is None:
         raise ValueError(f"no image {path!r} in {sprites_dir()}")
@@ -464,8 +449,9 @@ def _example_ids():
 
 def associate(req):
     """Give an image a place: {"path", "sheet": an existing sheet ID} (sheets.json says it's that
-    sheet's file), or {"path", "level": a catalog level id, "to"} (a new sheet ID, "smb3/stages/<level>",
-    for the image as that level's map: sheets.json for the file, the catalog for the level)."""
+    sheet's file), or {"path", "level": a catalog level id, "to"} (a new sheet ID,
+    "smb3/stages/<level>", for the image as that level's map: sheets.json for the file, the catalog
+    for the level)."""
     path = req["path"]
     if sheet_tab.file_path(path) is None:
         raise ValueError(f"no image {path!r} in {sprites_dir()}")
@@ -481,7 +467,6 @@ def associate(req):
     size = image_size(sid)
     sheets = own_sheets(file, game)
     sheets[sid] = {"level": req["level"], "size": list(size), "areas": []}
-    # (a map of SMW is see-through: it gets a background and sky to start)
     if game == "SMW":
         sheets[sid] = {
             "level": req["level"],
@@ -496,8 +481,7 @@ def associate(req):
 
 def unassociate(req):
     """Take the image off a sheet: {"sheet"}, which then has none (sheets.json says null for one
-    sheets.example.json names). A sheet made here for an image (not in sheets.example.json) goes
-    altogether, with its entry in the catalog."""
+    sheets.example.json names)."""
     sid = req["sheet"]
     if sid in _example_ids() or sid not in local_map():
         return sheet_tab.choose({"id": sid, "file": None}) | {"sheet": sid}

@@ -1,7 +1,5 @@
-"""SMB3's winged Goombas: the Paragoomba hopping at the hero (three little hops and a big
-one, then a rest), and the Bomber Paragoomba flying over him dropping Micro-Goombas
-that stick to him, so he can't jump properly till he's shaken them off with lots of
-little hops."""
+"""SMB3's winged Goombas: the Paragoomba (three little hops and a big one, then a rest) and
+the Bomber Paragoomba, whose Micro-Goombas stick to him till he shakes them off."""
 
 import math
 import random
@@ -34,38 +32,35 @@ WING_ROW = (2, 7)  # px down its 16-px wing sprite where the art starts: up ($CD
 
 
 class WingedMixin:
-    """Draws its wings (separate sprites in the game, behind its body), flapping on a beat
-    of their own: SMB3 counts up a wing count (Var3) at a pace that's its own, apart from
-    its walk, and shows the wings up ($CD) while bit 3 of it is set, down ($CF) while not."""
+    """Draws its wings (separate sprites behind the body) on a beat apart from its walk: SMB3
+    counts up a wing count (Var3), showing them up ($CD) while bit 3 is set, else down ($CF)."""
 
     FRAMES = (Frames("wing", "its wings, flapping (drawn behind it): up, down", many=True),)
-    flap = 0.0  # its wing count (the game's Var3), in game frames' counts
+    flap = 0.0  # the game's Var3
 
     def _flap(self, dt, pace):
-        """Counts its wings on, `pace` a game frame (SMB3: 1, 2 or 3)."""
+        """`pace` is counts per game frame (SMB3: 1, 2 or 3)."""
         self.flap += pace * dt * FPS
 
     def _draw_wings(self, img):
         if not self.wings or "wing" not in self.frames:
             return
         wing = self.frames["wing"]
-        i = 0 if int(self.flap) & 8 else 1  # (bit 3 set: up; else down)
+        i = 0 if int(self.flap) & 8 else 1  # bit 3 set: up
         i = min(i, len(wing) - 1)
         f = wing[i]
-        # (the game's wing sprites: 10 px above the body, either frame)
+        # the game's wing sprites: 10 px above the body
         top = self.top_y - 10 + WING_ROW[i]
         w = self.frame.w
-        # (2 px out from the body's sides: the left one H-flipped)
+        # 2 px out from the body's sides, the left one H-flipped
         for side, dx in ((-1, -2), (1, w - 6)):
             im = f.get(side < 0)
             img.paste(im, (round(self.x + dx), round(top)), im)
 
 
 class ParaGoomba(WingedMixin, Enemy):
-    """A Paragoomba (SMB3, red): walks at him, hopping three little hops and a big one,
-    then walking a while on the ground. On the ground and resting, he goes for it: the
-    first stomp takes its wings (and turns the clock), and it walks on at him, a Goomba,
-    to be stomped flat."""
+    """A red Paragoomba (SMB3). He goes for it while it rests on the ground; the first stomp
+    takes its wings, and it walks on as a Goomba."""
 
     BEHAVIORS = ("paragoomba",)
     LONG = True
@@ -116,7 +111,7 @@ class ParaGoomba(WingedMixin, Enemy):
         if self.hop_t is not None:
             self.hop_t += dt
             total = self._hop_len(self.hop_h)
-            # its wings (prg004 ObjNorm_ParaGoomba): 1 a frame, 3 rising on its big hop
+            # wings (prg004 ObjNorm_ParaGoomba): 1 a frame, 3 rising on its big hop
             self._flap(dt, 3 if self.hop_n == 3 and self.hop_t < total / 2 else 1)
             t = self.hop_t
             self.lift = max(0.0, math.sqrt(2 * self.hop_h * self.g) * t - self.g * t * t / 2)
@@ -126,23 +121,23 @@ class ParaGoomba(WingedMixin, Enemy):
                 if self.hop_n < 4:
                     self._hop()
                 else:
-                    # (down after its big hop, the game's count set to 0: wings down, still)
+                    # the game sets the count to 0 after the big hop: wings down, still
                     self.hop_n, self.rest, self.flap = 0, gf(self.setting("rest")), 0.0
             return
         self.rest -= dt
         h = self.hero
         busy = h is not None and (h.airborne or h.state == "hunt")
         if busy:
-            self.rest = max(self.rest, COMMITTED)  # (never hops while he's coming for it)
+            self.rest = max(self.rest, COMMITTED)  # never hops while he's coming for it
         if self.rest <= 0:
-            # where a round would bring it down: (3 little hops and a big one, at its walk)
+            # where a round (3 little hops and a big one, at its walk) would bring it down
             reach = self.tune.ENEMY_SPEED * (
                 3 * self._hop_len(self._little()) + self._hop_len(self._big())
             )
             ahead = self.x + self.dir * reach
             near = self.hero_x is not None and edge_gap(self.hero_x, ahead, self.frame.w) < SAFE_GAP
             if near:
-                self.rest = gf(self.setting("rest"))  # (it rests on, for him to come for it)
+                self.rest = gf(self.setting("rest"))  # rests on, for him to come for it
             else:
                 self._hop()
 
@@ -171,7 +166,7 @@ class ParaGoomba(WingedMixin, Enemy):
                 and self.on_screen
             ):
                 return 0.0
-            return self.tune.ENEMY_SPEED * self.dir * 0.5  # (resting: ambling)
+            return self.tune.ENEMY_SPEED * self.dir * 0.5  # ambling
         return super().v
 
     def response(self, hero):
@@ -213,17 +208,14 @@ class ParaGoomba(WingedMixin, Enemy):
         return "now"
 
     def draw(self, img):
-        self._draw_wings(img)  # (behind its body, as in the game's sprite order)
+        self._draw_wings(img)  # behind its body, as in the game
         super().draw(img)
 
 
 class Bomber(WingedMixin, Enemy):
-    """A Bomber Paragoomba (SMB3, tan): flies in high (half off the top), over the hero,
-    dropping a Micro-Goomba every 32 frames for 128; then off the far side. Micro-Goombas
-    (SMB3's SObj_Microgoomba) drift down swaying from side to side; one that comes down
-    on him sticks, swarming about him, till he's done enough little hops to shake it
-    off, when it flips over, pops up and falls away; ones that miss him fall on through
-    the floor. He can't jump properly with any on him, so he stays put till they're gone."""
+    """A tan Bomber Paragoomba (SMB3): flies over him dropping a Micro-Goomba (SObj_Microgoomba)
+    every 32 frames for 128. One that lands on him sticks till enough little hops shake it
+    off; ones that miss fall through the floor. He can't jump properly with any on him."""
 
     BEHAVIORS = ("bomber",)
     FRAMES = (Frames("micro", "the Micro-Goombas it drops", many=True),)
@@ -295,7 +287,7 @@ class Bomber(WingedMixin, Enemy):
         return e
 
     def response(self, hero):
-        # (his hops would take his head up into it while it's over him: they wait till it's by)
+        # his hops would take his head up into it while it's over him: they wait till it's by
         if (
             any(m[0] == "stuck" for m in self.micros)
             and edge_gap(hero.x, self.x, self.frame.w) >= 2
@@ -310,9 +302,8 @@ class Bomber(WingedMixin, Enemy):
     def act(self, dt):
         self.walked = 0.0
         hx = self.hero_x
-        # drops while over him (or near): every drop_every frames
         dropping = self.dropped < self.setting("drops") and hx is not None and abs(self.x - hx) < 20
-        # its wings (prg004): 3 a frame flying over, 2 while it drops Micro-Goombas
+        # wings (prg004): 3 a frame flying over, 2 while it drops Micro-Goombas
         self._flap(dt, 2 if dropping else 3)
         if dropping:
             self.next_drop -= dt
@@ -334,9 +325,8 @@ class Bomber(WingedMixin, Enemy):
                 self.next_drop = gf(self.setting("drop_every"))
         landed = self._hero_landed()
         fall = self.setting("fall")
-        # its sway: its speed across goes from naught up to `top`, down to -`top` and back,
-        # at an even rate (SMB3: 1/16 px a frame each frame, to 1 px a frame), each way and
-        # back in 64 frames; `top` makes that `sway` px from side to side
+        # sway: speed across ramps 0 to `top` to -`top` and back (SMB3: 1/16 px a frame each
+        # frame, to 1 px a frame) in 64 frames; `top` makes it `sway` px from side to side
         top = 4 * self.setting("sway") / gf(64)
         accel = 4 * top / gf(64)
         for m in self.micros:
@@ -357,13 +347,13 @@ class Bomber(WingedMixin, Enemy):
                     and m[2] < self.hero_lift + self.hero_h
                 ):
                     m[0] = "stuck"
-                # (missing him, it falls on through the floor, as in the game)
+                # missing him, it falls on through the floor, as in the game
             elif m[0] == "stuck":
                 if landed:
                     m[6] -= 1
                     if m[6] <= 0:
-                        # shaken off: flipped over, it pops up and falls away (SMB3: 2 px a
-                        # frame up, 1/2 px a frame either way)
+                        # shaken off: it pops up and falls away (SMB3: 2 px a frame up,
+                        # 1/2 px a frame either way)
                         m[1], m[2] = self._orbit(m)
                         m[0], m[4] = "off", rising(0x20)
                         m[3] = slowed(30) * random.choice((-1, 1))
@@ -380,9 +370,8 @@ class Bomber(WingedMixin, Enemy):
         return landed
 
     def _orbit(self, m):
-        """Where a stuck one is, swarming about him (SMB3): back and forth across him, from
-        3 px off his back edge to 12 px in, in 32 frames, and up and down from his head
-        down 15 px, in 128 (each by the count it's kept since it was dropped)."""
+        """Where a stuck one swarms (SMB3): across him from 3 px off his back edge to 12 px in
+        in 32 frames, and down 15 px from his head in 128, by its age since dropped."""
         n = int(m[5] / gf(1))
 
         def tri(k):
@@ -405,14 +394,12 @@ class Bomber(WingedMixin, Enemy):
         pass
 
     def _in_front(self, m):
-        """Whether a Micro-Goomba's in front of him: a stuck one, by turns, every 16 frames,
-        each one out of step with the one dropped before it (SMB3's Microgoomba_Draw takes
-        its sprites from ahead of the Player's then: prg007:4473-4491); its turn comes as it
-        turns back across him. Falling or shaken off, it's behind him."""
+        """A stuck one is in front of him by turns, every 16 frames, each out of step with the
+        one dropped before (SMB3 Microgoomba_Draw, prg007:4473-4491). Others are behind."""
         return m[0] == "stuck" and bool((m[8] * 16 ^ int(m[5] / gf(1))) & 16)
 
     def draw(self, img):
-        self._draw_wings(img)  # (behind its body, as in the game's sprite order)
+        self._draw_wings(img)  # behind its body, as in the game
         super().draw(img)
         self._draw_micros(img, False)
 
@@ -429,8 +416,8 @@ class Bomber(WingedMixin, Enemy):
             x, lift = self._orbit(m) if m[0] == "stuck" else (m[1], m[2])
             seq = micro if isinstance(micro, list) else [micro]
             f = seq[int(m[5] / frames(8)) % len(seq)]
-            # (SMB3: mirrored every 8 frames, its walk)
+            # SMB3: mirrored every 8 frames, its walk
             im = f.get(int(m[5] / frames(8)) % 2 == 1)
             if m[0] == "off":
-                im = im.transpose(Image.FLIP_TOP_BOTTOM)  # (flipped over, as in the game)
+                im = im.transpose(Image.FLIP_TOP_BOTTOM)  # as in the game
             img.paste(im, (round(x), round(GROUND_Y - lift - f.h)), im)

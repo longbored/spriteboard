@@ -1,24 +1,17 @@
-"""The studio's Sheets tab, the places on a map: each stage image's areas (rectangles
-saying which level, part, group and facts a scene there has) and the game's level
-catalog (spriteboard/mario/levels.py has the shape and how a scene takes its facts). An SMW
-map's own background, sky and nudge belong to its image: keys of its entry under "sheets"
-(save_map), saved where the areas are.
+"""The studio's Sheets tab, the places on a map: each stage image's areas and the game's level
+catalog (docs/DATA.md has the shape), plus an SMW map's own background, sky and
+nudge (its entry under "sheets") and a stage map's marks.
 
-Saved to games.json (yours, not committed: "to": "mine", the default) or to the repo's
-games.example.json ("to": "repo"). Neither file is re-dumped: only the "sheets" (or a
-game's "worlds") is written, as text, in the layout the files already have, so the rest
-(their comments, the groups' lines) stays as it is.
-
-A stage map's marks (doors, pipe exits, pipes, nets and the Grinder's line) are edited here too,
-over the same map. They belong to the map's level entry in spriteboard/sprites/mario.json (the one
-whose "sheet" it is, kept by the Scenes tab): save_marks changes only that entry's mark keys, as
-text, and nothing else in the file.
+Saved to games.json (yours, not committed: "to": "mine", the default) or the repo's
+games.example.json ("to": "repo"). Neither file is re-dumped: only the "sheets" (or a game's
+"worlds") is written, as text, so the file's comments stay. save_marks changes only the mark
+keys of the map's level entry in mario.json, as text.
 """
 
 import json
 import re
 
-import smw  # (tools/smw.py)
+import smw
 
 from spriteboard.catalog import game_of
 from spriteboard.mario.levels import (
@@ -45,7 +38,6 @@ from studio.tabs.files import (
 
 TOGGLES = ("underwater", "slippery", "night", "indoor")  # an area's true / false facts
 AREA_KEYS = ("rect", "level", "part", "group", *FACTS)  # in the order they're written
-# an image's entry, before its areas, in the order they're written
 SHEET_KEYS = ("level", "name", "role", "size", *MAP_FACTS, "motion")
 
 
@@ -54,8 +46,6 @@ def _area_line(area):
 
 
 def _motion_text(motion):
-    """A moving part's "motion" as text: its numbers on a line, its "path" (a few points to a line)
-    and its "about" on lines of their own."""
     pad = " " * 7
     keys = [k for k in MOTION_KEYS if k in motion]
     plain = [
@@ -91,7 +81,7 @@ def render_sheets(sheets):
             else f"{json.dumps(k)}: {json.dumps(have[k], ensure_ascii=False)}"
             for k in keys
         ]
-        if "areas" not in have:  # (yours, saying only the image's own facts)
+        if "areas" not in have:  # yours, saying only the image's own facts
             rows.append(f"    {json.dumps(sid)}: {{{', '.join(parts)}}}")
             continue
         head = f'    {json.dumps(sid)}: {{{"".join(p + ", " for p in parts)}"areas": ['
@@ -101,7 +91,6 @@ def render_sheets(sheets):
 
 
 def render_worlds(worlds):
-    """A game's "worlds" value, as games.example.json has it."""
     rows = []
     for w in worlds:
         levels = ",\n".join("     " + json.dumps(lv) for lv in w["levels"])
@@ -113,8 +102,6 @@ def render_worlds(worlds):
 
 
 def catalog_state(game, cat=None):
-    """The game's levels and groups, for the tab's menus: {"levels": [{"id", "name", "group",
-    "world"}], "groups": {id: {"name", "indoor"}}, "worlds": [names]}."""
     cat = cat or LevelCatalog()
     spec = cat.games.get(game, {"groups": {}, "worlds": []})
     return {
@@ -159,8 +146,8 @@ def mario_levels(sheet, cat=None):
 
 
 def areas_state(sheet):
-    """Everything the tab shows of an image: its areas as saved (and where), its real size,
-    the entries of mario.json for it (with their scenes), and the game's catalog."""
+    """Everything the tab shows of an image: its areas as saved (and where), its real size, the
+    entries of mario.json for it (with their scenes), and the game's catalog."""
     game = game_of(sheet)
     cat = LevelCatalog()
     have = cat.sheets.get(sheet) or {}
@@ -191,8 +178,8 @@ def areas_state(sheet):
 
 
 def map_facts(sheet, cat=None):
-    """An SMW map's own {"background", "sky", "bg_shift" (or None), "bg_repeat" (true or None)} as the board resolves them:
-    the image's entry in the catalog, else its mario.json level's (older files), else S00 on
+    """An SMW map's {"background", "sky", "bg_shift" (or None), "bg_repeat" (true or None)} as
+    the board resolves them: the catalog's entry, else its mario.json level's, else S00 on
     SMW's blue."""
     cat = cat or LevelCatalog()
     have, old = cat.map_facts(sheet), next(iter(mario_levels(sheet, cat)), {})
@@ -227,8 +214,8 @@ def _fact_key(areas):
 
 
 def _clean(area, cat, game, size):
-    """An area as the files keep it: its rect inside the image, known level and group, only
-    the facts that are set (true or false; the rest inherit)."""
+    """An area as the files keep it: its rect inside the image, known level and group, only the
+    facts that are set (true or false; the rest inherit)."""
     x, y, w, h = (int(v) for v in area["rect"])
     if size:
         x0, y0 = max(0, x), max(0, y)
@@ -261,15 +248,13 @@ def _clean(area, cat, game, size):
         if area.get("bg_shift"):
             out["bg_shift"] = [int(c) for c in area["bg_shift"]][:2]
         if area.get("bg_repeat") is True and out.get("background"):
-            # (only an area with a background of its own: else the map's rule holds)
             out["bg_repeat"] = True
     return out
 
 
 def save_areas(req):
-    """Save an image's areas: {"sheet", "areas": [...], "to": "mine" or "repo"}. The image's
-    size is recorded with them. Returns {"ok", "areas", "rebuild" (the built scenes are out of
-    date: a background, sky, shift or water changed), "note"}."""
+    """Save an image's areas: {"sheet", "areas": [...], "to": "mine" or "repo"}. The image's size is
+    recorded with them."""
     sheet, to = req["sheet"], req.get("to", "mine")
     path = target(to)
     game = game_of(sheet)
@@ -282,7 +267,6 @@ def save_areas(req):
     sheets = own_sheets(path, game)
     other = own_sheets(EXAMPLE if to == "mine" else LOCAL, game)
     mine = sheets.get(sheet, {})
-    # (the image's own facts: not the areas' to drop)
     keep = {k: mine[k] for k in SHEET_KEYS if k in mine and k != "size"}
     example = own_sheets(EXAMPLE, game).get(sheet, {})
     note = ""
@@ -291,10 +275,9 @@ def save_areas(req):
         and areas == example.get("areas", [])
         and (not example or list(size) == example.get("size"))
     ):
-        # (the areas are the repo's: nothing of yours to say about them)
         new = keep
     elif to == "repo" and not areas and not keep:
-        new = None  # (nothing to say, and nothing to take back)
+        new = None
     else:
         new = {**keep, "size": list(size), "areas": areas}
     if new:
@@ -314,11 +297,6 @@ def save_areas(req):
 
 
 def save_map(req):
-    """Save an SMW map's own background, sky and nudge, the image's entry under "sheets" in
-    games.json ("to": "mine", the default) or games.example.json ("repo"):
-    {"sheet", "background" (id), "sky" [r, g, b], "bg_shift" [across, down] or null, "bg_repeat" true or null, "to"}. Only the
-    "sheets" is rewritten, as text. In yours only what differs from the repo's is kept. Returns {"ok",
-    "rebuild" (they changed: the built scenes bake them), "map" (as the board has them now)}."""
     sheet, to = req["sheet"], req.get("to", "mine")
     path = target(to)
     game = game_of(sheet)
@@ -352,9 +330,9 @@ def save_map(req):
     ):
         theirs = example.get(key)
         if to == "mine" and (value == theirs or (value is None and not theirs)):
-            entry.pop(key, None)  # (the repo says the same: nothing of yours)
+            entry.pop(key, None)
         elif to == "mine" and value is None:
-            entry[key] = [0, 0] if key == "bg_shift" else False  # (the repo has it, you don't)
+            entry[key] = [0, 0] if key == "bg_shift" else False  # the repo has it, you don't
         elif value is None:
             entry.pop(key, None)
         else:
@@ -364,7 +342,7 @@ def save_map(req):
     else:
         sheets.pop(sheet, None)
     text = set_path(read(path), ["games", game, "sheets"], render_sheets(sheets))
-    json.loads(text)  # (still valid)
+    json.loads(text)
     path.write_text(text)
     after = map_facts(sheet, LevelCatalog())
     other = own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
@@ -377,10 +355,6 @@ def save_map(req):
 
 
 def save_name(req):
-    """Save a sheet's name (a stage image's short label within its level: '(1/3)', 'Sub area'; any other
-    sheet's display name: 'Mario & Luigi'), the "name" of its entry under "sheets" in games.json ("to": "mine", the default) or games.example.json ("repo"):
-    {"sheet", "name", "to"}. An empty name takes the key out. In yours, a name that's the repo's own
-    is not kept. Only the "sheets" is rewritten, as text. Returns {"ok", "name" (as the board has it now)}."""
     sheet, to = req["sheet"], req.get("to", "mine")
     path = target(to)
     game = game_of(sheet)
@@ -399,7 +373,7 @@ def save_name(req):
     else:
         sheets.pop(sheet, None)
     text = set_path(read(path), ["games", game, "sheets"], render_sheets(sheets))
-    json.loads(text)  # (still valid)
+    json.loads(text)
     path.write_text(text)
     return {"ok": True, "name": (LevelCatalog().sheets.get(sheet) or {}).get("name", "")}
 
@@ -454,7 +428,6 @@ def clean_motion(motion, cat, sheet):
             ) != len(path):
                 raise ValueError("path goes by camera x, each once, in order")
             out["path"] = path
-    # (a front part's texture sliding across: px a game frame)
     if motion.get("drift") not in (None, "", 0):
         try:
             drift = float(motion["drift"])
@@ -468,10 +441,6 @@ def clean_motion(motion, cat, sheet):
 
 
 def save_motion(req):
-    """Save a moving part's motion (clean_motion), the "motion" of its entry under "sheets" in
-    games.json ("to": "mine", the default) or games.example.json ("repo"): {"sheet", "motion", "to"}.
-    In yours it's kept only if it differs from the repo's. Only the "sheets" is rewritten, as text.
-    Returns {"ok", "rebuild" (the built scenes show it: out of date), "motion" (as the board has it now)}."""
     sheet, to = req["sheet"], req.get("to", "mine")
     path = target(to)
     game = game_of(sheet)
@@ -487,7 +456,7 @@ def save_motion(req):
         size = image_size(sheet)
         entry = {"role": "moving", "size": list(size), "areas": []} if size else {"role": "moving"}
     if to == "mine" and motion == example.get("motion"):
-        entry.pop("motion", None)  # (the repo says the same: nothing of yours)
+        entry.pop("motion", None)
     else:
         entry["motion"] = motion
     if entry:
@@ -495,7 +464,7 @@ def save_motion(req):
     else:
         sheets.pop(sheet, None)
     text = set_path(read(path), ["games", game, "sheets"], render_sheets(sheets))
-    json.loads(text)  # (still valid)
+    json.loads(text)
     path.write_text(text)
     after = (LevelCatalog().sheets.get(sheet) or {}).get("motion")
     other = own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
@@ -508,8 +477,8 @@ def save_motion(req):
 
 
 def sheet_levels(cat=None):
-    """{sheet ID: the catalog level its whole image is}: its entry in mario.json's "level",
-    else the catalog's for the sheet (an image mario.json doesn't list)."""
+    """{sheet ID: the catalog level its whole image is}: its entry in mario.json's "level", else the
+    catalog's for the sheet (an image mario.json doesn't list)."""
     cat = cat or LevelCatalog()
     out = {sid: have["level"] for sid, have in cat.sheets.items() if have.get("level")}
     for lv in json.loads(THEME.read_text())["levels"]:
@@ -556,7 +525,6 @@ MARK_KEYS = ("exits", "pipes", "nets", "grinder_line")
 
 
 def level_marks(level):
-    """A level entry's marks as the page has them: all four keys, [] or None where it has none."""
     return {
         "exits": level.get("exits", []),
         "pipes": level.get("pipes", []),
@@ -566,19 +534,17 @@ def level_marks(level):
 
 
 def _member_text(key, value):
-    """A level's member `key` as mario.json lays it out (dump: number lists on a line), its
-    value's lines indented as a level's members are (3 deep)."""
+    """A level's member `key` as mario.json lays it out (dump: number lists on a line), its value's
+    lines indented as a level's members are (3 deep)."""
     body = dump({key: value}).splitlines()[1:-1]
     first = body[0].split(": ", 1)[1]
     return "\n".join([first, *("        " + line for line in body[1:])])
 
 
 def save_marks(req):
-    """Save a map's marks (clean_marks), {"sheet", "marks": {"exits", "pipes", "nets",
-    "grinder_line"}}, into the map's level entry of mario.json: only those keys of that entry, as
-    text, and only the ones that differ (an empty one is taken out); the rest of the file is as
-    it was. A map with no entry there has no level to keep them with: its scenes are picked first
-    (the Scenes tab). Returns {"ok", "marks" (as saved), "changed" (the keys written)}."""
+    """Save a map's marks (clean_marks), {"sheet", "marks": {...}}: only the keys that differ. A map
+    with no level entry in mario.json has none to keep them with: pick its scenes first (Scenes
+    tab)."""
     sheet = req["sheet"]
     text = THEME.read_text()
     obj = level_object(text, sheet)
@@ -592,8 +558,8 @@ def save_marks(req):
     changed = [k for k in MARK_KEYS if k in new and new[k] != old[k]]
     for key in changed:
         text = set_member(text, obj, key, _member_text(key, new[key]) if new[key] else None)
-        obj = level_object(text, sheet)  # (an edit moves what follows it)
+        obj = level_object(text, sheet)
     if changed:
-        write(THEME, text)  # (which checks it still loads)
+        write(THEME, text)
     after = next(lv for lv in json.loads(text)["levels"] if lv.get("sheet") == sheet)
     return {"ok": True, "marks": level_marks(after), "changed": changed}

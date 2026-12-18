@@ -1,8 +1,6 @@
-"""SMB3's Koopa Troopas with wings (Paratroopas): the green one that hops along, the red one
-that bobs in the air a way off, and the green one that sweeps across. Each has one wing,
-on its back: a separate sprite in the game, over a Koopa's body (the giant green one's
-wing is in its body's sprite). A stomp takes the wing and leaves a shell of the same
-color, which wakes (shells.Shelled) and walks at him as a Koopa."""
+"""SMB3's Paratroopas: green hopping, red bobbing, green sweeping. A stomp takes the wing and
+leaves a shell (shells.Shelled) that wakes as a Koopa. The wing is a separate sprite over a
+Koopa's body (the giant green one's is in its body's sprite)."""
 
 import math
 import random
@@ -20,8 +18,7 @@ GAME_SWING = 176  # frames of a red flier's half swing (SMB3: 64 up, 48 held, 64
 
 
 class OneWing(WingedMixin):
-    """Draws its one wing, on its back (opposite the way it faces), its top 8 px above the
-    body's top; flapping every 4 frames in the air, every 8 on the ground."""
+    """Draws its one wing, on its back; flaps every 4 frames in the air, every 8 on the ground."""
 
     def draw(self, img):
         super().draw(img)
@@ -33,8 +30,8 @@ class OneWing(WingedMixin):
         wing = self.frames["wing"]
         i = int(self.anim / flap) % len(wing)
         f = wing[i]
-        # (8 px above its body's top, as the game's; but a 27 px body fills most of the panel, so
-        # the wing's top is held on the panel: it overlies the back of its head then)
+        # 8 px above the body's top, as the game's; held on the panel for a 27 px body, where
+        # it overlies the back of its head
         top = max(self.top_y - 8 + ONE_WING_ROW[i], 0)
         if self.dir > 0:  # facing right: the wing is on its left side
             img.paste(f.get(True), (round(self.x - 2), round(top)), f.get(True))
@@ -43,9 +40,9 @@ class OneWing(WingedMixin):
 
 
 def flier_swing(tau):
-    """How far (0..1) a red flier has risen `tau` game frames into a half swing (SMB3: its
-    YVel goes up 1/16 px a frame every 4 frames, to 1 px a frame, held 48 frames, and back
-    down the same: 112 px, prg004:3939-3985). The ramps are a square: 64 frames to full speed."""
+    """How far (0..1) a red flier has risen `tau` game frames into a half swing (SMB3: YVel
+    up 1/16 px a frame every 4 frames to 1 px a frame, held 48, and back down: 112 px,
+    prg004:3939-3985). Each ramp takes 64 frames."""
     tau = min(max(tau, 0.0), float(GAME_SWING))
     if tau <= 64:
         d = tau * tau / 128
@@ -57,17 +54,14 @@ def flier_swing(tau):
     return d / 112
 
 
-# px more it swings for each the panel's taller than 32: its body and wing are still on it, at the top
+# px more it swings per px the panel is taller than 32
 SWING_MORE = 5 / 8
 
 
 class FlyingTroopa(OneWing, Shelled):
-    """SMB3's red Paratroopa (OBJ_FLYINGREDPARATROOPA, $6F): hangs in the air a way off from
-    him, going up and down with no gravity (prg004:3939-3985), its game's ramp and hold and
-    period (352 frames). The game swings it 112 px, which is more than the panel: here
-    `swing` px, from the floor up (a body's 27 px fills the panel's 32, so only a few px
-    above the floor are left for it). Stomped, it's a red shell that drops to the floor,
-    which wakes and walks at him."""
+    """SMB3's red Paratroopa (OBJ_FLYINGREDPARATROOPA, $6F): hangs a way off, swinging up and
+    down with no gravity (prg004:3939-3985) on the game's ramp, hold and period (352 frames),
+    but `swing` px rather than the game's 112, from the floor up. Stomped, a red shell."""
 
     BEHAVIORS = ("troopa_fly",)
     SETTINGS = (
@@ -89,8 +83,8 @@ class FlyingTroopa(OneWing, Shelled):
     def start(self):
         super().start()
         self.wings = True
-        self.still = True  # it hangs in one place, swinging up and down
-        # (and he comes for it, as for a Paratroopa hovering)
+        self.still = True  # it hangs in one place
+        # he comes for it, as for a Paratroopa hovering
         self.walked = 999.0
         self.t = random.uniform(0, self.setting("period"))
         self.lift = self._swing_at(self.t)
@@ -109,28 +103,27 @@ class FlyingTroopa(OneWing, Shelled):
 
     @classmethod
     def sync_rank(cls, behavior):
-        return 1  # (after the walkers, which are in every level)
+        return 1  # after the walkers, which are in every level
 
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        # (it hangs there, and he takes off for it when it's in reach: as Walker's, timed)
+        # it hangs there, and he takes off for it when it's in reach: as Walker's, timed
         return cls.arrive(scene, kind, frames, faces_left, behavior)
 
     @property
     def swing(self):
-        """px up and down: on a taller panel, most of the height that's over it (not where he's
-        wading, as he can't jump as high)."""
+        """px up and down: on a taller panel, most of the height over it (not while wading)."""
         return self.setting("swing") + (0 if self.shallow else REACH * SWING_MORE)
 
     @property
     def top_max(self):
-        """As high as its top gets while he'd be in the air: what a jump onto it has to clear."""
+        """Its top at its highest: what a jump onto it has to clear."""
         if not ABOVE or self.state != "walk" or not self.wings:
             return self.lift + self.height
         return self.height + max(self._swing_at(self.t + n / 10) for n in range(11))
 
     def _swing_at(self, t):
-        """Its lift (px) t s into its swing: up from the floor and back, the game's shape."""
+        """Its lift (px) t s into its swing."""
         g = t / self.setting("period") * 352.0  # game frames
         half = int(g // GAME_SWING)
         up = flier_swing(g - half * GAME_SWING)
@@ -148,10 +141,9 @@ class FlyingTroopa(OneWing, Shelled):
 
 
 class HoppingTroopa(OneWing, Shelled):
-    """SMB3's green Paratroopa (OBJ_PARATROOPAGREENHOP, $6E): hops along at a walk, one hop
-    after another (prg004:4109-4131: each landing it's sent up 3 px a frame, with gravity
-    2/16 px a frame: 36 px high and 48 frames a hop; here as high as keeps its bottom half
-    on the panel). Stomped, its wing goes and it's a green shell, which wakes as a Koopa."""
+    """SMB3's green Paratroopa (OBJ_PARATROOPAGREENHOP, $6E): hops along at a walk (prg004:
+    4109-4131: each landing it's sent up 3 px a frame, gravity 2/16 px a frame: 36 px high,
+    48 frames a hop; here as high as keeps its bottom half on the panel)."""
 
     BEHAVIORS = ("troopa_hop",)
     FRAMES = (
@@ -181,7 +173,7 @@ class HoppingTroopa(OneWing, Shelled):
 
     @property
     def g(self):
-        # (in water, as the walkers' fall: the water's share of the land's gravity)
+        # in water, the water's share of the land's gravity, as the walkers' fall
         return pull(self.setting("gravity")) * self.gravity / self.tune.GRAVITY
 
     def _hop_h(self):
@@ -192,7 +184,7 @@ class HoppingTroopa(OneWing, Shelled):
 
     @property
     def top_max(self):
-        # (its top as high as its hop takes it: what a jump onto it has to be clear of, as it rises)
+        # its top at the height of its hop
         if self.state == "walk" and self.wings:
             return self.height + self._hop_h()
         return self.lift + self.height
@@ -219,13 +211,11 @@ class HoppingTroopa(OneWing, Shelled):
 
 
 class SweepingTroopa(OneWing, Shelled):
-    """SMB3's green Paratroopa that flies (OBJ_FLYINGGREENPARATROOPA, $80): sweeps from side
-    to side, 112 px across in the game (prg004:3865-3937: its speed ramps 1/16 px a frame every
-    4 frames to 1 px a frame one way, holds 48 frames, ramps to the other way and holds: 352
-    frames there and back), with a 4 px bob every 64 frames. The panel's 64 px can't hold that:
-    here it sweeps the game's 112 px slowed as its speeds across are (about 26 px), in the game's
-    352 frames (so at its speed, slowed), and bobs 4 px on its own beat, slowed as rises are.
-    Stomped, it's a green shell."""
+    """SMB3's green flying Paratroopa (OBJ_FLYINGGREENPARATROOPA, $80): sweeps side to side
+    112 px in the game (prg004:3865-3937: speed ramps 1/16 px a frame every 4 frames to
+    1 px a frame, holds 48, reverses: 352 frames there and back), with a 4 px bob every 64
+    frames. The 64 px panel can't hold that: here the 112 px is slowed like its speeds across
+    (about 26 px), in the game's 352 frames, and the bob is slowed like rises are."""
 
     BEHAVIORS = ("troopa_sweep",)
     SETTINGS = (
@@ -259,8 +249,8 @@ class SweepingTroopa(OneWing, Shelled):
     def start(self):
         super().start()
         self.wings = True
-        self.still = True  # (it sweeps itself, not by its speed across)
-        self.walked = 999.0  # (and he comes for it)
+        self.still = True  # it sweeps itself, not by its speed across
+        self.walked = 999.0  # and he comes for it
         self.cx = self.x
         self.t = random.uniform(0, self.setting("period"))
         self._place()
@@ -293,7 +283,7 @@ class SweepingTroopa(OneWing, Shelled):
             / 2
             * (1 - math.cos(2 * math.pi * self.t / self.setting("bob_period")))
         )
-        self.dir = 1 if math.cos(ph) > 0 else -1  # (it turns round at each end of its sweep)
+        self.dir = 1 if math.cos(ph) > 0 else -1  # it turns round at each end
 
     def act(self, dt):
         super().act(dt)

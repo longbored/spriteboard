@@ -20,7 +20,6 @@ def block(h=16):
 
 
 def him(state, game="SMW", **facts):
-    """Him in this state, on the floor at 20 unless told otherwise."""
     look = Look(stand=block(), walk=[block()], spin=[block()], swim=[block()])
     hero = Hero(look, 0, 48, tune=tuning(game))
     vars(hero).update({"x": 20.0, "state": state, "timer": 100.0} | facts)
@@ -41,7 +40,6 @@ def play(hero, enemy=None, seconds=5):
 
 
 def squashed(x, height=8, **facts):
-    """What he's just come down on."""
     base = {"state": "squish", "on_screen": True, "v": 0.0, "dir": 1, "lift": 0, "shots": []}
     base |= {"heap": False, "rebound_on": False, "falling": None, "steer_onto": False}
     return SimpleNamespace(x=x, height=height, frame=block(height), **(base | facts))

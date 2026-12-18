@@ -1,48 +1,15 @@
-"""The studio's Sprites tab: its data and saves.
+"""The studio's Sprites tab: where each character's and enemy's frames are on its sheet
+(an entry's shape is in docs/DATA.md).
 
-Reads and writes where each character's and enemy's frames are on its sheet:
-the characters in spriteboard/sprites/characters.json and the enemies in
-mario.json's "enemies". An entry is
+Saving goes to sprites.json (yours, not committed: "to": "mine", the default) as only what
+differs from the repo's entry, so the repo's later changes to the rest still reach you; or to
+the repo's own files ("to": "repo"), which also takes the sprite out of sprites.json. An enemy
+save rewrites only that entry's lines in mario.json, so the rest keeps its hand layout;
+characters.json is written whole.
 
-    {"sheet": "smb1/enemies/enemies-bosses", "size": [16, 16], "transparent": [r, g, b] or [[r, g, b], ...],
-     "frames": {"walk": [[x, y], [x, y, w, h]], "squished": [x, y, w, h]}, ...}
-
-a frame being its top-left corner ([x, y], the entry's size) or a box
-([x, y, w, h]), and a name holding one frame or a list of them (an animation).
-Everything else in the entry (faces, behavior, indoor colors, settings) is
-kept as it is unless the page changes it. "family" names the character an entry
-is one form of (the walking, flying and net-climbing Koopas are all "koopa"):
-only the picker reads it, to list them together.
-
-Saving goes to sprites.json (yours, not committed: "to": "mine", the default), as
-only what differs from the repo's entry, so the repo's later changes to the rest
-still reach you; or to the repo's own files ("to": "repo"), which also takes the
-sprite out of sprites.json. There, saving an enemy rewrites only that entry's lines
-in mario.json, so the rest of the file keeps its hand layout; characters.json is
-written whole (it has no hand layout to lose). The page shows every entry with
-yours over it.
-
-The effects are listed too: the air bubble that rises from the hero under water
-(mario.json's "bubble", every game's unless the game has its own: "games" →
-"SMW" → "bubble"), a game's splash at the water's surface and waterfall
-spray on his head ("games" → "SMB3" → "splash", "spray"), and its puff of
-smoke ("games" → "SMB3" → "puff"). They're saved in their
-own shapes (a bubble's one "frame"; a splash's or spray's "frames", a list of
-steps, each one frame or a choice of frames picked at random), and shown to the
-page as an entry like the rest: a bubble as its one frame, "bubble"; a list of
-steps, each one frame, as one animation named for the effect; steps with a
-choice as a group each, "step1", "step2"... (each group the step's choices).
-mario.json is written whole for these (dump lays it out as it is).
-
-The game's other basic elements are listed under headings of their own (ELEMENTS):
-each game's clock digits ("games" → game → "digits"), the 1-up ("oneup", and a
-game's own), its "1UP" where that's off another sheet, the star ("games" → "SMW" →
-"star"), SMW's puff of smoke ("smoke") and the props drawn into scenes ("props").
-Each is shown to the page as an entry in the effects' shape (kind "effect", its
-"effect" one of ELEMENTS), its frames in groups named for what they are, and saved
-back in its own shape as text: only that value's lines in mario.json change
-(files.set_path), so the rest of the file keeps its hand layout and saving one
-unchanged leaves the file as it was.
+Effects (bubble, splash, spray, puff) and the other basic elements (ELEMENTS) are shown to the
+page as an entry like the rest (kind "effect"), with their frames in groups, and saved back in
+their own shapes: only that value's lines in mario.json change (files.set_path).
 """
 
 import json
@@ -65,8 +32,7 @@ from studio.tabs.files import SPRITES, THEME, dump, set_path, write
 
 CHARACTERS = SPRITES / "characters.json"
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
-# what the form edits itself; the rest of an entry is its settings (each enemy class
-# declares its own: spriteboard/mario/settings.py) and any other keys
+# the rest of an entry is its class's settings (spriteboard/mario/settings.py) and other keys
 FORM_KEYS = (
     "family",
     "sheet",
@@ -83,8 +49,6 @@ FORM_KEYS = (
 
 
 def _sheets():
-    """The sprite sheets that are here, by ID ("smw/enemies/goomba-bob-omb"), every
-    game's alike: not the stage maps or backgrounds."""
     return [
         s for s in sheet_ids() if s.split("/")[1] not in ("stages", "backgrounds") and find_sheet(s)
     ]
@@ -106,8 +70,8 @@ STEPS = re.compile(r"^step([1-9][0-9]*)$")
 
 
 def _effect_entry(effect, game, spec, shared=False):
-    """An effect as the page edits an entry: {"kind": "effect", "name", "game",
-    "effect", "shared", "spec": {sheet, size, transparent, frames, _comment}}."""
+    """An effect as the page edits an entry: {"kind": "effect", "name", "game", "effect", "shared",
+    "spec": {sheet, size, transparent, frames, _comment}}."""
     page = {k: spec[k] for k in ("_comment", "sheet", "transparent") if k in spec}
     if effect == "bubble":
         x, y, w, h = spec["frame"]
@@ -201,11 +165,9 @@ def _save_effect(req, to):
     spec = req["spec"]
     _check("effect", (prefix(game_of(spec.get("sheet", ""))) or "x") + effect, spec)
     out = _effect_spec(effect, spec)
-    # (the repo's; with yours over it)
     raw, seen = json.loads(THEME.read_text()), load_theme(THEME)
 
     def kept(old):
-        """out in the order the entry had its keys, keeping any the page doesn't edit."""
         old = old or {}
         merged = {
             k: out.get(k, v)
@@ -250,7 +212,6 @@ ELEMENTS = {
     "smoke": "SMW's puff of smoke, for an enemy spin-jumped on or hit by a shot",
     "prop": "a thing drawn into a scene its tiles leave out (the game moves it; here it stays put)",
 }
-# the heading each is listed under
 SECTIONS = {
     "digits": "Clock digits",
     "oneup": "Items",
@@ -259,15 +220,14 @@ SECTIONS = {
     "smoke": "Effects",
     "prop": "Props",
 }
-# frame groups a 1-up has, and what its entry calls each
 ONEUP_FRAMES = {"oneup": "frame", "underground": "underground", "underwater": "underwater"}
 ONEUP_OWN = ("frame", "underground", "underwater", "label", "label_sheet", "label_transparent")
 DIGITS = [str(d) for d in range(10)]
 
 
 def _slots(theme):
-    """Every element of the theme: [(effect, name, game, path into mario.json)], in the order
-    the page lists them. Names are unique: a game's prefix and what it is."""
+    """Every element of the theme: [(effect, name, game, path into mario.json)], in the order the
+    page lists them. Names are unique: a game's prefix and what it is."""
     out = []
     games = theme.get("games", {})
     if isinstance(theme.get("oneup"), dict):
@@ -319,7 +279,7 @@ def _element_page(effect, spec):
         page = {k: v for k, v in spec.items() if k != "frames"}
         page["frames"] = {effect: [list(f) for f in spec["frames"]]}
         page["size"] = list(spec.get("size") or _wh(spec["frames"][0], (16, 16)))
-    else:  # a prop
+    else:
         page = {k: v for k, v in spec.items() if k != "frame"}
         page["frames"] = {"prop": spec["frame"]}
         page["size"] = [spec["frame"][2], spec["frame"][3]]
@@ -350,7 +310,6 @@ def _element_entries(theme):
 
 
 def _one(v, where, sizes=(2, 4)):
-    """One frame from a group's value (a frame, or a list of exactly one)."""
     if isinstance(v, list) and v and isinstance(v[0], list):
         if len(v) != 1:
             raise ValueError(f"{where} is one frame")
@@ -364,16 +323,16 @@ def _one(v, where, sizes=(2, 4)):
 
 
 def _rebuild(old, put, drop=()):
-    """old's keys in their order, with `put`'s values in place of theirs, `drop`'s left out,
-    and what's new in `put` after."""
+    """old's keys in their order, with `put`'s values in place of theirs, `drop`'s left out, and
+    what's new in `put` after."""
     out = {k: put.get(k, v) for k, v in old.items() if k not in drop or k in put}
     out.update({k: v for k, v in put.items() if k not in out})
     return out
 
 
 def _element_spec(effect, old, page):
-    """The page's entry back in the element's own shape, from the entry it had (raises
-    ValueError if it won't do). What the page has no control of is kept as it was."""
+    """The page's entry back in the element's own shape, from the entry it had (raises ValueError if
+    it won't do). What the page has no control of is kept as it was."""
     frames = page["frames"]
     shared = {k: page[k] for k in ("_comment", "sheet", "transparent") if k in page}
     own = ("_comment", "sheet", "transparent")
@@ -431,7 +390,6 @@ def _element_spec(effect, old, page):
 
 
 def _check_element(page):
-    """Raises ValueError if its frames aren't on its sheet."""
     sheet = find_sheet(page.get("sheet", ""))
     if sheet is None:
         raise ValueError(f"no sheet {page.get('sheet')!r}")
@@ -484,7 +442,7 @@ def _save_element(req, to):
         set_sprite(key, sprite_diff(repo, merged))
         return {"ok": True}
     text = THEME.read_text()
-    if merged != at(raw):  # (an unchanged one leaves the file as it is)
+    if merged != at(raw):
         value = dump(merged).rstrip("\n").replace("\n", "\n" + " " * (4 * len(path)))
         write(THEME, set_path(text, path, value))
     if key in sprite_overrides():
@@ -493,7 +451,7 @@ def _save_element(req, to):
 
 
 def state():
-    theme = load_theme(THEME)  # (with your sprites.json over it)
+    theme = load_theme(THEME)
     repo = set(json.loads(CHARACTERS.read_text())) | set(json.loads(THEME.read_text())["enemies"])
     mine = sprite_overrides()
     entries = [
@@ -509,7 +467,7 @@ def state():
     ]
     effects = _effects(theme) + _element_entries(theme)
     for e in entries + effects:
-        e["yours"] = sorted(mine.get(e["key"], {}))  # the keys sprites.json changes
+        e["yours"] = sorted(mine.get(e["key"], {}))
         e["in_repo"] = e["kind"] == "effect" or e["name"] in repo
     names = Counter(
         f
@@ -549,10 +507,9 @@ def state():
 
 
 def settings(req):
-    """An entry's settings ({"kind", "spec", "game"}): what its class reads, each with
-    its default in its game, the game's own, and why they differ (settings.describe),
-    and what the class does differently that isn't a number. Asked again when the form
-    changes what class it is (its behavior). Characters have none yet."""
+    """An entry's settings ({"kind", "spec", "game"}): what its class reads, each with its default
+    in its game, the game's own, and why they differ (settings.describe), and what the class does
+    differently that isn't a number."""
     from spriteboard.mario import settings as st
 
     if req.get("kind") == "character":
@@ -581,9 +538,8 @@ def settings(req):
 
 
 def _used_in(theme):
-    """{enemy: [{"where": level name, "levels": 1, "weight", "added": True}, ...]}: the levels
-    that add it to their group's pool ("enemies" of a level, or of one of its scenes). The
-    studio puts each group's pool in too (studio.enemy_uses), as the scene resolves them."""
+    """{enemy: [{"where": level name, "levels": 1, "weight", "added": True}, ...]}: the levels that
+    add it to their group's pool ("enemies" of a level, or of one of its scenes)."""
     out = {}
     for level in theme.get("levels", []):
         name = level.get("name", level.get("sheet", "?"))
@@ -599,7 +555,6 @@ def _used_in(theme):
 
 
 def _check(kind, name, spec):
-    """Raises ValueError if the entry wouldn't load."""
     if not NAME.match(name or ""):
         raise ValueError("a name is lower case letters, digits and _ (starting with a letter)")
     p = prefix(game_of(spec.get("sheet", "")))
@@ -647,13 +602,11 @@ def _check(kind, name, spec):
 
 
 def _entry_lines(name, spec, indent):
-    """The entry as dump() lays it out, as lines at this indent (the key's)."""
-    lines = dump({name: spec}).rstrip("\n").split("\n")[1:-1]  # (without the outer braces)
+    lines = dump({name: spec}).rstrip("\n").split("\n")[1:-1]
     return [" " * (indent - 4) + line for line in lines]
 
 
 def _replace_enemy(text, name, spec, new):
-    """mario.json's text with one enemy entry put in (or replaced), the rest untouched."""
     lines = text.split("\n")
     start = lines.index('    "enemies": {')
     end = next(i for i in range(start + 1, len(lines)) if lines[i] in ("    },", "    }"))
@@ -671,13 +624,12 @@ def _replace_enemy(text, name, spec, new):
         if not new:
             raise ValueError(f"no enemy called {name}")
         if lines[end - 1].endswith("}"):
-            lines[end - 1] += ","  # (the one that was last)
+            lines[end - 1] += ","
         lines[end:end] = entry
     return "\n".join(lines)
 
 
 def save(req):
-    """Save an entry: {"kind", "name", "spec", "new", "to": "mine" (sprites.json) or "repo"}."""
     to = req.get("to", "mine")
     if to not in ("mine", "repo"):
         raise ValueError('save "to" is "mine" (sprites.json) or "repo"')
@@ -690,7 +642,7 @@ def save(req):
         raise ValueError(f"unknown kind {kind!r}")
     _check(kind, name, spec)
     other = Catalog(SPRITES).get(name)
-    if new and other:  # (one name, one sprite, in either file)
+    if new and other:
         raise ValueError(f"there's already a {other.kind} called {name}")
     if not new and not other:
         raise ValueError(f"no {kind} called {name}")
@@ -713,8 +665,8 @@ def save(req):
 
 
 def revert(req):
-    """Take a sprite out of sprites.json ({"key": its name, or an effect's "SMW splash"}):
-    the repo's entry again (one of yours that isn't in the repo is gone)."""
+    """Take a sprite out of sprites.json ({"key": its name, or an effect's "SMW splash"}): the
+    repo's entry shows again; one of yours that isn't in the repo is gone."""
     key = req.get("key")
     if key not in sprite_overrides():
         raise ValueError(f"{key!r} isn't in sprites.json")
@@ -725,16 +677,14 @@ def revert(req):
 # --- a replay: the enemy being edited, run against Mario ---------------------------------
 
 REPLAY_DT = 1 / 30
-REPLAY_MAX = 20.0  # s at most
+REPLAY_MAX = 20.0
 REPLAY_AFTER = 1.0  # s more once it's gone
 
 
 def replay(sc, req):
-    """Run an enemy as this entry has it ({"name", "spec"}; "at": [level, piece] to
-    choose the scene) in one of its game's scenes, against Mario, for as long as it's
-    about: every frame drawn (a strip of panels, as a PNG) and where it was and what
-    it was doing ("state"), and where it touched him, if it did (touch.py), so the
-    studio can show its path, the time each part takes, and any touch. sc: a MarioScene of the replay's own (not Live's)."""
+    """Run an enemy as this entry has it ({"name", "spec"}; "at": [level, piece] picks the scene)
+    against Mario, as long as it's about: every frame drawn (a PNG strip), where it was and what
+    it was doing, and where it touched him. sc: a MarioScene of the replay's own (not Live's)."""
     import base64
     import io
     import random
@@ -764,10 +714,8 @@ def replay(sc, req):
     if not others:
         raise ValueError(f"there are no {game} scenes here to try it in")
     at = tuple(req["at"]) if req.get("at") and tuple(req["at"]) in others else (used or others)[0]
-    # (the same run each time, for the same settings)
     random.seed(req.get("seed", 1))
     sc.goto(*at)
-    # (as tools/impact.py's runs: the same seed, the same run)
     sc.fresh_run()
     t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=ZoneInfo("UTC"))
     clock = [0.0]
@@ -776,14 +724,14 @@ def replay(sc, req):
         clock[0] += REPLAY_DT
         return sc.render(t0 + timedelta(seconds=clock[0]), REPLAY_DT)
 
-    for _ in range(20):  # (the hero settles in first)
+    for _ in range(20):
         step()
     sc.director.send(kind)
     frames, track, seen, after = [], [], None, 0
     for n in range(int(REPLAY_MAX / REPLAY_DT)):
         if sc.enemy is None and sc.director.pending == kind and sc.hero.state == "idle":
-            sc.director.send(kind)  # (one that waits for him to stand still)
-        sc.hero.notes = []  # (what he decides this frame, and why)
+            sc.director.send(kind)
+        sc.hero.notes = []
         frames.append(step())
         said = sc.hero.notes
         sc.hero.notes = None
@@ -805,13 +753,12 @@ def replay(sc, req):
                 mine.state,
                 mine.dir,
             ]
-            # any of it drawn over any of him when it shouldn't be (touch.py): where
             touch = next((list(box) for o, _, box in touching(sc) if o is mine), None)
         elif seen:
             after += 1
         track.append({"e": e, "h": [round(h.x, 2), h.state], "t": touch, "n": said})
         if after * REPLAY_DT >= REPLAY_AFTER or (not seen and n * REPLAY_DT > 8):
-            break  # gone, or it never came
+            break
     strip = Image.new("RGB", (W, H * len(frames)))
     for i, img in enumerate(frames):
         strip.paste(img, (0, i * H))

@@ -39,9 +39,8 @@ FRESH = None  # each worker's scene as it starts, copied for every run
 
 
 def start(game):
-    """A worker's scene, before any run."""
     global FRESH
-    random.seed(1)  # (the scene's first clouds are random)
+    random.seed(1)  # the scene's first clouds are random
     cast = load_cast()
     FRESH = m.MarioScene(
         cast=[cast[n] for n in ("smb1_mario", "smb1_luigi") if n in cast], games=[game]
@@ -60,7 +59,7 @@ def enemy_run(li, pi, kind, trial):
 
 
 def _enemy_run(li, pi, kind, flags):
-    sc = copy.deepcopy(FRESH)  # (each run on its own, whatever ran before it)
+    sc = copy.deepcopy(FRESH)  # each run on its own, whatever ran before it
     sc.goto(li, pi)
     sc.enemy = None
     sc.director.pending = None
@@ -145,7 +144,7 @@ def donut_run(li, pi, trial):
         sc.goto(li, pi)
         sc.auto = True
         sc.enemy, sc.director.pending, sc.walking_off = None, None, []
-        # (no enemy comes: nothing about, so he may let one go)
+        # no enemy comes: nothing about, so he may let one go
         sc.director.timer = 1e9
         t = 0.0
         was = None
@@ -181,7 +180,7 @@ def job(what):
 
 
 def main():
-    use_config()  # (where the sprite sheets are)
+    use_config()
     args = sys.argv[1:]
     game = args[args.index("--game") + 1] if "--game" in args else "SMW"
     if "--game" in args:

@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 from spriteboard.mario import MarioScene, minute_of
 from spriteboard.sheets import load_cast, use_config
 
-use_config()  # (where the sprite sheets are)
+use_config()
 GAME = sys.argv[sys.argv.index("--game") + 1] if "--game" in sys.argv else "SMW"
 for hour, label, seed in ((20, "run 1", 3), (11, "run 2", 4)):
     random.seed(seed)

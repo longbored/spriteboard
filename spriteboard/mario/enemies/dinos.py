@@ -1,19 +1,12 @@
-"""SMW's dinosaurs: the Dino-Rhino, which a stomp turns into a Dino-Torch, and the Dino-Torch
-that stops to breathe fire, ahead or straight up.
+"""SMW's Dino-Rhino (a stomp turns it into a Dino-Torch, as a Rex shrinks) and the Dino-Torch,
+which stops to breathe fire ahead or up.
 
-From the game (SMWDisX bank_03, DinoMainSubRt; bank_01, the stomp at CODE_01A979):
-- A Dino-Rhino walks at 1/2 px a frame; a stomp turns it into a Dino-Torch where it is, which
-  walks at 1 px a frame. Here that's the Rex's way (shells.Rex: squashed small, walking on
-  twice as fast), with the Torch's frames for its small self.
-- A Dino-Torch walks at 1 px a frame and, every so often, stops and breathes fire for 255
-  frames, ahead or up at random: no flame for 48 frames, then it grows a size each 8
-  frames to its full length (4 sizes), stays 136 frames, shrinks the same way, and it's
-  out 24 frames before the Torch walks on. A stomp squashes it.
+Game (SMWDisX bank_03 DinoMainSubRt; bank_01 CODE_01A979 for the stomp): a Rhino walks 1/2 px a
+frame, a Torch 1 px. A breath is 255 frames: no flame for 48, it grows a size each 8 frames to
+4, stays 136, shrinks the same way, and is out 24 frames before the Torch walks on.
 
-The game's flame ahead is 46 px long, most of the panel: a Torch breathes it only from
-where it can't reach the hero (coming in at the panel's edge with him over at the far
-side); otherwise it breathes up. He keeps out of the flame's way as out of anything
-thrown (dodge.Missile: the flame's whole box, from when it shows till it's out).
+The flame ahead is 46 px long, most of the panel, so a Torch breathes it only from where it
+can't reach the hero; otherwise it breathes up. He dodges it as a dodge.Missile.
 """
 
 import random
@@ -25,18 +18,16 @@ from ..settings import PANEL, Frames, Setting
 from .bros import Thrower, gf
 from .shells import Rex
 
-# the flame's size (0: none, 1-4: its frames) each 8 frames of a breath (DinoFlameTable)
+# flame size (0: none, 1-4: its frames) per 8 frames of a breath (DinoFlameTable)
 FLAME_SIZES = (0,) * 6 + (1, 2, 3) + (4,) * 17 + (3, 2, 1) + (0,) * 3
-FLAME_FIRST, FLAME_LAST = 48, 232  # frames into a breath its flame shows from, and till
+FLAME_FIRST, FLAME_LAST = 48, 232  # frames into a breath the flame shows from, and till
 SIDE_IN = 10  # px into the body (from its back) the flame ahead starts
 UP_IN = 8  # px down into the body the flame up starts
 FLICKER = 4  # frames each of the flame's two looks shows
 
 
 class DinoRhino(Rex):
-    """A Dino-Rhino: stomped, it's a Dino-Torch (its "shrink" and "small" frames: the
-    Torch's), walking on twice as fast; stomped again, it's squashed. The Torch's frames
-    face the other way to the Rhino's on the sheet ("faces_small")."""
+    """Stomped, it's a Dino-Torch (its "shrink" and "small" frames are the Torch's)."""
 
     BEHAVIORS = ("dinorhino",)
     DIFFERS = (
@@ -61,8 +52,7 @@ class DinoRhino(Rex):
 
 
 class DinoTorch(Thrower):
-    """A Dino-Torch: walks on from the side away from him, stops and breathes fire (ahead,
-    or up), maybe again, then comes at him to be stomped or walks back off."""
+    """Walks on, stops to breathe fire (ahead or up), maybe again, then comes at him or leaves."""
 
     BEHAVIORS = ("dinotorch",)
     FRAMES = (
@@ -92,14 +82,14 @@ class DinoTorch(Thrower):
     def start(self):
         super().start()
         self.breaths = random.randint(*self.setting("breaths"))
-        self.way = "up"  # (arrive may make the first one "side")
+        self.way = "up"  # arrive may make the first one "side"
         self.breath_t = None  # s into a breath
         self.gap = random.uniform(*self.setting("gap"))
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         ahead = random.random() < cls.setting_in(frames, scene.tune, "ahead")
-        # ahead: from the far edge, so he must be over at the other one (his left at W - 16)
+        # ahead: it comes from the far edge, so he must be at the other (his left at W - 16)
         e = cls.from_far_side(scene, kind, frames, faces_left, behavior, W - 16 if ahead else 40)
         if e is not None and ahead:
             e.way = "side"
@@ -139,7 +129,7 @@ class DinoTorch(Thrower):
                 if self.can_throw(self._flame("side")):
                     self._breathe()
                 elif 0 <= self.x <= W - w:
-                    self.way = "up"  # (all of it in, and still too near him)
+                    self.way = "up"  # all in, and still too near him
             return
         if edge_gap(self.hero.x, self.x, w) <= self.gap and 0 <= self.x <= W - w:
             self._breathe()
@@ -150,7 +140,7 @@ class DinoTorch(Thrower):
             self.state, self.breath_t = "breathe", 0.0
             self.missiles.append(m)
         else:
-            self.state, self.timer = "rest", gf(self.setting("rest")) - 0.2  # (asks again soon)
+            self.state, self.timer = "rest", gf(self.setting("rest")) - 0.2  # asks again soon
 
     def _done_breathing(self):
         if self.plan == "stomp":
@@ -161,8 +151,7 @@ class DinoTorch(Thrower):
 
     # --- the flame --------------------------------------------------------------------
     def _flame(self, way):
-        """The flame of a breath starting now, as something to keep out of: its whole box,
-        from when it shows till it's out (off the panel before and after)."""
+        """The flame as a Missile: its whole box from when it shows till it's out."""
         full = self.frames[f"fire_{way}_a"][-1]
         x, lift, w, h = self._flame_box(way, full)
         off = (-1000.0, 0.0)
@@ -170,7 +159,7 @@ class DinoTorch(Thrower):
         return Missile(pts, w - 2, h - 2, f"fire_{way}_a", GAME_FRAME * FLICKER)
 
     def _flame_box(self, way, f):
-        """(x, lift, w, h) of a flame frame f, against the body where it is now."""
+        """(x, lift, w, h) of flame frame f against the body."""
         bw, bh = self.frames["walk"][0].w, self.frames["walk"][0].h
         if way == "side":
             x = self.x + SIDE_IN if self.dir > 0 else self.x + bw - SIDE_IN - f.w
@@ -178,10 +167,9 @@ class DinoTorch(Thrower):
         return self.x + (bw - f.w) / 2, bh - UP_IN, f.w, f.h
 
     def _keep(self, m):
-        return True  # (off the panel before it shows: kept till it's out)
+        return True  # off the panel before it shows, but kept till it's out
 
     def _flame_frame(self):
-        """The flame's frame now, or None."""
         if self.state != "breathe":
             return None
         n = int(self.breath_t / GAME_FRAME)

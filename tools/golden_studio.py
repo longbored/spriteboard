@@ -104,7 +104,7 @@ class Studio:
         return {f.name: f.read_bytes() for f in found if f.exists()}
 
     def fetch(self, path, data=None):
-        """(status, content type, the body, its folder and port taken out of it)."""
+        """(status, content type, the body with its folder and port taken out)."""
         headers = {} if data is None else {"X-Studio-Request": "1"}
         req = urllib.request.Request(
             f"http://{self.host}{path}",
@@ -155,13 +155,11 @@ class Studio:
 
 
 def noon(st):
-    """The board's clock, off the real time."""
     st.post("/api/control", {"action": "time", "time": "2026-11-24T11:59:20"}, "time")
 
 
 def look(st):
-    """Every tab's data, its pages and pictures."""
-    # (the pages, scripts and styles are files as git has them: only that they're served)
+    # the pages, scripts and styles are files as git has them: only that they're served
     page = st.served("/")
     for name in re.findall(r'(?:src|href)="([\w.-]+\.(?:js|css))"', page):
         st.served("/" + name)
@@ -194,7 +192,6 @@ def look(st):
 
 
 def play(st):
-    """Live: its controls and its tours."""
 
     def control(action, ok=True, **how):
         return st.post("/api/control", {"action": action, **how}, f"{action} {how or ''}", ok)
@@ -279,7 +276,7 @@ def save(st):
     st.post("/api/settings/save", {"env": {"PI_HOST": "pi.example", "SPRITEBOARD_MODE": "dev"}})
     board = {**st.get("/api/settings")["board"], "games": ["SMB1", "SMW"], "timezone": "UTC"}
     st.post("/api/settings/save", {"board": board}, "board")
-    noon(st)  # (the new settings put it back to the real time)
+    noon(st)  # the new settings put it back to the real time
     st.post("/api/settings/run", {"action": "deploy", "restart": True, "config_too": True})
     st.post("/api/settings/run", {"action": "dance"}, "dance", ok=False)
     st.post("/api/nothing", {}, ok=False)
@@ -291,7 +288,7 @@ def save(st):
         {"game": "SMB3", "sheet": sheet, "sky": cut["sky"], "pieces": [piece]},
     )
     st.post("/scenes/api/build", {})
-    # (which scenes there are: the clouds in their pictures are random, in a program of its own)
+    # which scenes there are: the clouds in their pictures are random
     status, kind, body = st.fetch("/scenes/api/scenes")
     cells = [{k: v for k, v in c.items() if k != "png"} for c in json.loads(body)["scenes"]]
     st.keep("/scenes/api/scenes", status, kind, json.dumps({"scenes": cells}).encode())

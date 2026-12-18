@@ -27,7 +27,7 @@ from studio.tabs import sprites
 from studio.tour import Tour
 
 FPS = 20
-STEP = 1 / FPS  # each frame: a fixed step of game time, the panel's
+STEP = 1 / FPS  # a fixed step of game time per frame, the panel's
 GAMES = listing.GAMES
 TOUR_HALTS = (
     "goto",
@@ -48,8 +48,8 @@ BUILT = (
 
 def files_stamp():
     """When the theme's files last changed (the picker saves mario.json; a build rewrites
-    scenes.json and the scene sheets; the Sheets and Games tabs save sheets.json, and the
-    areas, levels and games in games.json or games.example.json)."""
+    scenes.json and the scene sheets; the Sheets and Games tabs save sheets.json, and the areas,
+    levels and games in games.json or games.example.json)."""
     built = [sheet_path(s) for s in BUILT]
     files = list(THEME_FILE.parent.glob("*.json"))
     files += [f for f in built if f is not None and f.exists()]
@@ -59,8 +59,8 @@ def files_stamp():
 
 
 class Board:
-    """One running board: the scene and its simulated clock. Every method is called with the
-    lock held."""
+    """One running board: the scene and its simulated clock. Every method is called with the lock
+    held."""
 
     def __init__(self, cfg):
         self.cfg = cfg
@@ -72,7 +72,7 @@ class Board:
         self.gen = 0  # bumped on every change, so the page drops frames drawn before it
         self.frame_no = 0
         self.tour = None  # the Live page's (tour.py): the one running, or the last
-        self.note = ""  # what the last control did, for the page
+        self.note = ""
         self.sent_hero = None  # (his look, his name): one sent in by hand, from another game
         self.replay_scene = self.replay_stamp = None
         self._build()
@@ -100,16 +100,13 @@ class Board:
                 cast=self._cast(("smb1_mario", "smb1_luigi")), games=self.games
             )
             self.lacking = None
-        except NotEnough as e:  # (the Sheets tab still works, to find the rest)
+        except NotEnough as e:
             self.scene, self.lacking = None, f"{e} (looked in {sprites_dir()})"
             return
-        # (each game's maps by catalog level, as the Sheets tab lists them; each level's world and
-        # place in it, as the Scenes tab lists them)
         self.stages, self.level_stage = listing.map_order(self.scene, self.games, self.theme)
         self.scene_list = listing.scene_list(self.scene, self.level_stage)
 
     def use_config(self, path):
-        """Settings saved: set up again with them."""
         self.cfg = load_config(path)
         use_sheets(self.cfg.get("sprites_dir"))
         self.tz, self.games = (
@@ -117,12 +114,12 @@ class Board:
             list(self.cfg.get("games") or GAMES),
         )
         self.now = datetime.now(self.tz)
-        self.stamp = None  # (so the reload builds it over again)
+        self.stamp = None
         self.control({"action": "reload"})
 
     def replay(self, req):
-        """The Sprites tab's replay of an enemy being edited (tabs/sprites.py: replay), in a
-        scene of its own, made the first time and again when the theme's files change."""
+        """The Sprites tab's replay scene (tabs/sprites.py: replay), made the first time and again
+        when the theme's files change."""
         if self.replay_scene is None or self.replay_stamp != files_stamp():
             self.replay_stamp = files_stamp()
             self.replay_scene = self._scene(cast=self._cast_named(["smb1_mario"]))
@@ -135,7 +132,6 @@ class Board:
     # --- frames ---------------------------------------------------------------------
 
     def frames(self, n, skip):
-        """n frames for the page, each skip steps on from the last."""
         out = []
         if self.scene is None:
             return out
@@ -148,8 +144,8 @@ class Board:
         return out
 
     def _render(self):
-        """One simulated step of the scene. While touring, the tour's step follows it; an item
-        whose step raises is recorded as an error, and the tour goes on to the next."""
+        """One simulated step of the scene. While touring, the tour's step follows it; an item whose
+        step raises is recorded as an error, and the tour goes on to the next."""
         while True:
             try:
                 img = self.scene.render(self.now, STEP)
@@ -173,7 +169,6 @@ class Board:
         )
 
     def info(self):
-        """Each frame's readout."""
         s, h, e = self.scene, self.scene.hero, self.scene.enemy
         game = s.level.game
         cast = self.theme.get("games", {}).get(game, {}).get("cast") or []
@@ -203,8 +198,6 @@ class Board:
         }
 
     def floor_text(self):
-        """What's underfoot and round him in this scene: water and ice (and the
-        enemies' teal outlines, in SMB3's dark areas, and whether it has its own mix)."""
         s, h = self.scene, self.scene.hero
         parts = []
         if h.waterfall:
@@ -234,7 +227,6 @@ class Board:
         return "; ".join(parts)
 
     def state(self):
-        """Everything the Live page shows that isn't a frame."""
         s = self.scene
         if s is None:
             return {
@@ -254,7 +246,6 @@ class Board:
             "scenes": [label for _, _, label, *_ in self.scene_list],
             "scene_games": [s.levels[li].game for li, *_ in self.scene_list],
             "stages": self.stages,
-            # for the Live page's list: by game, then level, then where in it
             "scene_list": [
                 {
                     "game": s.levels[li].game,
@@ -280,8 +271,8 @@ class Board:
     # --- controls -------------------------------------------------------------------
 
     def control(self, c):
-        """A page's change: {"action", ...} (each a _do_ method). Whether anything changed. By
-        hand, a scene change stops a tour."""
+        """A page's change: {"action", ...} (each a _do_ method). Whether anything changed. By hand,
+        a scene change stops a tour."""
         halts = c.get("action") in TOUR_HALTS and self.touring
         changed = self._control(c)
         if halts:
@@ -291,7 +282,7 @@ class Board:
     def _control(self, c):
         act = c.get("action")
         self.note = ""
-        if self.scene is None:  # not enough sheets: only a reload can help
+        if self.scene is None:
             if act not in ("reload", "games"):
                 raise ValueError(self.lacking)
             if act == "games":
@@ -301,7 +292,7 @@ class Board:
             self._build()
             self.gen += 1
             return True
-        if act == "send":  # any sprite by name: a character walks, an enemy comes in
+        if act == "send":
             entry = Catalog().get(c.get("name"))
             if entry is None:
                 raise ValueError(f"no sprite called {c.get('name')!r}")
@@ -311,7 +302,7 @@ class Board:
         if do is None:
             raise ValueError(f"unknown action {act!r}")
         if do(c) is False:
-            return False  # nothing changed: carry on as we were
+            return False
         self.gen += 1
         return True
 
@@ -378,7 +369,7 @@ class Board:
             raise ValueError(f"no character {c.get('name')!r}")
         look = Catalog().look(entry.name)
         self.scene.hero.look = look
-        self.sent_hero = (look, c["name"])  # (for the readout: he's not in this game's cast)
+        self.sent_hero = (look, c["name"])  # for the readout: he's not in this game's cast
         self.note = f"{c['name']} walks this scene"
 
     def _do_auto(self, c):
@@ -389,7 +380,7 @@ class Board:
             self.now = datetime.now(self.tz)
         else:
             self.now = datetime.fromisoformat(c["time"]).replace(tzinfo=self.tz)
-        self.scene.shown = None  # the clock shows the new time at once
+        self.scene.shown = None
 
     def _do_clock_rate(self, c):
         self.clock_rate = max(0.0, min(float(c["rate"]), 600.0))
@@ -424,7 +415,6 @@ class Board:
         )
 
     def tour_state(self):
-        """The tour's progress and every result so far (None if no tour has been started)."""
         return self.tour.state() if self.tour else None
 
 

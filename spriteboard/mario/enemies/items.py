@@ -40,7 +40,7 @@ class Star(Enemy):
     def frame(self):
         if self.state == "star":
             walk = self.frames["walk"]
-            # (SMW: its colors change every 2 frames)
+            # SMW: its colors change every 2 frames
             return walk[int(self.anim / frames(2)) % len(walk)]
         return super().frame
 

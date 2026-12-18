@@ -24,7 +24,7 @@ ACTIONS = {  # what the page can run, by the studio's mode
 def _characters():
     try:
         return Catalog(MANIFEST.parent).names(kind="character") if MANIFEST.exists() else []
-    except Exception:  # (a broken manifest: no list, nothing else lost)
+    except Exception:  # a broken manifest: no list, nothing else lost
         return []
 
 
@@ -154,7 +154,7 @@ class SettingsPage:
                 if value != now.get(key, "") and not (
                     value == "auto" and key == "SPRITEBOARD_MODE" and key not in now
                 ):
-                    changes[key] = value  # (only what changed: the rest stays as written)
+                    changes[key] = value  # only what changed: the rest stays as written
             for key in req.get("clear") or []:  # secrets the page asked to unset
                 if key in now:
                     changes[key] = None

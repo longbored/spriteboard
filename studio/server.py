@@ -11,8 +11,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-import site_settings  # (tools/site_settings.py)
-import smw  # (tools/smw.py)
+import site_settings  # tools/
+import smw  # tools/
 from PIL import Image
 
 from main import HERE, load_config
@@ -113,7 +113,7 @@ class Handler(SimpleHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         if url.path == "/scenes" or url.path.startswith("/scenes/"):
             return self._picker("do_GET")
-        if url.path.startswith("/sheets/"):  # a sprite sheet, by its ID, for the Sprites tab
+        if url.path.startswith("/sheets/"):  # a sprite sheet, by its ID
             sheet = unquote(url.path[len("/sheets/") :])
             path = find_sheet(sheet)
             return self._png(path and smw.stage_png(sheet, path))
@@ -122,7 +122,7 @@ class Handler(SimpleHTTPRequestHandler):
             return answer(self, q)
         if url.path == "/":
             self.path = "/index.html"
-        return super().do_GET()  # (a file of web/)
+        return super().do_GET()  # a file of web/
 
     def _picker(self, method):
         """The scene picker's own handlers, with /scenes stripped off the path."""
@@ -156,7 +156,7 @@ class Handler(SimpleHTTPRequestHandler):
     def _sprites(self, q):
         state = sprites.state()
         b = self.board
-        with b.lock:  # the levels and 1-ups as the scene uses them
+        with b.lock:
             if b.scene is not None:
                 levels = listing.level_mixes(b.scene)
                 state.update(used_in=listing.enemy_uses(levels), oneups=listing.oneups(b.scene))
@@ -233,7 +233,6 @@ class Handler(SimpleHTTPRequestHandler):
         return self._json(out)
 
     def _control(self):
-        """The Live tab's controls (Board.control)."""
         b = self.board
         with b.lock:
             try:
@@ -303,7 +302,7 @@ CHANGES = {
     "/api/sprites/settings": Change(_tab(sprites.settings)),
     "/api/sprites/revert": Change(_tab(sprites.revert)),
     "/api/impact": Change(lambda h, req: {"ok": True, "id": h.impact.start(req)}),
-    # (the replay's scene shares the random numbers)
+    # the replay's scene shares the random numbers
     "/api/sprites/replay": Change(
         lambda h, req: h.board.replay(req), locked=True, bad=(*BAD, NotEnough)
     ),
@@ -314,7 +313,7 @@ class Server(ThreadingHTTPServer):
     """The studio's server, quiet about a browser hanging up mid-request (a reload, a
     page change, a tab closed, an idle connection dropped): nothing's wrong then."""
 
-    daemon_threads = True  # (Ctrl-C needn't wait on a page's open requests)
+    daemon_threads = True  # Ctrl-C needn't wait on a page's open requests
 
     def handle_error(self, request, client_address):
         if isinstance(
@@ -346,7 +345,7 @@ def main(about=__doc__):
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     cfg = load_config(args.config)
-    use_sheets(cfg.get("sprites_dir"))  # where the sprite sheets are, if not in spriteboard/sprites
+    use_sheets(cfg.get("sprites_dir"))
     Handler.board = Board(cfg)
     Handler.settings = SettingsPage(site_settings, args.config, args.env, mock=args.mock_commands)
     scenes.MOCK = args.mock_commands

@@ -9,7 +9,6 @@ from studio.tabs import areas, files, games, moves, scenes, sprites
 
 
 def changed_lines(before, after):
-    """(lines only in before, lines only in after), wherever they are."""
     a, b = before.splitlines(), after.splitlines()
     return [x for x in a if x not in set(b)], [x for x in b if x not in set(a)]
 

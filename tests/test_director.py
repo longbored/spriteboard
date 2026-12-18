@@ -23,7 +23,6 @@ SIZE = Sprite(Image.new("RGBA", (16, 16), "white"))
 
 
 def hero(game, spins=True):
-    """A hero standing still."""
     look = Look(stand=SIZE, walk=[SIZE], spin=[SIZE] if spins else [])
     one = Hero(look, 0, 48, tune=tuning(game))
     one.x, one.state, one.timer = 24.0, "idle", 2.0

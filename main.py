@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Sprite board: Mario level scenes and a clock for an LED panel (64x32, or bigger).
 
-On the Pi this drives the panel through rpi-rgb-led-matrix. Anywhere else it
-falls back to RGBMatrixEmulator (see emulator_config.json; the browser adapter
-serves the panel at http://localhost:8888).
+On the Pi this drives the panel through rpi-rgb-led-matrix. Anywhere else it falls back to
+RGBMatrixEmulator (see emulator_config.json; the browser adapter serves the panel at
+http://localhost:8888).
 
 Preview examples:
   python main.py --time 11:58                      # the clock from 11:58
@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 from spriteboard import panel
 
 HERE = Path(__file__).resolve().parent
-if __name__ == "__main__":  # (the display's size, before anything takes it: panel.py)
+if __name__ == "__main__":  # the display's size, before anything takes it
     panel.from_args(HERE / "config.json")
 
 from spriteboard.mario import MarioScene
@@ -39,8 +39,8 @@ def load_config(path):
 
 
 def local_zone(name=None):
-    """The config's timezone, else this machine's own (TZ, then /etc/localtime), so
-    the clock keeps daylight saving time; a fixed offset only if neither names one."""
+    """The config's timezone, else this machine's own (TZ, then /etc/localtime), so the clock
+    keeps daylight saving time; a fixed offset only if neither names one."""
     for zone in (name, os.environ.get("TZ", "").lstrip(":")):
         if zone:
             try:
@@ -94,7 +94,7 @@ class Clock:
         self.t0 = time.monotonic()
 
     def now(self):
-        if self.live:  # follow the system clock (it may be corrected by NTP after boot)
+        if self.live:  # follow the system clock: NTP may correct it after boot
             return datetime.now(self.tz)
         return self.origin + timedelta(seconds=(time.monotonic() - self.t0) * self.speed)
 
@@ -121,7 +121,6 @@ def main():
 
     cfg = load_config(args.config)
     tz = local_zone(cfg.get("timezone"))
-    # where the sprite sheets are, if not in spriteboard/sprites
     use_sheets(cfg.get("sprites_dir"))
     looks = load_cast()
     wanted = cast_names(args.cast.split(",") if args.cast else cfg.get("cast") or list(looks))

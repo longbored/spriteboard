@@ -14,7 +14,6 @@ class Sprite:
         return cls(image)
 
     def get(self, flip=False):
-        """The sprite image, mirrored if flip."""
         if not flip:
             return self.image
         if self._flipped is None:

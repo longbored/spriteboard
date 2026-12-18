@@ -1,5 +1,5 @@
-"""Which scene comes next: a shuffled run through them all, remembered from one start of
-the board to the next, or the levels in order."""
+"""Which scene comes next: a shuffled run through them all, remembered across
+restarts, or in order."""
 
 import json
 import random
@@ -7,16 +7,15 @@ from pathlib import Path
 
 
 class Playlist:
-    """Scenes here are (level, stage): their places in the levels, and in the level's stages."""
+    """Scenes are (level, stage) indexes."""
 
     def __init__(self, levels, shuffle=True, file=None):
-        """file: where to keep the shuffled run, so a restart carries on with it instead of
-        starting a fresh shuffle."""
+        """file: where to keep the shuffled run, so a restart carries on with it."""
         self.levels, self.shuffle = levels, shuffle
         self.file = Path(file) if file else None
         self.scenes = [(li, si) for li, lv in enumerate(levels) for si in range(len(lv.stages))]
         self.left = []  # this run's scenes still to come, drawn from the end
-        self.seen = set()  # ...and those that have been
+        self.seen = set()
         self._load()
 
     def first(self):
@@ -30,7 +29,7 @@ class Playlist:
         return self.scenes[(self.scenes.index(here) + 1) % len(self.scenes)]
 
     def _draw(self, here):
-        """The next of the run: no scene comes round again until all the others have been."""
+        """No scene comes round again until all the others have been."""
         if not self.left:
             self.left = list(self.scenes)
             random.shuffle(self.left)
@@ -49,8 +48,7 @@ class Playlist:
         return self.levels[li].stages[si].key
 
     def _load(self):
-        """Carry on with the saved run. Scenes that are gone are dropped; those added since
-        are slipped in among those to come."""
+        """Carry on with the saved run: gone scenes dropped, new ones slipped in."""
         if not self.file:
             return
         scenes = {self._key(scene): scene for scene in self.scenes}

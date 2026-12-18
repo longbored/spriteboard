@@ -1,5 +1,4 @@
-"""Things that fly at the hero to be stomped or jumped over: Bullet Bills, the
-Grinder, Super Koopas, Swoopers, and the red Paratroopa that hovers short of him."""
+"""Fliers: Bullet Bills, the Grinder and Fuzzy, Super Koopas, Swoopers, the hovering Paratroopa."""
 
 import math
 import random
@@ -16,8 +15,7 @@ BULLET_SYNC_LATE = 0.3
 
 
 class Bullet(Enemy):
-    """A Bullet Bill (or cannonball): straight across at ground height; the hero
-    stomps it or jumps clean over it (`plan`)."""
+    """A Bullet Bill (or cannonball) straight across at ground height; he stomps or jumps it."""
 
     BEHAVIORS = ("bullet",)
     SETTINGS = (Setting("speed", Tune("BULLET_SPEED"), "px/s", "across"),)
@@ -25,16 +23,15 @@ class Bullet(Enemy):
     def start(self):
         self.speed = self.setting("speed")
         self.state = "fly"
-        self.plan = random.choice(("stomp", "over"))  # what the hero will do about it
+        self.plan = random.choice(("stomp", "over"))
 
     @classmethod
     def sync_rank(cls, behavior):
-        return 4  # (an airship: nothing on foot)
+        return 4  # an airship: nothing on foot
 
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        # The hero stomps it as it reaches him: it comes from the far side so
-        # he has time to turn, and lands a little after the change.
+        # It comes from the far side so he has time to turn, and he lands a little after the change.
         hx = scene.hero.x
         side = -1 if hx > W / 2 else 1
         dist = hx + 16 if side < 0 else W - hx
@@ -50,8 +47,7 @@ class Bullet(Enemy):
 
 
 class Grinder(Enemy):
-    """A Grinder (SMW) rolling along its line guide: the hero spin-bounces off it or
-    jumps clean over; a stomp doesn't stop it."""
+    """A Grinder (SMW) rolling along its line guide: he spin-bounces off it or jumps over."""
 
     BEHAVIORS = ("grinder",)
     rolls_on = True
@@ -68,16 +64,15 @@ class Grinder(Enemy):
 
     def start(self):
         self.state, self.speed = "fly", self.setting("speed")
-        self.plan = random.choice(("stomp", "over"))  # spin-bounce off it, or jump clean over
+        self.plan = random.choice(("stomp", "over"))
 
     @classmethod
     def available(cls, scene):
-        return scene.stage.grinder_lift() is not None  # its line is in this scene
+        return scene.stage.grinder_lift() is not None
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        """Along its line, in from a side (starting well off the side, so he has time to
-        see it coming and time his jump)."""
+        """Starts well off the side, so he has time to see it and time his jump."""
         if scene.hero.state != "idle":
             scene.director.hold(kind)
             return None
@@ -98,16 +93,15 @@ class Grinder(Enemy):
         return e
 
     def stomp(self):
-        return  # it rolls on regardless
+        return
 
     def stomped_by(self, hero):
-        hero.high_bounce = True  # it rolls on under him
+        hero.high_bounce = True
         return "now"
 
 
 class Fuzzy(Grinder):
-    """A Fuzzy (SMW, sprite 68) running along a line guide, as a Grinder does; it can't be
-    bounced off, even spinning (it's no good to jump on), so he jumps clean over it."""
+    """A Fuzzy (SMW sprite 68): a Grinder he can't bounce off, so he jumps over it."""
 
     BEHAVIORS = ("fuzzy",)
     DIFFERS = (
@@ -119,15 +113,13 @@ class Fuzzy(Grinder):
         self.plan = "over"
 
 
-TAKE_OFF = 30  # px off him a running Super Koopa takes off at, to clear his head
+TAKE_OFF = 30  # px off him a running Super Koopa takes off at
 
 
 class SuperKoopa(Enemy):
-    """A Super Koopa (SMW) flying in, over his head (he ducks) or level with him
-    (stomped: it drops away). One with take-off frames may come running along the
-    ground first (SMW's sprite 73): he stomps it as it runs, or it takes off before it
-    reaches him and climbs away over his head. One with a "prize" (the flashing cape: it
-    drops a feather, and he stays small here) is never stomped: it's always over his head."""
+    """A Super Koopa (SMW): flies in over his head (he ducks) or level with him (stomped, it
+    drops away). With take-off frames it may run along the ground first (sprite 73): he stomps
+    it, or it takes off short of him. One with a "prize" (a feather) is never stomped."""
 
     BEHAVIORS = ("superkoopa",)
     FRAMES = (
@@ -171,8 +163,8 @@ class SuperKoopa(Enemy):
             return None
         scene.director.pending = None
         w, speed = frames["walk"][0].w, cls.setting_in(frames, scene.tune, "speed")
-        d = 1 if hero.x > W / 2 else -1  # (running in: from the side away from him)
-        room = hero.x if d > 0 else W - (hero.x + 16)  # ...with this much ground to run on
+        d = 1 if hero.x > W / 2 else -1  # running in from the side away from him
+        room = hero.x if d > 0 else W - (hero.x + 16)  # ground to run on
         runs = cls.setting_in(frames, scene.tune, "runs")
         prize = cls.setting_in(frames, scene.tune, "prize")
         if "take_off" in frames and room >= TAKE_OFF + 12 and random.random() < runs:
@@ -188,7 +180,7 @@ class SuperKoopa(Enemy):
             e.speed = cls.setting_in(frames, scene.tune, "run")
             e.flips = True
             if prize or random.random() < 0.5:
-                e.state = "run"  # ...to take off before it reaches him
+                e.state = "run"  # takes off before it reaches him
             return e
         if prize or random.random() < 0.5:
             plan = plan_overhead(
@@ -207,7 +199,7 @@ class SuperKoopa(Enemy):
         if prize:
             scene.director.try_later()
             return None
-        # level with him, gliding in slowly enough for him to hop up and come down on it
+        # level with him, slow enough for him to hop up and come down on it
         d = random.choice((1, -1))
         e = cls(
             kind,
@@ -240,7 +232,7 @@ class SuperKoopa(Enemy):
 
     def _take_off(self):
         x0, d, speed, climb = self.x, self.dir, self.speed, self.setting("climb")
-        top = H + 4  # (off the top of the panel)
+        top = H + 4  # off the top of the panel
 
         def path(t):
             across = speed * t
@@ -271,20 +263,16 @@ class SuperKoopa(Enemy):
         return fly[n % len(fly)]
 
     def stomp(self):
-        # (SMW: it just drops)
+        # SMW: it just drops
         self.state, self.vy, self.flips, self.still = "fall", 0.0, True, False
 
 
 class Swooper(Enemy):
-    """A Swooper (SMW) hangs at the top, dives at the hero levelling out low, then
-    flies on at him like a Bullet Bill."""
+    """A Swooper (SMW) hangs at the top, dives, levels out low, then flies on like a Bullet Bill."""
 
     BEHAVIORS = ("swoop",)
     FRAMES = (Frames("hang", "hanging at the top, before it dives", need=True, many=False),)
     WATCHED = ("hang", "swoop")
-    # It hangs at the top, dives at the hero levelling out low (its fall slowing to
-    # nothing while it picks up speed across), then flies on at him like a Bullet Bill:
-    # stomped, or jumped clean over.
     SETTINGS = (
         Setting("gap", (24, 40), "px", "from him it hangs", game=PANEL),
         Setting("hang", (0.8, 1.8), "s", "it hangs at the top first", game=PANEL),
@@ -299,7 +287,6 @@ class Swooper(Enemy):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        """Hanging from the top a way off from him."""
         e = arrive_a_way_off(
             cls,
             scene,
@@ -321,7 +308,7 @@ class Swooper(Enemy):
         elif self.state == "swoop":
             self.t += dt
             f = min(self.t / self.setting("swoop_time"), 1.0)
-            # its fall slowing to nothing, while it speeds up across to full in the first half
+            # its fall slows to nothing while it speeds up across, to full in the first half
             low = self.setting("low")
             self.lift = low + (self.lift0 - low) * (1 - f) ** 2
             self.x += self.dir * self.setting("speed") * min(f / 0.5, 1.0) * dt
@@ -340,18 +327,16 @@ class Swooper(Enemy):
 
 
 class Paratroopa(Koopa):
-    """A red Paratroopa (SMW): flies in low and hovers short of the hero. Three stomps:
-    its wings off (a red Koopa, walking at him), out of its shell, the shell kicked
-    after it."""
+    """A red Paratroopa (SMW): flies in low and hovers short of the hero. Three stomps: wings
+    off (a red Koopa), out of its shell, the shell kicked."""
 
     BEHAVIORS = ("hover",)
     FLAGS = (
         Setting("wingless", None, "enemy", "what it is once a stomp takes its wings (a red Koopa)"),
     )
     LONG = True
-    wingless = None  # (frames, faces_left) of it without its wings, while it has them
+    wingless = None  # (frames, faces_left) of it without its wings
     spin_jump = None
-    # Three stomps (wings off, out of its shell, the shell kicked after it), or the star.
     SETTINGS = (
         Setting(
             "fly_speed",
@@ -370,21 +355,19 @@ class Paratroopa(Koopa):
 
     @staticmethod
     def hover_plan(hero, frames):
-        """Where it comes in from and hovers: (direction, stop) with all of it in view,
-        as far short of him as he takes off from to come down on it; None if neither
-        side has room."""
+        """(direction, stop): where it comes in from and hovers, as far short of him as he takes
+        off from; None if neither side has room."""
         hx, w = hero.x, frames["walk"][0].w
-        gap = hero.takeoff_gap(frames["walk"][0].h + 5, w, 0.0)  # (it hovers 3-5 px up)
+        gap = hero.takeoff_gap(frames["walk"][0].h + 5, w, 0.0)  # it hovers 3-5 px up
         sides = [(d, hx - gap - w if d > 0 else hx + 16 + gap) for d in (1, -1)]
         sides = [(d, stop) for d, stop in sides if 0 <= stop <= W - w]
-        if WIDER:  # (not out over a drop, where he can't get under it)
+        if WIDER:  # not out over a drop, where he can't get under it
             lo, hi = hero.stand_min, hero.stand_max
             sides = [(d, stop) for d, stop in sides if lo <= stop <= hi]
         return random.choice(sides) if sides else None
 
     @classmethod
     def flying_in(cls, scene, kind, frames, faces_left, d, stop):
-        """One flying in from the d side to hover at stop."""
         w = frames["walk"][0].w
         e = cls(
             kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "hover", tune=scene.tune
@@ -398,7 +381,6 @@ class Paratroopa(Koopa):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        """In low from the side with room, to hover SAFE_GAP short of him."""
         hero = scene.hero
         if hero.state != "idle":
             scene.director.hold(kind)
@@ -416,8 +398,8 @@ class Paratroopa(Koopa):
 
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        # Flying in to hover short of him, there in time for him to come down on it on
-        # the minute (that first stomp, taking its wings, turns the clock).
+        # There in time for him to come down on it on the minute (that first stomp, taking its
+        # wings, turns the clock).
         hero = scene.hero
         if hero.state != "idle":
             return None
@@ -435,12 +417,11 @@ class Paratroopa(Koopa):
         if self.hover and self.state == "walk":
             stop, base, _held = self.hover
             if not self.still and (self.x - stop) * self.dir >= 0:
-                # there: it hovers, bobbing, short of him
                 self.x, self.still = stop, True
-                self.walked = 999.0  # (and he comes for it)
+                self.walked = 999.0  # and he comes for it
             if self.still:
                 self.hover[2] += dt
-                # (not jumped on: off it flies again)
+                # not jumped on: off it flies again
                 if self.hover[2] > self.setting("hover_time") and not self.sync_at:
                     self.still, self.dir, self.hover = False, -self.dir, None
             if self.hover:
@@ -455,19 +436,18 @@ class Paratroopa(Koopa):
     def stomped_by(self, hero):
         if not self.wingless:
             return super().stomped_by(hero)
-        # its wings off, it drops and walks on at him: he bounces back the way he came
+        # he bounces back the way he came
         self.lose_wings()
         hero.rebound = False
         side = 1 if hero.ground_x > self.x else -1
         self.dir = side
-        # (down just far enough off to take off again for it as it comes at him)
+        # lands just far enough off to take off again for it as it comes at him
         gap = hero.takeoff_gap(self.height, self.frame.w, self.tune.ENEMY_SPEED) + 2
         hero.away = self.x + self.frame.w + gap if side > 0 else self.x - 16 - gap
         return "now"
 
     def lose_wings(self):
-        """Its wings gone, it drops to the ground a red Koopa, and walks on at him (the
-        next stomp knocks it out of its shell, which he kicks after it)."""
+        """Drops to the ground as a red Koopa and walks on at him."""
         frames, faces_left = self.wingless
         self.frames, self.faces_left, self.wingless, self.hover = frames, faces_left, None, None
         self.speed, self.still, self.lift = None, False, 0.0

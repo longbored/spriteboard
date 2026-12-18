@@ -1,6 +1,6 @@
-"""Paths planned up front for things that pass by the hero without being stomped
-(Cheep-Cheeps, Paratroopa hops, Boos, bubbles, Thwimps...): each planner returns a
-path that never touches him, or None if there's no such path from here."""
+"""Paths planned up front for things that pass by the hero without being stomped. Each planner
+returns (path, seconds, direction), or None if no path from here never touches him. path(t) is
+(x, lift) unless a planner says more."""
 
 import math
 import random
@@ -9,28 +9,21 @@ from ..scene import ABOVE, GROUND_Y, WIDER, H, W
 from .common import CLEAR, SAFE_GAP, _check, air_time, fit_height, frames, launch, pull, slowed
 
 BALL_SPEED = slowed(90)  # 21: a Puntin' Chuck's football
-# A Thwimp's hop (SMW: 6 px a frame up and 1 across, gravity 3/16 going up and 8/16
-# coming down, so it rises slowly and drops fast; its hop: passers.Thwimp's settings)
+# A Thwimp's hop (SMW: 6 px a frame up and 1 across, gravity 3/16 up and 8/16 down)
 THWIMP_UP, THWIMP_DOWN = pull(3), pull(8)
 LOW_PASS = 1 / 3  # on a taller panel, how many still pass just over his head
 
 
 def pass_at(lift, h):
-    """How high something h px tall passes over him: `lift`, just over his head, where that's all the
-    room there is; on a taller panel mostly anywhere from there to the top of it."""
+    """How high something h px tall passes over him: `lift`, just over his head, or on a taller
+    panel mostly anywhere up to the top."""
     if not ABOVE or random.random() < LOW_PASS:
         return lift
     return random.uniform(lift, max(lift, GROUND_Y - h))
 
 
-# Fliers and hoppers that pass by without being stomped (behavior "arc" or
-# "hop"); their whole path is planned up front so it never touches the hero.
-
-
 def plan_arc(hx, h, gravity, speed):
-    """A Cheep-Cheep flying past under `gravity`, at `speed` (lo, hi) across: up from
-    under the bridge and away, or down and in from above or a side (higher on a taller panel). Returns (path,
-    seconds, direction) or None."""
+    """speed: (lo, hi) across."""
     for _ in range(60):
         vx = random.uniform(*speed)
         if random.random() < 0.5:  # up and away, peaking 1-36 px up
@@ -61,10 +54,8 @@ def plan_arc(hx, h, gravity, speed):
 
 
 def plan_swim(hx, h, speed, bob=0.0, speed_left=None):
-    """A Cheep-Cheep swimming straight across the seabed, as in the game, just
-    over the hero's head: its belly 1 px above him, or higher on a taller panel (pass_at). With only
-    8 rows above his head, its lower half shows. speed_left: its speed leftwards, if not the same
-    (a Spike Cheep). Returns (path, seconds, direction) or None."""
+    """Belly 1 px over his head (higher on a taller panel). A Blurp bobs: SMW speeds it up and down
+    by 1/16 px a frame every 4. speed_left: its speed leftwards, if not the same (a Spike Cheep)."""
     d = random.choice((-1, 1))
     if d < 0 and speed_left:
         speed = speed_left
@@ -73,7 +64,6 @@ def plan_swim(hx, h, speed, bob=0.0, speed_left=None):
     phase = random.uniform(0, 6.3)
 
     def path(t):
-        # (a Blurp drifts gently up and down as it goes: SMW speeds it up and down by 1/16 px a frame every 4)
         return x0 + d * speed * t, lift + bob * math.sin(phase + t * 3.5)
 
     end = _check(path, h, hx, t_max=(W + 32) / speed + 1, clear=1)
@@ -81,9 +71,8 @@ def plan_swim(hx, h, speed, bob=0.0, speed_left=None):
 
 
 def plan_beetle(h, speed, top, d):
-    """A Para-Beetle (h tall) flying straight across, direction d, at a height its top is `top`
-    px up: low enough for the hero to hop onto it and ride (passers.Beetle), so it comes across
-    where he's standing (he times a jump onto it: Responses.time_jump). Returns (path, seconds, d)."""
+    """Low enough for the hero to hop onto and ride (he times a jump: Responses.time_jump); `top` px
+    up. Returns (path, seconds, d)."""
     x0 = -16.0 if d > 0 else float(W)
     lift = top - h
 
@@ -94,10 +83,8 @@ def plan_beetle(h, speed, top, d):
 
 
 def plan_doze(hx, h, w, hh, speed, doze_time):
-    """A Rip Van Fish (w wide) swimming in from a side, slowing to a stop on the
-    seabed SAFE_GAP from the hero, dozing, then turning round and swimming back
-    off. The path gives (x, lift, frame, dir): frames 0-1 asleep, 2-3 swimming.
-    Returns (path, seconds, direction) or None."""
+    """Stops on the seabed SAFE_GAP from the hero, dozes, swims back off. The path gives (x, lift,
+    frame, dir): frames 0-1 asleep, 2-3 swimming."""
     sides = []
     for d in (1, -1):
         spot = hx - SAFE_GAP - w if d > 0 else hx + 16 + SAFE_GAP
@@ -138,9 +125,8 @@ def plan_doze(hx, h, w, hh, speed, doze_time):
 
 
 def plan_football(x0, d, hx, hh):
-    """A football kicked from x0 (its left edge) going d-wards: one big bounce centered
-    over the hero (at hx, hh tall), its bottom clear of his head all the while it's
-    over him, then low bounces on off the panel. Returns (path, seconds); path(t) = (x, lift)."""
+    """Kicked from x0 (its left edge) going d-wards: one big bounce centered over the hero, then low
+    bounces off the panel. Returns (path, seconds)."""
     hx = W / 2 - 8 if hx is None else hx
     a, b = x0, 2 * hx - x0  # symmetric about him
     half = abs(b - a) / 2
@@ -168,10 +154,9 @@ def plan_football(x0, d, hx, hh):
 
 
 def plan_flame(hx, h, w, speed):
-    """One of Bowser's flames roaring in from the right, passing just over the
-    hero's head (at least 1 px clear, so nearly all of it shows) and off the left. Returns (path, seconds, direction) or None."""
+    """One of Bowser's flames roaring in from the right, passing just over the hero's head (at least
+    1 px clear, so nearly all of it shows) and off the left."""
     speed = random.uniform(*speed)
-    # its bottom edge, just above his head (or higher: pass_at)
     lift = pass_at(16 + 1.6 + random.uniform(0, 1), h + 1)
 
     def path(t):
@@ -182,11 +167,9 @@ def plan_flame(hx, h, w, speed):
 
 
 def plan_boo(hx, hero_dir, speed, gap, freeze):
-    """A Boo creeping up behind the hero, as in the game: it drifts in from the
-    side he has his back to until it's right behind him; he turns round, it
-    covers its face and freezes, then floats up and away off the top.
-    Returns (path, seconds, direction) or None if there's no room behind him;
-    the path also gives the frame (0 chasing, 1 hiding)."""
+    """It drifts in from the side he has his back to; he turns round, it covers its face and
+    freezes, then floats up off the top. None if there's no room behind him. The path also gives
+    the frame (0 chasing, 1 hiding)."""
     behind = -hero_dir
     x0 = -16.0 if behind < 0 else float(W)
     stop = hx + behind * (16 + gap)  # where it ends up, just behind him
@@ -211,13 +194,10 @@ def plan_boo(hx, hero_dir, speed, gap, freeze):
 
 
 def plan_blooper(hx, h):
-    """A Blooper pulsing in from a side as in the game, each pulse a push
-    with its tentacles out and a sink all bunched up. It comes up to the
-    hero, bobs in front of him a few times, then pulses up and away off the top.
-    Returns (path, seconds, direction) or None; the path also gives the frame
-    (0 out, 1 bunched)."""
-    # (SMB3, prg003 ObjNorm_Blooper: its speed up or down changes 2/16 px a frame each frame, to
-    # 36/16 and back, so it's 36 frames rising, across as fast as up, then 36 sinking)
+    """Pulses in, bobs in front of the hero a few times, then pulses up off the top. The path also
+    gives the frame (0 out, 1 bunched)."""
+    # SMB3, prg003 ObjNorm_Blooper: its speed up or down changes 2/16 px a frame each frame, to
+    # 36/16 and back, so it's 36 frames rising, across as fast as up, then 36 sinking
     push = sink = 36 / 60
     cycle = push + sink
     for _ in range(40):
@@ -238,7 +218,7 @@ def plan_blooper(hx, h):
             n = int(n)
             x, lift = x0, lift0
             for along, up, down in moves[:n] + moves[-1:] * max(n - len(moves), 0):
-                x, lift = x + d * along, lift + up - down  # (past its end: still pulsing away)
+                x, lift = x + d * along, lift + up - down  # past its end: still pulsing away
             along, up, down = moves[min(n, len(moves) - 1)]
             if f < push:  # picking up speed, then slowing
                 g = (1 - math.cos(f / push * math.pi)) / 2
@@ -252,7 +232,6 @@ def plan_blooper(hx, h):
 
 
 def hop_side(hx):
-    """Which way a Paratroopa should travel past a hero at hx."""
     return random.choice((-1, 1))
 
 
@@ -262,14 +241,11 @@ def hop_spot(d):
 
 
 def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16, floor=(-math.inf, math.inf)):
-    """A Paratroopa (w wide) bouncing in from a side, clean over the hero (hh
-    tall, ducking if he can) in one of its (all alike) bounces, (length, height)
-    px, and off the other side, landing only on the floor (x0, x1: its middle
-    over it, wherever any of it's in view). Returns (path, seconds, direction) or None."""
+    """bounce = (length, height) px; all its bounces are alike. floor (x0, x1): it lands only where
+    its middle is over floor."""
     d = d or hop_side(hx)
     length, height = bounce
     dur = air_time(height, gravity)
-    # long enough that where it's over any of him, it's clear of his head
     span = (w + 16) / 2 + CLEAR  # center to center, while over him
     need = (hh + CLEAR) / height  # 4f(1-f) at least this there
     if need < 1:
@@ -297,9 +273,8 @@ def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16, floor=(-math.inf, mat
 
 
 def plan_zigzag(hx, h, hh, speed, top):
-    """A Zigzag Lava Bubble in from a side, going at 45 degrees, bouncing off the
-    floor and back up (and down again from off the top), clear of the hero
-    (hh tall). Returns (path, seconds, direction) or None."""
+    """A Zigzag Lava Bubble in from a side, going at 45 degrees, bouncing off the floor and back up
+    (and down again from off the top), clear of the hero (hh tall)."""
     for _ in range(40):
         d = random.choice((1, -1))
         x0 = -16.0 if d > 0 else float(W)
@@ -318,13 +293,9 @@ def plan_zigzag(hx, h, hh, speed, top):
 
 
 def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0, accel=0.0, tail=0, top=None, high=True):
-    """Something floating or zooming straight across just over the hero's head
-    (low: his height ducked), bobbing bob px. after: s more for ones following
-    it along the same path. accel: px/s/s it picks up speed by (Torpedo Ted,
-    from speed at first, up to top px/s). tail: px of something trailing behind
-    it (Torpedo Ted's bubbles), still to go by once it's off. high: it may pass higher up on a
-    taller panel (pass_at). Returns (path,
-    seconds, direction) or None."""
+    """low: his height ducked. after: s more for ones following along the same path. accel: px/s/s
+    it speeds up by, up to top px/s (Torpedo Ted). tail: px of trailing bubbles still to go by
+    once it's off. high: it may pass higher on a taller panel."""
     d = random.choice((1, -1))
     x0 = -float(w) if d > 0 else float(W)
     lift0, phase = low + 2 + bob, random.uniform(0, 6.3)
@@ -350,15 +321,15 @@ def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0, accel=0.0, tail=0, t
             t_max = t_top + (span - gone_by(t_top)) / top
     end = _check(path, h, hx, t_max=t_max + 0.05, clear=1, w=w, hh=low)
     if end and tail:
-        end = t_max  # (it's past, but its trail is still going by)
+        end = t_max  # it's past, but its trail is still going by
     return (path, end + after, d) if end else None
 
 
 def _gas_bubble_wave():
-    """SMW's big green bubble's rise and fall (sprite 90, CODE_02E311): its speed
-    down changes by 1/16 px a frame every 4 frames, from 0 up to +1 px a frame, then
-    swinging between +1 and -1 (256 frames a wave), while it goes 1 px a frame across.
-    Returns its height (px up from its lowest) for each game frame (px across) of a wave."""
+    """SMW's big green bubble (sprite 90, CODE_02E311): its speed down changes by 1/16 px a frame
+    every 4 frames, from 0 up to +1 px a frame, then swings between +1 and -1 (256 frames a
+    wave), while it goes 1 px a frame across. Returns its height (px up from its lowest) per game
+    frame of a wave."""
     y = vy = 0
     turn, ys = 0, []
     for n in range(256 * 2):
@@ -368,8 +339,8 @@ def _gas_bubble_wave():
                 turn += 1
         y += vy
         ys.append(y / 16)
-    ys = ys[256:]  # (a whole wave, once it's swinging)
-    low = max(ys)  # (down's + on the SNES)
+    ys = ys[256:]  # a whole wave, once it's swinging
+    low = max(ys)  # down is + on the SNES
     return [low - v for v in ys]
 
 
@@ -377,13 +348,9 @@ GAS_BUBBLE_WAVE = _gas_bubble_wave()
 
 
 def plan_big_bubble(hx, h, w, low, speed):
-    """A big green bubble (SMW's Vanilla and Valley Ghost Houses): it drifts across
-    toward the hero at the game's 1 px a frame (slowed, like everything across), rising
-    and falling on the game's wave (64 px from top to bottom, 256 px of the way across
-    from one low to the next), timed so its low comes right over him with its bottom
-    just over his head ducked (low: his height ducked). Coming down in from above the
-    panel, and up and away out of it on the other side. Returns (path, seconds,
-    direction) or None."""
+    """SMW's Vanilla and Valley Ghost Houses: it drifts across at the game's 1 px a frame (slowed)
+    on the game's wave (64 px top to bottom, 256 px across), timed so its low is right over him,
+    its bottom just over his ducked head (low)."""
     d = random.choice((1, -1))
     x0 = -float(w) if d > 0 else float(W)
     xc = hx + 8 - w / 2  # its middle over his
@@ -401,12 +368,10 @@ def plan_big_bubble(hx, h, w, low, speed):
 
 
 def plan_wave(hx, h, w, low, speed, wavelength, clear=1):
-    """A wavy Eerie (SMW): across on a wave, timed so its crest comes right over the
-    hero (low: his height ducked) and its troughs are down on the floor either side
-    of him. The wave is the game's length (96 px: 1 px a frame across, its speed up
-    and down swinging between +-1.5 px a frame by 1/16 a frame), only shallower: the
-    game's 36 px swing won't fit, so it's as deep as clears his ducked head while
-    it's over him. Returns (path, seconds, direction) or None."""
+    """SMW's wavy Eerie, timed so its crest is right over the hero (low: ducked) and its troughs on
+    the floor either side. The game's wave is 96 px long (1 px a frame across, its speed up and
+    down swinging between +-1.5 px a frame by 1/16) but 36 px deep; here only as deep as clears
+    his ducked head."""
     d = random.choice((1, -1))
     x0 = -float(w) if d > 0 else float(W)
     xc = hx + 8 - w / 2  # its middle over his
@@ -425,12 +390,10 @@ def plan_wave(hx, h, w, low, speed, wavelength, clear=1):
 
 
 def plan_bubble(hx, w, speed, bob, seconds, floor=(-math.inf, math.inf)):
-    """A bubble (w wide) floating in from a side at his head's height, to pop against
-    him with what's in it landing just beside him, in view (or after `seconds`, by
-    itself), over the floor. Returns (path, seconds, direction) or None."""
+    """Pops against him, what's in it landing beside him, in view and over the floor (or by itself
+    after `seconds`)."""
     for d in random.sample((1, -1), 2):
         x0 = -float(w) if d > 0 else float(W)
-        # where what's in it lands
         fish = hx - w + (w - 16) / 2 if d > 0 else hx + 16 + (w - 16) / 2
         if not 0 <= fish <= W - 16 or (WIDER and not floor[0] <= fish <= floor[1] - 16):
             continue
@@ -444,9 +407,7 @@ def plan_bubble(hx, w, speed, bob, seconds, floor=(-math.inf, math.inf)):
 
 
 def plan_thwimp(hx, h, low, hop):
-    """A Thwimp hopping in from a side, landing short of the hero, pausing, and
-    mostly hopping back out the way it came (now and then on, clean over him).
-    Returns (path, seconds, direction) or None."""
+    """Lands short of the hero, pauses, mostly hops back out (now and then on, clean over him)."""
     step, height = hop[0], fit_height(hop[1], h)
     for d in random.sample((1, -1), 2):
         x0 = -16.0 if d > 0 else float(W)
@@ -459,7 +420,6 @@ def plan_thwimp(hx, h, low, hop):
         def hops(xa, xb, hgt, n=None, segs=segs):
             n = n or max(1, math.ceil(abs(xb - xa) / step))
             t = segs[-1][1] if segs else 0.0
-            # up slow, down fast
             dur = air_time(hgt, THWIMP_UP) / 2 + air_time(hgt, THWIMP_DOWN) / 2
             for i in range(n):
                 a, b = xa + (xb - xa) * i / n, xa + (xb - xa) * (i + 1) / n
@@ -504,10 +464,8 @@ def thwimp_lift(t, height):
 
 
 def plan_fly(hx, h, w, speed):
-    """A red Paratroopa (SMW) flying in low from a side, bobbing as it goes,
-    turning back SAFE_GAP px short of the hero and flying off the way it came;
-    never below the ground. Returns (path, seconds, direction) or None; the path
-    also gives which way it's facing."""
+    """A red Paratroopa (SMW), bobbing, turns back SAFE_GAP px short of the hero. The path also
+    gives which way it's facing."""
     for d in random.sample((1, -1), 2):
         x0 = -float(w) if d > 0 else float(W)
         stop = hx - SAFE_GAP - w if d > 0 else hx + 16 + SAFE_GAP  # its left edge there

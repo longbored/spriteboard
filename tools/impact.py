@@ -1,5 +1,5 @@
-"""What a change would do, before it's made: every run it reaches, as things are and
-with the change, side by side, and what differs.
+"""What a change would do, before it's made: every run it reaches, as things are and with the
+change, side by side, and what differs.
 
     .venv/bin/python tools/impact.py < change.json
 
@@ -7,16 +7,12 @@ The change is one of
     {"tune": {"game": "SMW", "name": "CLEARANCE", "value": 9}}    a game's value (null: the code's)
     {"enemy": {"name": "smw_swooper", "spec": {...}}}             an enemy's entry as edited
 
-A game's value reaches every enemy in every scene of that game (and of SMB1 and SMB3,
-for an SMW value they don't set themselves); an enemy's entry, only its own scenes.
-Each is sent in (the same seed both times) and watched through, and each level's
-first scene is run over a minute change, for the enemy timed to the minute. Runs go
-on all cores.
-
-Prints a line of JSON as each run is done ({"done": n, "of": total}), then the report
-({"report": ...}): what got worse (it touches him now, it's no longer stomped, the
-minute's missed), what got better, what only moves differently, and how many runs
-are the same. The studio's Moves and Sprites tabs show it (studio/server.py: /api/impact)."""
+A game's value reaches every enemy in every scene of that game (and of SMB1 and SMB3, for an SMW
+value they don't set themselves); an enemy's entry, only its own scenes. Each is sent in (the
+same seed both times) and each level's first scene is run over a minute change. Runs go on all
+cores. Prints a line of JSON as each run is done ({"done": n, "of": total}), then the report
+({"report": ...}): what got worse, what got better, what only moves differently, and how many
+are the same."""
 
 import json
 import os
@@ -33,7 +29,7 @@ sys.path.insert(0, str(ROOT))
 TZ = ZoneInfo("UTC")
 DT = 1 / 30
 MAX_S = 15.0  # s at most an enemy's watched for
-AFTER_S = 1.0  # ...and this long after it's gone
+AFTER_S = 1.0  # and this long after it's gone
 MINUTE_DT = 0.05
 TOUCHES = 2  # frames of touching that count (check_scenes' threshold)
 
@@ -78,7 +74,7 @@ def _init(games, change):
     from spriteboard.mario import THEME_FILE
     from spriteboard.sheets import load_theme
 
-    _sc = _scene(None)  # (every game's levels, numbered as plan's)
+    _sc = _scene(None)  # every game's levels, numbered as plan's
     before, after = _layers(change, load_theme(THEME_FILE))
     kind = change.get("enemy", {}).get("name")
     _before = {
@@ -97,7 +93,6 @@ def _use(way):
 
 
 def _enemy_run(li, pi, kind, seed):
-    """One enemy sent into one scene and watched through: what became of it."""
     from spriteboard.mario.touch import touching
 
     sc = _sc
@@ -167,7 +162,6 @@ def _minute_run(li, seed):
 
 
 def _job(job):
-    """Both ways, back to back, from the same start."""
     kind, args = job[0], job[1:5] if job[0] == "enemy" else job[1:]
     out = []
     for way in (_before, _after):
@@ -184,7 +178,6 @@ def _seed(*parts):
 
 
 def plan(change):
-    """(games, jobs) for a change."""
     from spriteboard.mario import games as g
 
     sc = _scene(None)
@@ -237,7 +230,6 @@ def _apart(a, b):
 
 
 def judge(sc, job, before, after):
-    """What differs, as {"worse": [...], "better": [...], "moved": text or None}."""
     worse, better = [], []
     if job[0] == "minute":
         a, b = before["pop"], after["pop"]
@@ -346,7 +338,7 @@ def main():
 
 
 if __name__ == "__main__":
-    # (set order, the same both ways and every time)
+    # set order, the same both ways and every time
     if os.environ.get("PYTHONHASHSEED") != "0":
         os.environ["PYTHONHASHSEED"] = "0"
         os.execv(sys.executable, [sys.executable, *sys.argv])

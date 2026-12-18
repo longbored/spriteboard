@@ -1,17 +1,13 @@
 """The LED panel's size, and how much of a level a scene on it shows.
 
 Scenes are picked as 64x32 of a level's map, 4 x 2 of its blocks, and their bottom left corner
-stays put: a bigger display shows more of the level to the right of that and above it, a pixel of
-the game to an LED, up to 128x128 (8 x 8 blocks). Or, with the config's "scale" at 2, each pixel
-of the game is 2x2 LEDs, where there's room for a scene that way:
+stays put: a bigger display (up to 128x128, 8 x 8 blocks) shows more of the level to the right
+of that and above it, a pixel of the game to an LED. With the config's "scale" at 2, each pixel
+is 2x2 LEDs, where there's room for a scene that way. Each side is 32, 64, 96 or 128 LEDs
+(SIDES), and the width at least a scene's 64 (wrong()).
 
-    64x32     the scene as it's picked       128x64    8 x 4 blocks; at scale 2, 4 x 2
-    96x96     6 x 6 blocks                   128x128   8 x 8 blocks; at scale 2, 4 x 4
-
-Each side is 32, 64, 96 or 128 LEDs (SIDES), and the width at least a scene's 64 (wrong()).
-
-The size is fixed while a program runs. It's SPRITEBOARD_PANEL ("64x64", or "128x128@2" at scale
-2), which main.py, demo.py and studio.py set from the config's "panel" before they load anything
+The size is fixed while a program runs: SPRITEBOARD_PANEL ("64x64", or "128x128@2" at scale 2),
+which main.py, demo.py and studio.py set from the config's "panel" before they load anything
 else (use_config); without it, 64x32, which the checks and tests always use.
 """
 
@@ -26,17 +22,17 @@ LEAST_W, LEAST_H = 64, 32  # px of a scene as it's picked
 MOST_W, MOST_H = (
     128,
     128,
-)  # ...and the most the built scenes have of the map (tools/build_scenes.py)
+)  # ...and the most the built scenes have of the map
 ROWS, COLS = 32, 64  # one panel's, when the config doesn't say
-SIDES = (32, 64, 96, 128)  # LEDs a side can be: one panel's, and the whole display's
+SIDES = (32, 64, 96, 128)  # LEDs a side can be
 SCALES = (1, 2)  # LEDs a pixel of the game can be, across and down
 SIZE = re.compile(r"\s*(\d+)\s*x\s*(\d+)\s*(?:@\s*(\d+)\s*)?")
 
 
 def size_of(panel):
     """The whole display's (width, height) in LEDs, from the config's "panel": each panel's
-    cols x rows, how many are chained, how many chains, and what its pixel_mapper makes of
-    that (rpi-rgb-led-matrix's U-mapper folds a chain in two; Rotate:90 stands it up)."""
+    cols x rows, chained and in parallel, and what its pixel_mapper makes of that
+    (rpi-rgb-led-matrix's U-mapper folds a chain in two; Rotate:90 stands it up)."""
     w = int(panel.get("cols") or COLS) * int(panel.get("chain_length") or 1)
     h = int(panel.get("rows") or ROWS) * int(panel.get("parallel") or 1)
     for mapper in str(panel.get("pixel_mapper") or "").split(";"):
@@ -68,7 +64,7 @@ def wrong(w, h, scale=1):
 
 
 def fit(w, h, scale=1):
-    """How much of a level a w x h display shows at this scale: the scene's (width, height)."""
+    """The scene's (width, height) a w x h display shows at this scale."""
     return (
         max(LEAST_W, min(w // scale, MOST_W)),
         max(LEAST_H, min(h // scale, MOST_H)),
@@ -80,20 +76,18 @@ def _here():
 
 
 def current():
-    """This run's display, (width, height)."""
     found = _here()
     return (int(found[1]), int(found[2])) if found else (COLS, ROWS)
 
 
 def scale():
-    """How many LEDs across each pixel of the game is, this run."""
     found = _here()
     return max(1, int(found[3] or 1)) if found else 1
 
 
 def use_config(path):
-    """Take the display's size from this config (a file's path), for this run. Before anything
-    of spriteboard's but this is imported. One already in the environment stays."""
+    """Take the display's size from this config file, for this run: call it before importing
+    anything else of spriteboard's. One already in the environment stays."""
     path = Path(path)
     if VAR in os.environ or not path.exists():
         return
@@ -101,17 +95,17 @@ def use_config(path):
         have = json.loads(path.read_text()).get("panel") or {}
         (w, h), by = size_of(have), int(have.get("scale") or 1)
     except (ValueError, TypeError, AttributeError):
-        return  # (a broken config: whoever reads it next says so)
+        return  # a broken config: whoever reads it next says so
     why = wrong(w, h, by)
-    if why:  # (edited by hand: said, but the board's not left dark for it)
+    if why:  # edited by hand: said, but the board's not left dark for it
         print(f"{path}: panel: {why}", file=sys.stderr)
         by = 1
     os.environ[VAR] = f"{w}x{h}" + (f"@{by}" if by > 1 else "")
 
 
 def from_args(config, argv=None):
-    """A program's panel, before it loads anything else: its --panel 64x64, else its --config's
-    (else this one's: a file's path)."""
+    """A program's panel, before it loads anything else: its --panel 64x64, else its
+    --config's, else the config file at `config`."""
     argv = list(sys.argv[1:] if argv is None else argv)
 
     def given(name):

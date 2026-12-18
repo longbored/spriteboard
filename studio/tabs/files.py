@@ -17,14 +17,12 @@ THEME = SPRITES / "mario.json"
 
 
 def target(to):
-    """The file a save goes to: games.json ("mine") or games.example.json ("repo")."""
     if to not in ("mine", "repo"):
         raise ValueError('save "to" is "mine" (games.json) or "repo"')
     return LOCAL if to == "mine" else EXAMPLE
 
 
 def _string_end(t, i):
-    """The index after the string that starts at t[i]."""
     i += 1
     while t[i] != '"':
         i += 2 if t[i] == "\\" else 1
@@ -32,7 +30,6 @@ def _string_end(t, i):
 
 
 def _skip(t, i):
-    """The index after the JSON value that starts at t[i]."""
     if t[i] == '"':
         return _string_end(t, i)
     if t[i] in "{[":
@@ -52,8 +49,8 @@ def _skip(t, i):
 
 
 def _members(t, start):
-    """[(key, value start, value end)] of the object that starts at t[start], and the
-    index of its closing brace."""
+    """[(key, value start, value end)] of the object that starts at t[start], and the index of its
+    closing brace."""
     out, i = [], start + 1
     while True:
         while t[i] in " \n\t\r,":
@@ -71,7 +68,7 @@ def _members(t, start):
 
 
 def _wrapped(keys, value, depth):
-    """The member "k1": {"k2": {... "kn": value}} (the layout of the files, a space deeper each time)."""
+    """The member "k1": {"k2": {... "kn": value}}, a space deeper each time."""
     pad = " " * (depth + 1)
     if len(keys) == 1:
         return f'{pad}"{keys[0]}": {value}'
@@ -79,8 +76,8 @@ def _wrapped(keys, value, depth):
 
 
 def set_path(text, path, value):
-    """The file's text with the value at path (["games", "SMW", "sheets"]) set to `value`
-    (JSON text), added where it isn't there. Nothing else in the text changes."""
+    """The file's text with the value at path (["games", "SMW", "sheets"]) set to `value` (JSON
+    text), added where it isn't there. Nothing else in the text changes."""
     obj, depth = text.index("{"), 0
     for n, key in enumerate(path):
         members, close = _members(text, obj)
@@ -98,7 +95,6 @@ def set_path(text, path, value):
 
 
 def _items(t, start):
-    """[(start, end)] of the elements of the array that starts at t[start]."""
     out, i = [], start + 1
     while True:
         while t[i] in " \n\t\r,":
@@ -124,9 +120,9 @@ def level_object(text, sheet):
 
 
 def set_member(text, obj, key, value):
-    """The text with the member `key` of the object at text[obj] set to `value` (a value as the
-    file lays it out: the member's own lines, indented as its siblings are), added after the
-    last one where it isn't there, or taken out if `value` is None. Nothing else changes."""
+    """The text with the member `key` of the object at text[obj] set to `value` (a value as the file
+    lays it out: the member's own lines, indented as its siblings are), added after the last one
+    where it isn't there, or taken out if `value` is None."""
     members = _members(text, obj)[0]
     found = next((n for n, m in enumerate(members) if m[0] == key), None)
     if value is None:
@@ -139,7 +135,6 @@ def set_member(text, obj, key, value):
         return text[: members[found][1]] + value + text[members[found][2] :]
     if not members:
         raise ValueError("an empty object takes no member as text")
-    # (the siblings' indent: the line the last one starts on)
     line = text.rfind("\n", 0, members[-1][1]) + 1
     pad = " " * (len(text[line:]) - len(text[line:].lstrip(" ")))
     return text[: members[-1][2]] + f",\n{pad}{json.dumps(key)}: {value}" + text[members[-1][2] :]
@@ -150,12 +145,10 @@ def read(path):
 
 
 def own_sheets(path, game):
-    """What a file says under games / game / sheets, as it is."""
     return json.loads(read(path)).get("games", {}).get(game, {}).get("sheets", {})
 
 
 def dump(theme):
-    """mario.json's own layout: 4-space indent, number lists on one line."""
     text = json.dumps(theme, indent=4)
     text = re.sub(
         r"\[\s*([-0-9.,\s]+?)\s*\]",
@@ -183,7 +176,7 @@ def dump(theme):
 
 
 def write(path, text):
-    json.loads(text)  # (never write a file that won't load)
+    json.loads(text)  # never write a file that won't load
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(text)
     tmp.replace(path)

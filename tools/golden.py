@@ -83,7 +83,7 @@ class Run:
             self.notes.update(repr(notes).encode())
         if self.states is not None:
             self.states.append(s + (f" {notes}" if notes else ""))
-        sc.hero.notes = []  # (a new hero, in the next scene, keeps none till he's asked to)
+        sc.hero.notes = []  # a new hero, in the next scene, keeps none till he's asked to
 
     def result(self):
         return [self.img.hexdigest(), self.st.hexdigest(), self.notes.hexdigest()]
@@ -94,7 +94,7 @@ def seed(*parts):
 
 
 def enemy_runs(game, keep=None, levels=None):
-    seed(game)  # (the scene's first clouds are random)
+    seed(game)  # the scene's first clouds are random
     fresh = scene(game)
     fresh.auto = False
     t0 = datetime(2026, 11, 24, 12, 0, 5, tzinfo=TZ)
@@ -107,7 +107,7 @@ def enemy_runs(game, keep=None, levels=None):
                 if keep and name != keep:
                     continue
                 seed(game, li, pi, kind)
-                sc = copy.deepcopy(fresh)  # (each run on its own, whatever ran before it)
+                sc = copy.deepcopy(fresh)  # each run on its own, whatever ran before it
                 run = Run()
                 if keep:
                     run.states = []
@@ -245,14 +245,14 @@ def run_part(part):
 def run_all():
     """{run: its digests}, the parts on every core at once."""
     with ProcessPoolExecutor() as pool:
-        # the longest first (half an hour of busy play), so no core is left with one at the end
+        # the longest first (half an hour of busy play), so no core ends with one
         todo = sorted(parts(), key=lambda part: part[0] != "busy")
         done = list(pool.map(run_part, todo))
     return dict(pair for part in done for pair in part)
 
 
 def main():
-    use_config()  # (where the sprite sheets are)
+    use_config()
     args = sys.argv[1:]
     if (
         not args

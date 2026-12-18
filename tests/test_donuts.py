@@ -24,7 +24,6 @@ def block():
 
 
 def standing(places, x, state="idle"):
-    """Him on foot at x, on these lifts."""
     hero = Hero(Look(stand=block(), walk=[block(), block()]), 0, 48, tune=tuning("SMB3"))
     hero.donuts = DonutLifts(hero, places)
     hero.x, hero.state, hero.timer = x, state, 100.0
@@ -32,7 +31,6 @@ def standing(places, x, state="idle"):
 
 
 def run(hero, seconds):
-    """A frame at a time, with nothing about."""
     for _ in range(round(seconds / DT)):
         hero.update(DT, None, False)
         yield

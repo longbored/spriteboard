@@ -153,7 +153,7 @@ def read_env(path=None):
 
 
 def write_env(changes, path=None):
-    """Sets each key in changes (None removes it), keeping every other line as it is."""
+    """Sets each key in changes (None removes it), keeping every other line."""
     path = path or ENV_FILE
     lines = path.read_text().splitlines() if path.exists() else []
     done = set()
@@ -169,7 +169,7 @@ def write_env(changes, path=None):
             lines.append(f"{k}={quote(v)}")
     path.write_text("\n".join(lines) + "\n")
     if any(is_secret(k) and v for k, v in read_env(path).items()):
-        os.chmod(path, 0o600)  # (a token in it: this user's only)
+        os.chmod(path, 0o600)  # a token in it: this user's only
 
 
 def quote(v):
@@ -248,8 +248,8 @@ def board_settings(config_path):
 
 
 def panel_size(new, have):
-    """The display's size from the page, checked, as "panel" has it: only what isn't the usual or is
-    there already. (A page that doesn't say leaves it as it is.)"""
+    """The display's size from the page, checked, as "panel" has it: only what isn't the usual
+    or is there already. A page that doesn't say leaves it as it is."""
     size = {k: new.get(k, have.get(k) or default) for k, default in SIZE.items()}
     for k in ("cols", "rows"):
         size[k] = int(size[k])
@@ -272,7 +272,7 @@ def panel_size(new, have):
 
 
 def save_board(config_path, new, characters=()):
-    """Checks the page's values and writes them into config.json, every other key kept."""
+    """Checks the page's values and writes them into config.json, keeping other keys."""
     cfg = json.loads(config_path.read_text()) if config_path.exists() else {}
     tz = str(new.get("timezone", "")).strip()
     if tz and tz not in available_timezones():
@@ -304,7 +304,7 @@ def save_board(config_path, new, characters=()):
             cfg[k] = v
         else:
             cfg.pop(k, None)
-    if games != list(GAMES) or "games" in cfg:  # (no "games" means all of them)
+    if games != list(GAMES) or "games" in cfg:  # no "games" means all of them
         cfg["games"] = games
     # the clock and the panel: written when they're there already or differ from the default
     for k, values, default in (
@@ -444,7 +444,7 @@ def target(env):
 
 
 def commands(action, env, config_path=None, dry_run=False, config_too=False):
-    """[argv, ...] for an action, every value in it checked; nothing goes through a shell."""
+    """[argv, ...] for an action, every value checked; nothing goes through a shell."""
     service = env.get("SERVICE_NAME", "") or "spriteboard"
     check_env("SERVICE_NAME", service)
     if action == "restart_local":
@@ -487,8 +487,8 @@ def commands(action, env, config_path=None, dry_run=False, config_too=False):
 
 
 def run(argvs, mock=False, timeout=300):
-    """Runs each command in turn (stopping when one fails, but for a status check,
-    which goes on regardless), and gives back what each printed. mock: says what it would run, runs nothing."""
+    """Runs each command in turn (stopping when one fails, but a status check goes on), and
+    gives back what each printed. mock: says what it would run, runs nothing."""
     out = []
     for argv in argvs:
         if mock:

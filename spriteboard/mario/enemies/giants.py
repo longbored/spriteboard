@@ -1,6 +1,4 @@
-"""Enemies as tall as a 32 px panel, that he doesn't stomp: SMW's Mega Mole, which he rides
-where there's room over it or else runs away from, and its Porcupuffer, chasing him at the
-top of the water under his feet."""
+"""SMW's Mega Mole (he rides it or runs away) and Porcupuffer: tall enemies he doesn't stomp."""
 
 import math
 import random
@@ -12,14 +10,11 @@ from .base import Enemy
 
 
 class MegaMole(Enemy):
-    """A Mega Mole (SMW, sprite BF; SMWDisX bank_03 MegaMole) walks on at him. A stomp does
-    nothing to it: in the game he stands on its back and is carried along, and only a star (or
-    such) beats it. Where there's room over it for him he does that, and it carries him off to
-    the next scene, or he walks along its back and down off its far end; else he runs away from
-    it, off the far side."""
+    """A Mega Mole (SMW sprite BF; bank_03 MegaMole): a stomp does nothing, he stands on its
+    back and is carried. With room over it he rides it off or walks over it; else he runs."""
 
     BEHAVIORS = ("megamole",)
-    ON_FOOT = True  # (with the star, he runs into it)
+    ON_FOOT = True  # with the star, he runs into it
     SETTINGS = (
         Setting("speed", slowed(60), "px/s", "across, walking"),
         Setting("anim", 4, "frames", "a step of its walk"),
@@ -59,7 +54,7 @@ class MegaMole(Enemy):
     def start(self):
         self.speed = self.setting("speed")
         self.near = random.uniform(*self.setting("near"))
-        self.plan = "stomp"  # (he times his jump to land on it, as on a Bullet Bill)
+        self.plan = "stomp"  # he times his jump to land on it, as on a Bullet Bill
 
     @classmethod
     def takes(cls, spec, tune):
@@ -67,7 +62,7 @@ class MegaMole(Enemy):
 
     @classmethod
     def available(cls, scene):
-        """Only where the floor goes right across: there's nowhere to run over a drop."""
+        """Only where the floor goes right across."""
         return scene.stage.ground == (-math.inf, math.inf)
 
     @classmethod
@@ -78,7 +73,7 @@ class MegaMole(Enemy):
             return None
         scene.director.pending = None
         w, h = frames["walk"][0].w, frames["walk"][0].h
-        d = 1 if scene.stage.from_left(hero.x) else -1  # (from the side away from him)
+        d = 1 if scene.stage.from_left(hero.x) else -1  # from the side away from him
         x = -float(w) if d > 0 else float(W)
         e = cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
         room = GROUND_Y - h >= art_height(hero.look.stand) + 2
@@ -93,14 +88,13 @@ class MegaMole(Enemy):
 
     @property
     def nears(self):
-        """Whether it's come as near him as he lets it."""
         if self.hero_x is None:
             return False
         near = self.near + (self._ice_gain() if self.hero.slippery else 0)
         return edge_gap(self.hero_x, self.x, self.frame.w) < near
 
     def _ice_gain(self):
-        """px it gains on him on ice, as he skids round and slowly gets up to its speed."""
+        """px it gains on him on ice, as he skids round and slowly gets up to speed."""
         tune = self.tune
         return self.speed * tune.SKID_TIME + self.speed**2 / (2 * tune.ICE_ACCEL)
 
@@ -128,18 +122,16 @@ class MegaMole(Enemy):
         return super().touch_ok(hero) or hero.state in ("ride", "unride")
 
 
-# A Porcupuffer (SMW, sprite C3; SMWDisX bank_03 PorcuPuffer) keeps to the top of the water,
-# bobbing (1/4 px a frame up in it, down out of it), and goes after Mario: every 4 frames 1/16
-# px a frame faster toward him, up to 1 px a frame. So it swims on past him, slows, and comes
-# back. It always faces him, and never leaps.
+# Porcupuffer (SMW sprite C3; bank_03 PorcuPuffer): bobs at the top of the water (1/4 px a
+# frame), and every 4 frames gets 1/16 px a frame faster toward Mario, up to 1 px a frame.
+# So it swims on past him, slows, and comes back. It always faces him, and never leaps.
 PUFF_TOP = 60.0  # px/s at most, in the game
 PUFF_ACCEL = 60 * 60 / 64  # px/s/s, in the game
 PUFF_H = 32  # px tall
 
 
 class Porcupuffer(Enemy):
-    """A Porcupuffer (SMW) chasing him back and forth at the top of the water, just under the
-    ledge he's on: only its back and spines come up into view."""
+    """Chases him back and forth at the top of the water under his ledge; only its spines show."""
 
     BEHAVIORS = ("porcupuffer",)
     WATCHED = ("chase",)
@@ -167,13 +159,12 @@ class Porcupuffer(Enemy):
     def start(self):
         self.state, self.vx = "chase", self.dir * self.setting("speed")
         self.left = random.randint(*self.setting("passes"))
-        self.side = -self.dir  # which side of him it's on
+        self.side = -self.dir  # which side of him it is
         self.way = self.dir  # which way it's making for
 
     @staticmethod
     def top_here(scene):
-        """Where its top spine is in this scene, px over the ground (its middle at the top of
-        the water); None if there's no water just below the panel's foot for it."""
+        """px of its top spine over the ground (its middle at the water's top), or None."""
         water = scene.stage.overlay
         if not water or "tide" in water:
             return None
@@ -205,16 +196,15 @@ class Porcupuffer(Enemy):
             return
         off = self.hero_x + 8 - (self.x + self.frame.w / 2)
         side = 1 if off < 0 else -1
-        if side != self.side:  # just gone past him
+        if side != self.side:  # gone past him
             self.side, self.left = side, self.left - 1
         if self.left > 0 and not self.wind_down:
             self.way = -side
-            self.dir = -side  # (it faces him, even swimming on past)
+            self.dir = -side  # it faces him, even swimming on past
         else:
             self.dir = self.way
         top = self.setting("speed")
-        # (slowed as every speed is, and so its pull by the square: it goes as far past him as
-        # the game's does)
+        # slowed by the square, so it goes as far past him as the game's does
         self.vx += self.way * PUFF_ACCEL * SLOWDOWN**2 * dt
         self.vx = max(-top, min(top, self.vx))
 
@@ -227,4 +217,4 @@ class Porcupuffer(Enemy):
         """He can't: it's under the ledge."""
 
     def touch_ok(self, hero):
-        return self.state == "chase" and hero.lift >= 0  # (he's on the ledge over it)
+        return self.state == "chase" and hero.lift >= 0  # he's on the ledge over it

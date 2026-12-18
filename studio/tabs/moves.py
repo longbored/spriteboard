@@ -28,8 +28,7 @@ def _plain(v):
 
 
 def _used_by(theme):
-    """{value name: {game: [[enemy, setting], ...]}}: the enemies whose settings default
-    to it (and don't set their own)."""
+    """{value name: {game: [[enemy, setting], ...]}}: the enemies whose settings default to it."""
     out = {}
     for name, spec in theme.get("enemies", {}).items():
         if name.startswith("_"):
@@ -44,8 +43,8 @@ def _used_by(theme):
 
 
 def state():
-    """Every value of every game's tuning: what it is, the code's, yours, the repo's,
-    what it ends up as, where the number comes from, and what reads it."""
+    """Every value of every game's tuning: the code's, yours, the repo's, what it ends up as,
+    where the number comes from, and what reads it."""
     theme = load_theme(THEME)
     repo, mine = g.repo_overrides(theme), g.local_overrides()
     g.use_overrides(repo, mine)
@@ -92,7 +91,6 @@ def state():
 
 
 def _checked(game, name, value):
-    """The value as it's saved, or ValueError if it isn't the right shape."""
     about = next((v for v in g.ABOUT if v.name == name), None)
     if about is None or game not in GAMES:
         raise ValueError(f"no {name} for {game}")

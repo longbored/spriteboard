@@ -1,6 +1,5 @@
-"""Things on foot coming at the hero to be stomped: plain walkers (Goombas, Koopas,
-Rexes, Spinies...), the Dry Bones that falls apart (and throws bones), and the
-Monty Mole that bursts out of the ground."""
+"""Things on foot: Walker (the base: Goombas, Koopas, Spinies...), Dry Bones, Monty Mole, Lil
+Sparky, Ninji."""
 
 import math
 import random
@@ -21,21 +20,18 @@ from ..dodge import GAME_FRAME, Body
 from ..settings import PANEL, Frames, Setting, Tune
 from .base import SKIP, THROWING, Enemy, arrive_a_way_off
 
-MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: the upper pair, the lower pair (the panel's)
+MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: upper pair, lower pair
 
 
 class OnFoot(Body):
-    """Something on foot coming at him: where it is, walking on at its speed for as long as
-    the dodge looks ahead (a Body only goes on that long for ones that stop soon)."""
+    """Keeps walking on at its speed for as long as the dodge looks ahead."""
 
     def box(self, t=0.0):
         return self.x + self.vx * t, self.lift, self.w, self.h
 
 
 class Walker(Enemy):
-    """A walker (Goomba, Koopa, Rex, Spiny...): on from a side, across, and off. What a
-    stomp does to it comes from its frames and theme entry (a shell, flipped, squashed
-    small, or spiky: not at all)."""
+    """On from a side, across, and off. What a stomp does comes from its frames and theme entry."""
 
     BEHAVIORS = ("walk",)
     FLAGS = (
@@ -78,15 +74,14 @@ class Walker(Enemy):
     def start(self):
         self.speed = self.setting("speed")
 
-    # (for the hero's dodge, when he can't spin-jump a Spiny: he hops it, or lets it by)
+    # for the dodge, when he can't spin-jump a Spiny: he hops it or lets it by
     keep_away = SAFE_GAP
 
     def threats(self):
         return [OnFoot(self.x, self.lift, self.frame.w, self.height, self.v)]
 
     def mind_the_edge(self):
-        """Walking (or a shell sliding) past the end of the floor, its middle over the
-        drop: over it goes, falling (as in the game), or a red Koopa turns back."""
+        """Its middle over a drop: it falls (as in the game), or a red Koopa turns back."""
         if (
             self.dropping
             or self.still
@@ -111,9 +106,8 @@ class Walker(Enemy):
 
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        # From whichever side makes for a short, sure approach. He takes off
-        # takeoff_gap px short of it (left edge to left edge: that plus its width,
-        # or his), from where his run speed in the air lands him on it.
+        # From whichever side makes for a short, sure approach. He takes off takeoff_gap px
+        # short of it (left edge to left edge: that plus its width, or his).
         hero = scene.hero
         hx, h, ew = hero.x, frames["walk"][0].h, frames["walk"][0].w
         speed = cls.setting_in(frames, scene.tune, "speed") * (
@@ -125,21 +119,20 @@ class Walker(Enemy):
             return gap + (ew if side < 0 else 16)
 
         sides = [(-1, hx + ew), (1, W - hx)]  # (side, left edges apart at spawn)
-        # (only from a side with floor: the other's a drop)
+        # only from a side with floor: the other's a drop
         x0, x1 = scene.stage.ground
         floored = [sd for sd in sides if (x0 == -math.inf if sd[0] < 0 else x1 == math.inf)]
         if floored and len(floored) < len(sides):
             sd = floored[0]
             if sd[1] < takeoff(sd[0]) + 10:
-                # too near that side for it to come in and be landed on: he goes over
-                # towards the drop first (as far as his walk goes)
+                # too near that side to be landed on: he goes over towards the drop first
                 if hero.state == "idle":
                     hero.step_to(float(hero.hi if sd[0] < 0 else hero.lo))
                 return None
         sides = floored or sides
 
-        # (and where he can get over its middle to come down on it: a wide one, a Mechakoopa,
-        # coming from near him would be stomped half off the panel)
+        # and where he can get over its middle: a wide one coming from near him would be
+        # stomped half off the panel
         def reach(side):
             return (
                 hx + 16 + SAFE_GAP + (ew - 16) / 2 <= W - 12
@@ -157,10 +150,10 @@ class Walker(Enemy):
         ok = [sd for sd in ok if sd[0] not in leaving_by] or ok
         side, dist = min(ok, key=lambda sd: sd[1])
         if frames["_spec"].get("spiky"):
-            # A Spiny (a level with nothing else): he comes down off its back behind it, so it
-            # comes all the way across from the far side, with him over at the near edge first.
+            # A Spiny: he comes down off its back behind it, so it comes all the way across
+            # from the far side, with him at the near edge first.
             if x0 > -math.inf or x1 < math.inf:
-                # (not with a drop at one side: the clock comes late)
+                # not with a drop at one side: the clock comes late
                 return SKIP
             edge = -4.0 if hx + 8 < W / 2 else W - 12.0
             if abs(hx - edge) > 0.5:
@@ -168,18 +161,17 @@ class Walker(Enemy):
                     hero.step_to(edge)
                 return None
             if hero.state == "idle":
-                hero.timer = max(hero.timer, 0.5)  # there: he waits for it, not off wandering
+                hero.timer = max(hero.timer, 0.5)  # he waits for it, not wandering off
             side, dist = (1, W - hx) if edge < 0 else (-1, hx + ew)
         lead = hero.contact_time(h) + (dist - takeoff(side)) / speed
         if left > lead:
             return None
-        x, d = (-float(ew), 1) if side < 0 else (float(W), -1)  # (all of it off the side)
+        x, d = (-float(ew), 1) if side < 0 else (float(W), -1)  # all of it off the side
         return cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
 
 
 class DryBones(Walker):
-    """A Dry Bones: stomped, it falls into a heap of bones, shakes, and gets up again
-    (then walks off, harmless). Now and then one stops to throw a bone."""
+    """Stomped, it falls into a heap of bones and gets up again (harmless). Some throw bones."""
 
     BEHAVIORS = ("bones",)
     FRAMES = (
@@ -199,7 +191,7 @@ class DryBones(Walker):
 
     def response(self, hero):
         if self.state == "crumble":
-            return "step_back"  # from the heap, so it can get up and go
+            return "step_back"  # so it can get up and go
         return super().response(hero)
 
     def star_prey(self, current=True):
@@ -218,7 +210,7 @@ class DryBones(Walker):
         return self.state == "rebuilt"
 
     def start(self):
-        self.thrown_shot = False  # it's thrown its bone
+        self.thrown_shot = False  # it's had its chance to throw
 
     def act(self, dt):
         if "shot" in self.spec:
@@ -226,10 +218,9 @@ class DryBones(Walker):
         if self.state == "crumble":
             self.timer -= dt
             if self.timer <= 0:
-                self.state = "rebuilt"  # back on its feet, and off it goes
+                self.state = "rebuilt"
 
     def _update_bone_thrower(self, dt):
-        """Now and then, it stops a way off from the hero to throw a bone."""
         if (
             self.state == "walk"
             and not self.thrown_shot
@@ -261,7 +252,7 @@ class DryBones(Walker):
         if self.state in ("aim", "throw"):
             return self.frames[self.state]
         if self.state == "crumble":
-            # falling apart, a heap of bones, a shake, and pulling itself together
+            # falling apart, a heap, a shake, and pulling itself together
             t = self.setting("heap_time") - self.timer
             if t < 0.25 or self.timer < 0.25:
                 return self.frames["collapse"]
@@ -273,9 +264,8 @@ class DryBones(Walker):
 
 
 class BonyBeetle(DryBones):
-    """A Bony Beetle (SMW): walks like a Dry Bones, but doesn't throw; every so often it
-    stops, stands, puts its spikes up (it can't be stomped then: he waits), and takes
-    them down. Stomped otherwise, it falls apart."""
+    """A Bony Beetle (SMW): like a Dry Bones, but every so often it puts its spikes up (no
+    stomp then: he waits) instead of throwing."""
 
     BEHAVIORS = ("bonybeetle",)
     FRAMES = (
@@ -311,7 +301,7 @@ class BonyBeetle(DryBones):
         super().act(dt)
         if self.state == "walk" and not self.still:
             self.spike_in -= dt
-            # (only well away from him, and never one timed to the minute)
+            # only well away from him, and never one timed to the minute
             if (
                 self.spike_in <= 0
                 and not self.sync_at
@@ -336,10 +326,8 @@ class BonyBeetle(DryBones):
 
 
 class MontyMole(Enemy):
-    """A Monty Mole (SMW) shakes the dirt, bursts out (bits of dirt flying) in a hop,
-    then runs at the hero. It comes out of the ground (the game's ground kind: a
-    mound of dirt shaking) or out of a wall (its ledge kind: a clod of dirt shaking
-    a way up, which it leaps out of and down)."""
+    """A Monty Mole (SMW): shakes the dirt, bursts out in a hop, then runs at him. The game's
+    ground kind comes out of a mound, its ledge kind leaps down out of a clod in a wall."""
 
     BEHAVIORS = ("mole",)
     FRAMES = (
@@ -393,7 +381,6 @@ class MontyMole(Enemy):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        """Up out of the ground a way off from him, facing him."""
         return arrive_a_way_off(
             cls,
             scene,
@@ -413,12 +400,11 @@ class MontyMole(Enemy):
         if self.state == "emerge":
             self.timer -= dt
             if self.timer <= 0:
-                # out it bursts, bits of dirt flying, facing him
                 self.state, self.t = "popout", 0.0
                 cx = self.x + 4
                 upper, lower = (launch(up, self.gravity) for up in MOLE_DIRT_UP)
                 if self.wall:
-                    # out of the clod: its bits burst from where it was, and it leaps down
+                    # the bits burst from the clod, and it leaps down
                     self.vy = launch(
                         fit_height(self.setting("wall_pop"), self.height, self.lift), self.gravity
                     )
@@ -472,15 +458,13 @@ class MontyMole(Enemy):
 
     def _draw_behind(self, img):
         for cx, clift, cvx, _ in self.chunks:
-            # its dirt flying
             ch = self.frames["wall_chunk" if self.wall and "wall_chunk" in self.frames else "chunk"]
             cim = ch.get(cvx < 0)
             img.paste(cim, (round(cx), round(GROUND_Y - clift - ch.h)), cim)
 
 
 class LilSparky(Enemy):
-    """A Lil Sparky (SMW, sprite A5) crawling along the floor at him and on past; it
-    can't be stomped, so he hops it as it comes (as a Rocky Wrench's wrench)."""
+    """A Lil Sparky (SMW sprite A5): crawls along the floor and can't be stomped; he hops it."""
 
     BEHAVIORS = ("sparky",)
     WATCHED = ("crawl",)
@@ -506,11 +490,11 @@ class LilSparky(Enemy):
             scene.director.hold(kind)
             return None
         if scene.stage.ground != (-math.inf, math.inf):
-            scene.director.try_later()  # (no floor right across: it'd go down a gap)
+            scene.director.try_later()  # no floor right across: it'd go down a gap
             return None
         scene.director.pending = None
         w = frames["walk"][0].w
-        d = 1 if hero.x + 8 > W / 2 else -1  # (from the side away from him)
+        d = 1 if hero.x + 8 > W / 2 else -1  # from the side away from him
         return cls(
             kind, frames, faces_left, -float(w) if d > 0 else float(W), d, behavior, tune=scene.tune
         )
@@ -527,23 +511,22 @@ class LilSparky(Enemy):
         from .risers import Thrown
 
         f = self.frame
-        x0, y0, x1, y1 = f.image.getbbox() or (0, 0, f.w, f.h)  # (its art, not its cell)
+        x0, y0, x1, y1 = f.image.getbbox() or (0, 0, f.w, f.h)  # its art, not its cell
         if self._flipped():
-            x0, x1 = f.w - x1, f.w - x0  # (drawn mirrored)
+            x0, x1 = f.w - x1, f.w - x0  # drawn mirrored
         return Thrown(self.x + x0, self.v, float(f.h - y1), x1 - x0, y1 - y0)
 
     def stomp(self):
-        return  # (it can't be)
+        return
 
 
-# A Ninji's hops (SMW, sprite 51; SMWDisX NinjiSpeedY): up at 48, 64, 80 and 48/16 px a
-# frame in turn, under the sprites' gravity, waiting 96 frames on the ground between.
+# A Ninji's hops (SMW sprite 51; SMWDisX NinjiSpeedY): up at 48, 64, 80 and 48/16 px a frame
+# in turn, waiting 96 frames on the ground between.
 NINJI_HOPS = (0x30, 0x40, 0x50, 0x30)
 
 
 class Ninji(Enemy):
-    """A Ninji (SMW), there already as he walks on: it hops in place and never moves across. He
-    stops a little way off and watches; between hops he stomps it, and it drops away."""
+    """A Ninji (SMW), there already as he walks on: it hops in place. He watches, then stomps it."""
 
     BEHAVIORS = ("ninji",)
     WATCHED = ("hop",)
@@ -566,7 +549,7 @@ class Ninji(Enemy):
 
     @classmethod
     def takes(cls, spec, tune):
-        return 12.0  # (his walk on, a hop or two, and the stomp)
+        return 12.0  # his walk on, a hop or two, and the stomp
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -577,7 +560,7 @@ class Ninji(Enemy):
         w = frames["walk"][0].w
         x0, x1 = scene.stage.ground
         gap = random.uniform(*cls.setting_in(frames, scene.tune, "gap"))
-        # on the floor, all of it on the panel, with room for him on the side he comes from
+        # on the floor, all on the panel, with room for him on the side he comes from
         if hero.dir > 0:
             lo, hi = max(hero.lo + HERO_W + gap, x0), min(W - w, x1 - w)
         else:
@@ -587,7 +570,7 @@ class Ninji(Enemy):
             return None
         x = random.uniform(lo, hi)
         if hero.state == "idle":
-            hero.walk_on()  # (sent in by hand: he walks on again, to find it there)
+            hero.walk_on()  # sent in by hand: he walks on again, to find it there
         hero.enter_to = x - gap - HERO_W if hero.dir > 0 else x + w + gap
         scene.director.pending = None
         return cls(kind, frames, faces_left, x, -hero.dir, behavior, tune=scene.tune)
@@ -595,8 +578,8 @@ class Ninji(Enemy):
     def start(self):
         self.state, self.still = "hop", True
         self.hops_left = random.randint(*self.setting("hops"))
-        self.n = random.randrange(len(NINJI_HOPS))  # which hop's next
-        self.air = None  # (s into this hop, its height, its length in s)
+        self.n = random.randrange(len(NINJI_HOPS))  # which hop is next
+        self.air = None  # [s into this hop, its height, its length in s]
         self.timer = random.uniform(0, self.setting("wait") * GAME_FRAME)
 
     def _hop(self):
@@ -620,7 +603,7 @@ class Ninji(Enemy):
             if self.hero is not None and self.hero.state != "enter":
                 self.hops_left -= 1
                 if self.hops_left <= 0:
-                    self.state, self.walked = "walk", 999.0  # (waits there: he goes for it)
+                    self.state, self.walked = "walk", 999.0  # waits there: he goes for it
             return
         self.timer += dt
         if self.timer >= self.setting("wait") * GAME_FRAME:

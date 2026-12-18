@@ -22,7 +22,6 @@ def block():
 
 @pytest.fixture
 def hero():
-    """One with every frame, standing still."""
     single = {k: block() for k in ("stand", "skid", "jump", "kick", "duck", "look_up", "pipe")}
     several = {k: [block(), block()] for k in ("walk", "spin", "swim")}
     one = Hero(Look(**single, **several), 0, 48, tune=tuning("SMW"))

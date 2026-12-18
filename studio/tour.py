@@ -14,11 +14,11 @@ from spriteboard.mario.common import _visible
 from spriteboard.mario.touch import touching
 
 MODES = ("scenes", "enemies")
-SPAWN_AT = 2.0  # in a scene: the enemy it sends comes this many seconds in
+SPAWN_AT = 2.0
 SETTLE = 3.0  # an enemy's: longest to wait for him to stand still first
-COME = 20.0  # longest to wait for an enemy to come in
+COME = 20.0
 RUN = 40.0  # longest an enemy stays on before it's a timeout
-AFTER = 1.0  # the panel clear this long before the next item
+AFTER = 1.0
 STUCK = 90  # frames of him in hunt, kick or shift at one spot
 NOTES_KEPT, NOTES_SHOWN = 50, 6
 COMPLETE = ("gone", "timeout", "dwell", "no entry")  # item endings that ran their course
@@ -26,7 +26,6 @@ log = logging.getLogger("studio")
 
 
 def in_view(e):
-    """Whether an enemy shows on the panel, as tools/check_scenes.py counts it."""
     if e.state == "path":
         return _visible(e.x, e.lift, e.frame.h, e.frame.w)
     return bool(e.in_view)
@@ -34,18 +33,14 @@ def in_view(e):
 
 @dataclass
 class Item:
-    """One of the things a tour goes through."""
-
     label: str
     scene: int | None  # in the board's scene_list; None: an enemy in no scene's mix
     scene_label: str | None
-    kind: str | None = None  # the enemy, on a tour of the enemies
+    kind: str | None = None
 
 
 @dataclass
 class Result:
-    """How an item went, as the page lists it."""
-
     n: int
     item: str
     scene: str | None
@@ -64,17 +59,15 @@ class Result:
 
 @dataclass
 class Visit:
-    """The item it's on, as it goes."""
-
     item: Item
     result: Result
     phase: str  # "dwell" (a scene's), or its enemy's: "settle", "come", "run"
     t: float = 0.0
-    sent: str | None = None  # the enemy it sent,
-    t_sent: float = 0.0  # when,
-    enemy: object = None  # and what came in
-    spot: tuple | None = None  # his state and place,
-    still: int = 0  # and for how many frames
+    sent: str | None = None
+    t_sent: float = 0.0
+    enemy: object = None
+    spot: tuple | None = None  # his state and place
+    still: int = 0
     clear: float = 0.0  # how long the panel's been clear since
     near: bool = False  # the minute change was too near for it to come
 
@@ -139,7 +132,7 @@ class Tour:
     # --- from one item to the next ----------------------------------------------------------
 
     def start(self):
-        # (no enemies of the board's own, nor walking on: the tour's own)
+        # no enemies of the board's own, nor walking on: the tour's own
         self.auto_before, self.board.scene.auto = self.board.scene.auto, False
         self.running = True
         self._begin(0)
@@ -150,19 +143,17 @@ class Tour:
         self._finish()
 
     def skip(self, by):
-        """On to the item by places from this one."""
         self._advance("skipped", by)
 
     def broke(self, error):
-        """A step of this item's raised an error: noted, and on to the next."""
         log.exception("tour: %s", self.label)
         if self.visit is not None:
             self.visit.result.error = repr(error)
         self._advance("error")
 
     def _begin(self, i):
-        """Start item i: its scene shown (an enemy item's enemy comes next, in the steps).
-        An item that can't be shown is recorded and passed over; past the last, it's done."""
+        """Start item i: its scene shown (an enemy item's enemy comes next, in the steps). An item
+        that can't be shown is recorded and passed over; past the last, it's done."""
         for n in range(i, len(self.items)):
             item = self.items[n]
             self.i, self.label = n, item.label
@@ -185,7 +176,6 @@ class Tour:
         self._finish()
 
     def _advance(self, ended, by=1):
-        """This item ends (how: ended); the one by places on from it."""
         self._record(ended)
         self._begin(max(self.i + by, 0))
 
@@ -196,10 +186,9 @@ class Tour:
             scene.hero.notes = None
         self.running, self.done = False, True
         if not self.stopped:
-            self.i = len(self.items)  # (a stopped tour keeps the item it was on)
+            self.i = len(self.items)
 
     def _record(self, ended):
-        """This item's result, with its audit (in place of any it had from before)."""
         visit, self.visit = self.visit, None
         if visit is None:
             return
@@ -245,7 +234,7 @@ class Tour:
         visit.t += dt
         if self.notes:
             if scene.hero.notes is None:
-                scene.hero.notes = []  # (a new hero: his notes start again)
+                scene.hero.notes = []
             del scene.hero.notes[:-NOTES_KEPT]
         if visit.sent is not None and visit.enemy is None and scene.enemy is not None:
             visit.enemy = scene.enemy
@@ -277,7 +266,7 @@ class Tour:
             return
         if visit.sent is None:
             self._advance("dwell")
-        else:  # (its enemy's arrival and run are watched through, past the dwell)
+        else:  # its enemy's arrival and run are watched through, past the dwell
             self._enemy_step(visit, dt)
 
     def _enemy_step(self, visit, dt):
@@ -291,7 +280,7 @@ class Tour:
         if visit.phase == "come":
             if visit.enemy is None:
                 if not waiting or since >= COME:
-                    # (an enemy the minute change is too near for its run is dropped: no entry)
+                    # an enemy the minute change is too near for its run is dropped: no entry
                     visit.near = visit.sent in scene.theme.enemy_kinds and scene.director.too_long(
                         visit.sent
                     )
@@ -303,13 +292,11 @@ class Tour:
         elif waiting or scene.walking_off:
             visit.clear = 0.0
         else:
-            visit.clear += dt  # (the panel clear for a second more, then on)
+            visit.clear += dt
             if visit.clear >= AFTER:
                 self._advance("gone")
 
     def _send(self, kind):
-        """Send this enemy in, as the Send button does (it comes once he's standing still, if it
-        must)."""
         visit, scene = self.visit, self.board.scene
         visit.sent, visit.t_sent, visit.phase = kind, visit.t, "come"
         visit.result.kind = kind
@@ -320,7 +307,6 @@ class Tour:
     # --- what the page shows ------------------------------------------------------------------
 
     def progress(self):
-        """How far it's got, small enough for every frame's readout."""
         return {
             "mode": self.mode,
             "i": min(self.i + 1, len(self.items)),
@@ -333,10 +319,8 @@ class Tour:
         }
 
     def state(self):
-        """How far it's got, and every result so far."""
         return {**self.progress(), "results": [asdict(r) for r in self.results]}
 
     def notes_shown(self):
-        """The last few things he decided (Hero.notes), if it's to show them."""
         notes = self.board.scene.hero.notes
         return [n["text"] for n in notes[-NOTES_SHOWN:]] if self.notes and notes else []

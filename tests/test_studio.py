@@ -47,7 +47,6 @@ class Client:
         return out
 
     def do(self, action, **how):
-        """A control of the Live tab's: the state after it."""
         status, out = self.ask("/api/control", {"action": action, **how})
         assert status == 200, out
         return out
@@ -85,7 +84,6 @@ def serve(repo, tmp_path):
 
 @pytest.fixture
 def bare(serve):
-    """With no sheets."""
     return serve()
 
 

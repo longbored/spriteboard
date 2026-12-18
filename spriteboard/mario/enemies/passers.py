@@ -1,6 +1,5 @@
-"""Things that pass by along a path planned never to touch the hero (Cheep-Cheeps,
-Paratroopa hops, Boos, Bloopers, Thwimps...), and the leaping Cheep-Cheep that
-comes up into his feet."""
+"""Things that pass by along a path planned never to touch the hero (Cheep-Cheeps, Boos,
+Bloopers, Thwimps...), and the leaping Cheep-Cheep that comes up into his feet."""
 
 import math
 import random
@@ -47,31 +46,28 @@ from .base import SKIP, Enemy
 
 class Passer(Enemy):
     """Passes by along a planned path (`follow`, from the planners), and is gone at its end.
-    These all happen around the hero, so only while he's standing still."""
+    They come only while he's standing still."""
 
     BEHAVIORS = ()
     ROOMY = False  # it needs room to one side of him (to land, settle, turn back)
 
     @classmethod
     def plan(cls, scene, frames, behavior):
-        """Its path past the hero: (path, seconds, direction), or None."""
         return None
 
     @classmethod
     def set(cls, frames, scene, key):
-        """One of its settings, for planning its path."""
         return cls.setting_in(frames, scene.tune, key)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
         if hero.state != "idle":
-            scene.director.hold(kind)  # it comes once he stops
+            scene.director.hold(kind)
             return None
         scene.director.pending = None
         plan = cls.plan(scene, frames, behavior)
         if plan is None and cls.ROOMY:
-            # standing mid-panel, he steps over towards the nearer side first
             spot = 38.0 if hero.x + 8 > W / 2 else 10.0
             if abs(hero.x - spot) > 0.5:
                 scene.director.step_aside(kind, spot)
@@ -142,7 +138,7 @@ class Swimmer(Passer):
 
     @classmethod
     def sync_rank(cls, behavior):
-        return 5  # (the seabed: nothing else to stomp)
+        return 5
 
     @classmethod
     def takes(cls, spec, tune):
@@ -171,42 +167,37 @@ class Swimmer(Passer):
 
 
 class Beetle(Swimmer):
-    """A Para-Beetle (SMB3, prg005.asm:3457-3632): flies straight across. Low, its top RIDE_TOP px
-    up, the hero hops onto it and rides it (riding.Ride): landing on it is no stomp, and it's
-    never timed to the minute. Landed on, it dips under him (DIP, then climbs at CLIMB, carrying him
-    across): the game's dip is 4.1 px in its frames, here about 4 px, with the panel's slowed speeds
-    and gravity as elsewhere. He hops off before his head is at the panel's top (or, the scene done,
-    rides it off the panel: Ride.carry), and it flies on: its climb eases off by PULL once he's off it
-    (prg005.asm:3622-3632), so it rises a few px more and flies on level there. High, it passes over
-    his head, as a Swimmer does."""
+    """A Para-Beetle (SMB3, prg005.asm:3457-3632): low, the hero hops onto it and rides it
+    (riding.Ride); it dips under him (the game's dip is 4.1 px in its frames, here about 4).
+    Once he's off, its climb eases off by PULL (prg005.asm:3622-3632). High, it's a Swimmer."""
 
     BEHAVIORS = ("beetle",)
     FLAGS = (Setting("swims", False, "flag", "it flies: it comes anywhere but a seabed"),)
-    RIDE_SHARE = 0.8  # how often it comes low (one he can ride), not high over his head
+    RIDE_SHARE = 0.8
     # px of his walk he needs behind him to hop off backwards, clear of it (Ride.hop_off)
     RIDE_ROOM = 26
-    RIDE_TOP = 6  # px its top is up, low: his feet on it, his head still on the panel
+    RIDE_TOP = 6
     # px/s down as it dips (SMB3: its YVel is $0C, 12/16 px a frame; $14 for big Mario)
     DIP = rising(12)
-    PULL = pull(1)  # px/s/s it loses of that (SMB3: 1/16 px a frame, each frame)
+    PULL = pull(1)  # px/s/s DIP loses (SMB3: 1/16 px a frame, each frame)
     # px/s up at most, climbing with him on (SMB3: -16/16 px a frame for small Mario)
     CLIMB = rising(16)
-    rideable = False  # (set when it's planned low)
-    ridden = False  # with him on it
+    rideable = False
+    ridden = False
     LANDED = (
         "Lands on the Para-Beetle: it dips under him, then climbs, carrying him across; he hops "
         "off before its top gets to the panel's"
     )
-    rode = False  # he's ridden it (once: after that it just passes)
-    sink = 0.0  # px it's dipped (negative: above its level)
-    sink_v = 0.0  # px/s down
+    rode = False
+    sink = 0.0
+    sink_v = 0.0
 
     @classmethod
     def plan(cls, scene, frames, behavior):
         if random.random() < cls.RIDE_SHARE:
             lo, hi = scene.hero.walk_span()
             hx = scene.hero.x
-            # across him from the side he has room behind him on: he hops off the way it's come
+            # across him from the side he has room behind him on (he hops off the way it came)
             ds = [d for d, room in ((1, hx - lo), (-1, hi - hx)) if room >= cls.RIDE_ROOM]
             if ds:
                 return plan_beetle(
@@ -219,7 +210,6 @@ class Beetle(Swimmer):
 
     @classmethod
     def sync_rank(cls, behavior):
-        # (it can't be stomped: nothing to time the minute on)
         return None
 
     @classmethod
@@ -229,7 +219,6 @@ class Beetle(Swimmer):
     def follow(self, path, seconds):
         super().follow(path, seconds)
         self.rideable = self.lift + self.height <= self.RIDE_TOP + 1
-        # (the hero's timing: he lands on it, as on a Bullet Bill)
         self.plan = "stomp"
 
     @property
@@ -244,7 +233,7 @@ class Beetle(Swimmer):
 
     def response(self, hero):
         if self.state == "path" and self.rideable and not self.rode:
-            return "time_jump"  # (he times a jump onto it: Responses.time_jump)
+            return "time_jump"
         return super().response(hero)
 
     @property
@@ -252,7 +241,7 @@ class Beetle(Swimmer):
         return self.state == "path" and self.ridden
 
     def mount(self):
-        """Landed on: it starts to dip under him, from its level."""
+        """Landed on: it starts to dip under him."""
         self.ridden, self.rode, self.sink_v = True, True, self.DIP
 
     def release(self):
@@ -263,7 +252,6 @@ class Beetle(Swimmer):
             self.sink_v = max(self.sink_v - self.PULL * dt, -self.CLIMB)
             self.sink += self.sink_v * dt
         else:
-            # let go (or never ridden): its climb eases off to nothing, and it flies on level from there
             step = self.PULL * dt
             self.sink_v = (
                 min(self.sink_v + step, 0.0) if self.sink_v < 0 else max(self.sink_v - step, 0.0)
@@ -271,11 +259,11 @@ class Beetle(Swimmer):
             self.sink += self.sink_v * dt
 
     def touch_ok(self, hero):
-        # (hopping off its top, he drops past its side before he's clear: that's leaving it, as landing is)
+        # (hopping off its top, he drops past its side before he's clear: that's leaving it)
         return super().touch_ok(hero) or hero.state == "unride"
 
     def update(self, dt):
-        super().update(dt)  # (its path, and act: the dip)
+        super().update(dt)
         if self.state == "path":
             self.lift -= self.sink
 
@@ -313,7 +301,7 @@ class Dozer(Passer):
 
     @property
     def frame(self):
-        # its path's frames: 0-1 asleep (its "sleep"), 2-3 swimming (its "walk")
+        # its path's frames: 0-1 asleep ("sleep"), 2-3 swimming ("walk")
         if self.state == "path" and self.path_frame is not None:
             seq = self.frames["sleep"] if self.path_frame < 2 else self.frames["walk"]
             return seq[self.path_frame % 2 % len(seq)]
@@ -334,8 +322,7 @@ class Flame(Passer):
 
 
 class Blooper(Passer):
-    """A Blooper pulsing in, bobbing in front of him, and away; with babies (SMB3's
-    Blooper with kids), they trail after it along the way it's come."""
+    """A Blooper pulsing in, bobbing in front of him, and away; babies trail after it."""
 
     BEHAVIORS = ("blooper",)
     FRAMES = (
@@ -363,7 +350,7 @@ class Blooper(Passer):
             "apart, by the trail of where it's been it keeps; a pulse there goes about 12 px in that)",
         ),
     )
-    TRAIL_TIME = 12.0  # s at most its babies take to follow it off, once its own path's done
+    TRAIL_TIME = 12.0
 
     @classmethod
     def plan(cls, scene, frames, behavior):
@@ -371,24 +358,23 @@ class Blooper(Passer):
 
     @classmethod
     def sync_rank(cls, behavior):
-        # (the seabed, as a swimmer: 3-1 has only Bloopers)
         return 5
 
     @classmethod
     def takes(cls, spec, tune):
-        # (in, its bobs, away; its babies after: measured)
+        # (measured: in, its bobs, away; its babies after)
         return 19.0 if spec.get("followers") else 13.0
 
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        """In front of him on the minute, bobbing: it drops the time there. Sent as late as
-        its pulses in (9 px each, plan_blooper's) and one bob leave it."""
+        """In front of him on the minute, bobbing. Sent as late as its pulses in (9 px each,
+        plan_blooper's) and one bob allow."""
         x0 = -16.0 if scene.hero.x + 8 > W / 2 else float(W)
         reach = math.ceil((abs(scene.hero.x - x0) - 22) / 9) * 1.2 + 1.2
         if left > reach:
             return None
         hero = scene.hero
-        if hero.state != "idle":  # it comes to him standing: he stops where he is
+        if hero.state != "idle":
             if hero.state == "walk":
                 hero.step_to(round(hero.x))
             return SKIP if left <= 0 else None
@@ -397,13 +383,11 @@ class Blooper(Passer):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        # With babies trailing after it: where it's been, so clear of him too (they're
-        # smaller), and it's not gone till the last one is off the panel.
+        # With babies, it's not gone till the last one is off the panel.
         e = super().arrive(scene, kind, frames, faces_left, behavior)
         if e is not None and e.spec.get("followers"):
             e.own_end = e.path_end
             e.path_end += cls.TRAIL_TIME
-            # (single file back the way it's coming, off the panel, to follow it in)
             back = -1 if e.path(0.5)[0] > e.x else 1
             e.crumbs = [
                 (e.x + back * e.setting("spacing") * k, e.lift)
@@ -413,10 +397,8 @@ class Blooper(Passer):
 
     def update(self, dt):
         super().update(dt)
-        # The trail of where it's been: a point each time it's gone `spacing` px from the
-        # last (SMB3 keeps a point every frame; but this one bobs in place a while, where a
-        # trail by the frame would bring them all in on top of it: by the way it's come,
-        # they wait behind it till it moves on, and follow it just where it went).
+        # The trail of where it's been: a point each time it's gone `spacing` px (SMB3 keeps
+        # one every frame, but this one bobs in place, which would bring them all in on top).
         if self.state == "path" and self.spec.get("followers"):
             x, lift = self.crumbs[-1]
             if math.hypot(self.x - x, self.lift - lift) >= self.setting("spacing") / 2:
@@ -424,8 +406,8 @@ class Blooper(Passer):
                 del self.crumbs[: -4 * (self.spec["followers"] + 2)]
 
     def kids(self):
-        """Where each baby is ((x, lift, facing) of its middle line), the nearest first:
-        `spacing` px apart back along the trail from where it is now."""
+        """Where each baby is, (x, lift, facing) of its middle line, the nearest first:
+        `spacing` px apart back along the trail."""
         pts = [(self.x, self.lift), *self.crumbs[::-1]]
         out, gap = [], self.setting("spacing")
         for k in range(1, self.spec["followers"] + 1):
@@ -518,8 +500,7 @@ class Overhead(Passer):
 
 
 class BigBubble(Passer):
-    """A big green bubble (SMW's ghost houses): drifts across toward him on its slow
-    wave, coming down over his head (he ducks under it) and back up."""
+    """A big green bubble (SMW's ghost houses): drifts toward him on its slow wave."""
 
     BEHAVIORS = ("big_bubble",)
     DIFFERS = (
@@ -537,8 +518,7 @@ class BigBubble(Passer):
 
 
 class Wave(Passer):
-    """A wavy Eerie (SMW): down on the floor, up over his head (he ducks), and down
-    again the other side."""
+    """A wavy Eerie (SMW): down on the floor, up over his head, down again."""
 
     BEHAVIORS = ("wave",)
     SETTINGS = (
@@ -583,9 +563,8 @@ class Thwimp(Passer):
 
 
 class FireSnake(Thwimp):
-    """A Fire Snake (SMW's hopping flame, sprite 1D) hopping in short of the hero and
-    mostly back out, as a Thwimp does; where it lands it leaves a small flame
-    ("small_walk"), which burns a while and dies down. It can't be stomped."""
+    """A Fire Snake (SMW, sprite 1D): hops as a Thwimp does, leaving a small flame where it
+    lands. Can't be stomped."""
 
     BEHAVIORS = ("firesnake",)
     FRAMES = (Frames("small_walk", "the small flame it leaves where it lands", many=True),)
@@ -600,7 +579,7 @@ class FireSnake(Thwimp):
 
     def start(self):
         super().start()
-        self.flames = []  # [x, s since it was left]
+        self.flames = []
         self.landed = True
 
     def update(self, dt):
@@ -629,7 +608,7 @@ class FireSnake(Thwimp):
             img.paste(im, (round(x), GROUND_Y - f.h), im)
 
     def stomp(self):
-        return  # (it can't be)
+        return
 
     @property
     def gone(self):
@@ -637,8 +616,7 @@ class FireSnake(Thwimp):
 
 
 # A Thwomp (SMW, sprite 26; SMWDisX bank_01): it hangs, looks once he's within 64 px
-# and falls once he's within about 40, speeding up by 1/4 px a frame each frame to 4 px
-# a frame; it stays down 64 frames (the screen shakes 24), then rises at 1 px a frame.
+# and falls once he's within about 40; it stays down 64 frames (the screen shakes 24).
 THWOMP_FALL = (0.25, 4.0)  # px a game frame: speeding up each frame by, and at most
 THWOMP_DOWN = 64  # game frames it stays down
 THWOMP_RISE = 1.0  # px a game frame
@@ -646,9 +624,9 @@ THWOMP_RISE = 1.0  # px a game frame
 
 def thwomp_path(x, hang, look):
     """[(x, lift, face)] a game frame: down into view at its rising speed to `hang` px up,
-    still, looking at him for `look` frames ("look"), then angry ("fall") down to the
-    ground, a while there, and up out of view. face: the group it shows, None its own."""
-    top = GROUND_Y + 1  # (its bottom above the panel)
+    still, looking at him for `look` frames, then angry down to the ground, a while there,
+    and up out of view. face: the frame group it shows, None its own."""
+    top = GROUND_Y + 1
     out, lift = [], float(top)
     while lift > hang:
         lift = max(lift - THWOMP_RISE, hang)
@@ -667,8 +645,7 @@ def thwomp_path(x, hang, look):
 
 
 class Thwomp(Passer):
-    """A Thwomp (SMW) comes down into view beside the hero, glares, and slams down short
-    of him; after a while it rises back out of sight."""
+    """A Thwomp (SMW) comes down beside the hero, glares, slams down short of him, then rises."""
 
     BEHAVIORS = ("thwomp",)
     ROOMY = True
@@ -702,7 +679,7 @@ class Thwomp(Passer):
             return None
         x = random.choice(spots)
         gf = 1 / (60 * SLOWDOWN)
-        hang = cls.set(frames, scene, "hang") + REACH  # (as near the top on a taller panel)
+        hang = cls.set(frames, scene, "hang") + REACH
         pts = thwomp_path(x, hang, cls.set(frames, scene, "look"))
 
         def path(t):
@@ -782,8 +759,7 @@ class Fishbone(Swimmer):
 
 # The Fishin' Boo (SMW): it chases Mario, speeding up toward him by 1/16 px a frame per
 # frame, to 2 px a frame, so it overshoots and swings back and forth over him. Only its
-# flame shows here, on its line (the Boo, 71 px above it, is off the top): it comes in,
-# swings over him a while (he ducks), and is reeled up out of sight (the panel's).
+# flame shows here (the Boo, 71 px above it, is off the top).
 class FishinBoo(Passer):
     """The Fishin' Boo's flame on its line, swinging over the hero."""
 
@@ -854,21 +830,11 @@ class FishinBoo(Passer):
             y -= line.h
 
 
-# Net Koopas (SMW, Iggy's and Ludwig's Castles): they climb across the fence, at 1/2 px
-# a frame (a red one; a green one at 1). In front of it they face away, and climb by
-# over his head (he ducks: only their legs show, the panel being so low); behind it
-# they face out, and climb by lower down, behind him, the mesh drawn over them. Where
-# a fence stops short, it climbs off its end and swings round it side-on (its
-# climb_turn frame) to the other side, then climbs back, at any height on the mesh.
 class Climber(Passer):
-    """A net Koopa climbing across the fence, in front (facing away: over his head,
-    he ducks) or behind it (facing out, behind him), only on a fence in the scene.
-    The game turns it round once the middle of its body (its side check, 16 px down
-    its 32) would leave the mesh, so it hangs at most half below the fence's edge:
-    where that edge is over his head (Ludwig's), it comes down that far, short of
-    him ducked, and he ducks whichever side it's on. Where the fence stops short of
-    the far side, it climbs off its end, swings round it to the fence's other side
-    and climbs back out."""
+    """A net Koopa climbing across the fence, in front (over his head) or behind it. The
+    game turns it round once the middle of its body (its side check, 16 px down its 32)
+    would leave the mesh, so it hangs at most half below the fence's edge. Where the fence
+    stops short, it climbs off its end, swings round side-on (climb_turn) and climbs back."""
 
     BEHAVIORS = ("climb",)
     FRAMES = (
@@ -912,7 +878,7 @@ class Climber(Passer):
 
     @property
     def behind_scenery(self):
-        return self.behind and self.path_frame != 2  # (round the end it's clear of the mesh)
+        return self.behind and self.path_frame != 2
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -932,23 +898,21 @@ class Climber(Passer):
         if net is None:
             return None
         left, right, lift = net
-        if cls._overhead_fence(scene):  # half below its edge, short of him ducked
+        if cls._overhead_fence(scene):
             lift = max(hero.low + 2, lift - h // 2)
-        if left <= 0 and right >= W - 1:  # a fence right across
-            if behavior == "climb_behind":  # its feet on the bottom of the mesh (or under it)
+        if left <= 0 and right >= W - 1:
+            if behavior == "climb_behind":
                 d = random.choice((1, -1))
                 x0 = -float(w) if d > 0 else float(W)
                 return (lambda t: (x0 + d * speed * t, float(lift))), (W + w) / speed, d
             return plan_overhead(hero.x, h, w, max(hero.low, lift - 2), speed, high=False)
-        # a fence from one side only: in from that side, to its end and back
         d = 1 if left <= 0 else -1
         x0 = -float(w) if d > 0 else float(W)
-        turn_x = float(right + 1) if d > 0 else float(left - w)  # just off its end
+        turn_x = float(right + 1) if d > 0 else float(left - w)
         reach = abs(turn_x - x0)
-        # he's below where it goes: the fence, and its whole width past the end, round which it swings
+        # whether he's below where it goes: the fence, and its width past the end
         lo, hi = (left, right + 1 + w) if d > 0 else (left - w, right + 1)
         under = edge_gap(hero.x, lo, hi - lo) < 4
-        # any height on the mesh, from its bottom row up to where only its legs and shell show
         y = float(random.randint(lift, max(lift, GROUND_Y - cls.set(frames, scene, "shows"))))
         y = max(float(hero.low + 2), y) if under else y
         arrive = reach / speed
@@ -957,7 +921,7 @@ class Climber(Passer):
         def path(t):
             if t < arrive:
                 return x0 + d * speed * t, y, None, d
-            if t < arrive + hold:  # side-on, round the fence's end
+            if t < arrive + hold:
                 return turn_x, y, 2, d
             return turn_x - d * speed * (t - arrive - hold), y, None, -d
 
@@ -973,7 +937,7 @@ class Climber(Passer):
     @property
     def frame(self):
         if self.path_frame == 2:
-            return self.frames["climb_turn"]  # (its arms back to the fence it came along)
+            return self.frames["climb_turn"]
         if self.behind:
             seq = self.frames["behind"]
             return seq[int(self.anim / self.step_time) % len(seq)]
@@ -981,8 +945,7 @@ class Climber(Passer):
 
 
 class Hopper(Passer):
-    """A Paratroopa bouncing clean over the hero standing, wherever he is: he just looks
-    up as it goes over."""
+    """A Paratroopa bouncing clean over the hero standing: he just looks up."""
 
     BEHAVIORS = ("hop",)
     hops_over = True
@@ -1015,8 +978,8 @@ class Hopper(Passer):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        """As any passer; but where its bounces would come down over a drop whichever way
-        it went, he steps over first to the nearest spot they don't."""
+        """As any passer; but where its bounces would land over a drop either way, he steps
+        over first to the nearest spot they don't."""
         hero = scene.hero
         if (
             hero.state == "idle"
@@ -1035,8 +998,8 @@ class Hopper(Passer):
 
 
 class Boo(Passer):
-    """A Boo creeping up behind the hero: he turns round only once it's there, and it
-    hides its face."""
+    """A Boo creeping up behind the hero: he turns round only once it's there, and it hides
+    its face."""
 
     BEHAVIORS = ("float",)
     FRAMES = (Frames("hide", "hiding its face, once he turns round", many=False),)
@@ -1054,7 +1017,6 @@ class Boo(Passer):
 
     @property
     def frame(self):
-        # it glides: one chasing face all the way in (no walk cycle), its "hide" face once he looks
         if self.state == "path" and self.path_frame == 1 and "hide" in self.frames:
             return self.frames["hide"]
         if self.state == "path":
@@ -1065,19 +1027,18 @@ class Boo(Passer):
     def plan(cls, scene, frames, behavior):
         hero, s = scene.hero, (lambda key: cls.set(frames, scene, key))
         plan = plan_boo(hero.x, hero.dir, s("speed"), s("gap"), s("freeze"))
-        if plan is None:  # his back's to a wall: turn round first
+        if plan is None:
             hero.face(-hero.dir, skid=False)
             plan = plan_boo(hero.x, hero.dir, s("speed"), s("gap"), s("freeze"))
         return plan
 
     @classmethod
     def sync_rank(cls, behavior):
-        return 6  # (a ghost house: nothing else to time)
+        return 6
 
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        """One creeping up behind him to be there, hiding its face as he turns, right on
-        the minute: it drops the time as it does."""
+        """One creeping up behind him, hiding its face as he turns, right on the minute."""
         hero, speed, gap = (
             scene.hero,
             cls.set(frames, scene, "speed"),
@@ -1086,7 +1047,7 @@ class Boo(Passer):
         if hero.state != "idle":
             return None
 
-        def creep(facing):  # seconds to get in behind him, facing that way
+        def creep(facing):
             behind = -facing
             x0 = -16.0 if behind < 0 else float(W)
             dist = abs(hero.x + behind * (16 + gap) - x0)
@@ -1094,7 +1055,7 @@ class Boo(Passer):
 
         t = creep(hero.dir)
         if t is None:
-            t = creep(-hero.dir)  # (plan turns him round first)
+            t = creep(-hero.dir)
         if t is None or left > t:
             return None
         plan = cls.plan(scene, frames, behavior)
@@ -1143,32 +1104,29 @@ class Zigzag(Passer):
             and "down" in self.frames
             and self.path(self.t + 0.05)[1] < self.path(self.t)[1]
         ):
-            # the sheet has a row going up-left and one going down-left
+            # (the sheet has a row going up-left and one going down-left)
             walk = self.frames["walk"]
             frame = self.frames["down"][walk.index(frame) if frame in walk else 0]
         return frame
 
 
-# A bubble with a Cheep-Cheep in it (SMW): it floats in and pops when it touches
-# the hero (or after its timer runs out: 255 counts, one every 2 frames, flashing for
-# the last 96). The fish drops out and flops about on the ground (each time it lands it
-# hops again, a random way, and now and then flips over), till he kicks it away.
+# A bubble with a Cheep-Cheep in it (SMW): it pops when it touches the hero, or after its
+# timer runs out (255 counts, one every 2 frames, flashing for the last 96). The fish flops
 # 3.5-17.5 px/s across, a hop
 FLOP_SPEEDS = [slowed(abs(v) * 60 / 16) for v in (0x08, 0x10, 0x04, 0x14)]
 FLOP_HOPS = [game_rise(v, 3) for v in (0x20, 0x18, 0x30, 0x28)]  # 11, 6, 24, 17 px up
-KICKED_UP = game_rise(0x20, 3)  # 11 px: kicked, it's knocked up and away, upside down
+KICKED_UP = game_rise(0x20, 3)
 
 
 class Bubble(Passer):
-    """A bubble floating in (SMW) with a Cheep-Cheep in it: it pops when it touches the
-    hero, and the fish drops out and flops about till he kicks it away."""
+    """A bubble (SMW) with a Cheep-Cheep in it: it pops, and the fish flops till he kicks it."""
 
     BEHAVIORS = ("bubble",)
     FRAMES = (
         Frames("flop", "the fish out of its bubble, flopping on the floor", need=True, many=True),
     )
-    WATCHED = ("drop",)  # (the fish dropping out)
-    ducked_under = False  # (he lets it come to him)
+    WATCHED = ("drop",)
+    ducked_under = False
     SETTINGS = (
         Setting("speed", Tune("BUBBLE_SPEED"), "px/s", "across"),
         Setting(
@@ -1199,7 +1157,7 @@ class Bubble(Passer):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         e = super().arrive(scene, kind, frames, faces_left, behavior)
-        if e is not None and WIDER:  # (not out over a drop, where he can't get to it)
+        if e is not None and WIDER:
             x0, x1 = scene.stage.ground
             e.flops_in = (max(0.0, x0), min(W, x1) - 16.0)
         return e
@@ -1207,22 +1165,20 @@ class Bubble(Passer):
     def start(self):
         super().start()
         self.flop_t, self.hop_vx, self.upside_down = 0.0, 0.0, False
-        self.flops_in = (0.0, W - 16.0)  # how far across the fish gets
+        self.flops_in = (0.0, W - 16.0)
 
     def response(self, hero):
         if self.state == "shell" and self.flop_t < self.setting("watch"):
-            return "watch_it"  # it flops about a while first
+            return "watch_it"
         return super().response(hero)
 
     def _touching_hero(self):
-        """Its bubble against the hero (as tall as he stands)."""
         if self.hero_x is None:
             return False
         f = self.frames["walk"][0]
         return _touches(self.x, self.lift - self.hero_lift, f.h, self.hero_x, 0, f.w, self.hero_h)
 
     def _pop(self):
-        """The bubble pops: the fish drops out."""
         w = self.frames["walk"][0].w
         self.state, self.flop, self.vy = "drop", True, 0.0
         self.x += (w - 16) / 2
@@ -1235,26 +1191,25 @@ class Bubble(Passer):
             self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
             if self.lift <= 0:
-                self.lift, self.state, self.vy = 0.0, "shell", 0.0  # on the ground, flopping
+                self.lift, self.state, self.vy = 0.0, "shell", 0.0
         elif self.state == "shell":
             self.flop_t += dt
             if self.lift <= 0 and self.vy <= 0:
                 self._hop()
             self.x += self.hop_vx * dt
             lo, hi = self.flops_in
-            if not lo <= self.x <= hi:  # (off a wall it turns back, as in the game)
+            if not lo <= self.x <= hi:
                 self.x, self.hop_vx = min(max(self.x, lo), hi), -self.hop_vx
             self.vy = self.fall(self.vy, dt)
             self.lift = max(self.lift + self.vy * dt, 0.0)
 
     def _hop(self):
-        """Landed: up again, a random way (never into him), now and then flipping over."""
         self.vy = launch(fit_height(random.choice(FLOP_HOPS), 16), self.gravity)
         vx = random.choice(FLOP_SPEEDS) * random.choice((-1, 1))
         if self.hero_x is not None:
             land = self.x + vx * self.hop_time(self.vy**2 / (2 * self.gravity))
             if abs(land - self.hero_x) < 18 or (land - self.hero_x) * (self.x - self.hero_x) < 0:
-                vx = -vx  # (that'd take it into him: the other way)
+                vx = -vx
         self.hop_vx = vx
         if random.random() < 0.5:
             self.upside_down = not self.upside_down
@@ -1262,13 +1217,12 @@ class Bubble(Passer):
             self.dir = 1 if vx > 0 else -1
 
     def _body_dx(self, frame):
-        # Out of its bubble, x is the fish's own (_pop moved it to the bubble's middle)
         return 0 if self.flop else super()._body_dx(frame)
 
     def kick_reach(self, hero):
-        # The flopping fish: only once it's really against him (their art touching), as
-        # in the game, where it's kicked by running into it; not from a step off, or
-        # while it's hopping over his head.
+        # The flopping fish: only once it's really against him (their art touching), as in the
+        # game, where it's kicked by running into it; not from a step off, or while it's
+        # hopping over his head.
         if self.state != "shell":
             return super().kick_reach(hero)
         fish = self.frame.image.getbbox()
@@ -1279,7 +1233,7 @@ class Bubble(Passer):
         if self._flipped():
             fl, fr = self.frame.w - fr, self.frame.w - fl
         hl, hr = him[0], him[2]
-        if hero.dir < 0:  # (his art faces right)
+        if hero.dir < 0:
             hl, hr = hero.look.stand.w - hr, hero.look.stand.w - hl
         apart = max(self.x + fl - (hero.x + hr), hero.x + hl - (self.x + fr))
         return apart <= 0 and self.lift - hero.lift < art_height(hero.look.stand)
@@ -1303,16 +1257,15 @@ class Bubble(Passer):
             and self.path_end - self.t < self.setting("flash") / 60
             and int((self.path_end - self.t) / frames(4)) % 2
         ):
-            return None  # (flashing before it pops by itself)
+            return None
         if self.state == "shell" and self.upside_down:
             return ImageOps.flip(im)
         return im
 
 
 class Leaper(Enemy):
-    """A Cheep-Cheep leaping straight up from below the panel into the soles of the
-    hero's feet (at the game's leap out of the water, under gravity; straight up and
-    under him is the panel's); it flips over and drops away."""
+    """A Cheep-Cheep leaping straight up into the soles of the hero's feet (at the game's
+    leap speed, under gravity); it flips over and drops away."""
 
     BEHAVIORS = ("leap",)
     DIFFERS = (
@@ -1351,18 +1304,17 @@ class Leaper(Enemy):
 
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        # Send it a little early, from further below, so it still reaches his
-        # feet right on the minute: it covers (H - GROUND_Y) px on screen.
+        # Sent early, from further below, to reach his feet right on the minute (it covers
+        # (H - GROUND_Y) px on screen).
         if left > 0.5 or scene.hero.state != "idle":
             return None
         e = cls(
             kind, frames, faces_left, scene.hero.x, random.choice((-1, 1)), "leap", tune=scene.tune
         )
-        e.t = e.reach_time(H - GROUND_Y) - left  # negative: still out of sight
+        e.t = e.reach_time(H - GROUND_Y) - left
         return e
 
     def reach_time(self, rise):
-        """Seconds into its leap until it has come up `rise` px."""
         v, g = self.setting("speed"), self.gravity
         return (v - math.sqrt(max(v * v - 2 * g * rise, 0.0))) / g
 
@@ -1379,5 +1331,5 @@ class Leaper(Enemy):
     @property
     def gone(self):
         if self.state == "leap":
-            return self.t > 2  # (it always meets the hero's feet well before this)
+            return self.t > 2
         return super().gone

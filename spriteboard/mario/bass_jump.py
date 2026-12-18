@@ -1,6 +1,5 @@
-"""His jump onto the head of a Boss Bass (SMB3 3-8) as it leaps out of the water at him: picked
-so he comes down on it without it touching him first. What he does about one otherwise is
-responses.py's meet_lunge."""
+"""His jump onto the head of a Boss Bass (SMB3 3-8) as it leaps at him, picked so he comes down
+on it without it touching him first."""
 
 import random
 
@@ -8,13 +7,13 @@ from ..scene import clamp
 from .common import HERO_W, LAND_ON, arc, art_height, edge_gap
 from .dodge import STEP
 
-PEAKS = (20, 24, 30, 36)  # px up he'd jump (no higher: on the panel)
+PEAKS = (20, 24, 30, 36)  # px up he'd jump (no higher: the panel)
 UP = 6  # px up its head is at least, out of the water, when he comes down on it
 
 
 def _toward(hero, lunge, x, t, land):
-    """His speed across at x, t s into a jump, landing `land` s after take-off: towards over its
-    middle where it'll be then (no faster than his run)."""
+    """His speed at x, t s into a jump, landing `land` s after take-off: towards over its middle
+    where it'll be then."""
     left = max(land - t, 0.05)
     p = lunge.at(max(land - t, 0.0))
     if p is None:
@@ -24,7 +23,7 @@ def _toward(hero, lunge, x, t, land):
 
 
 def _meets(hero, lunge, peak):
-    """s into a jump `peak` px up that his way down first meets its head, or None."""
+    """s into a jump `peak` px up when his way down first meets its head, or None."""
     total = hero.tune.jump_time(peak)
     k = 1
     while k * STEP <= total:
@@ -40,8 +39,7 @@ def _meets(hero, lunge, peak):
 
 
 def _lands_on(hero, lunge, peak, land):
-    """Whether, steering there, he comes down on its head `land` s from now, and is never into it
-    before that."""
+    """Whether he comes down on its head `land` s from now without being into it before."""
     stand = art_height(hero.look.stand)
     total = hero.tune.jump_time(peak)
     x, t = hero.x, 0.0
@@ -66,15 +64,14 @@ def _lands_on(hero, lunge, peak, land):
 
 
 class BassJump:
-    """One such jump: `peak` px up, down on its head `land` s after take-off."""
+    """`peak` px up, down on its head `land` s after take-off."""
 
     def __init__(self, peak, land):
         self.peak, self.land = peak, land
 
     @classmethod
     def find(cls, hero, lunge):
-        """One from here, now, that comes down on its head (its way: lunge) without it touching him
-        first, or None."""
+        """One that comes down on the lunge's head without it touching him first, or None."""
         ok = []
         for peak in PEAKS:
             land = _meets(hero, lunge, peak)
@@ -83,11 +80,11 @@ class BassJump:
         return random.choice(ok) if ok else None
 
     def start(self, hero):
-        hero.jump_onto(self.peak - hero.clearance)  # (so its peak's this one's)
+        hero.jump_onto(self.peak - hero.clearance)  # (so the peak is this one's)
         hero.bass_jump = self
 
     def update(self, hero, dt, fish):
-        """Steer over its head; down on it, that's a stomp."""
+        """Steer over its head; "stomp" when he lands on it."""
         total = hero.tune.jump_time(self.peak)
         hero.air_t += dt
         hero.lift = self.peak * arc(hero.air_t / total)

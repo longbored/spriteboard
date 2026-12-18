@@ -1,17 +1,12 @@
-"""The studio's Sheets tab: which file is which sprite sheet.
-
-Every sheet the board can use has an ID ("smw/characters/mario"), and an image or none:
-sheets.example.json holds this repo's associations, and sheets.json (yours) is read over
-them (a null there: no image for that sheet). This lists every sheet with what it's for and
-whether its image is here, gives the boxes the board cuts from it (to see an image lines
-up), and saves your choices. Which image is which is picked in the image browser
-(games.py), not guessed from names.
+"""The studio's Sheets tab: which file is which sprite sheet. sheets.example.json holds the repo's
+associations and sheets.json (yours) is read over them (a null: no image for that sheet). Which
+image is which is picked in the image browser (games.py), not guessed from names.
 """
 
 import json
 
-import stages  # (tools/stages.py)
-from sheets import Uses, pages, unlocks  # (tools/sheets.py: the sheets here, and what each adds)
+import stages  # tools/stages.py
+from sheets import Uses, pages, unlocks
 
 from spriteboard.catalog import GAMES, game_of
 from spriteboard.mario.levels import LevelCatalog
@@ -48,14 +43,13 @@ def state():
     mapped = sheet_map()
     cat = LevelCatalog()
     level_of = areas.sheet_levels(cat)
-    # (a stage image's label: its own name, else the one stages.py works out)
     labels = {}
     for game in GAMES:
         tree = stages.level_tree(game, level_of, cat)
         for im in [i for lv in tree["levels"] for i in lv["images"]] + tree["other"]:
             labels[im["sheet"]] = im["label"]
     sheets = []
-    part_of = {}  # (a map's moving part, if it has one: {map sheet: part sheet})
+    part_of = {}  # {map sheet: its moving part's sheet}
     for sid, have in sorted(cat.sheets.items()):
         if have.get("role") == "moving" and (have.get("motion") or {}).get("of"):
             part_of.setdefault(have["motion"]["of"], sid)
@@ -112,8 +106,8 @@ def state():
 
 
 def boxes(sid):
-    """[[x, y, w, h], ...]: what the board cuts from this sheet (sprites' frames, a
-    level's scenes), to draw over a file and see it lines up."""
+    """[[x, y, w, h], ...]: what the board cuts from this sheet (sprites' frames, a level's scenes),
+    to draw over a file and see it lines up."""
     out = []
 
     def origins(v, size):
@@ -151,7 +145,7 @@ def boxes(sid):
             for v in obj:
                 walk(v)
 
-    walk(load_theme(SPRITES_DIR / "mario.json"))  # (with your sprites.json over them)
+    walk(load_theme(SPRITES_DIR / "mario.json"))
     walk(load_characters(SPRITES_DIR / "characters.json"))
     return out[:MAX_BOXES]
 
@@ -161,15 +155,15 @@ def detail(sid):
 
 
 def file_path(rel):
-    """A file under sprites_dir by its path there, or None (never outside it)."""
+    """A PNG under sprites_dir by its path there, or None: never one outside it."""
     root = sprites_dir().resolve()
     p = (root / rel).resolve()
     return p if root in p.parents and p.is_file() and p.suffix.lower() == ".png" else None
 
 
 def choose(req):
-    """Which image is this sheet: {"id", "file"} (a path in sprites_dir), or "file": null
-    for none (sheets.json says null if sheets.example.json names one, else the entry goes)."""
+    """Which image is this sheet: {"id", "file"} (a path in sprites_dir), or "file": null for none
+    (sheets.json says null if sheets.example.json names one, else the entry goes)."""
     sid, name = req["id"], req.get("file")
     if sid not in sheet_map() and not (
         MAP_EXAMPLE.exists() and sid in json.loads(MAP_EXAMPLE.read_text())["sheets"]

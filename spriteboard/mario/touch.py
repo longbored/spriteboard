@@ -1,10 +1,5 @@
-"""Whether an enemy touches the hero, by what's drawn: a pixel of its body over a pixel
-of him. The game would hurt him for it; here it's always a mistake, short of what
-touching should do (landing on its head, with the star) or where it's harmless
-(knocked out and falling away, a puff of smoke: Enemy.HARMLESS).
-
-What an enemy throws is checked apart (its shots, `hazards`), as is what it means to
-stick to him (a Bomber's Micro-Goombas): only its body counts here."""
+"""Whether an enemy touches the hero, by what's drawn: a pixel of its body over a pixel of
+him. Only bodies count here, not shots (`hazards`) or what sticks to him."""
 
 from PIL import ImageChops
 
@@ -13,8 +8,7 @@ from .common import LAND_ON
 
 
 def overlap(a, b):
-    """The pixels two drawn things, (image, x, y) each, share: (how many, their box on
-    the panel as (x0, y0, x1, y1)), or (0, None)."""
+    """Pixels two (image, x, y) things share: (count, (x0, y0, x1, y1) box), or (0, None)."""
     (ia, xa, ya), (ib, xb, yb) = a, b
     x0, y0 = max(xa, xb), max(ya, yb)
     x1, y1 = min(xa + ia.width, xb + ib.width), min(ya + ia.height, yb + ib.height)
@@ -39,16 +33,14 @@ def overlap(a, b):
 
 
 def meant(hero, e):
-    """Whether a touch now is as it should be: it's harmless (or behind him), he has
-    the star, or he's coming down on its head (or just has)."""
+    """Whether a touch is fine: harmless, he has the star, or he's coming down on its head."""
     if e.touch_ok(hero) or hero.star > 0 or hero.state == "bounce":
         return True
     return hero.airborne and hero.lift >= e.lift + e.height - LAND_ON - 1
 
 
 def touching(scene):
-    """[(enemy, pixels, box)] for each enemy about that's touching the hero when it
-    shouldn't (box: where, on the panel)."""
+    """[(enemy, pixels, box)] for each enemy touching him when it shouldn't."""
     hero = scene.hero
     me = pose.body(hero)
     if me is None:

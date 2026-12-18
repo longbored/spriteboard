@@ -1,5 +1,5 @@
-"""How his jumps go: how high he is, and when. Hero.jump_of says which kind a jump is, by the
-water he's in. Heights are px over the floor, times s from take-off; nothing here changes."""
+"""How his jumps go: how high he is, and when. Heights are px over the floor, times s from
+take-off. Hero.jump_of picks the kind by the water he's in."""
 
 import math
 
@@ -7,7 +7,7 @@ from .common import arc, contact_f, flight
 
 
 class Jump:
-    """Dry, or under water from top to bottom: one parabola (games.py), `peak` px up."""
+    """Dry, or under water from top to bottom: one parabola, `peak` px up."""
 
     def __init__(self, peak, tune):
         self.peak, self.tune = peak, tune
@@ -29,26 +29,24 @@ class Jump:
         return contact_f(height, self.peak) * self.time
 
     def lift_at(self, t):
-        """How high he is then."""
         return self.peak * arc(t / self.time)
 
     def stroke_age(self, t):
-        """How long since his last stroke then (in water, what sends him up is one)."""
+        """How long since his last stroke (in water, a stroke sends him up)."""
         return t
 
     def back_in_water(self, t):
-        """Whether he's come back down to the water's surface by then, from out of it."""
+        """Whether he's back down to the water's surface by then."""
         return False
 
 
 class WadingJump(Jump):
-    """Out of water `surface` px deep, in parts: a stroke up out of it, up into the air and
-    back down to the surface, and sinking back to the floor from a standstill."""
+    """Out of water `surface` px deep: a stroke up out of it, the air, then sinking back to the
+    floor from a standstill."""
 
     def __init__(self, peak, tune, surface):
         self.surface, self.gravity = surface, tune.JUMP_GRAVITY
-        # (it jumps out of the water at its surface at no more than the game's speed, JUMP_OUT,
-        # then the air's pull takes over)
+        # he leaves the surface at no more than the game's JUMP_OUT, then the air's pull takes over
         self.top = min(peak, surface + tune.JUMP_OUT**2 / (2 * self.gravity))
         super().__init__(peak, tune)
 
@@ -62,7 +60,7 @@ class WadingJump(Jump):
         return self.stroke + self.air
 
     def _stroke_time(self, height):
-        """How long the stroke off the floor takes to come up `height` px."""
+        """How long the stroke off the floor takes to rise `height` px."""
         v, g = self.tune.WADE_RISE, self.tune.WADE_DRAG
         disc = v * v - 2 * g * height
         return (v - math.sqrt(disc)) / g if disc > 0 else 2 * height / v
@@ -71,7 +69,7 @@ class WadingJump(Jump):
         return _fall_time(depth, self.tune.WADE_SINK, self.tune.WADE_SINK_CAP)
 
     def _from_the_top(self, height):
-        """How long the air takes him between the top and `height` px up."""
+        """How long the air takes him from the top to `height` px up."""
         return math.sqrt(2 * max(self.top - height, 0.0) / self.gravity)
 
     def rise_time(self, height):
@@ -98,13 +96,13 @@ class WadingJump(Jump):
 
 
 class WaterfallJump(Jump):
-    """In a waterfall (SMB3): he swims up against it a stroke at a time, each from a standstill
-    (a stroke rises only so far against it), then it pours him back down."""
+    """In a waterfall (SMB3): strokes up against it, each from a standstill, then it pours him
+    back down."""
 
     def __init__(self, peak, tune):
-        # what pulls him back as he strokes up: the water's 1/16 a frame, and the fall's 1.5/16
+        # pulls him back as he strokes up: the water's 1/16 a frame, and the fall's 1.5/16
         self.drag = tune.WADE_DRAG + tune.WATERFALL_PULL
-        # (pull, fastest) of the fall bringing him down: the water's sink, and its push
+        # (pull, fastest) of him coming down: the water's sink, and the fall's push
         self.pour = (
             tune.WADE_SINK + tune.WATERFALL_PULL,
             tune.WADE_SINK_CAP * tune.WATERFALL_SINK,
@@ -119,10 +117,10 @@ class WaterfallJump(Jump):
         return self.top_time
 
     def _climb(self):
-        """His strokes, [(when, from how high, speed up)] (SMB3: -$20), the last only as hard as
-        gets him to the top; and when he's there."""
+        """His strokes, [(when, from how high, speed up)] (SMB3: -$20), the last only as hard
+        as gets him to the top; and when he's there."""
         v, g = self.tune.WADE_RISE, self.drag
-        step = v * v / (2 * g)  # how high a stroke gets him against it
+        step = v * v / (2 * g)  # how high a stroke gets him
         strokes, t, lift = [], 0.0, 0.0
         while lift < self.peak - 1e-6:
             h = min(step, self.peak - lift)
@@ -159,7 +157,7 @@ class WaterfallJump(Jump):
 
 def _fall_time(depth, g, cap):
     """Seconds to fall `depth` px from a standstill under g, no faster than cap."""
-    reach = cap * cap / (2 * g)  # how far before he's at his fastest
+    reach = cap * cap / (2 * g)  # how far before he's at cap
     if depth <= reach:
         return math.sqrt(2 * max(depth, 0.0) / g)
     return cap / g + (depth - reach) / cap

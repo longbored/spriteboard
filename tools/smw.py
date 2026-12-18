@@ -1,13 +1,9 @@
-"""Super Mario World: its stage maps are foreground only (transparent where the
-background shows), so each scene is three layers: the panel's sky, one of the
-game's backgrounds, then the stage. Shared by build_scenes.py and the studio's Scenes tab (studio/tabs/scenes.py).
+"""Super Mario World: its stage maps are foreground only, so each scene is three layers: the
+sky, one of the game's backgrounds, then the stage. Shared by build_scenes.py and the Scenes tab.
 
-The background sheets (SMW/Backgrounds/) are grids of 512-wide panels, each a
-whole background (it repeats every 512 px across). The animated sheet has one
-background per row, its 4 frames side by side. Every panel's sky is a
-placeholder color that the sheet's notes say to replace with one of SKIES:
-it's filled with the level's "sky" color, so every SMW scene looks as the
-game draws it.
+The background sheets (SMW/Backgrounds/) are grids of 512-wide panels, each a whole background
+(repeating every 512 px across). The animated sheet has one per row, its 4 frames side by side.
+Every panel's sky is a placeholder color, filled with the level's "sky" color.
 """
 
 import io
@@ -32,11 +28,11 @@ SKIES = [
     (152, 224, 224),
     (248, 248, 248),
 ]
-ANIMATED_FPS = 7.5  # (SMW: animated background tiles, candles and all, step every 8 frames)
+ANIMATED_FPS = 7.5
 
-_COLS = [8, 522, 1036, 1550]  # panel left edges (both sheets)
+_COLS = [8, 522, 1036, 1550]
 _STILL_ROWS = [28, 468, 908, 1348, 1788, 2228, 2688, 3148, 3668]
-_STILL_TALL = {3148, 3668}  # rows whose panels are 512 tall, not 432
+_STILL_TALL = {3148, 3668}
 _ANIM_ROWS = [
     28,
     468,
@@ -98,8 +94,7 @@ _ANIM_NAMES = [
 
 def backgrounds():
     """{id: {"name", "sheet", "frames": [[x, y, w, h], ...], "fps"}}, and "under": [x, y, w, h]
-    for one whose frames are drawn over another panel (its placeholder showing that
-    one through: panel() puts them together)."""
+    for one whose frames are drawn over another panel (panel() puts them together)."""
     return _backgrounds()
 
 
@@ -123,9 +118,9 @@ def _backgrounds():
             "frames": [[x, y, 512, 432] for x in _COLS],
             "fps": ANIMATED_FPS,
         }
-    # the sheet's Arches row isn't four frames: it's the arches, then the wall torches'
-    # two flame frames on their own (the rest placeholder), then the sheet's credit box.
-    # Each frame is a flame frame over the arches.
+    # the Arches row isn't four frames: it's the arches, then the wall torches' two flame
+    # frames on their own (the rest placeholder), then a credit box. Each frame is a flame
+    # frame over the arches.
     y = _ANIM_ROWS[17]
     out["A17"].update(
         frames=[[_COLS[1], y, 512, 432], [_COLS[2], y, 512, 432]], under=[_COLS[0], y, 512, 432]
@@ -134,8 +129,8 @@ def _backgrounds():
 
 
 def panel(img, bg, frame):
-    """One frame of a background, cut from its sheet (a PIL image), with what's "under"
-    it showing through its placeholder (the Arches' torch flames over the arches)."""
+    """One frame of a background, cut from its sheet (a PIL image), with what's "under" it showing
+    through its placeholder (the Arches' torch flames over the arches)."""
     x, y, w, h = frame
     out = img.crop((x, y, x + w, y + h)).convert("RGB")
     if "under" in bg:
@@ -145,8 +140,8 @@ def panel(img, bg, frame):
     return out
 
 
-# Each stage's background and sky as the game draws them, worked out from a
-# Lunar Magic export by tools/lunar_magic.py: {sheet: {"level", "background", "sky", ...}}.
+# Each stage's background and sky as the game draws them, from a Lunar Magic export
+# (tools/lunar_magic.py): {sheet: {"level", "background", "sky", ...}}.
 _LEVELS = Path(__file__).with_name("smw_levels.json")
 LEVELS = json.loads(_LEVELS.read_text()) if _LEVELS.exists() else {}
 
@@ -182,7 +177,6 @@ _CASTLE = {
 
 
 def default_sky(sheet):
-    """The level's own sky color, if the Lunar Magic table knows it."""
     return LEVELS.get(sheet, {}).get("sky")
 
 
@@ -205,13 +199,12 @@ def default_background(world, title, sheet=None):
     return _WORLD.get(world, "S00")
 
 
-# Stages painted on solid black where the background should show (their art has black in it too,
-# so only what's black for a whole 16 px tile is see-through)
+# Stages painted on solid black where the background should show (their art has black in it
+# too, so only a whole 16 px tile of black is see-through)
 ON_BLACK = {"smw/stages/ludwigs-castle-boss-room"}
 
 
 def stage_image(sheet, img):
-    """A stage's image, see-through where its background shows."""
     if sheet not in ON_BLACK:
         return img
     a = np.array(img.convert("RGBA"))
@@ -224,7 +217,6 @@ def stage_image(sheet, img):
 
 
 def stage_png(sheet, path):
-    """Its file, as the studio sends it to a page: PNG bytes, see-through as it's built."""
     if sheet not in ON_BLACK:
         return path.read_bytes()
     buf = io.BytesIO()
@@ -238,31 +230,26 @@ TV_W, TV_H = 256, 224
 
 
 def tall_span(bg, y0, w, h, repeat=False):
-    """The span [y0, h] of a tall place (a map, or an area with a background of its own) on
-    this background: taller than it, no wider, and not marked "bg_repeat"; else None."""
+    """The span [y0, h] of a tall place (a map, or an area with its own background) on this
+    background: taller than it, no wider, and not "bg_repeat"; else None."""
     bw, bh = bg["frames"][0][2:]
     return [y0, h] if h > bh and w <= bw and not repeat else None
 
 
 def window(level, x, top, bg, span=None):
-    """Where a scene's 64x32 window sits on its background: [x, y] on the panel.
-    As the game draws it (and Lunar Magic's exports show it): the background
-    lies on the stage pixel for pixel, repeating every panel width across and
-    every panel height down, starting at the top of the stage, or "bg_y" rows
-    down it where the game puts it lower (smw_levels.json; a few tall stages).
-    So a scene shows exactly the background around it on the map. The level's
-    "bg_shift" [dx, dy] moves it from there.
-    In a tall place (span = tall_span(): [y0, height]) the background doesn't repeat down: it
-    moves with the camera (parallax). The camera is a TV screen, TV_W x TV_H, centered on the
-    scene (kept inside the place); its top shows the background from row
-    round((camera top - y0) / (height - TV_H) * (panel height - TV_H)), the top of the place at
-    the top of the background, the bottom at the bottom; the scene is that far below it."""
+    """Where a scene's 64x32 window sits on its background: [x, y] on the panel. As the game draws
+    it: the background lies on the stage pixel for pixel, repeating every panel size across and
+    down, from the top of the stage or "bg_y" rows down (smw_levels.json). "bg_shift" [dx, dy]
+    moves it.
+    In a tall place (span = tall_span()) it doesn't repeat down but moves with the camera
+    (parallax): a TV screen, TV_W x TV_H, centered on the scene (kept inside the place), whose top
+    shows the background from row round((camera top - y0) / (height - TV_H) * (panel height -
+    TV_H)); the scene is that far below it."""
     w, h = bg["frames"][0][2:]
     dx, dy = level.get("bg_shift", [0, 0])
     if span:
         y0, tall = span
         cam = max(y0, min(y0 + tall - TV_H, top + 16 - TV_H // 2))
-        # (rounded half up: as the studio's Math.round)
         off = (2 * (cam - y0) * (h - TV_H) + (tall - TV_H)) // (2 * (tall - TV_H))
         return [(x + dx) % w, (max(0, min(h - TV_H, off)) + top - cam + dy) % h]
     y0 = LEVELS.get(level.get("sheet"), {}).get("bg_y", 0)
@@ -390,9 +377,9 @@ ENEMIES = {
 
 
 def level_sprites(mwl, vertical=False):
-    """[[x, y, number], ...] in pixels on the level, from a Lunar Magic .mwl
-    file's bytes. The file's 4th part is the level's sprite list (after an
-    8-byte header): one header byte, then 3 bytes a sprite, ending at 0xFF."""
+    """[[x, y, number], ...] in level pixels, from a Lunar Magic .mwl file's bytes. Its 4th
+    part is the sprite list (after an 8-byte header): one header byte, then 3 bytes a sprite,
+    ending at 0xFF."""
     table = int.from_bytes(mwl[4:8], "little")
     off = int.from_bytes(mwl[table + 24 : table + 28], "little")
     size = int.from_bytes(mwl[table + 28 : table + 32], "little")
@@ -403,7 +390,7 @@ def level_sprites(mwl, vertical=False):
         if b1 == 0xFF:
             break
         screen = (b1 >> 1 & 1) << 4 | (b2 & 15)
-        if vertical:  # screens stack downward, two 256-px halves across
+        if vertical:
             x, y = (b1 & 1) * 16 + (b2 >> 4), screen * 16 + (b1 >> 4)
         else:
             x, y = screen * 16 + (b2 >> 4), (b1 >> 4) | (b1 & 1) << 4
@@ -411,8 +398,8 @@ def level_sprites(mwl, vertical=False):
     return out
 
 
-# Which of the theme's enemy kinds (mario.json "enemies") stands in for each
-# SMW sprite number; the rest aren't drawn yet.
+# Which of the theme's enemy kinds (mario.json "enemies") stands in for each SMW sprite
+# number; the rest aren't drawn.
 KINDS = {
     0x00: "smw_koopa",
     0x04: "smw_koopa",
@@ -501,7 +488,7 @@ def slippery(sheet):
 # $40/256 px a frame), in front of everything.
 FISH_LEVELS = {"011", "130", "1C1"}
 FISH = "S82"
-FISH_DRIFT = 15.0  # px/s in the game, leftward
+FISH_DRIFT = 15.0
 
 
 def fish_layer(sheet):
@@ -514,7 +501,6 @@ REX_LEVELS = (
     "Chocolate Island 4",
     "Chocolate Island 5",
 )
-# only for scenes under water
 SWIMMERS = {"smw_cheep_swim", "smw_torpedo_ted", "smw_blurp", "smw_rip_van_fish", "smw_fishbone"}
 # Under water (out of a ghost house or castle) only the swimmers: Mario can't
 # jump there as he does on land, so nothing he'd stomp.
@@ -529,9 +515,8 @@ def indoors(title):
 
 
 def default_enemies(sheet, underwater=False):
-    """A level's enemy mix from where the game puts its enemies (the Lunar Magic
-    table): {kind: how many the level has}, else fallback_enemies(). Rexes only
-    in the Chocolate Island levels (REX_LEVELS), swimmers only under water."""
+    """A level's enemy mix from where the game puts its enemies (the Lunar Magic table): {kind: how
+    many the level has}, else fallback_enemies()."""
     title = LEVELS.get(sheet, {}).get("title", sheet).split(" - ")[-1]
     out = {}
     for _, _, num in LEVELS.get(sheet, {}).get("enemies_at", []):
@@ -552,14 +537,13 @@ def default_enemies(sheet, underwater=False):
 
 
 # --- Animated stage tiles -------------------------------------------------
-# The stage sheets are stills: each ?-block, coin and so on shows one frame of
-# its animation. The game's animated tiles sheet has every frame, so a scene can
-# find those tiles in its stage window (an exact match on any frame) and cycle
-# them. Frames are [x, y, w, h] on TILES, in the order the game shows them;
+# The stage sheets are stills: each ?-block, coin and so on shows one frame. The animated
+# tiles sheet has every frame, so a scene finds those tiles in its stage window (an exact
+# match on any frame) and cycles them. Frames are [x, y, w, h] on TILES, in the game's order;
 # magenta is see-through. Turn blocks aren't here: they only spin once hit.
 TILES = "smw/misc/foreground-tiles-animated"
 TILE_KEY = (248, 0, 248)
-TILE_FPS = 7.5  # one step every 8 game frames
+TILE_FPS = 7.5
 
 
 def _ROW(y, xs, w=16, h=16):
@@ -567,28 +551,24 @@ def _ROW(y, xs, w=16, h=16):
 
 
 TILE_ANIMS = {
-    # berries in the bushes (a whole tile, leaves and all), played 1-2-3-2
     "berry_red": _ROW(24, (8, 32, 56, 32)),
     "berry_pink": _ROW(48, (8, 32, 56, 32)),
     "berry_green": _ROW(72, (8, 32, 56, 32)),
     "coin": _ROW(184, (8, 32, 56, 80)),
     "blue_coin": _ROW(224, (8, 32, 56, 80)),
     "question": _ROW(264, (8, 32, 56, 80)),
-    # there and back
     "yoshi_coin": [*_ROW(112, (8, 32, 56, 80, 104), h=32), *_ROW(112, (80, 56, 32), h=32)],
-    # 1-2-3-2
     "note_block": [*_ROW(256, (200, 224, 248)), [224, 256, 16, 16]],
     "muncher": _ROW(296, (200, 224)),
     "escalator": _ROW(168, (200, 216, 232, 248), w=8, h=24),
-    # the surface's waves
     "water": _ROW(64, (344, 368, 392, 416)),
 }
 TILE_STEPS = 8  # every animation's cycle divides this
 
 
 def find_tiles(stage, tiles):
-    """Where the animated tiles are on a stage sheet: [[x, y, name], ...].
-    stage: RGBA array of the stage sheet; tiles: RGB array of TILES."""
+    """Where the animated tiles are on a stage sheet: [[x, y, name], ...]. stage: RGBA array of the
+    stage sheet; tiles: RGB array of TILES."""
     import numpy as np
 
     def pack(a):
@@ -605,7 +585,6 @@ def find_tiles(stage, tiles):
             t = tiles[fy : fy + h, fx : fx + w]
             T = np.where((t == TILE_KEY).all(2), -1, pack(t))
             ys, xs = np.nonzero(T != -1)
-            # start from the tile's rarest color on this stage, then narrow pixel by pixel
             first = min(range(len(ys)), key=lambda i: count.get(int(T[ys[i], xs[i]]), 0))
             cy, cx = np.nonzero(
                 P[ys[first] : H - h + 1 + ys[first], xs[first] : W - w + 1 + xs[first]]
@@ -615,7 +594,6 @@ def find_tiles(stage, tiles):
                 if not len(cy):
                     break
                 if T[py, px] == -1:
-                    # see-through on the tile (a ?-block's corners): whatever's behind it
                     continue
                 keep = P[cy + py, cx + px] == T[py, px]
                 cy, cx = cy[keep], cx[keep]
@@ -625,9 +603,9 @@ def find_tiles(stage, tiles):
 
 
 def animate(window, at, found, tiles):
-    """TILE_STEPS frames of a stage window (RGBA array) whose top-left is `at` on
-    the stage, with the animated tiles in it (found: find_tiles) cycling; None if
-    it has none. tiles: RGB array of TILES."""
+    """TILE_STEPS frames of a stage window (RGBA array) whose top-left is `at` on the stage, with
+    the animated tiles in it (found: find_tiles) cycling; None if it has none. tiles: RGB array of
+    TILES."""
     import numpy as np
 
     X, Y = at
@@ -647,12 +625,12 @@ def animate(window, at, found, tiles):
             t = tiles[fy : fy + h, fx : fx + w]
             x0, y0, x1, y1 = max(0, -x), max(0, -y), min(w, W - x), min(h, H - y)
             m = ~(t[y0:y1, x0:x1] == TILE_KEY).all(2)
-            # where no frame of it is ever drawn (a ?-block's corners), what's behind it stays
+            # where no frame is ever drawn (a ?-block's corners), what's behind it stays
             ever = np.zeros((h, w), bool)
             for gx, gy, _, _ in TILE_ANIMS[name]:
                 ever |= ~(tiles[gy : gy + h, gx : gx + w] == TILE_KEY).all(2)
             dst = im[y + y0 : y + y1, x + x0 : x + x1]
-            dst[ever[y0:y1, x0:x1]] = 0  # clear the still frame first, then draw this one
+            dst[ever[y0:y1, x0:x1]] = 0
             dst[..., :3][m] = t[y0:y1, x0:x1][m]
             dst[..., 3][m] = 255
         out.append(im)
