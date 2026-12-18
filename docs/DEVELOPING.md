@@ -258,7 +258,9 @@ How to give a value, so every game is converted the same way:
   `rising` and `game_rise` take the units.
 
 Where anything has to differ from the game for the panel, say so next to it,
-with the game's value, and add it to BEHAVIOR.md's list of differences.
+with the game's value. One enemy's goes in its class (a setting's `why`, or
+`DIFFERS`) or under `"_why"` in its entry; anything shared goes in BEHAVIOR.md's
+list of differences. Notes on a new enemy go in its `_comment`.
 
 ## Checking a change
 

@@ -1,7 +1,13 @@
 # How it follows the games
 
-Reference: what Mario, the enemies and the scenes do, the numbers from each game behind it,
+Reference: what Mario and the scenes do, the numbers from each game behind it,
 and where the board differs on purpose.
+
+What one enemy does, and how Mario deals with it, is in its own entry in
+`spriteboard/sprites/mario.json`: `_comment` for what's worth knowing, `_why` for a
+number that isn't its game's. Its class (`spriteboard/mario/enemies/`) has what's true
+of every enemy of its kind: its settings and, in `DIFFERS`, what it does otherwise than
+the game. The studio's Sprites tab shows all of it for the enemy you pick.
 
 ## Mario theme
 
@@ -31,45 +37,22 @@ and where the board differs on purpose.
   its sky color (SMB3 3-1), or a single scene of a level that's partly
   underwater (see `pieces` below).
 - **The loop:** the hero walks in from one side and wanders. Every so often an
-  enemy walks on from either side: Goombas mostly, green Koopas now and then,
-  and rarer Buzzy Beetles (Goomba-sized, but they leave a shell like a Koopa).
-  The hero watches it come part of the way in, then heads for it, jumps and
-  lands on it. A Goomba flattens; a Koopa or Beetle drops into its shell, which
-  the hero kicks off the screen. On 2-3's bridges, red Cheep-Cheeps shoot up from
-  below instead while the hero stands still: they hit the soles of his feet,
-  bump him up a little, flip over and drop away. Others fly past, up and away or
-  down and in, on paths planned so they never touch him. Now and then a
-  Paratroopa bounces through in big, evenly sized bounces (mostly off the top):
-  the hero steps to the middle and stands still, and one bounce carries it
-  clean over him and on off the other side. On 5-1 and 6-3, Bullet Bills fly
-  straight across at ground height: the hero either jumps onto one (it drops
-  away) or springs straight up and lets it shoot underneath. On the seabed, a Cheep-Cheep now and
-  then swims straight across just over the hero's head (its lower half shows). In
-  the castle (1-4), one of Bowser's flames now and then roars in from the right,
-  just over his head.
-  SMB3's fortresses have Dry Bones: stomped, one falls into a heap of bones
-  (the hero steps back from it), shakes, pulls itself together and walks off
-  away from him. A Boo creeps up behind the hero; when it gets there he turns
-  round, it hides its face and freezes, then floats up and away. The airship
-  has cannonballs and Bullet Bills, and Rocky Wrenches that pop up out of a
-  hatch in the deck, throw a spinning wrench along the ground for the hero to hop
-  over, then duck back down and go; and in 3-1's water red Cheep-Cheeps swim
-  over his head while Bloopers pulse in, bob in front of him and pulse off up
-  and away. Green Cheep-Cheeps swim slowly past, bobbing, in the water rooms
-  of 2-2, 3-5, 3-9 and 6-6 (teal-outlined there, a dark area), and light blue
-  in 3-Fortress 1 and 2's (the fortresses' sprite colors give the green one
-  $2C cyan); in 7-4's water Spike Cheeps, the spiky black fish, drift across
-  from either edge, twice as fast leftwards as rightwards, as on the game's
-  screen. Passers-by wait for the hero to stop walking before they come.
-  In 3-8 the Boss Bass, the giant red fish, swims after the hero under the
-  water just below the panel (unseen, at the game's speeds: faster than he
-  runs) and leaps up out of it at him, mouth open, to swallow him, from the
-  game's 32 px off him and on across most of the panel. He either hops clear
-  over it or times a jump to come down on its head as it comes up under him,
-  and it flips over and drops back in, then comes back a few seconds later.
-  It stays about, chasing him, until it swims off (before a minute change, or
-  when he leaves 3-8); 3-8's other enemy is the odd green Koopa.
-  3-8's water rises and falls at the game's speeds (its AutoScroll_Floating:
+  enemy comes, from either side, picked from the scene's mix (see "The game
+  catalog" below). One on foot he watches come part of the way in, then heads
+  for, jumps on and lands on; a shell it leaves, he kicks off the panel. Others
+  leap up from below into his feet, or only pass by: swimming, flying or
+  hopping over him, on paths planned so they never touch him. Passers-by wait
+  for him to stop walking before they come. What he can't stomp he hops over,
+  spin-jumps off, rides or keeps clear of.
+- **Dodging:** he looks ahead at everything in the air and ducks, steps aside or
+  hops straight up, whichever keeps him clear of all of it, as late as still
+  works. Nothing is thrown that he has no way out of: the thrower holds it.
+- **With the star** he runs into anything on foot, SMB3's throwers too (they come
+  in then as well). SMB3's puff of smoke (`puff` under `games` → `SMB3` in
+  `mario.json`; the scene hands it to that game's enemies as their `poof`) is
+  for what vanishes there. SMB3 has its own air bubble under water too
+  (`bubble` there, the Particles sheet's).
+- **3-8's water** rises and falls at the game's speeds (its AutoScroll_Floating:
   ramping up to 1/4 px a frame and back), on both scenes, each time to one of
   three heights: just under his feet, just over his head (the waves still in
   view: he can jump up out of it), or over everything, as the game's own rise
@@ -79,57 +62,8 @@ and where the board differs on purpose.
   sheet's animated wave block over plain water, the theme's
   `floating_water`): in front of the floor's blocks and the hills (its body is
   opaque; only above the waves does the scene show), behind him and the enemies,
-  and he swims while he's under it. With the water well up, the Boss Bass can't leap
-  at him from under him: it comes swimming in from the side, low, mouth open
-  to swallow him, past him and back again and again, through the floor's
-  blocks; he hops straight up over it each time, or up out of the water
-  (swimming, he can't stomp it). While the water's only part way up it keeps
-  under, and it's back to leaping once the water's down below his feet.
-  SMB3's throwers, which the hero dodges (he looks ahead at everything in the
-  air and ducks, steps aside or hops straight up, whichever keeps him clear of
-  all of it, as late as still works; nothing is thrown that he has no way out
-  of): Hammer Bros (the Hammer Bro rooms, 8-Hand Trap 1) pace back and forth
-  lobbing hammers and hop now and then; Boomerang Bros (1-3, 1-4, 2-4,
-  2-Pyramid, 8-Tank 1, the Hand Trap) throw boomerangs that fly out, turn and
-  come back just over his head; the Fire Bro (8-Hand Trap 1) spits fireballs,
-  two at a time, that bounce along the floor at him, and he hops them. Each
-  Bro walks on from the far side and, after a few throws, either walks back
-  off (he lets it go) or stops throwing for him to stomp. Spike (3-7, 6-6)
-  brings a spike ball up out of his mouth and throws it level, just over the
-  hero's head, then comes at him to be stomped. A Buster Beetle (5-1, 5-2,
-  6-5, 6-10) runs on holding an ice block, throws it so it comes down just
-  short of him and slides at him (he hops it), then gets stomped. A walking
-  Ptooie (6-1, 7-8) walks on, juggling its spike ball on its breath (mostly
-  above the panel), and walks back off; it can't be stomped, so he keeps
-  clear. With the star he runs into any of them (they come in then too):
-  a Bro, Spike or the Buster Beetle is knocked over and away, and the Ptooie
-  vanishes in SMB3's puff of smoke (a Piranha Plant's "poof" death in the
-  game: 8 frames a step, big to little, flipping upside down every 2). What
-  they've thrown that he runs into puffs away as well (as the game's star
-  does to a hammer or spike ball), and what's still in the air once its
-  thrower's knocked out puffs away then (the game's flies on). The puff is
-  `puff` under `games` → `SMB3` in `mario.json`; the scene hands it to that
-  game's enemies as their `poof`. SMB3 has its own air bubble under water
-  too (`bubble` there, the Particles sheet's). A Paragoomba (1-1, 1-2, 1-3, 2-4, 3-4, 6-1, 6-10, 7-9) hops at him,
-  three little hops and a big one, then rests: he goes for it while it rests,
-  the first stomp takes its wings, the second flattens it. A Bomber Paragoomba
-  (1-2, 1-3, 3-4, 3-9, 5-1, 5-5, 8-2) flies over high dropping Micro-Goombas:
-  one that lands on him sticks, circling him, and he does lots of little hops
-  till each has shaken off (the ones that miss walk off). Para-Beetles (5-6)
-  mostly come in low enough to hop onto: he rides one (it dips under him, then
-  climbs, carrying him across) and hops off before its top reaches the panel's,
-  the green ones twice as fast as the red. The rest fly by over his head. In 3-1 and
-  3-5 a Blooper comes now and then with its babies trailing after it.
-  A stomped SMB3 Koopa leaves a shell that shakes for its last 96 frames and
-  wakes (414 frames in all: `"wake": 414`) to walk at him again; kicked, it
-  doesn't wake. The red Koopas (1-1, 1-3, 2-1, 2-3, 2-5, 6-2, 6-9, and more) turn
-  at a ledge. The green Paratroopa (1-1, 2-4, 3-6, 3-7, 3-9, 5-2, 7-3, and more)
-  hops along, its one wing on its back; the red one (1-4, 1-6, 5-6, 5-8, 6-3, and
-  more) hangs in the air bobbing a few px, since the game's 112 px swing is more
-  than the 32 px panel; the green flier (2-2, 8-2) sweeps side to side. World 4's
-  giants (4-1, 4-2, 4-6) are the Koopas, a Paratroopa and a Goomba at 24x32.
-  And on donut lifts (3-6, 4-Fortress 2, 6-7, 7-6, Bowser's Castle) he never
-  stands long enough for one to drop.
+  and he swims while he's under it.
+- **Donut lifts** (SMB3): he never stands on one long enough for it to drop.
 - **The clock as the score:** when an enemy is stomped, the time pops out of it,
   floats to the top and stays there until the next stomp (before the first
   stomp it sits in its configured corner).
@@ -137,10 +71,10 @@ and where the board differs on purpose.
   when the hero lands on something right as the minute changes. For the last
   15 s of each minute no new enemies come; then the hero stops, one is sent in
   from the side that gives the right timing, and he jumps so he lands on it
-  0.1 s after the minute. On 2-3 it's a Cheep-Cheep up into his feet; on the
-  airship, a cannonball or Bullet Bill he stomps (up to 0.6 s late); on the
-  seabed, the fish passing over his head drops the new time; in a ghost house,
-  a Boo creeps up behind him and drops it as he turns and it hides. If what's
+  0.1 s after the minute. Where nothing can be stomped, something else turns it:
+  on 2-3 a Cheep-Cheep up into his feet; on the seabed, the fish passing over
+  his head drops the new time; in a ghost house, a Boo creeps up behind him and
+  drops it as he turns and it hides. If what's
   sent in falls behind schedule (he was busy when it should have set off), he
   walks to meet it, just till it's on time. If that ever fails, the clock
   catches up 6 s late rather than stay wrong. The hero only walks off
@@ -423,28 +357,16 @@ and the picker share:
   drawn around the sprite, all in teal shades (they mark tile edges and
   bounding boxes). Frames are cut from the 16 px frame with the feet on the
   bottom row, and every teal shade is see-through.
-- SMW's enemies (the `smw_` kinds in `mario.json`): Koopas in all
-  four colors, green Paratroopas (hop over) and red ones (fly past), the
-  round Goomba, Rex, Buzzy Beetle, Boo, Dry Bones, Cheep-Cheeps (leaping and
-  swimming) and Bullet Bill. Each uses one of the behaviors the other games'
-  enemies already have, except the round Goomba (a Galoomba, `"stomped":
-  "flip"`): stomped, it flips upside down and kicks its feet in place (its walk
-  frames upside down) until the hero kicks it, and it flies off in an arc
-  rather than sliding like a shell. Now and then (`SPIN_CHANCE`) he spin-jumps
-  onto it instead (the `spin` frames in `characters.json`) and it goes up in a
-  puff of smoke, the clock coming out as the smoke clears. A Rex (`"stomped":
-  "shrink"`) takes two stomps: the first squashes it (its `shrink` frame for a
-  moment) into a small Rex (`small`) that walks on faster, and the hero's
-  bounce comes straight back down on it to flatten it. A spin jump puffs a
-  Rex away in one, too. The clock pops out on the first stomp only. SMW's
+- **Stomping and kicking in SMW:** now and then (`SPIN_CHANCE`) he spin-jumps onto
+  an enemy instead (the `spin` frames in `characters.json`) and it goes up in a
+  puff of smoke, the clock coming out as the smoke clears. From an enemy that
+  takes two stomps the clock pops out on the first only. SMW's
   Mario has a kick pose (`kick` in `characters.json`) for kicking a shell or a
   Galoomba, and SMW has its own green 1-up mushroom (`oneup` under `games` →
   `SMW` in `mario.json`; a game without one uses the theme's).
 - **Keeping clear:** a bone, magic or baseball still on its way over him, he
-  waits (ducked) till it's past before going for the one who threw it. A
-  Spiny timed to the minute (a level with nothing else) comes all the way
-  across from the far side with him at the near edge, so there's room behind
-  it for him to come down. The hero keeps `SAFE_GAP` (14 px) between himself and an
+  waits (ducked) till it's past before going for the one who threw it. Things thrown
+  over his head fly level at `SHOT_LIFT` (16 px: clear of him ducked). The hero keeps `SAFE_GAP` (14 px) between himself and an
   enemy he'd be hurt by touching. He takes off for a stomp from as far off as
   his run in the air brings him down on it (`takeoff_gap`, also when the jump
   is timed to the minute), never so close that he'd be into its side before
@@ -453,83 +375,17 @@ and the picker share:
   the minute comes from the other side. Off a Dry Bones' heap he comes
   down just beside it (`HEAP_GAP`, on the roomier side) and steps back clear
   while it lies there, and he won't walk into one walking off.
-- **Which levels get what:** Rexes only in Chocolate Island 1, 2, 4 and 5
-  (`smw.REX_LEVELS`), swimming Cheep-Cheeps, Blurps and Torpedo Ted only in scenes
-  marked underwater, and open water (not a ghost house or castle) gets only
-  those (`smw.WATER_ENEMIES` for a new one): Mario can't jump there as he
-  does on land, and the bubbles only in Chocolate Island 2, the Forest
-  Secret Area, Forest of Illusion 1 and 3, and Outrageous. New levels saved in
-  the picker follow the same rules (`smw.default_enemies`). Super Koopas (the
-  yellow-caped ones: the red-caped ones drop a power-up) fly in on Butter
-  Bridge 1 and Donut Plains 1, either just over the hero's head (he ducks) or
-  gliding in level with him (he hops up and comes down on it).
-- **Wendy's castle:** the boss room's scenes (`SMW #6 Wendy's Castle (3/3)`,
-  and `SMW #3 Lemmy's Castle (4/4)`, whose `pipes` are just the ones level
-  with the floor)
-  have only Wendy, Lemmy, their puppets and Zigzag Lava Bubbles. A level's
-  `one_of` lists groups that never meet in a scene: each scene picks Wendy
-  (and her puppets) or Lemmy (and his). If the hero is on or beside every pipe
-  in view, he steps over to leave one clear first. The level lists its
-  `pipes` (`[x, width]` on the stage sheet). Wendy or a puppet rises out of a
-  pipe in view (at least half of it) that the hero isn't on, at least 4 px
-  clear of him, hidden behind the pipe's lip as she comes up. Wendy taunts him
-  (one of her `taunt_` animations, looping) and a puppet just stands there.
-  Either he stomps her (squashed: her `hit` frames, the sheet's Taunt H, then
-  back down the pipe; in the game it takes three stomps, here each just sends
-  her back down) or he
-  watches until she goes back down by herself. On the minute, one rises from
-  a pipe a jump away from him, so the stomp turns the clock over; if no pipe
-  is in reach he steps over to one first. A Zigzag Lava Bubble bounces through
-  at 45 degrees, off the pipes and back up, planned never to touch him.
-- **More SMW enemies:** things thrown over the hero's head fly level at
-  `SHOT_LIFT` (16 px: clear of him ducked): a Dry Bones' bone (now and then,
-  `shot.chance`), Magikoopa's magic (he fades in, casts, then is stomped or
-  fades out) and a Chuck's baseballs (he steps in at the far edge, throws
-  `shot.count`, then turns round and charges back off the way he came, `run`; the sheet has him both ways, so `_r` frames
-  face right). Torpedo Ted (underwater, picking up speed as it goes, `accel` up to `top`, as in the
-  game, and staying till its trail of bubbles is off too), the Boo Buddies and
-  bubbles with a Goomba or Bob-omb go straight over him; a Cheep-Cheep's
-  bubble floats in and pops as it touches him (as in the game; left alone,
-  it pops by itself after 8.5 s, flashing for the last 3), and the fish hops
-  about on the ground, now and then flipping over, till he kicks it away,
-  knocked out and upside down (only once their art touches: not from a step
-  off, nor while it's hopping past his head). SMW's big green bubble (Vanilla
-  and Valley Ghost Houses; sprite 90 in the disassembly) drifts across toward
-  him at the game's 1 px a frame (14 here), rising and falling on the game's
-  wave (its speed changing 1/16 px a frame every 4 frames, between +-1: 64 px
-  top to bottom, 256 px across from one low to the next), timed so its low is
-  right over him, just clear of his head ducked; he ducks under it. It's
-  64 px tall, so only its bottom ever shows. It squashes and stretches 1-2-3-2,
-  8 frames a step, as in the game. A Thwimp hops in,
-  lands short of him and mostly hops back. A Grinder rolls along a line guide
-  (`grinder_line: [x0, x1, y]` on the stage, in Wendy's Castle 1/3's first
-  scene): he jumps clean over it or spin-bounces off it. A Mega Mole
-  (`megamole`) can't be beaten by a stomp: on a 32 px tall panel, which it
-  fills, he watches it come, then runs off the other way, which ends the scene;
-  on ice, where he is slow to get going, he sets off sooner;
-  on a 64 px one he mostly lands on its back, and rides it off to the next or
-  (half the time) walks along it and drops off behind it, and it goes on. With
-  the star he runs into it. A Porcupuffer (`porcupuffer`) chases him back and
-  forth at the top of the water under his ledge (Yoshi's Island 4), only its
-  spines showing: 1/16 px a frame faster toward him every 4 frames, to 1 px a
-  frame, so it overshoots and comes back; it never leaps. A Super Koopa with a
-  `prize` (the flashing cape, whose feather would make him big) always gets
-  away: he never stomps it. A Thwomp's faces are groups of their own: `walk`
-  (calm), `look` and `fall`. A Spiny (`spiky`)
-  can't be stomped: he backs off till there's room behind it, spin-jumps off
-  its back and lands behind it. A stomped Koopa with `naked_` frames slides
-  on out of its shell, away from him, while he bounces back the way he came,
-  SAFE_GAP clear of the shell. It mostly walks back and hops in (a whole Koopa
-  again, facing him, and he stomps it again) unless he kicks the shell at it,
-  or walks off. A blue one (`catches`) stops a shell kicked at it under its
-  foot and kicks it back at him (`naked_kick`), and he stomps it to a stop. In
-  the game it's the blue shell-less Koopa that does this. Masked Koopas
-  spin away (`spin`) when kicked. A Bob-omb (`explodes`) is stomped like a
-  Galoomba, which lights its fuse (the game's 255 frames, 4.25 s); kicked, it
-  lands at the far end of the panel and lies there kicking its feet while he
-  watches, and goes off when the fuse runs out (`boom`, the sheet's star
-  patterns, color-cycling, 64 frames). In the game a Bob-omb left walking
-  lights its own fuse; here he always deals with it first.
+- **What a new level gets:** a level saved in the picker starts with the enemies
+  the game puts there (`smw.default_enemies`), with Rexes only where the game
+  has them (`smw.REX_LEVELS`), and open water (not a ghost house or castle) gets
+  only what swims (`smw.WATER_ENEMIES`): Mario can't jump there as he does on
+  land.
+- **What an enemy needs from its level:** Wendy, Lemmy and their puppets come up
+  out of its `pipes` (`[x, width]` on the stage sheet, only the ones level with
+  the floor), a Grinder or Fuzzy runs along its `grinder_line` (`[x0, x1, y]`),
+  and net Koopas climb its `nets` (`[x0, x1, y]`, y the mesh's bottom row). Its
+  `one_of` lists groups that never meet in a scene: each scene in the boss room
+  picks Wendy (and her puppets) or Lemmy (and his).
 - **Tuned to the game:** speeds and timings follow the SMW disassembly
   (SMWDisX, a sister repo). All horizontal speeds are slowed by one shared
   factor of 7/30 (`slowed()` in `spriteboard/mario/common.py`), so a walker's
@@ -624,66 +480,12 @@ and the picker share:
     everything is, and up and down rising() and pull()). Across is slowed
     more than up and down, so things on the floor take long to go by: he
     hops as high as 44 px over a Fire Bro's fireball.
-  - A Hammer Bro's hammer goes up only just off the top of the panel (the
-    game's 36 px would hide it); a boomerang is let go 6 px over its Bro's head
-    and Spike's ball flies 2 px higher than the game's, so both pass just over
-    small Mario (who can't duck); a Buster Beetle throws from where its block
-    comes down short of him; a Ptooie's head is drawn 3 px down over its
-    leaves and its ball goes 0.3 as high.
-  - Throwers hold a throw he'd have no way out of; Bros stop throwing when
-    they wait to be stomped; Spike stops to throw; a Paragoomba doesn't start
-    hopping while he's coming for it, nor where it'd come down near him.
 
   What follows the game:
   - **Arcs:** jumps and bounces are parabolas.
   - **Spin jumps:** a spin-jump kill goes straight through with no bounce,
     and every stompable walker can be spin-jumped into a puff (`"spin": true`).
     A spin jump off a Spiny's back bounces him up and over it.
-  - **Shell-less Koopas:** one slides out of its shell lying flat
-    (`naked_skid`), slowing to a stop, then sits dazed for a while (a blue
-    one only briefly, `daze`). It hops as it comes round, and hops back into
-    its shell.
-  - **Chucks:** one throws 2 or 4 baseballs a volley.
-  - **Wendy and Lemmy:** they sink back down their pipes twice as fast as
-    they rise.
-  - **Magikoopa:** he fades out in half the time he takes to fade in.
-    His magic is the sheet's drawn spell: a circle, a diamond and a triangle
-    circling each other (16 steps a turn, a step every 2 frames), all one
-    color, red, green, yellow, blue (a color every 4 frames), as in the
-    game. Cast close to Mario, it passes over his head and he ducks; the top
-    of its turn is off the top of the panel. Cast from the far end of the
-    panel, it's aimed at the floor just short of him and bursts in a puff of
-    smoke where it hits (in the game the magic vanishes on touching anything
-    solid). Either way it never touches him.
-  - **Bowser's fireballs:** they zigzag as they fall, one about every third
-    of a second.
-- **Rip Van Fish** (`smw_rip_van_fish`, behavior `doze`, open water): swims
-  in (`walk`), slowing, and settles on the seabed SAFE_GAP from the hero, dozes
-  a few seconds (`sleep`) with its Z's (`zs`) rising over its head, then turns
-  round and swims back off.
-- **Spike Top** (`smw_spike_top`; Donut Secret 2, Vanilla Dome 1 and 2): crawls
-  in like a Buzzy Beetle (the game's 30 px/s, so 7 here) but can't be stomped
-  (`spiky`, like the Spiny): the hero spin-jumps off its back, lands behind it,
-  and it crawls on. In the game it crawls round blocks, walls and ceilings
-  too; the panel only has the floor.
-- **Swooper** (`smw_swooper`, behavior `swoop`; Vanilla Dome 1 and 2): hangs
-  from the top (`hang`) 24–40 px from the hero for a second or so, then dives
-  at him, its fall slowing to nothing while it picks up speed across (the
-  game's 128 frames, `swoop_time`, and its 60 px/s, slowed to 14). It
-  levels out just off the ground and flies on at him like a Bullet Bill, and
-  he stomps it (`"stomped": "fall"`: it drops away). It's too slow to jump
-  clean over (it would take longer to pass under him than any jump keeps him
-  up), and too slow to wait for: he takes off while it's still clear of his
-  side and steers in onto it.
-- **Monty Mole** (`smw_monty_mole`, behavior `mole`; Cookie Mountain, Yoshi's
-  Island 2): the dirt mound (`dirt`) shakes 26–36 px from the hero for the
-  game's 32 frames, then it bursts out in a hop (`out`), four bits of dirt
-  (`chunk`) flying, and runs at him (the game's chasing kind tops out at
-  90 px/s, here 21). He stomps or spin-jumps it. Or (`wall`, 60% of the
-  time: the levels have 21 of the game's ledge kind to 14 ground ones) it's a
-  clod in a wall 4-6 px up (`wall` frames) that shakes, bursts (`wall_chunk`
-  bits) and it leaps out (`wall_pop`) and drops to the ground. The game also
-  has a kind that hops along without chasing; that one isn't used.
 - **The stomp bounce:** off anything, the game bounces Mario up at 3 px a
   frame. Off a Buzzy Beetle's shell or a flipped Galoomba he comes down just
   beside it (`KICK_GAP`), the side he came from, then kicks it. Off anything
@@ -696,25 +498,6 @@ and the picker share:
   and falls away. Enemies come thick and fast meanwhile. It only comes when
   there's time for all of it before the next minute's enemy, and not under
   water.
-- **Bowser's room** (its mix: his fireballs and Mechakoopas): the fireballs
-  come down as in the game. The first lands on a floor tile (a multiple of 16
-  across the 256 px room) and each next one 32 px on, wrapping round, one every
-  32 frames, 12 in all. Each burns 128 frames, then puffs away in 31. They all
-  share one 32 px spacing, so the hero steps into the 16 px gap between two
-  first. A Mechakoopa (`smw_mechakoopa`) walks at a walker's pace; stomped,
-  it's knocked flat with its key turning (`knocked`) till he kicks it away.
-- **Chucks** charge in from the far edge (`run`), then one of:
-  - pitch baseballs over the hero's head (he ducks);
-  - as a Clappin' Chuck, two little hops and a higher one with a clap at the
-    top, a few times (`clap`; the game's high hop is only when Mario's well
-    above him, and too tall for the panel);
-  - as a Puntin' Chuck, punt a football or two (`punt`, `kick_star`,
-    `football`) in one big bounce clean over the hero and on off the far side
-    (the hero waits at the far edge first, for room);
-  - as a Lookout Chuck, stand looking round (`look`, his head sweeping
-    across).
-
-  Then he charges back off.
 - **The clock** uses each game's own digits in its scenes, over the `clock`
   size set in `config.json`, drawn just as the game draws them and nothing
   added: all three come out 7 px tall, in the sheet's white. They're cut from
@@ -766,47 +549,6 @@ and the picker share:
   Secret House (1/3) and Valley Ghost House (2/3). No scene has a pipe with
   its mouth at the floor yet.
 - **The star** carries on into the next scene with whatever time is left.
-- **Red Paratroopas** can be the enemy timed to the minute: one flies in to
-  hover short of him in time for the first stomp to land on it.
-- **Red Paratroopas** (`"behavior": "hover"`; `wingless`: what it is without its wings) fly in low
-  and hover SAFE_GAP short of the hero, all in view. Three stomps see one
-  off: the first takes its wings and it drops as a red Koopa that walks at him
-  (he bounces back clear), the second knocks it out of its shell, and he
-  always kicks the shell after it. Or he runs into it with the star. None
-  come in just before the quiet spell ahead of the minute.
-- **Castles and ghost houses** (where the game has them):
-  - **Ninjis** (the castles) never move across, as in the game: one's there
-    already, hopping in place, as he walks on, or not at all (Director.start_stage:
-    as often as its share of the scene's mix). He stops 18-28 px short of it,
-    watches a hop or two and stomps it. Sent in by hand (the studio), he walks on
-    again to find it there.
-  - **Bony Beetles** (Ludwig's Castle 1, Vanilla Fortress 1) walk like Dry
-    Bones, and every 512 frames stop and put their spikes up for 96 (he
-    waits: they can't be stomped then, and a timed one never does);
-    stomped, they fall into a heap and get up again.
-  - **Fishbones** (Vanilla Fortress 1, under water) swim past over his head
-    in spurts, wagging their tails as they speed up and now and then
-    blinking (the game's 48 frames speeding up, 48 easing off).
-  - **The Fishin' Boo** (Choco-Ghost House 1): only its flame on its line
-    shows (the Boo is off the top). It chases him as in the game, so it
-    swings back and forth over his head (he ducks), and after a while it's
-    reeled up out of sight (the panel's).
-  - **Net Koopas** (Iggy's Castle 1, Ludwig's Castle 3) climb the fence (a
-    red one at 1/2 px a frame, a green one at 1), only where the scene shows
-    it (the level's "nets": [x0, x1, y] on the stage, y the mesh's bottom row):
-    in front of it, facing away, over his head (he ducks; on so low a panel
-    only their legs show), or behind it, facing out, behind him. Where the
-    fence stops short of the far side, one climbs in to its end, turns round to
-    the fence's other side and climbs back out (the sheet has no turning
-    frames, so it just swaps sides). The game turns one round once the middle
-    of its body (its side check, 16 px down its 32) would leave the mesh, so it
-    can hang half below the fence's edge. Ludwig's fence shows only its edge,
-    across the top, so there they come down that far, but stop 2 px over him
-    ducked, and he ducks whichever side of the fence they're on: their legs
-    and the bottom of the shell show.
-- **Para-Goombas and Para-Bombs** (Chocolate Island 5) float down on their
-  parachutes a way off from him, swinging as in the game (1 px every 2
-  frames down), and once down they're a Galoomba or a Bob-omb.
 - **The star** comes at most once a scene, and while he has it only enemies
   on foot come in (SMB3's throwers count: he runs into them). With the minute near, he kicks a shell rather than wait
   for its Koopa to get back in.

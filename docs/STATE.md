@@ -2,7 +2,8 @@
 
 A snapshot of where things stand: what runs, how it's put together, what's
 been checked, and what's still open. BEHAVIOR.md has the full reference for
-each feature; this is the overview.
+each feature, and each enemy's own entry in `mario.json` has its notes; this is
+the overview.
 
 ## What's running
 
@@ -26,7 +27,7 @@ each feature; this is the overview.
 | `spriteboard/sheets.py` | Loads the characters (`characters.json`) into `Look`s: stand, walk, run, swim, skid, jump, spin, kick, duck, look up, pipe, dust, kick burst. |
 | `spriteboard/font.py` | The clock fonts: 3×5, the larger font, and each game's own digits (SMW's HUD, SMB1's and SMB3's fonts). |
 | `spriteboard/sprites/mario.json` | The theme: levels (scenes, enemy mixes, exits, pipes...), enemies (sheet frames and settings) and per-game items (1-up, star, bubble). |
-| `spriteboard/sprites/scenes.json` + `SMW/scenes.png` | The built scenes (from `tools/build_scenes.py`): each scene's foreground as a grid of tileset tiles (SMW: plus plain-color tiles, tiles of 8x8 pieces, its animated tiles, and its background frames in `SMW/scenes.png`; any stage tile on no sheet would go in `SMW/scene-tiles.png`, none today). |
+| `spriteboard/sprites/scenes.json` + `SMW/scenes.png` | The built scenes (from `tools/build_scenes.py`): each scene's foreground as a grid of tileset tiles (SMW: plus plain-color tiles, tiles of 8x8 pieces, its animated tiles, and its background frames in `SMW/scenes.png`; the few stage tiles on no sheet go in `SMW/scene-tiles.png`). |
 | `tools/build_scenes.py` | Cuts the scenes from the stage maps. Run it after any change to `pieces` (the user adds levels in the picker). |
 | `studio.py`, `studio/` | The studio (STUDIO.md): its server and the board it runs, the Live tab's tour, each tab's code (`studio/tabs/`) and pages (`studio/web/`). Its Scenes tab is the scene picker (`studio/tabs/scenes.py`; `tools/scene_picker.py` runs it on its own): choosing scenes on a stage map, each scene's water and ice, saved into `mario.json`. |
 | `tools/smw.py` | SMW data: the background sheets, the animated tiles, which sprite is which enemy, default enemy mixes, ice levels, Lunar Magic level data. |
@@ -119,15 +120,14 @@ from SMW in `games.py`; the numbers below are SMW's.
 Every change to movement is run through:
 
 - **`tools/check_scenes.py`** (`--game SMB1` or `SMB3` for those): every enemy
-  in every scene, three times each. The last runs: SMW 1,093, SMB1 267, SMB3
-  900, nothing flagged (Bowser's fireballs count as on screen by their flames,
+  in every scene, several times each, nothing flagged (Bowser's fireballs count as on screen by their flames,
   `in_view`, not by their source at the room's edge).
 - **`tools/check_sync.py`** (`--game` too): an hour and a half, twice over.
   The last runs: every minute (90 of 90, both times, in all three games)
   landed by a stomp; SMW and SMB1 within 0.10–0.15 s of the minute, and SMB3's
   airships and tanks 0.1 s (a Goomba or Koopa is sent, not a Bullet Bill).
 - **`tools/golden.py`:** for changes meant to look the same: a fingerprint of
-  every frame over 936 seeded runs, recorded before and compared after. Every
+  every frame over 2,622 seeded runs, recorded before and compared after. Every
   refactor (the package, the enemy classes, the per-game tuning) was checked
   with it, step by step: every frame the same.
 - **Filmstrips:** rendered frames of the thing that changed, looked at by eye
@@ -138,7 +138,7 @@ the user's check.
 
 ## Still open
 
-Most important first. What's done is in BEHAVIOR.md.
+Most important first. What's done is in BEHAVIOR.md and the enemies' notes.
 
 ### Enemies not drawn yet
 
