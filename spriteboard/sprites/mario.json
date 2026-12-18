@@ -4842,7 +4842,7 @@
             "family": "thwomp"
         },
         "smw_ninji": {
-            "_comment": "SMW Ninji (sprite 51): hops in place (up at 48, 64, 80 and 48/16 px a frame in turn, 96 frames between); here it hops in from the side first, and the hero stomps it between hops: it drops away (walkers.py). Its frames: rising, and the rest",
+            "_comment": "SMW Ninji (sprite 51): hops in place (up at 48, 64, 80 and 48/16 px a frame in turn, 96 frames between); it never moves across, so it's there already as the hero walks on, or not at all, and he stomps it between hops: it drops away (walkers.py). Its frames: rising, and the rest",
             "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
             "behavior": "ninji",

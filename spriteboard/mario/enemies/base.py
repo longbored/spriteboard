@@ -375,6 +375,8 @@ class Enemy:
     # --- what the hero asks of it --------------------------------------------
     # it walks (with the star, the scene sends only these, for him to run into)
     ON_FOOT = False
+    # it never comes in: it's there already as he walks on, or not at all (Director.start_stage)
+    IN_PLACE = False
     LONG = False  # it takes a while to see off (a red Paratroopa's three stomps)
 
     @classmethod

@@ -36,6 +36,21 @@ class Director:
         self.star_given = False
         self.timer = random.uniform(5, 10)  # s till the next
         self.pending = None  # a kind waiting for the hero to stand still, or make room
+        self._put_in_place()
+
+    def _put_in_place(self):
+        """What never comes in but may be there as he walks on (a Ninji): as often as its share of
+        the mix, with time to see it off before the minute."""
+        weights = self.weights
+        here = {k: w for k, w in weights.items() if self._cls(k).IN_PLACE}
+        if (
+            here
+            and self.scene.auto
+            and random.random() < sum(here.values()) / sum(weights.values())
+        ):
+            kind = _pick(here)
+            if not self.too_long(kind):
+                self.send(kind)
 
     # --- what an enemy's class can ask as it comes in ------------------------------------
 
@@ -92,7 +107,7 @@ class Director:
 
     def send(self, kind=None):
         """Send in this kind, or one picked from the scene's mix (or a 1-up, or the star)."""
-        weights = self.weights
+        weights = {k: w for k, w in self.weights.items() if not self._cls(k).IN_PLACE}
         if kind is None:
             if self.oneup_here and random.random() < self.scene.oneup["chance"]:
                 self.send_oneup()
@@ -101,7 +116,7 @@ class Director:
             if self._star_comes(weights):
                 self._send_star()
                 return
-        if not weights:
+        if kind is None and not weights:
             self.try_later()
             return
         kind = kind or _pick(weights)

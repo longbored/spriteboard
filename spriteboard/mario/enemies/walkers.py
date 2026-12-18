@@ -7,6 +7,7 @@ import random
 
 from ...scene import GROUND_Y, W
 from ..common import (
+    HERO_W,
     SAFE_GAP,
     arc,
     edge_gap,
@@ -541,54 +542,62 @@ NINJI_HOPS = (0x30, 0x40, 0x50, 0x30)
 
 
 class Ninji(Enemy):
-    """A Ninji (SMW) hopping in from the side, then hopping in place a little way off him
-    while he watches; between hops he stomps it, and it drops away."""
+    """A Ninji (SMW), there already as he walks on: it hops in place and never moves across. He
+    stops a little way off and watches; between hops he stomps it, and it drops away."""
 
     BEHAVIORS = ("ninji",)
-    WATCHED = ("enter", "hop")
+    WATCHED = ("hop",)
+    IN_PLACE = True
     SETTINGS = (
         Setting("wait", 96, "frames", "on the ground between hops"),
-        Setting("step", 12, "px", "across each hop as it comes in", game=PANEL),
-        Setting("rest", 0.35, "s", "between its hops coming in", game=PANEL),
         Setting(
-            "hops", (1, 2), "", "how many times it hops in place before he goes for it", game=PANEL
+            "hops",
+            (1, 2),
+            "",
+            "how many times it hops, once he's stopped to watch, before he goes for it",
+            game=PANEL,
         ),
-        Setting("gap", (18, 28), "px", "how far off him it stops", game=PANEL),
+        Setting("gap", (18, 28), "px", "how far off it he stops as he walks on", game=PANEL),
     )
     DIFFERS = (
-        "It hops in from the side, a little way across each hop; in the game it hops in "
-        "place where it is, and never moves across.",
         "Each hop goes only as high as keeps it on the panel.",
+        "After a hop or two it waits on the ground for him; in the game it goes on hopping.",
     )
+
+    @classmethod
+    def takes(cls, spec, tune):
+        return 12.0  # (his walk on, a hop or two, and the stomp)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
-        if hero.state != "idle":
+        if hero.state not in ("enter", "idle"):
             scene.director.hold(kind)
             return None
         w = frames["walk"][0].w
-        d = 1 if hero.x + 8 > W / 2 else -1  # (from the side away from him)
-        room = hero.x if d > 0 else W - (hero.x + 16)
         x0, x1 = scene.stage.ground
-        if x0 > -w or x1 < W + w:
-            scene.director.try_later()  # (a gap it'd hop into)
+        gap = random.uniform(*cls.setting_in(frames, scene.tune, "gap"))
+        # on the floor, all of it on the panel, with room for him on the side he comes from
+        if hero.dir > 0:
+            lo, hi = max(hero.lo + HERO_W + gap, x0), min(W - w, x1 - w)
+        else:
+            lo, hi = max(0, x0), min(hero.hi - gap - w, x1 - w)
+        if lo > hi:
+            scene.director.try_later()
             return None
-        if room < 18 + w:
-            scene.director.step_aside(kind, 4.0 if d < 0 else W - 20.0)  # (room for it first)
-            return None
+        x = random.uniform(lo, hi)
+        if hero.state == "idle":
+            hero.walk_on()  # (sent in by hand: he walks on again, to find it there)
+        hero.enter_to = x - gap - HERO_W if hero.dir > 0 else x + w + gap
         scene.director.pending = None
-        return cls(
-            kind, frames, faces_left, -float(w) if d > 0 else float(W), d, behavior, tune=scene.tune
-        )
+        return cls(kind, frames, faces_left, x, -hero.dir, behavior, tune=scene.tune)
 
     def start(self):
-        self.state, self.still = "enter", True
-        self.gap = random.uniform(*self.setting("gap"))
+        self.state, self.still = "hop", True
         self.hops_left = random.randint(*self.setting("hops"))
-        self.n = 0  # hops so far (which of NINJI_HOPS is next)
+        self.n = random.randrange(len(NINJI_HOPS))  # which hop's next
         self.air = None  # (s into this hop, its height, its length in s)
-        self.timer = 0.0
+        self.timer = random.uniform(0, self.setting("wait") * GAME_FRAME)
 
     def _hop(self):
         g = self.tune.GRAVITY
@@ -596,14 +605,8 @@ class Ninji(Enemy):
         self.n += 1
         self.air = [0.0, h, 2 * launch(h, g) / g]
 
-    @property
-    def v(self):
-        if self.state == "enter" and self.air is not None:
-            return self.dir * self.setting("step") / self.air[2]
-        return 0.0
-
     def act(self, dt):
-        if self.state not in ("enter", "hop"):
+        if self.state != "hop":
             return
         if self.air is not None:
             self.air[0] += dt
@@ -614,19 +617,13 @@ class Ninji(Enemy):
                 )
                 return
             self.lift, self.air, self.timer = 0.0, None, 0.0
-            if self.state == "enter" and self.hero_x is not None:
-                w = self.frames["walk"][0].w
-                on = 0 <= self.x <= W - w  # (all of it on the panel)
-                if on and edge_gap(self.hero_x, self.x, w) <= self.gap + self.setting("step"):
-                    self.state = "hop"
-            elif self.state == "hop":
+            if self.hero is not None and self.hero.state != "enter":
                 self.hops_left -= 1
                 if self.hops_left <= 0:
                     self.state, self.walked = "walk", 999.0  # (waits there: he goes for it)
             return
         self.timer += dt
-        wait = self.setting("rest") if self.state == "enter" else self.setting("wait") * GAME_FRAME
-        if self.timer >= wait:
+        if self.timer >= self.setting("wait") * GAME_FRAME:
             self._hop()
 
     @property

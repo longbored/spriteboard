@@ -58,6 +58,7 @@ def board():
             underwater=stage.underwater,
             enemies_wet=stage.underwater,
             to_change=60.0,
+            auto=True,
         )
         scene.director = Director(scene)
         scene.director.start_stage()

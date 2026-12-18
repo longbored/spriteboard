@@ -768,6 +768,11 @@ and the picker share:
   always kicks the shell after it. Or he runs into it with the star. None
   come in just before the quiet spell ahead of the minute.
 - **Castles and ghost houses** (where the game has them):
+  - **Ninjis** (the castles) never move across, as in the game: one's there
+    already, hopping in place, as he walks on, or not at all (Director.start_stage:
+    as often as its share of the scene's mix). He stops 18-28 px short of it,
+    watches a hop or two and stomps it. Sent in by hand (the studio), he walks on
+    again to find it there.
   - **Bony Beetles** (Ludwig's Castle 1, Vanilla Fortress 1) walk like Dry
     Bones, and every 512 frames stop and put their spikes up for 96 (he
     waits: they can't be stomped then, and a timed one never does);

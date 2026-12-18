@@ -124,6 +124,12 @@ class Hero:
         # the scene may end now: he can ride one off the panel (set by the scene)
         self.ride_off = False
 
+    def walk_on(self):
+        """On again from the side he came from, as at the start of a scene."""
+        self.x = -16.0 if self.dir > 0 else float(W)
+        self.state, self.timer, self.anim = "enter", 0.0, 0.0
+        self.skid = self.lift = self.vx = 0.0
+
     def pick_spin(self, enemy):
         """Whether to spin-jump onto this one (a Galoomba or Rex, now and then)."""
         how = enemy.spin_jump
