@@ -4,7 +4,7 @@ the geometry helpers (jump arcs, gaps, what touches what). Each game's own tunin
 
 import math
 
-from ..scene import GROUND_Y, H, W
+from ..scene import ABOVE, GROUND_Y, H, W
 
 # Speeds across: the game's px/s, all slowed alike for the 64 px panel, so everything
 # keeps the game's proportions (a walker's 30 px/s is 7 here, Mario's walk 17.5).
@@ -72,7 +72,8 @@ def game_rise(speed, per_frame, speed_px=16, per_px=16):
 def fit_height(game_h, sprite_h, lift=0.0):
     """A height (px) from the game, for something sprite_h tall going up from `lift`
     px off the ground: the game's, or as high as keeps its bottom half on the panel."""
-    return max(0.0, min(game_h, GROUND_Y - sprite_h / 2 - lift))
+    # (the same on a taller panel: his timing's for these)
+    return max(0.0, min(game_h, GROUND_Y - ABOVE - sprite_h / 2 - lift))
 
 
 def launch(height, gravity):

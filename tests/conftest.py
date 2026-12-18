@@ -4,6 +4,7 @@ your own files are never touched.
 """
 
 import atexit
+import os
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,8 @@ import tempfile
 from pathlib import Path
 
 import pytest
+
+os.environ.pop("SPRITEBOARD_PANEL", None)  # (the tests are for a 64x32 display: panel.py)
 
 REPO = Path(__file__).resolve().parents[1]
 COPY = Path(tempfile.mkdtemp(prefix="spriteboard-tests-")).resolve()
