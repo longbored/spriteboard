@@ -2164,7 +2164,7 @@
             }
         },
         "smw_fishbone": {
-            "_comment": "SMW Fishbone (the water in Vanilla Fortress): swims past over the hero's head in spurts, wagging its tail as it speeds up and gliding, now and then blinking",
+            "_comment": "SMW Fishbone (the water in Vanilla Fortress): swims past over the hero's head in spurts, wagging its tail as it speeds up and gliding, now and then blinking (the game: 48 frames speeding up, 48 easing off)",
             "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [24, 16],
             "faces": "left",
@@ -2185,7 +2185,7 @@
             }
         },
         "smw_fishin_boo": {
-            "_comment": "SMW Fishin' Boo (Choco-Ghost House): only its flame on its line shows, the Boo up out of view; it swings back and forth over the hero (he ducks) and is reeled up out of sight",
+            "_comment": "SMW Fishin' Boo (Choco-Ghost House): only its flame on its line shows, the Boo up out of view; it swings back and forth over the hero (he ducks) and is reeled up out of sight. It chases him as in the game, which is what swings it back and forth",
             "sheet": "smw/enemies/fishin-boo",
             "size": [16, 16],
             "transparent": [
@@ -2249,7 +2249,7 @@
             }
         },
         "smw_para_goomba": {
-            "_comment": "SMW Para-Goomba (Chocolate Island 5, Donut Plains 4): floats down on its parachute, swinging, a way off from the hero; landed, it's a Galoomba",
+            "_comment": "SMW Para-Goomba (Chocolate Island 5, Donut Plains 4): floats down on its parachute, swinging, a way off from the hero; landed, it's a Galoomba (the game: down 1 px every 2 frames)",
             "family": "goomba",
             "sheet": "smw/enemies/goomba-bob-omb",
             "size": [16, 16],
@@ -2324,6 +2324,7 @@
             }
         },
         "smb1_goomba": {
+            "_comment": "Goomba: walks on at the hero; a stomp flattens it",
             "family": "goomba",
             "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 16],
@@ -2386,6 +2387,7 @@
             }
         },
         "smb1_koopa": {
+            "_comment": "green Koopa Troopa: walks on at the hero; a stomp leaves its shell, which he kicks off the panel",
             "family": "koopa",
             "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 24],
@@ -2535,6 +2537,7 @@
             "faces": "left"
         },
         "smb3_goomba": {
+            "_comment": "SMB3 Goomba: walks on at the hero; a stomp flattens it",
             "family": "goomba",
             "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
@@ -2578,7 +2581,7 @@
                     [86, 56]
                 ]
             },
-            "_comment": "the pink is a sparkle drawn next to it on the sheet that pokes into its cell"
+            "_comment": "SMB3 green Koopa Troopa: walks on at the hero; a stomp leaves a shell that shakes and then wakes, to walk at him again; kicked, it doesn't wake. On the sheet, the pink by it is a sparkle that pokes into its cell"
         },
         "smb3_drybones": {
             "_comment": "Dry Bones (fortress palette): a stomp knocks it into a heap of bones; it shakes, gets up and walks off",
@@ -2655,7 +2658,7 @@
             }
         },
         "smb3_cheep_swim": {
-            "_comment": "SMB3 red Cheep-Cheep swimming past just over the hero's head",
+            "_comment": "SMB3 red Cheep-Cheep swimming past just over the hero's head; it never touches him",
             "family": "cheep",
             "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
@@ -2938,7 +2941,7 @@
             }
         },
         "smw_paratroopa_red": {
-            "_comment": "SMW red Paratroopa: flies in low and hovers short of the hero; stomped, it loses its wings and drops as a red Koopa (wingless), which the next stomp knocks out of its shell, and he kicks the shell after it; or he runs into it with the star",
+            "_comment": "SMW red Paratroopa: flies in low and hovers short of the hero; stomped, it loses its wings and drops as a red Koopa (wingless), walking at him, which the next stomp knocks out of its shell, and he kicks the shell after it; or he runs into it with the star. Timed to the minute, the first stomp is the one that lands on it",
             "family": "koopa",
             "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [22, 28],
@@ -2998,7 +3001,7 @@
             "stomped": "shrink"
         },
         "smw_spike_top": {
-            "_comment": "SMW Spike Top: crawls along like a Buzzy Beetle (30 px/s in the game), but spiked: no stomping it; the hero spin-jumps off its back (the game bounces him off, it lives) and lands behind it, and it crawls on",
+            "_comment": "SMW Spike Top: crawls along like a Buzzy Beetle (30 px/s in the game), but spiked: no stomping it; the hero spin-jumps off its back (the game bounces him off, it lives) and lands behind it, and it crawls on. In the game it crawls round blocks, walls and ceilings too; the panel has only the floor",
             "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
             "faces": "left",
@@ -3015,7 +3018,7 @@
             }
         },
         "smw_swooper": {
-            "_comment": "SMW Swooper: hangs at the top a way off, dives at the hero levelling out low, and flies on at him: he stomps it (it drops away) or jumps clean over it",
+            "_comment": "SMW Swooper: hangs at the top a way off, dives at the hero levelling out low, and flies on at him: he stomps it (it drops away). It's too slow for him to jump clean over: it would take longer to pass under him than a jump keeps him up",
             "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
             "transparent": [
@@ -3034,7 +3037,7 @@
             }
         },
         "smw_monty_mole": {
-            "_comment": "SMW Monty Mole: the dirt shakes a way off (a mound in the ground, or a clod in a wall a way up), it bursts out in a hop (bits of dirt flying) and runs at the hero (SMW: up to 90 px/s); stomped, it drops away",
+            "_comment": "SMW Monty Mole: the dirt shakes a way off (a mound in the ground, or a clod in a wall a way up), it bursts out in a hop (bits of dirt flying) and runs at the hero (SMW: up to 90 px/s); stomped, it drops away. The wall kind is the more usual, as in the game's levels (21 of them to 14 in the ground)",
             "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
             "faces": "left",
@@ -3243,7 +3246,7 @@
             }
         },
         "smw_wendy": {
-            "_comment": "Wendy (SMW): rises out of a pipe the hero isn't on, taunts him (one of taunt_a...taunt_g, looping; A and B side-on, turned to face him), and goes back down; stomped, she's squashed (\"hit\": the sheet's Taunt H) and drops back into her pipe (in the game she takes three stomps; here each one just sends her back down)",
+            "_comment": "Wendy (SMW): rises out of a pipe the hero isn't on, taunts him (one of taunt_a...taunt_g, looping; A and B side-on, turned to face him), and goes back down; stomped, she's squashed (\"hit\": the sheet's Taunt H) and drops back into her pipe (in the game she takes three stomps; here each one just sends her back down). She sinks back down twice as fast as she rises. With him on or beside every pipe in view, he steps over first to leave one clear; on the minute she rises a jump away from him",
             "family": "wendy",
             "sheet": "smw/enemies/lemmy-wendy",
             "size": [30, 25],
@@ -3527,7 +3530,7 @@
             "spin": true
         },
         "smw_bobomb": {
-            "_comment": "SMW Bob-omb: stomped, it's on its back kicking its feet like a Galoomba; kicked, it arcs off to the far end of the panel and explodes there",
+            "_comment": "SMW Bob-omb: stomped, it's on its back kicking its feet like a Galoomba; kicked, it arcs off to the far end of the panel and explodes there. The stomp lights its fuse (255 frames in the game): kicked, it lies there kicking its feet while he watches, till it goes off. In the game one left walking lights its own; here he always deals with it first",
             "family": "bobomb",
             "sheet": "smw/enemies/goomba-bob-omb",
             "size": [16, 16],
@@ -3562,7 +3565,7 @@
             "spin": true
         },
         "smw_spiny": {
-            "_comment": "SMW Spiny: can't be stomped; the hero spin-jumps off its back and lands behind it, and it walks on",
+            "_comment": "SMW Spiny: can't be stomped; the hero spin-jumps off its back and lands behind it, and it walks on. He backs off first till there's room behind it to come down; one timed to the minute comes all the way across from the far side, with him at the near edge",
             "sheet": "smw/enemies/lakitu-spiny",
             "size": [16, 16],
             "transparent": [
@@ -3704,7 +3707,7 @@
             }
         },
         "smw_cheep_bubble": {
-            "_comment": "SMW Cheep-Cheep in a bubble: floats in overhead and pops short of the hero; the fish flops on the ground and he kicks it away",
+            "_comment": "SMW Cheep-Cheep in a bubble: floats in overhead and pops short of the hero; the fish flops on the ground and he kicks it away. In the game, too, it pops as it touches him, or by itself in the end, flashing first. He kicks the fish only once it's right against him, not while it's hopping past his head",
             "family": "cheep",
             "sheet": "smw/enemies/aquatic-enemies",
             "size": [32, 32],
@@ -3727,7 +3730,7 @@
             }
         },
         "smw_magikoopa": {
-            "_comment": "SMW Magikoopa: fades in a little way from the hero, casts his magic over the hero's head (he ducks), then the hero stomps him or he fades away",
+            "_comment": "SMW Magikoopa: fades in a little way from the hero, casts his magic over the hero's head (he ducks), then the hero stomps him or he fades away. The magic is a circle, a diamond and a triangle circling each other, all one color, changing through red, green, yellow and blue. Cast from the far end of the panel, it's aimed at the floor just short of the hero instead, and bursts in smoke there (the game's vanishes on anything solid)",
             "sheet": "smw/enemies/magikoopa",
             "size": [24, 32],
             "transparent": [
@@ -3847,7 +3850,7 @@
             }
         },
         "smw_chuck": {
-            "_comment": "SMW Chucks: charge in from the far edge (run), then one of: pitch baseballs over the hero's head (he ducks); hop about, clapping at the top of the high hops (Clappin' Chuck: clap); punt a football or two that bounce clean over him and off (Puntin' Chuck: punt, football, kick_star; he waits at the far edge for those); or stand looking round (Lookout Chuck: look) - then charge back off the way he came",
+            "_comment": "SMW Chucks: charge in from the far edge (run), then one of: pitch baseballs, 2 or 4 a volley, over the hero's head (he ducks); hop about, clapping at the top of the high hops (Clappin' Chuck: clap; the game does the high hop only with Mario well above him); punt a football or two that bounce clean over him and off (Puntin' Chuck: punt, football, kick_star; he waits at the far edge for those); or stand looking round (Lookout Chuck: look) - then charge back off the way he came",
             "sheet": "smw/enemies/chargin-chucks",
             "size": [24, 28],
             "transparent": [
@@ -3920,7 +3923,7 @@
             }
         },
         "smw_bowser_fire": {
-            "_comment": "Bowser's fireballs (SMW boss room): fall one after another on every other tile, leaving the hero's own tile and every second one clear, burn a while, then vanish in their puff; he stands still and looks up",
+            "_comment": "Bowser's fireballs (SMW boss room): fall one after another on every other tile, leaving the hero's own tile and every second one clear, burn a while, then vanish in their puff; he stands still and looks up. The first lands on one of the room's floor tiles (16 px) and each next one 32 px on, wrapping round the 256 px room, so he steps into a 16 px gap between two first",
             "sheet": "smw/enemies/fireball-enemies",
             "size": [16, 16],
             "transparent": [
@@ -4155,6 +4158,7 @@
             ]
         },
         "smb3_spiny": {
+            "_comment": "SMB3 Spiny: can't be stomped, and SMB3 has no spin jump, so the hero hops clean over it as it comes, or lets it by",
             "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "frames": {
@@ -4172,6 +4176,7 @@
             "family": "spiny"
         },
         "smb3_beetle": {
+            "_comment": "SMB3 Buzzy Beetle: walks on at the hero; a stomp leaves its shell, which he kicks away (it spins off)",
             "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
             "frames": {
@@ -4212,7 +4217,7 @@
                 [68, 145, 190]
             ],
             "faces": "left",
-            "_comment": "Paragoomba (red): walks at the hero, hopping three little hops and a big one, then resting; the first stomp takes its wings (and turns the clock), the second flattens it",
+            "_comment": "Paragoomba (red): walks at the hero, hopping three little hops and a big one, then resting, which is when he goes for it; the first stomp takes its wings (and turns the clock), the second flattens it",
             "behavior": "paragoomba"
         },
         "smb3_hammer_bro": {
@@ -4368,7 +4373,7 @@
             }
         },
         "smb3_ptooie": {
-            "_comment": "Walking Ptooie: a Piranha Plant on its leaves, walking on, juggling its spike ball on its breath, and walking back off; it can't be stomped, so the hero keeps clear of it",
+            "_comment": "Walking Ptooie: a Piranha Plant on its leaves, walking on, juggling its spike ball on its breath, and walking back off; it can't be stomped, so the hero keeps clear of it. With the star he runs into it, and it vanishes in a puff of smoke, as a Piranha Plant does in the game",
             "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
@@ -4414,7 +4419,7 @@
             }
         },
         "smb3_parabeetle": {
-            "_comment": "Para-Beetle (red): flies slowly by over the hero's head (it never dives in SMB3)",
+            "_comment": "Para-Beetle (red): flies slowly across, mostly low enough for the hero to hop onto: it dips under him, then climbs, carrying him, and he hops off before his head is at the panel's top. The rest pass over his head (it never dives in SMB3)",
             "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
@@ -4435,7 +4440,7 @@
             }
         },
         "smb3_parabeetle_green": {
-            "_comment": "Para-Beetle (green): flies by over the hero's head, twice as fast as the red",
+            "_comment": "Para-Beetle (green): as the red, ridden or passing over the hero's head, but twice as fast",
             "sheet": "smb3/enemies/enemies",
             "transparent": [
                 [41, 88, 124],
@@ -4478,7 +4483,7 @@
             "followers": 4
         },
         "smb3_boss_bass": {
-            "_comment": "SMB3 Boss Bass (3-8; OBJ_BIGBERTHA, $2D): the giant fish that swims after Mario under the water and leaps out at him, mouth open, to swallow him whole; here the water is just below the panel, and only its leaps show. He hops clear of it or comes down on its head (nothing stops a stomp on it in the game), and it flips over and drops back in, and comes back a few seconds later. It stays about, chasing him, until it swims off; 3-8's other enemies are the level's two green Koopa Troopas",
+            "_comment": "SMB3 Boss Bass (3-8; OBJ_BIGBERTHA, $2D): the giant fish that swims after Mario under the water and leaps out at him, mouth open, to swallow him whole; here the water is just below the panel, and only its leaps show. He hops clear of it or comes down on its head (nothing stops a stomp on it in the game), and it flips over and drops back in, and comes back a few seconds later. It stays about, chasing him, until it swims off; 3-8's other enemies are the level's two green Koopa Troopas. With the water well up over the floor it can't leap: it comes swimming in from the side, low, mouth open, through the floor's blocks, past him and back, and he hops over it each time (swimming, he can't stomp it). With the water part way up it keeps under",
             "family": "cheep",
             "sheet": "smb3/enemies/enemies",
             "size": [24, 32],
@@ -4705,6 +4710,7 @@
             }
         },
         "smw_pidget_bill": {
+            "_comment": "SMW Pidget Bill: flies straight across at ground height like a Bullet Bill; the hero stomps it (it drops away) or jumps clean over it",
             "sheet": "smw/enemies/object-enemies-hazards",
             "size": [16, 16],
             "frames": {
@@ -4720,7 +4726,7 @@
             "behavior": "bullet"
         },
         "smw_green_bubble": {
-            "_comment": "SMW Big Bubble (Vanilla and Valley Ghost Houses): drifts across toward the hero on its slow wave, down in from above, low over his head (he ducks under it) and back up out (walk: the sheet's loop 1-2-3-2, 8 frames a step, as the game's)",
+            "_comment": "SMW Big Bubble (Vanilla and Valley Ghost Houses): drifts across toward the hero on its slow wave, down in from above, low over his head (he ducks under it) and back up out (walk: the sheet's loop 1-2-3-2, 8 frames a step, as the game's). The wave is the game's: its speed up or down changes 1/16 px a frame every 4 frames, between +-1, so 64 px top to bottom and 256 px across from one low to the next",
             "sheet": "smw/enemies/object-enemies-hazards",
             "size": [16, 16],
             "behavior": "big_bubble",
@@ -4878,7 +4884,7 @@
             "family": "fuzzy"
         },
         "smw_mega_mole": {
-            "_comment": "SMW Mega Mole (sprite BF): walks at 1 px a frame; a stomp does nothing, he stands on its back and it carries him (a star beats it). Where there's no room over it (a 32 px panel), he runs away from it, to the next scene (giants.py)",
+            "_comment": "SMW Mega Mole (sprite BF): walks at 1 px a frame; a stomp does nothing, he stands on its back and it carries him off to the next scene, or he walks along it and drops off behind (a star beats it). Where there's no room over it (a 32 px panel), he runs away from it, to the next scene, setting off sooner on ice (giants.py)",
             "sheet": "smw/enemies/various-enemies",
             "size": [32, 32],
             "behavior": "megamole",
