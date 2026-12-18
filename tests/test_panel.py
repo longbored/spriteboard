@@ -28,20 +28,26 @@ def test_the_whole_displays_size(have, size):
 
 
 @pytest.mark.parametrize(
-    ("size", "fits"),
+    ("size", "shows"),
     [
-        ((64, 32), (32, 1)),
-        ((64, 48), (48, 1)),
-        ((64, 64), (64, 1)),
-        ((64, 128), (64, 1)),
-        ((128, 32), (32, 1)),
-        ((128, 64), (32, 2)),
-        ((128, 128), (64, 2)),
-        ((192, 96), (32, 3)),
+        ((64, 32), (64, 32)),
+        ((64, 48), (64, 48)),
+        ((96, 96), (96, 96)),
+        ((128, 64), (128, 64)),
+        ((128, 128), (128, 128)),
+        ((128, 64, 2), (64, 32)),
+        ((128, 128, 2), (64, 64)),
+        ((192, 96), (128, 96)),  # (a config edited by hand: no more than is built)
     ],
 )
-def test_how_a_scene_fits(size, fits):
-    assert panel.fit(*size) == fits
+def test_how_much_of_a_level_shows(size, shows):
+    assert panel.fit(*size) == shows
+
+
+@pytest.mark.parametrize("size", [(64, 32), (64, 64), (96, 64), (128, 32)])
+def test_bigger_pixels_take_a_display_big_enough(size):
+    assert panel.wrong(*size) is None and "no room" in panel.wrong(*size, 2)
+    assert panel.wrong(128, 64, 2) is None and panel.wrong(128, 128, 3)
 
 
 def test_a_scene_is_centered_on_black():
@@ -49,25 +55,28 @@ def test_a_scene_is_centered_on_black():
     assert panel.on_panel(white, (64, 32)).tobytes() == white.tobytes()
     out = panel.on_panel(white, (128, 32))
     assert out.size == (128, 32) and out.getbbox() == (32, 0, 96, 32)
-    assert panel.on_panel(white, (128, 64)).getbbox() == (0, 0, 128, 64)
+    assert panel.on_panel(white, (128, 64), 2).getbbox() == (0, 0, 128, 64)
 
 
 def test_the_command_line_then_the_config_say_the_size(tmp_path, monkeypatch):
     config = tmp_path / "config.json"
     config.write_text(json.dumps({"panel": {"rows": 64}}))
-    for argv, size in (
-        ([], (64, 64)),
-        (["--panel", "128x64"], (128, 64)),
-        (["--panel=128x128", f"--config={config}"], (128, 128)),
-        (["--config", str(tmp_path / "none.json")], (64, 32)),
+    big = tmp_path / "big.json"
+    big.write_text(json.dumps({"panel": {"cols": 128, "rows": 64, "scale": 2}}))
+    for argv, size, scale in (
+        ([], (64, 64), 1),
+        (["--panel", "128x64"], (128, 64), 1),
+        (["--panel=128x128@2", f"--config={config}"], (128, 128), 2),
+        (["--config", str(big)], (128, 64), 2),
+        (["--config", str(tmp_path / "none.json")], (64, 32), 1),
     ):
         monkeypatch.setenv(panel.VAR, "")
         monkeypatch.delenv(panel.VAR)
         panel.from_args(config, argv)
-        assert panel.current() == size
+        assert (panel.current(), panel.scale()) == (size, scale)
 
 
-@pytest.mark.parametrize("size", ["64x48", "32x32", "192x64", "big"])
+@pytest.mark.parametrize("size", ["64x48", "32x32", "192x64", "64x64@2", "128x64@3", "big"])
 def test_a_size_thats_not_one_is_refused_on_the_command_line(tmp_path, size):
     with pytest.raises(SystemExit, match="--panel"):
         panel.from_args(tmp_path / "none.json", ["--panel", size])
@@ -92,6 +101,8 @@ def test_the_settings_page_saves_the_size(tmp_path):
     assert not saved(tmp_path, {"cols": 64, "rows": 32})  # (the usual: nothing to write)
     assert saved(tmp_path, {"cols": 128, "rows": 64})["cols"] == 128
     assert saved(tmp_path, {"cols": 32, "chain_length": 3})["chain_length"] == 3
+    assert saved(tmp_path, {"cols": 128, "rows": 64, "scale": 2})["scale"] == 2
+    assert "scale" not in saved(tmp_path, {"cols": 128, "rows": 64, "scale": 1})
     # (eight 32 x 32s folded in two: 128 x 64)
     folded = {"cols": 32, "chain_length": 8, "pixel_mapper": "U-mapper"}
     assert saved(tmp_path, folded)["chain_length"] == 8
@@ -116,6 +127,7 @@ def test_the_settings_page_saves_the_size(tmp_path):
         {"chain_length": 3},  # (192 across)
         {"rows": 64, "parallel": 3},
         {"pixel_mapper": "a=b"},
+        {"rows": 64, "scale": 2},
     ],
 )
 def test_a_size_no_scene_fits_isnt_saved(tmp_path, bad):

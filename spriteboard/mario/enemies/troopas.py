@@ -7,7 +7,7 @@ color, which wakes (shells.Shelled) and walks at him as a Koopa."""
 import math
 import random
 
-from ...scene import ABOVE
+from ...scene import ABOVE, REACH
 from ..common import SLOWDOWN, UP_SLOWDOWN, frames, game_rise, hop_height, pull
 from ..settings import PANEL, Frames, Setting
 from .base import arrive_a_way_off
@@ -120,7 +120,7 @@ class FlyingTroopa(OneWing, Shelled):
     def swing(self):
         """px up and down: on a taller panel, most of the height that's over it (not where he's
         wading, as he can't jump as high)."""
-        return self.setting("swing") + (0 if self.shallow else ABOVE * SWING_MORE)
+        return self.setting("swing") + (0 if self.shallow else REACH * SWING_MORE)
 
     @property
     def top_max(self):

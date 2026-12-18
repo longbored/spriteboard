@@ -3,7 +3,7 @@
 import math
 import random
 
-from ..scene import GROUND_Y, W, clamp
+from ..scene import GROUND_Y, WIDER, W, clamp
 from .common import (
     HERO_MID,
     HERO_W,
@@ -58,6 +58,9 @@ class Hero:
         tune: his game's tuning (games.py)."""
         self.tune = tune or tuning("SMW")
         self.look, self.lo, self.hi = look, lo, hi
+        self.floor_end = (
+            None  # on a wider panel: where a drop is, right of his walk (Stage.floor_end)
+        )
         self.x, self.dir = (-16.0 if heading > 0 else float(W)), heading
         self.exit_dir = 1
         self.state, self.timer, self.anim = "enter", 0.0, 0.0
@@ -325,10 +328,21 @@ class Hero:
         )
 
     @property
+    def stand_min(self):
+        """How far left he can be, whatever he's doing about an enemy: some of him off the panel's
+        side, or past his walk, if it's floor there; on a wider panel, not out over a drop."""
+        return STAND_MIN if not WIDER or self.lo <= 0 else self.lo + STAND_MIN
+
+    @property
+    def stand_max(self):
+        """...and how far right."""
+        return STAND_MAX if not WIDER or self.floor_end is None else self.floor_end - HERO_W + 8
+
+    @property
     def stand_span(self):
         """The stretch of the floor he can stand on, (lo, hi): this scene's, short of the panel's
         sides."""
-        return max(self.lo, STAND_MIN), min(self.hi, STAND_MAX)
+        return max(self.lo, self.stand_min), min(self.hi, self.stand_max)
 
     def walk_span(self):
         """...and what of it he can walk to from where he is: short of any donut lift that's gone
@@ -375,7 +389,7 @@ class Hero:
             self.face(1 if dist > 0 else -1, skid=False)
         # (a low hop, just as high as gets him across at his run: under his clearance over an enemy)
         extra = peak - self.clearance
-        self._take_off(0.0, True, dist / total, (STAND_MIN, STAND_MAX), extra)
+        self._take_off(0.0, True, dist / total, (self.stand_min, self.stand_max), extra)
 
     def step_to(self, spot):
         """Step over to spot (to make room for what's coming), then stand there."""
@@ -635,7 +649,7 @@ class Hero:
         self.donuts.keep_off_holes(x_was)
         riding_off = self.state == "ride" and self.ride.off_panel
         if self.state not in ("enter", "exit") and not riding_off:
-            self.x = clamp(self.x, STAND_MIN, STAND_MAX)
+            self.x = clamp(self.x, self.stand_min, self.stand_max)
         self._look_about(enemy)
         if not self.airborne:
             self.spin = False  # (a spin jump's over)
@@ -845,13 +859,13 @@ class Hero:
             # off anything else); he steps back clear of it while it lies there.
             left = enemy.x - HEAP_GAP - HERO_W
             right = enemy.x + enemy.frame.w + HEAP_GAP
-            self.away = left if left + 4 > STAND_MAX - right else right
+            self.away = left if left + 4 > self.stand_max - right else right
         rise, pull, natural = self._bounce_flight()
         dur = natural
         if self.away is not None:
             # off to one side: as long as getting there at his top speed takes (a
             # longer way floats him, the panel's: he never goes faster than his run)
-            to = clamp(self.away, STAND_MIN, STAND_MAX)
+            to = clamp(self.away, self.stand_min, self.stand_max)
             if self.away_time is None:
                 self.away_time = max(dur, abs(to - self.x) / self.top_speed)
             dur = self.away_time
@@ -902,7 +916,7 @@ class Hero:
         self.sink_v = min(self.sink_v + self.tune.WADE_SINK * dt, self.tune.WADE_SINK_CAP)
         self.lift = max(0.0, self.lift - self.sink_v * dt)
         if self.away is not None:  # (still to get clear of what he bounced off)
-            self._steer(dt, clamp(self.away, STAND_MIN, STAND_MAX), max(dt, 1e-6))
+            self._steer(dt, clamp(self.away, self.stand_min, self.stand_max), max(dt, 1e-6))
         if self.lift <= 0:
             self._land(random.uniform(0.8, 2))
             self.away, self.sink_v = None, 0.0
@@ -949,7 +963,10 @@ class Hero:
                 self.face(-self.dir)  # not into a Dry Bones walking off
             self._turn_at_edge()
             self.walk(dt, self.tune.WALK_SPEED)
-            if self.x < self.lo or self.x > self.hi:
+            out = max(self.lo - self.x, self.x - self.hi)
+            if WIDER and out > 4:
+                self.face(1 if self.x < self.lo else -1)  # (far out after something: he walks back)
+            elif out > 0:
                 self.x = clamp(self.x, self.lo, self.hi)
                 self.face(-self.dir)
                 if self.slippery:

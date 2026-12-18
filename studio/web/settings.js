@@ -73,7 +73,7 @@
     $("st-sprites").value = b.sprites_dir;
     $("st-cols").value = b.cols; $("st-rows").value = b.rows;
     $("st-chain").value = b.chain_length; $("st-parallel").value = b.parallel;
-    $("st-mapper").value = b.pixel_mapper;
+    $("st-mapper").value = b.pixel_mapper; $("st-scale").value = b.scale;
     showFit();
     $("st-gpio").replaceChildren(...c.gpio_mappings.map((k) => el("option", { value: k, textContent: k })));
     $("st-gpio").value = b.gpio_mapping;
@@ -141,19 +141,18 @@
       else if (name === "v-mapper") [w, h] = [cols, rows * chain];
       else if (name === "rotate" && ["90", "270", "-90"].includes((arg || "").trim())) [w, h] = [h, w];
     }
-    const scale = Math.max(1, Math.min(Math.floor(w / 64), Math.floor(h / 32)));
-    const tall = Math.max(32, Math.min(Math.floor(h / scale), 64));
-    const sides = [32, 64, 96, 128], fits = w >= 64 && sides.includes(w) && sides.includes(h), [sw, sh] = [64 * scale, tall * scale], now = window.PANEL.display;
-    $("st-fit").textContent = !fits ? `${w} × ${h} LEDs in all: ` +
-        (w === 32 && sides.includes(h) ? "too narrow. A scene is 64 across." : "each side has to be 32, 64, 96 or 128.")
-      : `${w} × ${h} LEDs in all. The scene is 64 × ${tall}` +
-        (scale > 1 ? `, each of its pixels ${scale} × ${scale} LEDs` : "") +
-        (tall > 32 ? `, showing ${tall - 32} px more above than on a 64 × 32` : "") +
-        (sw < w || sh < h ? `, with black round it (${[w - sw && `${w - sw} across`, h - sh && `${h - sh} down`].filter(Boolean).join(", ")})` : "") + "." +
-        (now[0] !== w || now[1] !== h ? ` This studio is showing ${now[0]} × ${now[1]}: restart it after saving to see the new size here.` : "");
+    const scale = +$("st-scale").value, sides = [32, 64, 96, 128], now = window.PANEL;
+    const sized = w >= 64 && sides.includes(w) && sides.includes(h), fits = sized && w >= 64 * scale && h >= 32 * scale;
+    const [sw, sh] = [w / scale, h / scale];
+    $("st-fit").textContent = `${w} × ${h} LEDs in all` + (
+      !sized ? (w === 32 && sides.includes(h) ? ": too narrow. A scene is at least 64 across." : ": each side has to be 32, 64, 96 or 128.")
+      : !fits ? `: too small for pixels of ${scale} × ${scale} LEDs. That takes ${64 * scale} × ${32 * scale}.`
+      : `. The scene is ${sw} × ${sh}, ${sw / 16} × ${sh / 16} blocks` + (scale > 1 ? `, each of its pixels ${scale} × ${scale} LEDs` : "") + "." +
+        (now.display[0] !== w || now.display[1] !== h || now.scale !== scale
+          ? ` This studio is showing ${now.display[0]} × ${now.display[1]}${now.scale > 1 ? ` at ${now.scale} × ${now.scale}` : ""}: restart it after saving to see the change here.` : ""));
     $("st-fit").classList.toggle("dirty", !fits);
   }
-  for (const id of ["st-cols", "st-rows", "st-chain", "st-parallel", "st-mapper"]) $(id).addEventListener("input", showFit);
+  for (const id of ["st-cols", "st-rows", "st-chain", "st-parallel", "st-mapper", "st-scale"]) $(id).addEventListener("input", showFit);
 
   // --- saving ----------------------------------------------------------------------------
 
@@ -169,7 +168,7 @@
       dark: $("st-dark-on").checked ? [$("st-dark-from").value, $("st-dark-to").value] : [],
       gpio_mapping: $("st-gpio").value, gpio_slowdown: +$("st-slow").value, brightness: +$("st-bright").value,
       cols: +$("st-cols").value, rows: +$("st-rows").value, chain_length: +$("st-chain").value,
-      parallel: +$("st-parallel").value, pixel_mapper: $("st-mapper").value.trim(),
+      parallel: +$("st-parallel").value, pixel_mapper: $("st-mapper").value.trim(), scale: +$("st-scale").value,
     };
     if (S.choices.timezones.length && board.timezone && !S.choices.timezones.includes(board.timezone)) {
       return status("st-board-status", `${board.timezone} isn't a timezone (e.g. Europe/London)`, "err");

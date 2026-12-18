@@ -7,7 +7,7 @@ import random
 
 from PIL import ImageOps
 
-from ...scene import ABOVE, GROUND_Y, H, W
+from ...scene import GROUND_Y, REACH, WIDER, H, W
 from ..common import (
     SLOWDOWN,
     _check,
@@ -702,7 +702,7 @@ class Thwomp(Passer):
             return None
         x = random.choice(spots)
         gf = 1 / (60 * SLOWDOWN)
-        hang = cls.set(frames, scene, "hang") + ABOVE  # (as near the top on a taller panel)
+        hang = cls.set(frames, scene, "hang") + REACH  # (as near the top on a taller panel)
         pts = thwomp_path(x, hang, cls.set(frames, scene, "look"))
 
         def path(t):
@@ -1193,11 +1193,21 @@ class Bubble(Passer):
             cls.set(frames, scene, "speed"),
             cls.set(frames, scene, "bob"),
             cls.set(frames, scene, "life") / 60,
+            scene.stage.ground,
         )
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
+        e = super().arrive(scene, kind, frames, faces_left, behavior)
+        if e is not None and WIDER:  # (not out over a drop, where he can't get to it)
+            x0, x1 = scene.stage.ground
+            e.flops_in = (max(0.0, x0), min(W, x1) - 16.0)
+        return e
 
     def start(self):
         super().start()
         self.flop_t, self.hop_vx, self.upside_down = 0.0, 0.0, False
+        self.flops_in = (0.0, W - 16.0)  # how far across the fish gets
 
     def response(self, hero):
         if self.state == "shell" and self.flop_t < self.setting("watch"):
@@ -1231,8 +1241,9 @@ class Bubble(Passer):
             if self.lift <= 0 and self.vy <= 0:
                 self._hop()
             self.x += self.hop_vx * dt
-            if not 0 <= self.x <= W - 16:  # (off a wall it turns back, as in the game)
-                self.x, self.hop_vx = min(max(self.x, 0.0), W - 16.0), -self.hop_vx
+            lo, hi = self.flops_in
+            if not lo <= self.x <= hi:  # (off a wall it turns back, as in the game)
+                self.x, self.hop_vx = min(max(self.x, lo), hi), -self.hop_vx
             self.vy = self.fall(self.vy, dt)
             self.lift = max(self.lift + self.vy * dt, 0.0)
 

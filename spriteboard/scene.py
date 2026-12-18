@@ -7,10 +7,12 @@ a WxH RGB image; `now` is the (possibly simulated) local time the clock shows.
 
 from . import font, panel
 
-# The scene's size: 64 wide, and as tall as the panel has room for (panel.py): 32, to 64. A
-# taller one shows more above; the ground is the same 7 rows at its foot.
-W, H = panel.VIEW_W, panel.fit(*panel.current())[0]
+# The scene's size, as the panel has room for (panel.py): from the 64x32 it's picked by to 128x128.
+# A bigger one shows more to the right and above; the ground is the same 7 rows at its foot.
+W, H = panel.fit(*panel.current(), panel.scale())
+WIDER = W - panel.LEAST_W  # columns more than the 64 a scene is picked by (mario.json's "pieces")
 ABOVE = H - panel.LEAST_H  # rows more than the 32 a scene is picked by (mario.json's "top")
+REACH = min(ABOVE, 32)  # ...of which he can jump up into: what he's to land on is no higher
 GROUND_Y = H - 7  # first ground row; sprites stand on the one above
 CLOCK_COLOR = (255, 236, 190)
 

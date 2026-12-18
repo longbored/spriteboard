@@ -5,7 +5,7 @@ and enemies/giants.py's MegaMole."""
 import random
 
 from ..scene import GROUND_Y, W, clamp
-from .common import STAND_MAX, STAND_MIN, air_time, art_height, edge_gap, flight
+from .common import air_time, art_height, edge_gap, flight
 
 HEAD = 2  # px: he hops off before his head would be this near the panel's top
 HOP = 2  # px up he hops off (back the way it's come, to the floor)
@@ -61,7 +61,7 @@ class Ride:
         h, back = self.hero, -beetle.dir
         h.face(back, skid=False)
         x = beetle.x + self.dx + back * h.tune.WALK_SPEED * dt
-        h.x = clamp(x, STAND_MIN, STAND_MAX)
+        h.x = clamp(x, h.stand_min, h.stand_max)
         self.dx, h.lift = h.x - beetle.x, beetle.lift + beetle.height
         if edge_gap(h.x, beetle.x, beetle.frame.w) >= -FEET:
             self.hop_off(beetle)

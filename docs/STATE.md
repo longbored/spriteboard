@@ -172,16 +172,23 @@ From the disassemblies (captainsouthbird-smb3, segaloco-smb3):
   3-4 and 5-2.
 - **The Arches background** (SMW's A17) and its torches.
 
-### Taller displays, later
+### Bigger displays, later
 
-A 64 px tall scene shows more of the level, and the hops, bounces and fliers use
-the room (BEHAVIOR.md). Next, roughly in order:
+A bigger display shows more blocks of the level to the right and above, up to 8×8, and
+the hops, bounces and fliers use the height (BEHAVIOR.md). Next, roughly in order:
 
+- **Walls and pipes on a wide scene:** he and the enemies walk through what stands
+  on the floor right of the scene's own 64 px. They should stop at it, or come from
+  elsewhere.
+- **Timing on a wide scene:** enemies have further to come, so the stomps on the
+  minute need their lead worked out again and checked.
 - **Solid things:** ?-blocks and the like with a hard underside, sides and top, so
   he can bump one, stand on one, or be stopped by one. The ceilings that show in
   some scenes (SMB3's Bowser's Castle) aren't part of this: those scenes were
   picked for a 32 px panel, and he jumps in front of them.
 - **Uneven floors:** a block or a step to hop up on and, less often, a slope.
+- **Below the floor:** some of a tall display's rows could show what's under him
+  (water, a pit, the ground's own tiles). Most of what's interesting is above it.
 - **Power-ups:** mushrooms, flowers and feathers, with him growing and shrinking.
   That would let him stomp the flashing-caped Super Koopa and take its feather.
 

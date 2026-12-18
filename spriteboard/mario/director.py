@@ -4,7 +4,7 @@ now and then, and one timed to each minute change."""
 import random
 from datetime import timedelta
 
-from ..scene import W
+from ..scene import WIDER, W, clamp
 from .enemies import SKIP, enemy_class, make_enemy
 
 # The clock only turns over to a new minute when the hero lands on something
@@ -60,7 +60,10 @@ class Director:
 
     def step_aside(self, kind, spot):
         """The hero steps over to spot to make room for it, then it comes."""
-        self.scene.hero.step_to(spot)
+        hero = self.scene.hero
+        if WIDER:
+            spot = clamp(spot, hero.stand_min, hero.stand_max)
+        hero.step_to(spot)
         self.pending = kind
 
     def try_later(self):

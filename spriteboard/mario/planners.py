@@ -5,7 +5,7 @@ path that never touches him, or None if there's no such path from here."""
 import math
 import random
 
-from ..scene import ABOVE, GROUND_Y, H, W
+from ..scene import ABOVE, GROUND_Y, WIDER, H, W
 from .common import CLEAR, SAFE_GAP, _check, air_time, fit_height, frames, launch, pull, slowed
 
 BALL_SPEED = slowed(90)  # 21: a Puntin' Chuck's football
@@ -422,15 +422,15 @@ def plan_wave(hx, h, w, low, speed, wavelength, clear=1):
     return (path, end, d) if end else None
 
 
-def plan_bubble(hx, w, speed, bob, seconds):
+def plan_bubble(hx, w, speed, bob, seconds, floor=(-math.inf, math.inf)):
     """A bubble (w wide) floating in from a side at his head's height, to pop against
     him with what's in it landing just beside him, in view (or after `seconds`, by
-    itself). Returns (path, seconds, direction) or None."""
+    itself), over the floor. Returns (path, seconds, direction) or None."""
     for d in random.sample((1, -1), 2):
         x0 = -float(w) if d > 0 else float(W)
         # where what's in it lands
         fish = hx - w + (w - 16) / 2 if d > 0 else hx + 16 + (w - 16) / 2
-        if not 0 <= fish <= W - 16:
+        if not 0 <= fish <= W - 16 or (WIDER and not floor[0] <= fish <= floor[1] - 16):
             continue
         lift0, phase = 14 + bob, random.uniform(0, 6.3)
 

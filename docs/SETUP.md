@@ -135,20 +135,29 @@ Set the size on the studio's Settings page (or in `config.json`), then restart t
 board and the studio: both take it as they start. To try one without saving it, run
 `.venv/bin/python studio.py --panel 64x64` (`main.py` and `demo.py` take it too).
 
-A scene is always 64 px across, and 32 to 64 down; a taller one shows more of the
-level above him. It's drawn as big as fits in whole steps, with black round what's left:
+The games are built of 16×16 blocks, and a scene is picked as 4×2 of them (64×32) with
+the floor at the bottom. That corner stays put: a bigger display shows more of the level
+to the right, and above.
 
-| Display | The scene | Each of its pixels |
-|---|---|---|
-| 64×32 | 64×32 | 1 LED |
-| 64×64 | 64×64 | 1 LED |
-| 128×64 | 64×32 | 2×2 LEDs |
-| 128×128 | 64×64 | 2×2 LEDs |
-| 128×32 | 64×32, black either side | 1 LED |
+| Display | What it shows |
+|---|---|
+| 64×32 | 4×2 blocks, the scene as picked |
+| 64×64 | 4×4 |
+| 96×96 | 6×6 |
+| 128×64 | 8×4 |
+| 128×128 | 8×8 |
+
+Or make everything twice as big: set "LEDs per pixel" to 2×2 (`"scale": 2` in the
+config's `panel`, or `--panel 128x64@2`). That takes a display at least 128×64, which then
+shows 4×2 blocks; a 128×128 shows 4×4.
 
 Each side is 32, 64, 96 or 128 LEDs, whether it's one panel or several together, and
-the display has to be at least 64 across, as a scene is. On a taller scene, enemies hop and bounce as high as in the
-games, and fly and swim higher over him.
+the display has to be at least 64 across. On a taller scene, enemies hop and bounce as
+high as in the games, and fly and swim higher over him.
+
+On a wider one he walks as far as the floor goes on like it is where the scene was
+picked, and stops at a drop. He and the enemies don't know about walls and pipes out
+there yet, so now and then one walks through one.
 
 ### Sharing the panel
 

@@ -87,6 +87,7 @@ SIZE = {
     "chain_length": 1,
     "parallel": 1,
     "pixel_mapper": "",
+    "scale": 1,
 }
 SIZE_LIMITS = {"chain_length": (1, 8), "parallel": (1, 3)}
 MAPPER_RE = re.compile(r"^[A-Za-z0-9:;,_ -]{0,100}$")
@@ -262,7 +263,8 @@ def panel_size(new, have):
         raise ValueError(
             "panel: the arrangement is a pixel mapper's name, like U-mapper or Rotate:90"
         )
-    why = panel.wrong(*panel.size_of(size))
+    size["scale"] = int(size["scale"])
+    why = panel.wrong(*panel.size_of(size), size["scale"])
     if why:
         raise ValueError(f"panel: in all, {why}")
     return {k: v for k, v in size.items() if v != SIZE[k] or k in have}

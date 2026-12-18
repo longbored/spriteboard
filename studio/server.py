@@ -147,7 +147,7 @@ class Handler(SimpleHTTPRequestHandler):
         """The scene's size, and the display's, for the pages that draw them: a script, run
         before theirs."""
         w, h = panel.current()
-        says = json.dumps({"w": W, "h": H, "display": [w, h], "scale": panel.fit(w, h)[1]})
+        says = json.dumps({"w": W, "h": H, "display": [w, h], "scale": panel.scale()})
         return self._send(f"window.PANEL = {says};\n".encode(), "text/javascript")
 
     def _sprites(self, q):

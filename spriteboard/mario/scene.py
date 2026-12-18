@@ -9,7 +9,7 @@ from datetime import timedelta
 from PIL import Image
 
 from .. import font
-from ..scene import GROUND_Y, H, Scene, W, clamp
+from ..scene import GROUND_Y, WIDER, H, Scene, W, clamp
 from . import floating, pose, tide
 from .common import (
     FPS,
@@ -96,9 +96,13 @@ class MarioScene(Scene):
         ]
         # what's left of a star carries on
         star = getattr(getattr(self, "hero", None), "star", 0.0)
+        if WIDER and (stage.lo > 0) != (stage.hi < W - HERO_W):
+            # (a wide panel has room for a pit or a pipe he'd have to cross: on from the clear side)
+            self.heading = 1 if stage.lo <= 0 else -1
         self.hero = Hero(
             random.choices(looks, weights)[0], stage.lo, stage.hi, self.heading, self.tune
         )
+        self.hero.floor_end = stage.ground[1] if stage.ground[1] < W else None
         self.hero.star = star
         if stage.floating:  # the water somewhere in a rise, at random
             self._next_rise()

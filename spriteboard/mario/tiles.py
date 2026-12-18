@@ -2,14 +2,14 @@
 tileset, its steps where they animate, the layers behind and in front of it, and where its
 floor is donut lifts. Also a floating level's water, from the game's own blocks.
 
-A scene's pictures are as tall as this run's panel shows (scene.H): the 32 rows it was picked by
-at the foot and, over them, the ABOVE rows of the map over those. The map hasn't always that many
-(the scene's "above"; none in a scenes.json from before it had one): the rest is as the scene's
-background is, clear or black."""
+A scene's pictures are as big as this run's panel shows (scene.W, H): the 64x32 it was picked by at
+the bottom left, the WIDER columns of the map right of it, and the ABOVE rows over it all. The map
+hasn't always that many (the scene's "above"; none in a scenes.json from before it had one): the rest
+is as the scene's background is, clear or black."""
 
 from PIL import Image, ImageChops
 
-from ..panel import LEAST_H, MOST_H
+from ..panel import LEAST_H, LEAST_W
 from ..scene import ABOVE, GROUND_Y, H, W
 from ..sheets import _cut
 from ..sprites import Sprite
@@ -43,18 +43,23 @@ WATER_BLUE, WATER_GREEN = (66, 64, 255), (92, 228, 48)
 
 def scene_art(sc, data, sheet, donut_tiles):
     """One scene of scenes.json drawn from its tiles: {"image", "underwater", "dark"} and, if it
-    has them, "steps", "backdrop", "drift", "overlay" and "donuts", as Stage has them.
-    MissingSheet if a sheet it needs isn't here."""
+    has them, "steps", "backdrop", "drift", "overlay" and "donuts", as Stage has them; "floor",
+    how its floor goes on to the right (Theme._floor). MissingSheet if a sheet it needs isn't here."""
+    return {**_art(sc, data, sheet, donut_tiles), "floor": sc.get("floor")}
+
+
+def _art(sc, data, sheet, donut_tiles):
     if "image" in sc:  # SMW: over its own background, cut whole
         atlas = sheet(sc["image"])
-        # (a cell of the atlas: the scene's 32 rows under the 32 over them, or its own alone)
-        over = MOST_H - LEAST_H if "above" in sc else 0
+        # (a cell of the atlas: the scene's own 64x32 at its bottom left, and what's round it)
+        cw, ch = sc.get("cell") or (LEAST_W, 2 * LEAST_H if "above" in sc else LEAST_H)
+        over = ch - LEAST_H
 
-        def cut(xy):
+        def cut(xy, w=W):
             x, y = xy[0], xy[1] + over
-            out = Image.new("RGBA", (W, H))
+            out = Image.new("RGBA", (w, H))
             up = min(ABOVE, over)
-            out.paste(atlas.crop((x, y - up, x + W, y + LEAST_H)), (0, ABOVE - up))
+            out.paste(atlas.crop((x, y - up, x + min(w, cw), y + LEAST_H)), (0, ABOVE - up))
             return out
 
         fg = from_tiles(sheet(sc["tileset"]), sc, sheet, black=False, see_through=())
@@ -68,9 +73,9 @@ def scene_art(sc, data, sheet, donut_tiles):
         if steps:
             art["steps"] = ([Sprite.from_image(f) for f in steps], sc["fg_fps"])
         if "drift" in sc:  # a layer drifting across in front (SMW's fish)
-            band = Image.new("RGBA", (W * len(sc["drift"]), H))
+            band = Image.new("RGBA", (cw * len(sc["drift"]), H))
             for i, xy in enumerate(sc["drift"]):
-                band.paste(cut(xy), (i * W, 0))
+                band.paste(cut(xy, cw), (i * cw, 0))
             art["drift"] = (Sprite.from_image(band), sc["drift_speed"] * DRIFT_SCALE)
         # a water overlay in front of everything, drifting (and rising and falling)
         if "water" in sc:
@@ -197,9 +202,11 @@ def animate(img, anims, table, sheet):
     """The steps of a scene whose stage tiles animate (SMW ?-blocks, coins...):
     anims [[x, y, name], ...] from the scene's "top" (over it, y is negative), each cycling
     through table["frames"][name] ([x, y, w, h] on table["sheet"], table["key"] see-through).
-    None if those are all higher than the panel shows."""
+    None if the panel shows none of those."""
     anims = [
-        (x, y + ABOVE, name) for x, y, name in anims if y + ABOVE + table["frames"][name][0][3] > 0
+        (x, y + ABOVE, name)
+        for x, y, name in anims
+        if x < W and y + ABOVE + table["frames"][name][0][3] > 0
     ]
     if not anims:
         return None

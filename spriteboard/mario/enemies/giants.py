@@ -78,7 +78,7 @@ class MegaMole(Enemy):
             return None
         scene.director.pending = None
         w, h = frames["walk"][0].w, frames["walk"][0].h
-        d = 1 if hero.x + 8 > W / 2 else -1  # (from the side away from him)
+        d = 1 if scene.stage.from_left(hero.x) else -1  # (from the side away from him)
         x = -float(w) if d > 0 else float(W)
         e = cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
         room = GROUND_Y - h >= art_height(hero.look.stand) + 2

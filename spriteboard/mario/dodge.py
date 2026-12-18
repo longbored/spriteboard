@@ -16,7 +16,7 @@ import itertools
 import math
 import random
 
-from .common import FPS, SLOWDOWN, STAND_MAX, STAND_MIN, UP_SLOWDOWN, art_height, edge_gap
+from .common import FPS, SLOWDOWN, UP_SLOWDOWN, art_height, edge_gap
 
 GAME_FRAME = 1 / (FPS * UP_SLOWDOWN)  # s here a game frame takes (0.024)
 ACROSS = SLOWDOWN / UP_SLOWDOWN  # px here a px across in the game is (0.336)
@@ -155,7 +155,7 @@ def plans(hero, still=False):
         out.append(("duck", lambda t: (x0 + hero.belt_drift(t), 0.0, low)))
     for d in () if still else (-1, 1):
         for r in REACH:
-            to = min(max(x0 + d * r, STAND_MIN), STAND_MAX)
+            to = min(max(x0 + d * r, hero.stand_min), hero.stand_max)
             if abs(to - x0) < r - 0.5:
                 continue
             out.append(
@@ -171,7 +171,7 @@ def plans(hero, still=False):
         if hero.can("run"):
             run = run_distance(hero, walk)
             for r in RUN_REACH:
-                to = min(max(x0 + d * r, STAND_MIN), STAND_MAX)
+                to = min(max(x0 + d * r, hero.stand_min), hero.stand_max)
                 if abs(to - x0) < r - 0.5:
                     continue
                 out.append(

@@ -4,7 +4,7 @@ Grinder, Super Koopas, Swoopers, and the red Paratroopa that hovers short of him
 import math
 import random
 
-from ...scene import GROUND_Y, H, W
+from ...scene import GROUND_Y, WIDER, H, W
 from ..common import frames, slowed
 from ..planners import plan_overhead
 from ..settings import PANEL, Frames, Setting, Tune
@@ -377,6 +377,9 @@ class Paratroopa(Koopa):
         gap = hero.takeoff_gap(frames["walk"][0].h + 5, w, 0.0)  # (it hovers 3-5 px up)
         sides = [(d, hx - gap - w if d > 0 else hx + 16 + gap) for d in (1, -1)]
         sides = [(d, stop) for d, stop in sides if 0 <= stop <= W - w]
+        if WIDER:  # (not out over a drop, where he can't get under it)
+            lo, hi = hero.stand_min, hero.stand_max
+            sides = [(d, stop) for d, stop in sides if lo <= stop <= hi]
         return random.choice(sides) if sides else None
 
     @classmethod

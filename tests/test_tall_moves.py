@@ -14,6 +14,7 @@ from spriteboard.mario.enemies import bros, troopas
 def tall(monkeypatch):
     for module in (common, planners, bros, troopas):
         monkeypatch.setattr(module, "ABOVE", 32, raising=False)
+        monkeypatch.setattr(module, "REACH", 32, raising=False)
         monkeypatch.setattr(module, "GROUND_Y", 57, raising=False)
 
 

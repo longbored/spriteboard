@@ -87,12 +87,14 @@ draw from them. `tools/build_scenes.py` turns each scene into a grid of tile
 positions on the game's tileset sheets and saves it in `spriteboard/sprites/scenes.json`.
 At run time the board looks each position up on the tileset and pastes the tile in.
 
-A 64 px tall panel shows the 32 rows of the map over a scene too, so the build takes
-those as well: `above` in `scenes.json` says how many there are (fewer near the top of a
-map, or of an SMB1 map's 240 px band, which is a room of its own). The panel's rows past them
-are sky, or black in a scene on black. Over a scene on the sea's bottom it's water
+A bigger panel shows more of the map, up to 128x128 with the scene at the bottom left, so the
+build takes that too: 64 px to the right, and up to 96 rows over it. `above` in `scenes.json`
+says how many rows there are (fewer near the top of a map, or of an SMB1 map's 240 px band,
+which is a room of its own), and `floor` how the floor goes on to the right: how many px of it
+are like the floor he walks with nothing new on it, and where it ends in a drop, if it does.
+Past the map it's sky, or black in a scene on black. Over a scene on the sea's bottom it's water
 all the way up, with no surface. Everything else about a scene is told from its own 64x32,
-so a 32 px tall panel shows the same whatever is over it.
+so a 64x32 panel shows the same whatever is round it.
 
 Why tiles and not a copy of the map:
 
@@ -109,13 +111,13 @@ pattern, since their colors differ. If a cell isn't on any sheet, what happens
 depends on the game. SMW tries a few colors swapped, then 8x8 quarters, then cuts
 the cell from the map. SMB3 redraws it from the map in the sheet's colors. SMB1
 leaves it empty and prints a note (often a label drawn on the map). The build
-names the ones it only found over a scene: if one SMB3 redraws is a label, pick the scene elsewhere.
+names the ones it only found round a scene: if one SMB3 redraws is a label, pick the scene elsewhere.
 
 To fix a miss, get the missing tileset sheet in place (the Sheets tab, or
 `sheets.json`) and build again. There's no key to add a tile by hand.
 
 `SMW/scenes.png`, `SMW/scene-tiles.png`, `SMW/scene-water.png` and `SMB3/scene-tiles.png` (the
-`.../built/...` IDs) aren't downloads: the build makes them (SMW's backgrounds, 64x64 each,
+`.../built/...` IDs) aren't downloads: the build makes them (SMW's backgrounds, 128x128 each,
 the cells cut from a map, SMW's water). Like every sheet, they're gitignored, so
 build on your computer. Without them those scenes are cut from the level maps
 instead, if the maps are here. Deploy `scenes.json` and these together: they're one build's.

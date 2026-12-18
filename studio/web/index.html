@@ -106,6 +106,9 @@
             <input id="st-mapper" placeholder="as wired" spellcheck="false" list="st-mappers">
             <datalist id="st-mappers"><option value="U-mapper"><option value="V-mapper"><option value="Rotate:90"><option value="Rotate:180"><option value="Rotate:270"></datalist>
             <span class="small">The driver's pixel mapper, if the panels aren't in a plain row: U-mapper for a chain folded back under itself (two 64 × 32 make a 64 × 64), V-mapper for one stacked down, Rotate:90 for a display turned on its side.</span></div>
+          <div class="st-field"><label for="st-scale">LEDs per pixel</label>
+            <span class="st-controls"><select id="st-scale"><option value="1">1</option><option value="2">2 × 2</option></select></span>
+            <span class="small">At 1, a bigger display shows more of the level: more blocks to the right, and above. At 2 × 2 everything's twice as big instead; that takes a display at least 128 × 64.</span></div>
           <p class="small" id="st-fit"></p>
           <div class="st-field"><label for="st-gpio">GPIO mapping</label>
             <select id="st-gpio"></select>

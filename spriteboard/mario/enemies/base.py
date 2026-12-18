@@ -26,7 +26,7 @@ import random
 
 from PIL import ImageOps
 
-from ...scene import GROUND_Y, H, W
+from ...scene import GROUND_Y, WIDER, H, W
 from ..common import (
     KICK_GAP,
     KICK_REACH,
@@ -238,11 +238,14 @@ class Enemy:
         elif not left and hero.x > W - 36:
             left = True
         x0, x1 = scene.stage.ground
-        if cls.ON_FOOT and (x0 > -math.inf) != (x1 < math.inf):
+        # (on a wider panel, with a drop well inside it, nothing comes at him from over that)
+        if (cls.ON_FOOT or WIDER) and (x0 > -math.inf) != (x1 < math.inf):
             # on foot, only from the side with floor (the other's a drop), and not on top of him
             left = x1 < math.inf
             if (hero.x < 20) if left else (hero.x > W - 36):
-                scene.director.step_aside(kind, 20.0 if left else W - 36.0)
+                # (on a belt, that bit further: it carries him back as he gets there)
+                more = 8.0 if WIDER and scene.stage.belt else 0.0
+                scene.director.step_aside(kind, 20.0 + more if left else W - 36.0 - more)
                 return None
         scene.director.pending = None
         x, d = (-16, 1) if left else (W, -1)

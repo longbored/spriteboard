@@ -13,8 +13,6 @@ from .common import (
     HERO_W,
     KICK_REACH,
     SAFE_GAP,
-    STAND_MAX,
-    STAND_MIN,
     art_height,
     edge_gap,
     timed,
@@ -134,7 +132,7 @@ class Responses:
             h.face(toward)
             if (
                 (enemy.still and not h.in_reach(enemy)) or enemy.late
-            ) and STAND_MIN < h.x + toward < STAND_MAX:
+            ) and h.stand_min < h.x + toward < h.stand_max:
                 h.state = "hunt"
                 h.walk(dt, h.tune.WALK_SPEED)
             else:
@@ -407,7 +405,7 @@ class Responses:
         gap = enemy.x - h.x
         if (
             edge_gap(h.x, enemy.x, enemy.frame.w) < SAFE_GAP + 4
-            and STAND_MIN < h.x - (1 if gap > 0 else -1) < STAND_MAX
+            and h.stand_min < h.x - (1 if gap > 0 else -1) < h.stand_max
         ):
             h.state = "hunt"
             h.face(-1 if gap > 0 else 1, skid=False)
@@ -457,8 +455,8 @@ class Responses:
         if (
             walking.spec.get("spiky")
             and edge_gap(h.x, walking.x, walking.frame.w) <= SAFE_GAP + 2
-            and not STAND_MIN <= h.behind(walking) <= STAND_MAX
-            and STAND_MIN < h.x - (1 if walking.x > h.x else -1) < STAND_MAX
+            and not h.stand_min <= h.behind(walking) <= h.stand_max
+            and h.stand_min < h.x - (1 if walking.x > h.x else -1) < h.stand_max
         ):
             # A Spiny: back off till there's room behind it to come down after the spin jump.
             h.state = "hunt"
@@ -473,7 +471,7 @@ class Responses:
                 edge_gap(h.x, walking.x, walking.frame.w) < SAFE_GAP - 2
                 and not walking.still
                 and not h.ducking
-                and STAND_MIN < h.x + away < STAND_MAX
+                and h.stand_min < h.x + away < h.stand_max
             ):
                 h.state = "hunt"
                 h.face(away, skid=False)
@@ -612,7 +610,7 @@ class Responses:
             if (
                 enemy.on_screen
                 and edge_gap(h.x, enemy.x, enemy.frame.w) < enemy.keep_away
-                and STAND_MIN < h.x + away < STAND_MAX
+                and h.stand_min < h.x + away < h.stand_max
                 and first_hit(lambda t: (h.x + away * walk * t, 0.0, stand), threats, 0.4)
                 == math.inf
             ):
@@ -701,7 +699,7 @@ class Responses:
         near = edge_gap(h.x, x, 16) < SAFE_GAP
         if not near and doing in ("back", "hop_in") and edge_gap(h.x, shell.x, 16) < SAFE_GAP:
             x, near = shell.x, True  # it'll be a whole Koopa there: clear of the shell, too
-        room = STAND_MIN < h.x - (1 if x > h.x else -1) < STAND_MAX
+        room = h.stand_min < h.x - (1 if x > h.x else -1) < h.stand_max
         if near and room:
             h.state = "hunt"
             h.face(-1 if x > h.x else 1, skid=False)

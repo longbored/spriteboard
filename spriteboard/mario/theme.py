@@ -15,10 +15,11 @@ from PIL import Image
 
 from .. import font
 from ..catalog import VARIANTS, Catalog, game_of
-from ..panel import LEAST_H
-from ..scene import ABOVE, H, W
+from ..panel import LEAST_H, LEAST_W
+from ..scene import ABOVE, WIDER, H, W
 from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme
 from ..sprites import Sprite
+from .common import FEET, HERO_W
 from .enemies import enemy_class
 from .games import local_overrides, repo_overrides, tuning, use_overrides
 from .levels import LevelCatalog
@@ -400,12 +401,14 @@ class Theme:
         if ice is None and facts["slippery"]:
             ice = True
         floating, tide = bool(level.get("floating")), opts.get("tide")
+        hi, floor_end = self._floor(lo, hi, art.get("floor"))
         stage = Stage(
             level_name=level.get("name", ""),
             x=x,
             top=top,
             lo=lo,
             hi=hi,
+            floor_end=floor_end,
             image=Sprite.from_image(self._with_props(art["image"], opts.get("props", []))),
             sky=sky,
             backdrop=art.get("backdrop"),
@@ -459,10 +462,11 @@ class Theme:
             return None
         band = top // SMB1_BAND * SMB1_BAND if level.get("game", "SMB1") == "SMB1" else 0
         above = min(ABOVE, top - band)
-        img = self.catalog.sheet(level["sheet"]).crop((x, top - above, x + W, top + LEAST_H))
+        level_map = self.catalog.sheet(level["sheet"])
+        img = level_map.crop((x, top - above, x + W, top + LEAST_H))
         data = [(0, 0, 0, 0) if p[:3] == sky else p for p in img.getdata()]
         img.putdata(data)
-        picked = data[above * W :]
+        picked = [p for n, p in enumerate(data[above * W :]) if n % W < LEAST_W]
         full = all(p[3] for p in picked)
         if above < ABOVE:
             whole = Image.new("RGBA", (W, H), (0, 0, 0, 255 if full else 0))
@@ -470,9 +474,22 @@ class Theme:
             img = whole
         return {
             "image": img,
-            "underwater": sum(p[:3] == WATER for p in picked) > W * LEAST_H // 4,
+            "underwater": sum(p[:3] == WATER for p in picked) > LEAST_W * LEAST_H // 4,
             "full": full,
         }
+
+    def _floor(self, lo, hi, floor):
+        """(how far right he walks, where the floor ends or None) on this panel. A scene says how far
+        in its own 64 px; where that's all the way and the panel's wider, the build found how the
+        map's floor goes on (scenes.json's "floor": [px of it like the scene's own and clear, px
+        till it ends or None], from the 64th)."""
+        if not WIDER or hi < LEAST_W - HERO_W or not floor:
+            return hi, None
+        clear, ends = floor
+        if ends is not None and ends >= WIDER:
+            ends = None
+        walk = min(LEAST_W + clear - FEET[1], W - HERO_W)
+        return max(hi, walk), None if ends is None else LEAST_W + ends
 
     def _with_props(self, img, props):
         """A scene's picture with its props drawn in, [[name, x, y], ...] from its "top" (those that

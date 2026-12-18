@@ -30,11 +30,9 @@ import random
 
 from PIL import ImageOps
 
-from ...scene import ABOVE, GROUND_Y, W
+from ...scene import ABOVE, GROUND_Y, WIDER, W
 from ..common import (
     SAFE_GAP,
-    STAND_MAX,
-    STAND_MIN,
     art_height,
     edge_gap,
     frames,
@@ -45,6 +43,8 @@ from ..common import (
 from ..dodge import ACROSS, GAME_FRAME, Body, Missile, dodgeable, simulate, to_panel
 from ..settings import PANEL, Frames, Setting
 from .base import PUFF_FRAME, Enemy
+
+LEAST_LEDGE = 48  # px of floor he must have for one of them to come on, with a drop beside it
 
 
 def gf(n):
@@ -231,7 +231,13 @@ class Thrower(Enemy):
             scene.director.hold(kind)
             return None
         w = frames["walk"][0].w
-        left = hero.x + 8 > W / 2
+        left = scene.stage.from_left(hero.x)
+        if WIDER:  # (as much as there is, if there's a drop)
+            most = hero.stand_max if left else W - 16 - hero.stand_min
+            if most < LEAST_LEDGE:  # a ledge too short for the two of them
+                scene.director.try_later()
+                return None
+            room = min(room, most)
         if (hero.x if left else W - 16 - hero.x) < room:
             scene.director.step_aside(kind, W - 16 if left else 0)
             return None
@@ -869,7 +875,7 @@ class BusterBeetle(Thrower):
         its side, its block comes down short of him (the game's throw goes ~37 px here)."""
         hero = scene.hero
         if hero.state == "idle":
-            far = STAND_MAX if hero.x + 8 > W / 2 else STAND_MIN
+            far = hero.stand_max if scene.stage.from_left(hero.x) else hero.stand_min
             if abs(hero.x - far) > 0.5:
                 scene.director.step_aside(kind, float(far))
                 return None

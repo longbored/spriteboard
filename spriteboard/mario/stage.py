@@ -9,7 +9,8 @@ exits, nets and grinder_line are the whole level's) and answered on the panel.
 import math
 from dataclasses import dataclass, field
 
-from ..scene import ABOVE, GROUND_Y, W
+from ..panel import LEAST_W
+from ..scene import ABOVE, GROUND_Y, WIDER, W
 from ..sprites import Sprite
 from .common import FEET, HERO_W, STAND_MAX, STAND_MIN, edge_gap
 
@@ -30,6 +31,9 @@ class Stage:
     steps: tuple | None = None
     overlay: dict | None = None  # SMW's water in front of everything (scenes.json "water")
     drift: tuple | None = None  # (band, px/s): a layer drifting across in front (SMW's fish)
+
+    # on a wider panel: where the floor he's on ends, right of the scene's own 64 px (None: it doesn't)
+    floor_end: int | None = None
 
     # --- what it's like ---
     indoor: bool = False
@@ -104,15 +108,29 @@ class Stage:
     def ground(self):
         """The stretch of the panel with floor underfoot, (x0, x1): where his walk stops
         short of an edge of the panel (0..48), the floor ends under his front foot there,
-        with a drop past it; else it goes on past that edge."""
-        return (
-            self.lo + FEET[0] if self.lo > 0 else -math.inf,
-            self.hi + FEET[1] if self.hi < W - HERO_W else math.inf,
-        )
+        with a drop past it; else it goes on past that edge. (On a wider panel he may stop short
+        of something standing on the floor, which goes on under it: floor_end.)"""
+        if self.floor_end is not None:
+            end = self.floor_end
+        else:
+            end = self.hi + FEET[1] if self.hi < LEAST_W - HERO_W else math.inf
+        return (self.lo + FEET[0] if self.lo > 0 else -math.inf, end)
 
     def exits_in_view(self):
         """The doors and pipes he can leave by that are all in this scene: [(kind, x, width), ...]."""
-        return [(kind, x - self.x, w) for kind, x, w in self.exits if 0 <= x - self.x <= W - w]
+        seen = [(kind, x - self.x, w) for kind, x, w in self.exits if 0 <= x - self.x <= W - w]
+        if not WIDER:
+            return seen
+        # (and that he can walk to: not past a drop, or something in the way)
+        return [e for e in seen if self.lo - 8 <= e[1] + e[2] / 2 - 8 <= self.hi + 8]
+
+    def from_left(self, hero_x):
+        """Whether what comes on from the side further from him comes from the left; on a wider panel,
+        with a drop at one side only, from the other, which has floor."""
+        x0, x1 = self.ground
+        if WIDER and (x0 > -math.inf) != (x1 < math.inf):
+            return x1 < math.inf
+        return hero_x + 8 > W / 2
 
     def pipes_in_view(self):
         """The pipes at least half in this scene: [(x, width), ...]."""

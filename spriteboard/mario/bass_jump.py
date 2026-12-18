@@ -5,7 +5,7 @@ responses.py's meet_lunge."""
 import random
 
 from ..scene import clamp
-from .common import HERO_W, LAND_ON, STAND_MAX, STAND_MIN, arc, art_height, edge_gap
+from .common import HERO_W, LAND_ON, arc, art_height, edge_gap
 from .dodge import STEP
 
 PEAKS = (20, 24, 30, 36)  # px up he'd jump (no higher: on the panel)
@@ -47,7 +47,7 @@ def _lands_on(hero, lunge, peak, land):
     x, t = hero.x, 0.0
     while t < land - STEP / 2:
         t += STEP
-        x = clamp(x + _toward(hero, lunge, x, t, land) * STEP, STAND_MIN, STAND_MAX)
+        x = clamp(x + _toward(hero, lunge, x, t, land) * STEP, hero.stand_min, hero.stand_max)
         box = lunge.box(t)
         if box is None:
             break
@@ -94,7 +94,7 @@ class BassJump:
         threats = fish.threats() if fish is not None and fish.state in ("swim", "leap") else []
         if threats:
             vx = _toward(hero, threats[0], hero.x, hero.air_t, self.land)
-            hero.x = clamp(hero.x + vx * dt, STAND_MIN, STAND_MAX)
+            hero.x = clamp(hero.x + vx * dt, hero.stand_min, hero.stand_max)
         if fish is not None and fish.leaping and hero.air_t > total / 2:
             top = fish.lift + fish.height
             if hero.lift <= top and edge_gap(hero.x, fish.x, fish.frame.w) <= -LAND_ON:

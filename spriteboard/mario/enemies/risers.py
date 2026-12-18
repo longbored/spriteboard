@@ -4,7 +4,7 @@ hatch in an airship's deck, and Wendy or Lemmy (or a puppet) out of a pipe."""
 import random
 
 from ...scene import GROUND_Y, W
-from ..common import HERO_W, KICK_GAP, SAFE_GAP, STAND_MAX, STAND_MIN, frames, slowed
+from ..common import HERO_W, KICK_GAP, SAFE_GAP, frames, slowed
 from ..settings import PANEL, Frames, Setting
 from .base import SKIP, Enemy
 
@@ -376,7 +376,7 @@ class Koopaling(RisesUp):
         sides = [mid + half, mid - half - HERO_W]
         if hero.ground_x + HERO_W / 2 < mid:
             sides.reverse()
-        hero.away = next((x for x in sides if STAND_MIN <= x <= STAND_MAX), sides[0])
+        hero.away = next((x for x in sides if hero.stand_min <= x <= hero.stand_max), sides[0])
 
     @staticmethod
     def _toward(scene, x):

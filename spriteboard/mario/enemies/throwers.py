@@ -3,7 +3,7 @@ and a Chuck's baseballs (or footballs, or none: a Chuck can clap or look round).
 
 import random
 
-from ...scene import GROUND_Y, W
+from ...scene import GROUND_Y, WIDER, W, clamp
 from ..common import SAFE_GAP, arc, edge_gap, fit_height, frames, game_rise, slowed
 from ..planners import plan_football
 from ..settings import PANEL, Frames, Setting
@@ -254,7 +254,7 @@ class Chuck(Enemy):
             return None
         scene.director.pending = None
         hx, w = hero.x, frames["walk"][0].w
-        left = hx + 8 > W / 2
+        left = scene.stage.from_left(hx)
         if (hx if left else W - 16 - hx) < w + SAFE_GAP:
             # step over towards the other side first, then he comes
             scene.director.step_aside(kind, W - 16 if left else 0)
@@ -267,6 +267,8 @@ class Chuck(Enemy):
         e.plan = scene.director.chuck_plan or random.choice(("pitch", "clap", "pass", "lookout"))
         scene.director.chuck_plan = None
         far = W - 16 if left else 0
+        if WIDER:  # (or as near it as he can get)
+            far = clamp(far, hero.stand_min, hero.stand_max)
         if e.plan == "pass" and abs(hx - far) > 1:
             scene.director.chuck_plan = "pass"
             scene.director.step_aside(kind, float(far))

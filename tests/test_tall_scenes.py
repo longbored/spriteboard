@@ -168,7 +168,7 @@ def test_how_many_rows_the_build_finds_over_a_scene():
     pytest.importorskip("numpy")  # (the build's own need: the board and the checks do without)
     import build_scenes
 
-    assert build_scenes.rows_above(100) == 32
+    assert build_scenes.rows_above(100) == 96
     assert build_scenes.rows_above(8) == 8
     assert build_scenes.rows_above(250, 240) == 10
 
@@ -191,3 +191,46 @@ def test_the_build_leaves_the_waters_surface_out_over_the_seabed():
     assert first(80, {}, [80, {"waterfall": True}]) == 48
     assert first(82) == 48  # its tiles' row is, but the sky in it isn't
     assert first(40) == 0  # the surface is in view
+
+
+@pytest.fixture
+def wide(monkeypatch):
+    for module in (tiles, theme):
+        monkeypatch.setattr(module, "W", 128)
+    monkeypatch.setattr(theme, "WIDER", 64)
+
+
+def test_a_wider_panel_shows_whats_right_of_the_scene(wide):
+    row = [{"fill": list(BLUE)}] * 4 + [{"fill": list(GREEN)}] * 2
+    img = drawn(scene([row, row], above=0, dy=0))
+    assert img.size == (128, 32)
+    assert [img.getpixel((x, 0)) for x in (63, 64, 95, 96)] == [
+        (*BLUE, 255),
+        (*GREEN, 255),
+        (*GREEN, 255),
+        CLEAR,
+    ]
+
+
+def test_a_background_cell_is_as_big_as_the_build_says(wide):
+    atlas = Image.new("RGBA", (256, 128), RED)
+    atlas.paste(BLUE, (128, 96, 192, 128))
+    atlas.paste(GREEN, (192, 96, 256, 128))
+    sc = scene([fill(GREEN)], image="it", bg=[[128, 0]], above=0, dy=0, cell=[128, 128])
+    img = tiles.scene_art(sc, {}, lambda name: atlas, set())["backdrop"][0][0].get()
+    assert img.getpixel((63, 0)) == (*BLUE, 255) and img.getpixel((64, 31)) == (*GREEN, 255)
+
+
+@pytest.mark.parametrize(
+    ("hi", "floor", "walk"),
+    [
+        (48, [64, None], (112, None)),  # it goes on all the way
+        (48, [20, None], (72, None)),  # something on it: he stops short, it doesn't
+        (48, [20, 20], (72, 84)),  # a drop
+        (48, [0, 0], (52, 64)),
+        (30, [64, None], (30, None)),  # it ended in the scene already
+        (48, None, (48, None)),  # an older build
+    ],
+)
+def test_how_far_he_walks_on_a_wider_panel(wide, hi, floor, walk):
+    assert theme.Theme._floor(None, 0, hi, floor) == walk

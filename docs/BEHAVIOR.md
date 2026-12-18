@@ -193,12 +193,17 @@ and where the board differs on purpose.
   deploy), so a restart carries on with it rather than reshuffling; scenes added
   since slip into what's left of it. Mario walks about three scenes to
   Luigi's one (`cast_weights`), picked at random.
-- **On a 64 px tall scene** (a 64×64 or 128×128 display) heights aren't held down
+- **On a 64 px tall scene** (a 64×64 display, or a taller one) heights aren't held down
   to 32 px: Paratroopas, Para-Goombas, the Bros, Ninjis and the star go as high as
   the game's; SMB3's red Paratroopa swings 24 px, not 4; and two in three of what
   flies or swims over him passes anywhere up to the top, not just over his head.
   He jumps clear of the whole of a hop. Where he's wading his own jump is lower,
-  so there they keep to the 32 px panel's heights.
+  so there they keep to the 32 px panel's heights. Taller still, only what passes over
+  him goes higher.
+- **On a scene over 64 px wide** he walks as far as the floor goes on like the scene's
+  own, stopping short of something on it or at a drop. With a drop in view, what's on
+  foot or hovers for him comes from the side with floor. Dealing with an enemy he goes
+  anywhere on the panel but out over the drop, walls and pipes or not.
 - **The jump goes off the top:** the panel has 7 rows of ground, so to land on a
   16 px Goomba (or a 24 px Koopa) the hero leaves the top edge for a moment.
 - **`mario.json` keys:**
