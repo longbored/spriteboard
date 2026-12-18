@@ -146,7 +146,8 @@ level above him. It's drawn as big as fits in whole steps, with black round what
 | 128×128 | 64×64 | 2×2 LEDs |
 | 128×32 | 64×32, black either side | 1 LED |
 
-The smallest is 64×32.
+The smallest is 64×32. On a taller scene, enemies hop and bounce as high as in the
+games, and fly and swim higher over him.
 
 ### Sharing the panel
 

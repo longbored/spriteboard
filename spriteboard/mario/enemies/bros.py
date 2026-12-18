@@ -30,16 +30,16 @@ import random
 
 from PIL import ImageOps
 
-from ...scene import GROUND_Y, W
+from ...scene import ABOVE, GROUND_Y, W
 from ..common import (
     SAFE_GAP,
     STAND_MAX,
     STAND_MIN,
     art_height,
     edge_gap,
-    fit_height,
     frames,
     game_rise,
+    hop_height,
     slowed,
 )
 from ..dodge import ACROSS, GAME_FRAME, Body, Missile, dodgeable, simulate, to_panel
@@ -443,10 +443,18 @@ class Bro(Thrower):
             self.x - span,
             0.0,
             self.frame.w + 2 * span,
-            self.height + fit_height(self.setting("hop"), self.height),
+            self.height + hop_height(self, self.setting("hop")),
             0.0,
             1,
         )
+
+    @property
+    def top_max(self):
+        """How high a jump onto it has to be clear of: on a taller panel, where it hops as high as
+        in the game, the top of the hop it's in."""
+        if ABOVE and self.hop_t is not None and self.state in ("pace", "walk"):
+            return self.height + hop_height(self, self.setting("hop"))
+        return self.lift + self.height
 
     @property
     def turns_in(self):
@@ -484,7 +492,7 @@ class Bro(Thrower):
             ):
                 self.hop_t, self.next_hop = 0.0, gf(random.uniform(*self.setting("hop_every")))
         else:
-            h = fit_height(self.setting("hop"), self.height)
+            h = hop_height(self, self.setting("hop"))
             g = self.gravity
             total = 2 * math.sqrt(2 * h / g)
             self.hop_t += dt

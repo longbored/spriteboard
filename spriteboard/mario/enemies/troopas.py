@@ -7,7 +7,8 @@ color, which wakes (shells.Shelled) and walks at him as a Koopa."""
 import math
 import random
 
-from ..common import SLOWDOWN, UP_SLOWDOWN, fit_height, frames, game_rise, pull
+from ...scene import ABOVE
+from ..common import SLOWDOWN, UP_SLOWDOWN, frames, game_rise, hop_height, pull
 from ..settings import PANEL, Frames, Setting
 from .base import arrive_a_way_off
 from .goombas import WingedMixin
@@ -54,6 +55,10 @@ def flier_swing(tau):
         r = tau - 112
         d = 80 + r - r * r / 128
     return d / 112
+
+
+# px more it swings for each the panel's taller than 32: its body and wing are still on it, at the top
+SWING_MORE = 5 / 8
 
 
 class FlyingTroopa(OneWing, Shelled):
@@ -111,12 +116,25 @@ class FlyingTroopa(OneWing, Shelled):
         # (it hangs there, and he takes off for it when it's in reach: as Walker's, timed)
         return cls.arrive(scene, kind, frames, faces_left, behavior)
 
+    @property
+    def swing(self):
+        """px up and down: on a taller panel, most of the height that's over it (not where he's
+        wading, as he can't jump as high)."""
+        return self.setting("swing") + (0 if self.shallow else ABOVE * SWING_MORE)
+
+    @property
+    def top_max(self):
+        """As high as its top gets while he'd be in the air: what a jump onto it has to clear."""
+        if not ABOVE or self.state != "walk" or not self.wings:
+            return self.lift + self.height
+        return self.height + max(self._swing_at(self.t + n / 10) for n in range(11))
+
     def _swing_at(self, t):
         """Its lift (px) t s into its swing: up from the floor and back, the game's shape."""
         g = t / self.setting("period") * 352.0  # game frames
         half = int(g // GAME_SWING)
         up = flier_swing(g - half * GAME_SWING)
-        return self.setting("swing") * (up if half % 2 == 0 else 1 - up)
+        return self.swing * (up if half % 2 == 0 else 1 - up)
 
     def act(self, dt):
         super().act(dt)
@@ -167,7 +185,7 @@ class HoppingTroopa(OneWing, Shelled):
         return pull(self.setting("gravity")) * self.gravity / self.tune.GRAVITY
 
     def _hop_h(self):
-        return fit_height(self.setting("hop"), self.height)
+        return hop_height(self, self.setting("hop"))
 
     def _hop_len(self):
         return 2 * math.sqrt(2 * self._hop_h() / self.g)

@@ -5,20 +5,31 @@ path that never touches him, or None if there's no such path from here."""
 import math
 import random
 
-from ..scene import GROUND_Y, H, W
+from ..scene import ABOVE, GROUND_Y, H, W
 from .common import CLEAR, SAFE_GAP, _check, air_time, fit_height, frames, launch, pull, slowed
 
 BALL_SPEED = slowed(90)  # 21: a Puntin' Chuck's football
 # A Thwimp's hop (SMW: 6 px a frame up and 1 across, gravity 3/16 going up and 8/16
 # coming down, so it rises slowly and drops fast; its hop: passers.Thwimp's settings)
 THWIMP_UP, THWIMP_DOWN = pull(3), pull(8)
+LOW_PASS = 1 / 3  # on a taller panel, how many still pass just over his head
+
+
+def pass_at(lift, h):
+    """How high something h px tall passes over him: `lift`, just over his head, where that's all the
+    room there is; on a taller panel mostly anywhere from there to the top of it."""
+    if not ABOVE or random.random() < LOW_PASS:
+        return lift
+    return random.uniform(lift, max(lift, GROUND_Y - h))
+
+
 # Fliers and hoppers that pass by without being stomped (behavior "arc" or
 # "hop"); their whole path is planned up front so it never touches the hero.
 
 
 def plan_arc(hx, h, gravity, speed):
     """A Cheep-Cheep flying past under `gravity`, at `speed` (lo, hi) across: up from
-    under the bridge and away, or down and in from above or a side. Returns (path,
+    under the bridge and away, or down and in from above or a side (higher on a taller panel). Returns (path,
     seconds, direction) or None."""
     for _ in range(60):
         vx = random.uniform(*speed)
@@ -26,7 +37,7 @@ def plan_arc(hx, h, gravity, speed):
             x0 = random.uniform(-8, W - 8)
             d = 1 if x0 > hx else -1
             lift0 = -(H - GROUND_Y) - h
-            vx, vy0 = d * vx, launch(random.uniform(1, 36) - lift0, gravity)
+            vx, vy0 = d * vx, launch(random.uniform(1, 36 + ABOVE) - lift0, gravity)
         elif random.random() < 0.5:  # down and in, from above
             x0 = random.uniform(-8, W - 8)
             vx *= random.choice((-1, 1))
@@ -37,7 +48,7 @@ def plan_arc(hx, h, gravity, speed):
         else:  # down and in, from a side, peaking up to 5 px higher
             d = random.choice((-1, 1))
             x0 = -16.0 if d > 0 else float(W)
-            vx, lift0 = d * vx, random.uniform(12, 24)
+            vx, lift0 = d * vx, random.uniform(12, 24 + ABOVE)
             vy0 = launch(random.uniform(0.2, 5), gravity)
 
         def path(t, x0=x0, vx=vx, lift0=lift0, vy0=vy0):
@@ -51,14 +62,14 @@ def plan_arc(hx, h, gravity, speed):
 
 def plan_swim(hx, h, speed, bob=0.0, speed_left=None):
     """A Cheep-Cheep swimming straight across the seabed, as in the game, just
-    over the hero's head: its belly 1 px above him. With only 8 rows above his
-    head, its lower half shows. speed_left: its speed leftwards, if not the same
+    over the hero's head: its belly 1 px above him, or higher on a taller panel (pass_at). With only
+    8 rows above his head, its lower half shows. speed_left: its speed leftwards, if not the same
     (a Spike Cheep). Returns (path, seconds, direction) or None."""
     d = random.choice((-1, 1))
     if d < 0 and speed_left:
         speed = speed_left
     x0 = -16.0 if d > 0 else float(W)
-    lift = 16 + 1 + bob
+    lift = pass_at(16 + 1 + bob, h + bob)
     phase = random.uniform(0, 6.3)
 
     def path(t):
@@ -160,7 +171,8 @@ def plan_flame(hx, h, w, speed):
     """One of Bowser's flames roaring in from the right, passing just over the
     hero's head (at least 1 px clear, so nearly all of it shows) and off the left. Returns (path, seconds, direction) or None."""
     speed = random.uniform(*speed)
-    lift = 16 + 1.6 + random.uniform(0, 1)  # its bottom edge, just above his head
+    # its bottom edge, just above his head (or higher: pass_at)
+    lift = pass_at(16 + 1.6 + random.uniform(0, 1), h + 1)
 
     def path(t):
         return W - speed * t, lift + 0.6 * math.sin(t * 9)  # a slight flicker up and down
@@ -303,16 +315,19 @@ def plan_zigzag(hx, h, hh, speed, top):
     return None
 
 
-def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0, accel=0.0, tail=0, top=None):
+def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0, accel=0.0, tail=0, top=None, high=True):
     """Something floating or zooming straight across just over the hero's head
     (low: his height ducked), bobbing bob px. after: s more for ones following
     it along the same path. accel: px/s/s it picks up speed by (Torpedo Ted,
     from speed at first, up to top px/s). tail: px of something trailing behind
-    it (Torpedo Ted's bubbles), still to go by once it's off. Returns (path,
+    it (Torpedo Ted's bubbles), still to go by once it's off. high: it may pass higher up on a
+    taller panel (pass_at). Returns (path,
     seconds, direction) or None."""
     d = random.choice((1, -1))
     x0 = -float(w) if d > 0 else float(W)
     lift0, phase = low + 2 + bob, random.uniform(0, 6.3)
+    if high:
+        lift0 = pass_at(lift0, h + bob)
 
     t_top = (top - speed) / accel if accel and top else math.inf  # when it stops speeding up
 

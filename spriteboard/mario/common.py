@@ -72,8 +72,14 @@ def game_rise(speed, per_frame, speed_px=16, per_px=16):
 def fit_height(game_h, sprite_h, lift=0.0):
     """A height (px) from the game, for something sprite_h tall going up from `lift`
     px off the ground: the game's, or as high as keeps its bottom half on the panel."""
-    # (the same on a taller panel: his timing's for these)
-    return max(0.0, min(game_h, GROUND_Y - ABOVE - sprite_h / 2 - lift))
+    return max(0.0, min(game_h, GROUND_Y - sprite_h / 2 - lift))
+
+
+def hop_height(e, game_h):
+    """fit_height for a hop an enemy on foot makes, that he has to clear to stomp it: where he's
+    wading, no higher than on a 32 px tall panel."""
+    high = fit_height(game_h, e.height)
+    return min(high, max(0.0, GROUND_Y - ABOVE - e.height / 2)) if e.shallow else high
 
 
 def launch(height, gravity):

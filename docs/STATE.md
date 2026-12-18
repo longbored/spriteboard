@@ -166,12 +166,24 @@ From the disassemblies (captainsouthbird-smb3, segaloco-smb3):
 
 - **Pipes and red doors to leave by:** the exit works (tested on a Koopaling
   pipe), but no scene has a pipe with its mouth at the floor, or a red door.
-  The scene picker doesn't edit `exits` or `pipes` yet: they're hand-edited in
-  `mario.json`.
+  Mark one on its map in the studio's Sheets tab.
 - **Enemies with no scene to be in:** Para-Goombas in SMW's Donut Plains 4, both
   parachuters in Chocolate Island 5's main part, and SMB3's Cheep-Cheeps in 2-4,
   3-4 and 5-2.
 - **The Arches background** (SMW's A17) and its torches.
+
+### Taller displays, later
+
+A 64 px tall scene shows more of the level, and the hops, bounces and fliers use
+the room (BEHAVIOR.md). Next, roughly in order:
+
+- **Solid things:** ?-blocks and the like with a hard underside, sides and top, so
+  he can bump one, stand on one, or be stopped by one. The ceilings that show in
+  some scenes (SMB3's Bowser's Castle) aren't part of this: those scenes were
+  picked for a 32 px panel, and he jumps in front of them.
+- **Uneven floors:** a block or a step to hop up on and, less often, a slope.
+- **Power-ups:** mushrooms, flowers and feathers, with him growing and shrinking.
+  That would let him stomp the flashing-caped Super Koopa and take its feather.
 
 ### Ideas
 

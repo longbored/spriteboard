@@ -24,6 +24,7 @@ from ..common import (
 )
 from ..planners import (
     hop_side,
+    pass_at,
     plan_arc,
     plan_beetle,
     plan_big_bubble,
@@ -751,7 +752,7 @@ class Fishbone(Swimmer):
         hx, w = scene.hero.x, frames["walk"][0].w
         d = random.choice((-1, 1))
         x0 = -float(w) if d > 0 else float(W)
-        lift = 16 + 1
+        lift = pass_at(16 + 1, frames["walk"][0].h)
         steps = fishbone_path(x0, d, lift, 30)
         end = (
             next((n for n, (x, _) in enumerate(steps) if not -w - 1 < x < W + 1), len(steps) - 1)
@@ -938,7 +939,7 @@ class Climber(Passer):
                 d = random.choice((1, -1))
                 x0 = -float(w) if d > 0 else float(W)
                 return (lambda t: (x0 + d * speed * t, float(lift))), (W + w) / speed, d
-            return plan_overhead(hero.x, h, w, max(hero.low, lift - 2), speed)
+            return plan_overhead(hero.x, h, w, max(hero.low, lift - 2), speed, high=False)
         # a fence from one side only: in from that side, to its end and back
         d = 1 if left <= 0 else -1
         x0 = -float(w) if d > 0 else float(W)

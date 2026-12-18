@@ -14,9 +14,9 @@ from ..common import (
     SAFE_GAP,
     SLOWDOWN,
     edge_gap,
-    fit_height,
     frames,
     game_rise,
+    hop_height,
     rising,
     slowed,
 )
@@ -147,10 +147,10 @@ class ParaGoomba(WingedMixin, Enemy):
                 self._hop()
 
     def _little(self):
-        return fit_height(self.setting("little_hop"), self.height)
+        return hop_height(self, self.setting("little_hop"))
 
     def _big(self):
-        return fit_height(self.setting("big_hop"), self.height)
+        return hop_height(self, self.setting("big_hop"))
 
     def _hop(self):
         self.hop_t = 0.0

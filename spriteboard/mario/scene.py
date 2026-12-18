@@ -209,6 +209,7 @@ class MarioScene(Scene):
         """Tell an enemy whether it's in the water and on ice, where it is now, and where
         the floor ends."""
         e.floor = self.stage.ground
+        e.shallow = self.hero.wading
         row = self.water_row
         if row is None:
             top = self.hero.water_top
