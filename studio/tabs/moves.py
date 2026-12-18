@@ -7,18 +7,12 @@ SMW's, and follows SMW's override.
 """
 
 import json
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scene_picker import dump
-from sprite_picker import THEME, _write
 
 from spriteboard.mario import games as g
 from spriteboard.mario.enemies import enemy_class
 from spriteboard.mario.settings import PANEL, Tune, settings_of
 from spriteboard.sheets import load_theme
+from studio.tabs.files import THEME, dump, write
 
 GAMES = ("SMB1", "SMB3", "SMW")
 
@@ -141,7 +135,7 @@ def save(req):
             mine[name] = value
         if not mine:
             del data[game]
-        _write(f, json.dumps(data, indent=1) + "\n")
+        write(f, json.dumps(data, indent=1) + "\n")
     else:
         raw = json.loads(THEME.read_text())
         spec = raw.setdefault("games", {}).setdefault(game, {})
@@ -152,5 +146,5 @@ def save(req):
             tune[name] = value
         if not tune:
             del spec["tuning"]
-        _write(THEME, dump(raw))
+        write(THEME, dump(raw))
     return {"ok": True}

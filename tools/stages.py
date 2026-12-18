@@ -2,7 +2,7 @@
 (sheets.example.json), and where each one's file is says its world and title: our
 layout has a folder per world (SMB1's 'World 1', SMB3's 'World 1 - Grass Land', SMW's
 'Yoshi's Island'), each map named '<game prefix> - <world> Stages - <title>.png'
-('1-1', '2-Fortress', 'Yoshi's Island 4 (1_2)'). Shared by scene_picker.py and
+('1-1', '2-Fortress', 'Yoshi's Island 4 (1_2)'). Shared by the studio's Scenes tab (studio/tabs/scenes.py) and
 lunar_magic.py.
 """
 
@@ -57,7 +57,7 @@ def stages_in_order(game, level_of=None, cat=None):
     Games tab's order), then the level's place in it, then by title (1-2 before 1-10); the maps
     that belong to no catalog level after them, by folder and title. This is the order the Scenes
     tab and the studio's Live list show. level_of: {sheet: catalog level ID}
-    (level_editor.sheet_levels); without it, only the folders order the maps."""
+    (studio/tabs/areas.py: sheet_levels); without it, only the folders order the maps."""
     from spriteboard.mario.levels import LevelCatalog
 
     cat = cat or LevelCatalog()
@@ -87,7 +87,7 @@ def level_tree(game, level_of, cat=None):
     each image labeled by its "name" in games.json / games.example.json's "sheets" ('(2/3)',
     'Sub area'; its title less the level's name if it has none yet), and
     "other" for the maps that belong to no level of the game. Moving parts aren't maps (stage_files
-    leaves them out). level_of: {sheet: catalog level ID} (level_editor.sheet_levels)."""
+    leaves them out). level_of: {sheet: catalog level ID} (studio/tabs/areas.py: sheet_levels)."""
     from spriteboard.mario.levels import LevelCatalog
 
     cat = cat or LevelCatalog()

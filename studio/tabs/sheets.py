@@ -5,20 +5,13 @@ sheets.example.json holds this repo's associations, and sheets.json (yours) is r
 them (a null there: no image for that sheet). This lists every sheet with what it's for and
 whether its image is here, gives the boxes the board cuts from it (to see an image lines
 up), and saves your choices. Which image is which is picked in the image browser
-(game_editor.py), not guessed from names.
+(games.py), not guessed from names.
 """
 
 import json
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import level_editor
-import stages
-from sheets import Uses, pages, unlocks
+import stages  # (tools/stages.py)
+from sheets import Uses, pages, unlocks  # (tools/sheets.py: the sheets here, and what each adds)
 
 from spriteboard.catalog import GAMES, game_of
 from spriteboard.mario.levels import LevelCatalog
@@ -33,6 +26,7 @@ from spriteboard.sheets import (
     sheet_map,
     sprites_dir,
 )
+from studio.tabs import areas
 
 KINDS = {
     "characters": "Characters",
@@ -53,7 +47,7 @@ def state():
     example = json.loads(MAP_EXAMPLE.read_text())["sheets"] if MAP_EXAMPLE.exists() else {}
     mapped = sheet_map()
     cat = LevelCatalog()
-    level_of = level_editor.sheet_levels(cat)
+    level_of = areas.sheet_levels(cat)
     # (a stage image's label: its own name, else the one stages.py works out)
     labels = {}
     for game in GAMES:
@@ -87,7 +81,7 @@ def state():
                 # a moving part's motion (and the sky of the map it moves over), a map's part
                 "motion": (cat.sheets.get(sid) or {}).get("motion"),
                 "part": part_of.get(sid),
-                "of_sky": level_editor.map_facts(sid, cat)["sky"] if sid in part_of else None,
+                "of_sky": areas.map_facts(sid, cat)["sky"] if sid in part_of else None,
             }
         )
     have = {

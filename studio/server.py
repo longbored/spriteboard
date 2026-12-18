@@ -11,13 +11,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-import game_editor
-import level_editor
-import scene_picker as picker
-import sheet_mapper
-import site_settings
-import sprite_picker
-import tuning_editor
+import site_settings  # (tools/site_settings.py)
 from PIL import Image
 
 from main import HERE, load_config
@@ -28,6 +22,7 @@ from studio import listing
 from studio.board import FPS, Board
 from studio.impact import Impact
 from studio.settings_page import SettingsPage
+from studio.tabs import areas, games, moves, scenes, sheets, sprites
 
 PAGE_DIR = HERE / "studio" / "web"
 PORT = 8890
@@ -67,7 +62,7 @@ class Change:
 
 class Handler(SimpleHTTPRequestHandler):
     board: Board = None
-    impact = Impact(tuning_editor, sprite_picker)
+    impact = Impact()
     settings = SettingsPage(site_settings)
 
     def __init__(self, *a, **kw):
@@ -133,7 +128,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             return
         self.path = self.path[len("/scenes") :]
-        getattr(picker.Handler, method)(self)
+        getattr(scenes.Handler, method)(self)
 
     def _with_board(self, ask):
         with self.board.lock:
@@ -148,7 +143,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"gen": gen, "w": W, "h": H, "fps": FPS, "frames": frames})
 
     def _sprites(self, q):
-        state = sprite_picker.state()
+        state = sprites.state()
         b = self.board
         with b.lock:  # the levels and 1-ups as the scene uses them
             if b.scene is not None:
@@ -172,11 +167,11 @@ class Handler(SimpleHTTPRequestHandler):
         sheet = q.get("id", "")
         if not sheet.startswith(("smb1/", "smb3/", "smw/")):
             return self._json({"error": "not a sheet"}, 400)
-        return self._json(level_editor.areas_state(sheet))
+        return self._json(areas.areas_state(sheet))
 
     def _image(self, q):
         """Any PNG in sprites_dir, by its path there; thumb: a small one, for the image browser."""
-        found = sheet_mapper.file_path(q.get("path", ""))
+        found = sheets.file_path(q.get("path", ""))
         if found is not None and q.get("thumb", "").isdigit():
             return self._png(_thumb(found, min(int(q["thumb"]), 512)))
         return self._png(found)
@@ -262,36 +257,36 @@ GETS = {
     "/api/oneup": Handler._oneup,
     "/api/impact": lambda h, q: h._json(h.impact.get()),
     # the Sheets tab
-    "/api/sheets": lambda h, q: h._json(sheet_mapper.state()),
-    "/api/sheets/detail": lambda h, q: h._json(sheet_mapper.detail(q.get("id", ""))),
+    "/api/sheets": lambda h, q: h._json(sheets.state()),
+    "/api/sheets/detail": lambda h, q: h._json(sheets.detail(q.get("id", ""))),
     "/api/sheets/areas": Handler._areas,
     "/api/sheets/file": Handler._image,
     # the Games tab, and its levels
-    "/api/levels": lambda h, q: h._json(level_editor.catalog_state(q.get("game", "SMB1"))),
-    "/api/catalog": _games_tab(lambda q: game_editor.state(q.get("game", "SMB1"))),
-    "/api/images": _games_tab(lambda q: game_editor.images(q.get("game", "SMB1"))),
-    "/api/images/info": _games_tab(lambda q: game_editor.image_info(q.get("path", ""))),
+    "/api/levels": lambda h, q: h._json(areas.catalog_state(q.get("game", "SMB1"))),
+    "/api/catalog": _games_tab(lambda q: games.state(q.get("game", "SMB1"))),
+    "/api/images": _games_tab(lambda q: games.images(q.get("game", "SMB1"))),
+    "/api/images/info": _games_tab(lambda q: games.image_info(q.get("path", ""))),
     # the Moves tab (it reads the tuning over again)
-    "/api/games": lambda h, q: h._with_board(lambda b: tuning_editor.state()),
+    "/api/games": lambda h, q: h._with_board(lambda b: moves.state()),
 }
 
 CHANGES = {
     # the Sheets tab
-    "/api/sheets/choose": Change(_tab(sheet_mapper.choose), reload=True),
-    "/api/sheets/areas/save": Change(_tab(level_editor.save_areas), reload=True),
-    "/api/sheets/map/save": Change(_tab(level_editor.save_map), reload=True),
-    "/api/sheets/name/save": Change(_tab(level_editor.save_name), reload=True),
-    "/api/sheets/motion/save": Change(_tab(level_editor.save_motion), reload=True),
+    "/api/sheets/choose": Change(_tab(sheets.choose), reload=True),
+    "/api/sheets/areas/save": Change(_tab(areas.save_areas), reload=True),
+    "/api/sheets/map/save": Change(_tab(areas.save_map), reload=True),
+    "/api/sheets/name/save": Change(_tab(areas.save_name), reload=True),
+    "/api/sheets/motion/save": Change(_tab(areas.save_motion), reload=True),
     # the Games tab
-    "/api/catalog/save": Change(_tab(game_editor.save), reload=True),
-    "/api/images/associate": Change(_tab(game_editor.associate), reload=True),
-    "/api/images/unassociate": Change(_tab(game_editor.unassociate), reload=True),
+    "/api/catalog/save": Change(_tab(games.save), reload=True),
+    "/api/images/associate": Change(_tab(games.associate), reload=True),
+    "/api/images/unassociate": Change(_tab(games.unassociate), reload=True),
     # the Moves tab
-    "/api/games/save": Change(_tab(tuning_editor.save), reload=True),
+    "/api/games/save": Change(_tab(moves.save), reload=True),
     # the Sprites tab
-    "/api/sprites/save": Change(_tab(sprite_picker.save)),
-    "/api/sprites/settings": Change(_tab(sprite_picker.settings)),
-    "/api/sprites/revert": Change(_tab(sprite_picker.revert)),
+    "/api/sprites/save": Change(_tab(sprites.save)),
+    "/api/sprites/settings": Change(_tab(sprites.settings)),
+    "/api/sprites/revert": Change(_tab(sprites.revert)),
     "/api/impact": Change(lambda h, req: {"ok": True, "id": h.impact.start(req)}),
     # (the replay's scene shares the random numbers)
     "/api/sprites/replay": Change(

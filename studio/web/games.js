@@ -5,7 +5,7 @@
 // levels with their pools of enemies, its enemies and heroes (read-only: they live in
 // mario.json and characters.json, the Sprites tab edits them), and a browser of its images
 // with what each is for. Saved to games.json (yours) or games.example.json (the repo's):
-// tools/game_editor.py has the rules; spriteboard/mario/levels.py has the shape.
+// studio/tabs/games.py has the rules; spriteboard/mario/levels.py has the shape.
 //
 // The Moves tab keeps the "gm-" prefix and /api/games (tuning); this one is "ga-" and /api/catalog.
 (() => {

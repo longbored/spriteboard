@@ -29,7 +29,7 @@ each feature; this is the overview.
 | `spriteboard/sprites/mario.json` | The theme: levels (scenes, enemy mixes, exits, pipes...), enemies (sheet frames and settings) and per-game items (1-up, star, bubble). |
 | `spriteboard/sprites/scenes.json` + `SMW/scenes.png` | The built scenes (from `tools/build_scenes.py`): each scene's foreground as a grid of tileset tiles (SMW: plus plain-color tiles, tiles of 8x8 pieces, its animated tiles, and its background frames in `SMW/scenes.png`; any stage tile on no sheet would go in `SMW/scene-tiles.png`, none today). |
 | `tools/build_scenes.py` | Cuts the scenes from the stage maps. Run it after any change to `pieces` (the user adds levels in the picker). |
-| `tools/scene_picker.py` | The scene picker: a local web page for choosing scenes on a stage map, its background and sky, each scene's water and ice, and saving them into `mario.json`. |
+| `studio/tabs/scenes.py` (`tools/scene_picker.py` on its own) | The scene picker: a local web page for choosing scenes on a stage map, its background and sky, each scene's water and ice, and saving them into `mario.json`. |
 | `tools/smw.py` | SMW data: the background sheets, the animated tiles, which sprite is which enemy, default enemy mixes, ice levels, Lunar Magic level data. |
 | `tools/check_scenes.py`, `tools/check_sync.py`, `tools/golden.py` | The simulations used to check changes (below). |
 

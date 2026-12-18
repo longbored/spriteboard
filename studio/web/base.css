@@ -9,7 +9,7 @@
        <aside class="form">…</aside>
      </main>
 
-   The scene picker (tools/scene_picker.html) links this file too, so it looks the same
+   The scene picker (web/scenes.html) links this file too, so it looks the same
    inside the studio's Scenes tab as on its own. */
 :root {
   --bg: #15171a;

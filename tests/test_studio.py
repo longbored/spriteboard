@@ -11,12 +11,12 @@ import urllib.error
 import urllib.request
 
 import pytest
-import sheet_mapper
 import site_settings
 from blank import blank_theme
 
 from spriteboard.mario import scene as scenes
 from spriteboard.mario.director import Director
+from spriteboard.sheets import sheet_map
 from studio import server as studio
 from studio.board import FPS
 from studio.settings_page import SettingsPage
@@ -230,7 +230,7 @@ def test_a_sheets_name_is_saved(bare, repo):
 
 
 def test_a_sheets_file_can_be_none(bare, repo):
-    sheet = next(iter(sheet_mapper.sheet_map()))
+    sheet = next(iter(sheet_map()))
     assert bare.ask("/api/sheets/choose", {"id": sheet, "file": None})[0] == 200
     assert json.loads((repo / "sheets.json").read_text())["sheets"][sheet] is None
 

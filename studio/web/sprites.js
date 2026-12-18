@@ -836,7 +836,7 @@
     if (last) { last.focus(); try { last.showPicker(); } catch (e) { /* (not on every browser) */ } }
   }
 
-  // --- its movement, replayed: the real class run against Mario (sprite_picker.replay) ----
+  // --- its movement, replayed: the real class run against Mario (studio/tabs/sprites.py: replay) ----
   // Every change to its settings runs it again, unsaved. Its path is drawn over the panel
   // in a color per state (hang, swoop...), the time each state takes under it; a
   // setting's row, hovered, picks out the states it shapes.

@@ -12,14 +12,8 @@ game's "worlds") is written, as text, in the layout the files already have, so t
 
 import json
 import re
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import smw
+import smw  # (tools/smw.py)
 
 from spriteboard.catalog import game_of
 from spriteboard.mario.levels import (
@@ -32,96 +26,12 @@ from spriteboard.mario.levels import (
     LevelCatalog,
     image_size,
 )
+from studio.tabs.files import THEME, own_sheets, read, set_path, target
 
-THEME = ROOT / "spriteboard" / "sprites" / "mario.json"
 TOGGLES = ("underwater", "slippery", "night", "indoor")  # an area's true / false facts
 AREA_KEYS = ("rect", "level", "part", "group", *FACTS)  # in the order they're written
 # an image's entry, before its areas, in the order they're written
 SHEET_KEYS = ("level", "name", "role", "size", *MAP_FACTS, "motion")
-
-
-def target(to):
-    """The file a save goes to: games.json ("mine") or games.example.json ("repo")."""
-    if to not in ("mine", "repo"):
-        raise ValueError('save "to" is "mine" (games.json) or "repo"')
-    return LOCAL if to == "mine" else EXAMPLE
-
-
-# --- editing the files as text -----------------------------------------------------------
-
-
-def _string_end(t, i):
-    """The index after the string that starts at t[i]."""
-    i += 1
-    while t[i] != '"':
-        i += 2 if t[i] == "\\" else 1
-    return i + 1
-
-
-def _skip(t, i):
-    """The index after the JSON value that starts at t[i]."""
-    if t[i] == '"':
-        return _string_end(t, i)
-    if t[i] in "{[":
-        depth = 0
-        while True:
-            c = t[i]
-            if c == '"':
-                i = _string_end(t, i)
-                continue
-            depth += (c in "{[") - (c in "}]")
-            i += 1
-            if depth == 0:
-                return i
-    while t[i] not in ",}] \n\t\r":
-        i += 1
-    return i
-
-
-def _members(t, start):
-    """[(key, value start, value end)] of the object that starts at t[start], and the
-    index of its closing brace."""
-    out, i = [], start + 1
-    while True:
-        while t[i] in " \n\t\r,":
-            i += 1
-        if t[i] == "}":
-            return out, i
-        k_end = _string_end(t, i)
-        key = json.loads(t[i:k_end])
-        i = k_end
-        while t[i] in " \n\t\r:":
-            i += 1
-        end = _skip(t, i)
-        out.append((key, i, end))
-        i = end
-
-
-def _wrapped(keys, value, depth):
-    """The member "k1": {"k2": {... "kn": value}} (the layout of the files, a space deeper each time)."""
-    pad = " " * (depth + 1)
-    if len(keys) == 1:
-        return f'{pad}"{keys[0]}": {value}'
-    return f'{pad}"{keys[0]}": {{\n{_wrapped(keys[1:], value, depth + 1)}\n{pad}}}'
-
-
-def set_path(text, path, value):
-    """The file's text with the value at path (["games", "SMW", "sheets"]) set to `value`
-    (JSON text), added where it isn't there. Nothing else in the text changes."""
-    obj, depth = text.index("{"), 0
-    for n, key in enumerate(path):
-        members, close = _members(text, obj)
-        found = next((m for m in members if m[0] == key), None)
-        if found is None:
-            member = _wrapped(path[n:], value, depth)
-            if members:
-                at = members[-1][2]
-                return text[:at] + ",\n" + member + text[at:]
-            return text[: obj + 1] + "\n" + member + "\n" + " " * depth + text[close:]
-        if n == len(path) - 1:
-            return text[: found[1]] + value + text[found[2] :]
-        obj, depth = found[1], depth + 1
-    return text
 
 
 def _area_line(area):
@@ -182,15 +92,6 @@ def render_worlds(worlds):
         levels = ",\n".join("     " + json.dumps(lv) for lv in w["levels"])
         rows.append(f'    {{"name": {json.dumps(w["name"])}, "levels": [\n{levels}]}}')
     return "[\n" + ",\n".join(rows) + "\n   ]"
-
-
-def _read(path):
-    return Path(path).read_text() if Path(path).exists() else "{}\n"
-
-
-def _own_sheets(path, game):
-    """What a file says under games / game / sheets, as it is."""
-    return json.loads(_read(path)).get("games", {}).get(game, {}).get("sheets", {})
 
 
 # --- the Sheets tab's data ---------------------------------------------------------------
@@ -362,12 +263,12 @@ def save_areas(req):
     cat = LevelCatalog()
     areas = [_clean(a, cat, game, size) for a in req.get("areas", [])]
     before = cat.areas(sheet)
-    sheets = _own_sheets(path, game)
-    other = _own_sheets(EXAMPLE if to == "mine" else LOCAL, game)
+    sheets = own_sheets(path, game)
+    other = own_sheets(EXAMPLE if to == "mine" else LOCAL, game)
     mine = sheets.get(sheet, {})
     # (the image's own facts: not the areas' to drop)
     keep = {k: mine[k] for k in SHEET_KEYS if k in mine and k != "size"}
-    example = _own_sheets(EXAMPLE, game).get(sheet, {})
+    example = own_sheets(EXAMPLE, game).get(sheet, {})
     note = ""
     if (
         to == "mine"
@@ -386,7 +287,7 @@ def save_areas(req):
         sheets.pop(sheet, None)
     if to == "repo" and sheet in other and "areas" in other[sheet]:
         note = "Your games.json has areas for this image too, and they're read over these."
-    path.write_text(set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets)))
+    path.write_text(set_path(read(path), ["games", game, "sheets"], render_sheets(sheets)))
     after = LevelCatalog().areas(sheet)
     return {
         "ok": True,
@@ -421,8 +322,8 @@ def save_map(req):
         shift = None
     repeat = True if req.get("bg_repeat") else None
     before = map_facts(sheet, cat)
-    sheets = _own_sheets(path, game)
-    example = _own_sheets(EXAMPLE, game).get(sheet, {})
+    sheets = own_sheets(path, game)
+    example = own_sheets(EXAMPLE, game).get(sheet, {})
     entry = dict(sheets.get(sheet) or {})
     size = image_size(sheet)
     if not entry and to == "repo":
@@ -446,11 +347,11 @@ def save_map(req):
         sheets[sheet] = entry
     else:
         sheets.pop(sheet, None)
-    text = set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets))
+    text = set_path(read(path), ["games", game, "sheets"], render_sheets(sheets))
     json.loads(text)  # (still valid)
     path.write_text(text)
     after = map_facts(sheet, LevelCatalog())
-    other = _own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
+    other = own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
     note = (
         "Your games.json has its own for this image too, and it's read over these."
         if to == "repo" and any(k in other for k in MAP_FACTS)
@@ -470,8 +371,8 @@ def save_name(req):
     if game == "other":
         raise ValueError(f"{sheet!r} is no game's sheet")
     name = " ".join(str(req.get("name") or "").split())
-    sheets = _own_sheets(path, game)
-    theirs = _own_sheets(EXAMPLE, game).get(sheet, {}).get("name")
+    sheets = own_sheets(path, game)
+    theirs = own_sheets(EXAMPLE, game).get(sheet, {}).get("name")
     entry = dict(sheets.get(sheet) or {})
     if not name or (to == "mine" and name == theirs):
         entry.pop("name", None)
@@ -481,7 +382,7 @@ def save_name(req):
         sheets[sheet] = entry
     else:
         sheets.pop(sheet, None)
-    text = set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets))
+    text = set_path(read(path), ["games", game, "sheets"], render_sheets(sheets))
     json.loads(text)  # (still valid)
     path.write_text(text)
     return {"ok": True, "name": (LevelCatalog().sheets.get(sheet) or {}).get("name", "")}
@@ -563,8 +464,8 @@ def save_motion(req):
         raise ValueError(f"{sheet!r} isn't a moving part of a level")
     motion = clean_motion(req["motion"], cat, sheet)
     before = (cat.sheets[sheet] or {}).get("motion")
-    sheets = _own_sheets(path, game)
-    example = _own_sheets(EXAMPLE, game).get(sheet, {})
+    sheets = own_sheets(path, game)
+    example = own_sheets(EXAMPLE, game).get(sheet, {})
     entry = dict(sheets.get(sheet) or {})
     if not entry and to == "repo":
         size = image_size(sheet)
@@ -577,11 +478,11 @@ def save_motion(req):
         sheets[sheet] = entry
     else:
         sheets.pop(sheet, None)
-    text = set_path(_read(path), ["games", game, "sheets"], render_sheets(sheets))
+    text = set_path(read(path), ["games", game, "sheets"], render_sheets(sheets))
     json.loads(text)  # (still valid)
     path.write_text(text)
     after = (LevelCatalog().sheets.get(sheet) or {}).get("motion")
-    other = _own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
+    other = own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
     note = (
         "Your games.json has its own motion for this part too, and it's read over this."
         if to == "repo" and "motion" in other

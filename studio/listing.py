@@ -3,7 +3,10 @@ enemy comes in and each game's 1-up (Sprites)."""
 
 import re
 
+import stages  # (tools/stages.py)
+
 from spriteboard.mario.levels import LevelCatalog
+from studio.tabs import areas
 
 GAMES = ("SMB1", "SMB3", "SMW")
 ONEUP_PLACES = ("overground", "underground", "underwater")  # where a 1-up's colors differ
@@ -33,12 +36,12 @@ def _tags(lv, stage):
     ]
 
 
-def map_order(scene, games, theme, stages, level_editor):
+def map_order(scene, games, theme):
     """Each game's maps as the Sheets tab lists them (stages.level_tree: {game: tree}), and for
     each of the scene's levels its map's place: [(n, world, sheet)], in scene.levels' order."""
     stage_at, trees = {}, {}
     cat = LevelCatalog()
-    level_of = level_editor.sheet_levels(cat)
+    level_of = areas.sheet_levels(cat)
     for game in games:
         trees[game] = stages.level_tree(game, level_of, cat)
         # (a map's world: its catalog level's, in the Games tab's order)

@@ -4,10 +4,6 @@ import base64
 import threading
 from datetime import datetime, timedelta
 
-import level_editor
-import sprite_picker
-import stages
-
 from main import load_config, local_zone
 from spriteboard.catalog import Catalog
 from spriteboard.mario import THEME_FILE, MarioScene
@@ -27,6 +23,7 @@ from spriteboard.sheets import (
     use_sheets,
 )
 from studio import listing
+from studio.tabs import sprites
 from studio.tour import Tour
 
 FPS = 20
@@ -108,9 +105,7 @@ class Board:
             return
         # (each game's maps by catalog level, as the Sheets tab lists them; each level's world and
         # place in it, as the Scenes tab lists them)
-        self.stages, self.level_stage = listing.map_order(
-            self.scene, self.games, self.theme, stages, level_editor
-        )
+        self.stages, self.level_stage = listing.map_order(self.scene, self.games, self.theme)
         self.scene_list = listing.scene_list(self.scene, self.level_stage)
 
     def use_config(self, path):
@@ -126,12 +121,12 @@ class Board:
         self.control({"action": "reload"})
 
     def replay(self, req):
-        """The Sprites tab's replay of an enemy being edited (sprite_picker.replay), in a
+        """The Sprites tab's replay of an enemy being edited (tabs/sprites.py: replay), in a
         scene of its own, made the first time and again when the theme's files change."""
         if self.replay_scene is None or self.replay_stamp != files_stamp():
             self.replay_stamp = files_stamp()
             self.replay_scene = self._scene(cast=self._cast_named(["smb1_mario"]))
-        return sprite_picker.replay(self.replay_scene, req)
+        return sprites.replay(self.replay_scene, req)
 
     def _cast_named(self, default):
         looks = load_cast()

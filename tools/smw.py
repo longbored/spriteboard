@@ -1,6 +1,6 @@
 """Super Mario World: its stage maps are foreground only (transparent where the
 background shows), so each scene is three layers: the panel's sky, one of the
-game's backgrounds, then the stage. Shared by build_scenes.py and scene_picker.py.
+game's backgrounds, then the stage. Shared by build_scenes.py and the studio's Scenes tab (studio/tabs/scenes.py).
 
 The background sheets (SMW/Backgrounds/) are grids of 512-wide panels, each a
 whole background (it repeats every 512 px across). The animated sheet has one

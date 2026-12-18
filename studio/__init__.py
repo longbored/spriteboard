@@ -3,5 +3,5 @@
 import sys
 from pathlib import Path
 
-# the code behind most of its tabs is in tools/ (game_editor.py, sprite_picker.py...)
+# what the tabs share with the commands in tools/: smw.py, stages.py, sheets.py, site_settings.py
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))

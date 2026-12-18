@@ -8,14 +8,14 @@ import sys
 import threading
 
 from main import HERE
+from studio.tabs import moves, sprites
 
 
 class Impact:
     """The one running; a new one stops the last. A change must first pass the check of the tab
-    it's from: tuning_editor's (a game's value), sprite_picker's (an enemy's entry)."""
+    it's from: Moves (a game's value) or Sprites (an enemy's entry)."""
 
-    def __init__(self, tuning_editor, sprite_picker):
-        self.tuning_editor, self.sprite_picker = tuning_editor, sprite_picker
+    def __init__(self):
         self.lock = threading.Lock()
         self.proc, self.id, self.state = None, 0, {}
 
@@ -23,9 +23,9 @@ class Impact:
         if "tune" in change:
             t = change["tune"]
             if t.get("value") is not None:
-                t["value"] = self.tuning_editor._checked(t["game"], t["name"], t["value"])
+                t["value"] = moves._checked(t["game"], t["name"], t["value"])
         elif "enemy" in change:
-            self.sprite_picker._check("enemy", change["enemy"]["name"], change["enemy"]["spec"])
+            sprites._check("enemy", change["enemy"]["name"], change["enemy"]["spec"])
         else:
             raise ValueError("a change is a game's value (tune) or an enemy's entry (enemy)")
         with self.lock:

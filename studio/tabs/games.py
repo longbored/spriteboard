@@ -7,7 +7,7 @@ not edited here), and a browser of its images folder with what each image is for
 
 The catalog is games.example.json (this repo's) with games.json (yours, not committed)
 read over it (spriteboard/mario/levels.py has the shape). Saving goes to either, as text:
-level_editor.py's helpers write only the parts that changed, in the layout the files have.
+areas.py's helpers write only the parts that changed, in the layout the files have.
 Yours holds only what differs from the repo's, except the worlds: once you reorder or
 remove a level they're all in your file, with "arranged": true.
 
@@ -20,23 +20,18 @@ catalog; and some stage images are moving parts of a level ("role": "moving" in 
 
 import json
 import re
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import level_editor
-import sheet_mapper
-from level_editor import _own_sheets, _read, render_sheets, render_worlds, set_path, target
-from sheets import Uses, pages, unlocks
+from sheets import Uses, pages, unlocks  # (tools/sheets.py)
 
 from spriteboard.catalog import Catalog, game_of, prefix
 from spriteboard.mario.levels import DETAILS, EXAMPLE, LOCAL, SMW_SKY, LevelCatalog, image_size
 from spriteboard.sheets import SPRITES_DIR, local_map, set_sheet, sheet_map, sprites_dir
+from studio.tabs import areas
+from studio.tabs import sheets as sheet_tab
+from studio.tabs.areas import render_sheets, render_worlds
+from studio.tabs.files import THEME, own_sheets, read, set_path, target
 
-THEME = ROOT / "spriteboard" / "sprites" / "mario.json"
 GROUP_KEYS = ("name", "indoor", "about", "enemies")
 ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 
@@ -119,7 +114,7 @@ def state(game):
     spec = cat.games.get(game)
     if spec is None:
         raise ValueError(f"no game {game!r}")
-    level_of = level_editor.sheet_levels(cat)
+    level_of = areas.sheet_levels(cat)
     images = {}
     for sid, lid in level_of.items():
         images.setdefault(lid, []).append(sid)
@@ -174,9 +169,7 @@ def state(game):
         "heroes": _people(game, cat, "character"),
         "prefix": prefix(game),
         "sheets": [
-            s
-            for s in (sheet_mapper.state()["sheets"])
-            if s["game"] == game and s["kind"] != "built"
+            s for s in (sheet_tab.state()["sheets"]) if s["game"] == game and s["kind"] != "built"
         ],
     }
 
@@ -208,7 +201,7 @@ def render_groups(groups):
 
 
 def _raw(path, game):
-    return json.loads(_read(path)).get("games", {}).get(game, {})
+    return json.loads(read(path)).get("games", {}).get(game, {})
 
 
 def _clean_worlds(req, game, cat):
@@ -295,7 +288,7 @@ def save(req):
                 + ", ".join(sorted(set(used[gid]))[:4])
             )
     example, own = _raw(EXAMPLE, game), _raw(path, game)
-    text = _read(path)
+    text = read(path)
     # its details
     for key in DETAILS:
         value = str(req.get(key) or "").strip()
@@ -350,7 +343,7 @@ def save(req):
     else:  # (arranged your way: all of them)
         text = set_path(text, ["games", game, "worlds"], render_worlds(worlds))
         text = set_path(text, ["games", game, "arranged"], "true")
-    if path.exists() or text != _read(path):  # (nothing to say: no file made for it)
+    if path.exists() or text != read(path):  # (nothing to say: no file made for it)
         path.write_text(text)
     note = ""
     if to == "repo" and _raw(LOCAL, game):
@@ -418,7 +411,7 @@ def images(game):
 def image_info(path):
     """What an image is for: its size, and each sheet ID that points at it (what that sheet is for,
     its level(s), its areas, its "name" within its level (if it has one), and its role: "moving" for a moving part of its level)."""
-    found = sheet_mapper.file_path(path)
+    found = sheet_tab.file_path(path)
     if found is None:
         raise ValueError(f"no image {path!r} in {sprites_dir()}")
     from PIL import Image
@@ -426,7 +419,7 @@ def image_info(path):
     with Image.open(found) as im:
         size = list(im.size)
     cat, u = LevelCatalog(), Uses()
-    primary = level_editor.sheet_levels(cat)
+    primary = areas.sheet_levels(cat)
 
     def level(lid):
         game, lv = cat.levels.get(lid, (None, None))
@@ -465,7 +458,7 @@ def _new_sheet_id(game, level):
 
 
 def _example_ids():
-    m = sheet_mapper.MAP_EXAMPLE
+    m = sheet_tab.MAP_EXAMPLE
     return set(json.loads(m.read_text())["sheets"]) if m.exists() else set()
 
 
@@ -474,10 +467,10 @@ def associate(req):
     sheet's file), or {"path", "level": a catalog level id, "to"} (a new sheet ID, "smb3/stages/<level>",
     for the image as that level's map: sheets.json for the file, the catalog for the level)."""
     path = req["path"]
-    if sheet_mapper.file_path(path) is None:
+    if sheet_tab.file_path(path) is None:
         raise ValueError(f"no image {path!r} in {sprites_dir()}")
     if req.get("sheet"):
-        return sheet_mapper.choose({"id": req["sheet"], "file": path}) | {"sheet": req["sheet"]}
+        return sheet_tab.choose({"id": req["sheet"], "file": path}) | {"sheet": req["sheet"]}
     cat = LevelCatalog()
     game, _ = cat.levels.get(req.get("level"), (None, None))
     if game is None:
@@ -486,7 +479,7 @@ def associate(req):
     file = target(req.get("to", "mine"))
     set_sheet(sid, path)
     size = image_size(sid)
-    sheets = _own_sheets(file, game)
+    sheets = own_sheets(file, game)
     sheets[sid] = {"level": req["level"], "size": list(size), "areas": []}
     # (a map of SMW is see-through: it gets a background and sky to start)
     if game == "SMW":
@@ -497,7 +490,7 @@ def associate(req):
             "sky": list(SMW_SKY),
             "areas": [],
         }
-    file.write_text(set_path(_read(file), ["games", game, "sheets"], render_sheets(sheets)))
+    file.write_text(set_path(read(file), ["games", game, "sheets"], render_sheets(sheets)))
     return {"ok": True, "sheet": sid}
 
 
@@ -507,15 +500,15 @@ def unassociate(req):
     altogether, with its entry in the catalog."""
     sid = req["sheet"]
     if sid in _example_ids() or sid not in local_map():
-        return sheet_mapper.choose({"id": sid, "file": None}) | {"sheet": sid}
+        return sheet_tab.choose({"id": sid, "file": None}) | {"sheet": sid}
     game = game_of(sid)
     have = LevelCatalog().sheets.get(sid) or {}
     if have.get("areas"):
         raise ValueError(f"{sid} has areas drawn on it: take them off in the Sheets tab first")
-    sheet_mapper.choose({"id": sid, "file": None})
+    sheet_tab.choose({"id": sid, "file": None})
     for file in (LOCAL, EXAMPLE):
-        sheets = _own_sheets(file, game)
+        sheets = own_sheets(file, game)
         if sid in sheets:
             del sheets[sid]
-            file.write_text(set_path(_read(file), ["games", game, "sheets"], render_sheets(sheets)))
+            file.write_text(set_path(read(file), ["games", game, "sheets"], render_sheets(sheets)))
     return {"ok": True, "sheet": sid}

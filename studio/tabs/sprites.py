@@ -1,4 +1,4 @@
-"""Sprite picker: the data side of the studio's Sprites tab.
+"""The studio's Sprites tab: its data and saves.
 
 Reads and writes where each character's and enemy's frames are on its sheet:
 the characters in spriteboard/sprites/characters.json and the enemies in
@@ -37,15 +37,9 @@ mario.json is written whole for these (dump lays it out as it is).
 
 import json
 import re
-import sys
 from collections import Counter
-from pathlib import Path
 
 from PIL import Image
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scene_picker import dump
 
 from spriteboard.catalog import VARIANTS, Catalog, game_of, prefix
 from spriteboard.mario.levels import LevelCatalog
@@ -57,10 +51,8 @@ from spriteboard.sheets import (
     sprite_diff,
     sprite_overrides,
 )
+from studio.tabs.files import SPRITES, THEME, dump, write
 
-ROOT = Path(__file__).resolve().parent.parent
-SPRITES = ROOT / "spriteboard" / "sprites"
-THEME = SPRITES / "mario.json"
 CHARACTERS = SPRITES / "characters.json"
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 # what the form edits itself; the rest of an entry is its settings (each enemy class
@@ -232,7 +224,7 @@ def _save_effect(req, to):
         set_sprite(key, sprite_diff(repo[slot], merged) if slot in repo else merged)
     else:
         repo[slot] = merged
-        _write(THEME, dump(raw))
+        write(THEME, dump(raw))
         if key in sprite_overrides():
             set_sprite(key, None)
     return {"ok": True}
@@ -414,13 +406,6 @@ def _replace_enemy(text, name, spec, new):
     return "\n".join(lines)
 
 
-def _write(path, text):
-    json.loads(text)  # (never write a file that won't load)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text)
-    tmp.replace(path)
-
-
 def save(req):
     """Save an entry: {"kind", "name", "spec", "new", "to": "mine" (sprites.json) or "repo"}."""
     to = req.get("to", "mine")
@@ -447,9 +432,9 @@ def save(req):
         return {"ok": True}
     if kind == "character":
         repo[name] = spec
-        _write(CHARACTERS, dump(repo))
+        write(CHARACTERS, dump(repo))
     else:
-        _write(THEME, _replace_enemy(THEME.read_text(), name, spec, name not in repo))
+        write(THEME, _replace_enemy(THEME.read_text(), name, spec, name not in repo))
     if name in sprite_overrides():
         set_sprite(name, None)
     return {"ok": True}
