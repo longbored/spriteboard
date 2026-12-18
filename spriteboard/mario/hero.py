@@ -627,7 +627,8 @@ class Hero:
             self.x += self.belt_drift(dt, walking=self.moved)
         # (on foot, never over a donut lift that's gone or falling)
         self.donuts.keep_off_holes(x_was)
-        if self.state not in ("enter", "exit"):
+        riding_off = self.state == "ride" and self.ride.off_panel
+        if self.state not in ("enter", "exit") and not riding_off:
             self.x = clamp(self.x, STAND_MIN, STAND_MAX)
         self._look_about(enemy)
         if not self.airborne:
@@ -756,7 +757,7 @@ class Hero:
             self.x += self.dir * min(self.tune.WALK_SPEED, self.top_speed) * dt
         if target and self.air_t >= land_t and self._over(target, h):
             if target.rideable:
-                self.ride = Ride(self, target)  # (a Para-Beetle: he rides it, it's not stomped)
+                self.ride = Ride(self, target)  # (he rides it, it's not stomped)
                 return None
             self.bounce_from(h)
             return "stomp"
@@ -960,7 +961,7 @@ class Hero:
 
     @property
     def offstage(self):
-        if self.state == "ride" and self.ride.off_panel:  # carried off on a Para-Beetle
+        if self.state == "ride" and self.ride.off_panel:  # carried off on it
             return self.lift > GROUND_Y + 1 or self.x > W + 1 or self.x < -17
         return self.state == "exit" and (self.x > W + 1 if self.exit_dir > 0 else self.x < -17)
 

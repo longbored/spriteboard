@@ -125,15 +125,23 @@ TAKE_OFF = 30  # px off him a running Super Koopa takes off at, to clear his hea
 class SuperKoopa(Enemy):
     """A Super Koopa (SMW) flying in, over his head (he ducks) or level with him
     (stomped: it drops away). One with take-off frames may come running along the
-    ground first (SMW's flashing-caped one, sprite 73): he stomps it as it runs, or it
-    takes off before it reaches him and climbs away over his head. Stomped, one with a
-    "feather" frame lets go of a feather that sways down."""
+    ground first (SMW's sprite 73): he stomps it as it runs, or it takes off before it
+    reaches him and climbs away over his head. One with a "prize" (the flashing cape: it
+    drops a feather, and he stays small here) is never stomped: it's always over his head."""
 
     BEHAVIORS = ("superkoopa",)
     FRAMES = (
         Frames("fly", "flying (without them: its walk frames)", many=True),
         Frames("take_off", "taking off, after a run along the ground", many=True),
-        Frames("feather", "the feather it lets go of when stomped, swaying down", many=None),
+    )
+    FLAGS = (
+        Setting(
+            "prize",
+            False,
+            "flag",
+            "stomped, it'd leave him a power-up (SMW's flashing cape, a feather), which he doesn't "
+            "take here: so he never stomps it, and it always passes over or takes off",
+        ),
     )
     SETTINGS = (
         Setting("speed", slowed(90), "px/s", "flying in, over his head or level with him"),
@@ -151,11 +159,9 @@ class SuperKoopa(Enemy):
     DIFFERS = (
         "The flashing-caped one runs at most till it's level with him; in the game it runs "
         "48 frames, whatever's ahead.",
+        "One with a prize always gets away: in the game, stomped, it drops a feather.",
     )
     WATCHED = ("run",)
-
-    def start(self):
-        self.feather = None  # [x, lift, s since it let go]
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -168,6 +174,7 @@ class SuperKoopa(Enemy):
         d = 1 if hero.x > W / 2 else -1  # (running in: from the side away from him)
         room = hero.x if d > 0 else W - (hero.x + 16)  # ...with this much ground to run on
         runs = cls.setting_in(frames, scene.tune, "runs")
+        prize = cls.setting_in(frames, scene.tune, "prize")
         if "take_off" in frames and room >= TAKE_OFF + 12 and random.random() < runs:
             e = cls(
                 kind,
@@ -180,10 +187,10 @@ class SuperKoopa(Enemy):
             )
             e.speed = cls.setting_in(frames, scene.tune, "run")
             e.flips = True
-            if random.random() < 0.5:
+            if prize or random.random() < 0.5:
                 e.state = "run"  # ...to take off before it reaches him
             return e
-        if random.random() < 0.5:
+        if prize or random.random() < 0.5:
             plan = plan_overhead(
                 hero.x,
                 frames["walk"][0].h,
@@ -197,6 +204,9 @@ class SuperKoopa(Enemy):
                 e = cls(kind, frames, faces_left, 0, d, "superkoopa", tune=scene.tune)
                 e.follow(path, seconds)
                 return e
+        if prize:
+            scene.director.try_later()
+            return None
         # level with him, gliding in slowly enough for him to hop up and come down on it
         d = random.choice((1, -1))
         e = cls(
@@ -227,8 +237,6 @@ class SuperKoopa(Enemy):
             gap = (self.hero_x - (self.x + w)) if self.dir > 0 else (self.x - (self.hero_x + 16))
             if gap < TAKE_OFF:
                 self._take_off()
-        if self.feather is not None:
-            self.feather[2] += dt
 
     def _take_off(self):
         x0, d, speed, climb = self.x, self.dir, self.speed, self.setting("climb")
@@ -265,29 +273,6 @@ class SuperKoopa(Enemy):
     def stomp(self):
         # (SMW: it just drops)
         self.state, self.vy, self.flips, self.still = "fall", 0.0, True, False
-        if "feather" in self.frames:
-            self.feather = [self.x + (self.frame.w - 16) / 2, self.lift + self.frame.h, 0.0]
-
-    # --- the feather it lets go of (SMW: the flashing-caped one's) --------------------
-    def _feather_at(self):
-        x, lift, t = self.feather
-        return x + 10 * math.sin(t * 2.6), lift - 14 * t, math.cos(t * 2.6) > 0
-
-    def _draw_front(self, img):
-        super()._draw_front(img)
-        if self.feather is None:
-            return
-        f = self.frames["feather"]
-        f = f[int(self.feather[2] / 0.25) % len(f)] if isinstance(f, list) else f
-        x, lift, right = self._feather_at()
-        im = f.get(right)
-        img.paste(im, (round(x), round(GROUND_Y - lift - f.h)), im)
-
-    @property
-    def gone(self):
-        if self.feather is not None and self._feather_at()[1] > -16:
-            return False
-        return super().gone
 
 
 class Swooper(Enemy):

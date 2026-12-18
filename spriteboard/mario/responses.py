@@ -49,6 +49,8 @@ WAYS = {
     "dodge": "It throws things at him: he keeps his distance, and gets out of their way",
     "minute": "It's timed to the minute: he waits for it, and the scene says when to jump, "
     "so he lands on it as the minute changes",
+    "run_away": "There's no beating it: he watches it come, then turns and runs off the other way, "
+    "to the next scene",
     "run_into": "He has the star: he runs into it",
     "meet_lunge": "A Boss Bass leaping out of the water at him: he gets out of its way, or times a jump to come "
     "down on its head",
@@ -380,6 +382,24 @@ class Responses:
             pass  # a Paratroopa bouncing over: he just looks up at it
         elif enemy.noticed:
             h.face(1 if enemy.x > h.x else -1)
+
+    def run_away(self, dt, enemy):
+        """Something there's no beating (a Mega Mole): he watches it come till it's near, then
+        turns and runs off the side away from it, which ends the scene."""
+        h = self.hero
+        side = 1 if enemy.x + enemy.frame.w / 2 > h.mid else -1
+        if not enemy.nears:
+            h.state = "watch"
+            h.face(side, skid=False)
+            return
+        h.state, h.exit_dir = "exit", -side
+        h.face(-side)
+        h.note(
+            f"Runs away, off the other side to the next scene: it's "
+            f"{edge_gap(h.x, enemy.x, enemy.frame.w):.0f} px off, and nothing he has beats it",
+            ("setting", "near"),
+            ("tune", "RUN_SPEED"),
+        )
 
     def step_back(self, dt, enemy):
         """Step back from the heap of bones so it can get up and go."""

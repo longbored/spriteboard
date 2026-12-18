@@ -1268,7 +1268,8 @@
                 [816, 0, 48, 344]
             ],
             "enemies": {
-                "smw_cheep": 1
+                "smw_cheep": 1,
+                "smw_porcupuffer": 1.5
             }
         },
         {
@@ -4033,7 +4034,7 @@
             "family": "super_koopa"
         },
         "smw_super_koopa_feather": {
-            "_comment": "SMW Super Koopa with the flashing cape (sprite 73): runs along the ground, then takes off (SMWDisX: a 48-frame run, then up at 3 px a frame); stomped, it lets go of a feather once its feather frame is marked (there's none on these sheets). Each frame here is the next of the cape's two colors",
+            "_comment": "SMW Super Koopa with the flashing cape (sprite 73): runs along the ground, then takes off (SMWDisX: a 48-frame run, then up at 3 px a frame); stomped it'd drop a feather, which he doesn't take here (he stays small), so he never stomps it (\"prize\"). Each frame here is the next of the cape's two colors",
             "sheet": "smw/enemies/super-koopas",
             "size": [23, 16],
             "faces": "left",
@@ -4043,6 +4044,7 @@
             "anim": 4,
             "behavior": "superkoopa",
             "bob": 1,
+            "prize": true,
             "frames": {
                 "walk": [
                     [315, 62],
@@ -4737,8 +4739,10 @@
             "faces": "left"
         },
         "smw_porcupuffer": {
+            "_comment": "SMW Porcupuffer (sprite C3): keeps to the top of the water and goes after him, 1/16 px a frame faster toward him every 4 frames, to 1 px a frame, so it overshoots and comes back; it never leaps. It's under his ledge in Yoshi's Island 4 (giants.py)",
             "sheet": "smw/enemies/aquatic-enemies",
             "size": [32, 32],
+            "behavior": "porcupuffer",
             "frames": {
                 "walk": [
                     [192, 192],
@@ -4819,16 +4823,16 @@
             "family": "dino_rhino"
         },
         "smw_thwomp": {
-            "_comment": "SMW Thwomp (sprite 26): comes down into view beside the hero, looks at him, slams down short of him (falling faster each frame, to 4 px a frame), stays down 64 frames and rises back out of sight at 1 px a frame (passers.py). Its frames: still, looking, angry",
+            "_comment": "SMW Thwomp (sprite 26): comes down into view beside the hero, looks at him, slams down short of him (falling faster each frame, to 4 px a frame), stays down 64 frames and rises back out of sight at 1 px a frame (passers.py). Its faces: walk (calm), look, fall (angry)",
             "sheet": "smw/enemies/object-enemies-hazards",
             "size": [16, 16],
             "behavior": "thwomp",
             "frames": {
                 "walk": [
-                    [8, 168, 24, 32],
-                    [40, 168, 24, 32],
-                    [72, 168, 24, 32]
-                ]
+                    [8, 168, 24, 32]
+                ],
+                "look": [40, 168, 24, 32],
+                "fall": [72, 168, 24, 32]
             },
             "transparent": [
                 [0, 192, 192],
@@ -4874,8 +4878,10 @@
             "family": "fuzzy"
         },
         "smw_mega_mole": {
+            "_comment": "SMW Mega Mole (sprite BF): walks at 1 px a frame; a stomp does nothing, he stands on its back and it carries him (a star beats it). Where there's no room over it (a 32 px panel), he runs away from it, to the next scene (giants.py)",
             "sheet": "smw/enemies/various-enemies",
             "size": [32, 32],
+            "behavior": "megamole",
             "frames": {
                 "walk": [
                     [8, 184],

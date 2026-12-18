@@ -149,11 +149,6 @@ Most important first. What's done is in BEHAVIOR.md.
 - **SMW castles** (from the Lunar Magic table, most common first): Ball 'n' Chains,
   the wooden spike pillars, falling spikes, the free Grinder, Bouncin' Chucks,
   Hotheads.
-- **SMW's Mega Mole and Porcupuffer** have entries but no way to deal with them:
-  each is 32 px tall, the whole panel, so the hero can't ride a Mega Mole or jump
-  either one. They're in no pool.
-- **The flashing-caped Super Koopa's feather:** it lets go of one once a "feather"
-  frame is marked on its entry, but none of the SMW sheets here has the feather.
 - **SMW ghost houses:** floating spike balls, Big Boos, Boo Blocks.
 - **SMB3:** the Blooper that shoots its babies out (7-4's water, 6-9's
   underground) and the Heavy Bro (4-3, the Hand Trap).

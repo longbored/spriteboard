@@ -491,7 +491,17 @@ and the picker share:
   8 frames a step, as in the game. A Thwimp hops in,
   lands short of him and mostly hops back. A Grinder rolls along a line guide
   (`grinder_line: [x0, x1, y]` on the stage, in Wendy's Castle 1/3's first
-  scene): he jumps clean over it or spin-bounces off it. A Spiny (`spiky`)
+  scene): he jumps clean over it or spin-bounces off it. A Mega Mole
+  (`megamole`) can't be beaten by a stomp: on a 32 px tall panel, which it
+  fills, he watches it come, then runs off the other way, which ends the scene;
+  on a 64 px one he mostly lands on its back and rides it off to the next. With
+  the star he runs into it. A Porcupuffer (`porcupuffer`) chases him back and
+  forth at the top of the water under his ledge (Yoshi's Island 4), only its
+  spines showing: 1/16 px a frame faster toward him every 4 frames, to 1 px a
+  frame, so it overshoots and comes back; it never leaps. A Super Koopa with a
+  `prize` (the flashing cape, whose feather would make him big) always gets
+  away: he never stomps it. A Thwomp's faces are groups of their own: `walk`
+  (calm), `look` and `fall`. A Spiny (`spiky`)
   can't be stomped: he backs off till there's room behind it, spin-jumps off
   its back and lands behind it. A stomped Koopa with `naked_` frames slides
   on out of its shell, away from him, while he bounces back the way he came,

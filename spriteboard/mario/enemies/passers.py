@@ -192,6 +192,10 @@ class Beetle(Swimmer):
     CLIMB = rising(16)
     rideable = False  # (set when it's planned low)
     ridden = False  # with him on it
+    LANDED = (
+        "Lands on the Para-Beetle: it dips under him, then climbs, carrying him across; he hops "
+        "off before its top gets to the panel's"
+    )
     rode = False  # he's ridden it (once: after that it just passes)
     sink = 0.0  # px it's dipped (negative: above its level)
     sink_v = 0.0  # px/s down
@@ -241,6 +245,10 @@ class Beetle(Swimmer):
         if self.state == "path" and self.rideable and not self.rode:
             return "time_jump"  # (he times a jump onto it: Responses.time_jump)
         return super().response(hero)
+
+    @property
+    def carries(self):
+        return self.state == "path" and self.ridden
 
     def mount(self):
         """Landed on: it starts to dip under him, from its level."""
@@ -637,23 +645,23 @@ THWOMP_RISE = 1.0  # px a game frame
 
 def thwomp_path(x, hang, look):
     """[(x, lift, face)] a game frame: down into view at its rising speed to `hang` px up,
-    still (face 0), looking at him (1) for `look` frames, then angry (2) down to the
-    ground, a while there, and up out of view."""
+    still, looking at him for `look` frames ("look"), then angry ("fall") down to the
+    ground, a while there, and up out of view. face: the group it shows, None its own."""
     top = GROUND_Y + 1  # (its bottom above the panel)
     out, lift = [], float(top)
     while lift > hang:
         lift = max(lift - THWOMP_RISE, hang)
-        out.append((x, lift, 0))
-    out += [(x, hang, 0)] * 10 + [(x, hang, 1)] * look
+        out.append((x, lift, None))
+    out += [(x, hang, None)] * 10 + [(x, hang, "look")] * look
     v = 0.0
     while lift > 0:
         v = min(v + THWOMP_FALL[0], THWOMP_FALL[1])
         lift = max(lift - v, 0.0)
-        out.append((x, lift, 2))
-    out += [(x, 0.0, 2)] * THWOMP_DOWN
+        out.append((x, lift, "fall"))
+    out += [(x, 0.0, "fall")] * THWOMP_DOWN
     while lift < top:
         lift += THWOMP_RISE
-        out.append((x, lift, 0))
+        out.append((x, lift, None))
     return out
 
 
@@ -664,9 +672,9 @@ class Thwomp(Passer):
     BEHAVIORS = ("thwomp",)
     ROOMY = True
     FRAMES = (
-        Frames(
-            "walk", "its faces: still, looking at him, angry (as it falls)", need=True, many=True
-        ),
+        Frames("walk", "its calm face: hanging, and rising again", need=True, many=False),
+        Frames("look", "looking at him, about to fall (without it: its calm face)", many=False),
+        Frames("fall", "angry, falling and landed (without it: its calm face)", many=False),
     )
     SETTINGS = (
         Setting("hang", 8, "px", "how far up it hangs (its bottom), before it falls", game=PANEL),
@@ -693,6 +701,12 @@ class Thwomp(Passer):
             return pts[min(int(t / gf), len(pts) - 1)]
 
         return path, len(pts) * gf, 1 if x > hx else -1
+
+    @property
+    def frame(self):
+        if self.state == "path" and self.path_frame in self.frames:
+            return self.frames[self.path_frame]
+        return self.frames["walk"][0]
 
 
 # A Fishbone (SMW, castle water): swims in spurts, speeding up for 48 frames (by 1/16

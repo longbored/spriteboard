@@ -1,5 +1,6 @@
-"""Riding a Para-Beetle (SMB3): landing on one, being carried across on its top, and hopping off.
-The beetle's side of it is enemies/passers.py's Beetle."""
+"""Riding something: a Para-Beetle (SMB3) or a Mega Mole (SMW). Landing on one, being carried across
+on its top, and hopping off, or on it off the panel. Their side of it is enemies/passers.py's Beetle
+and enemies/giants.py's MegaMole."""
 
 import random
 
@@ -27,25 +28,22 @@ class Ride:
         self.leaving = None  # hopping off: the one he's leaving (till he's clear of its side)
         self.top = self.time = 0.0  # ...its top when he left it, and how long the hop takes
         beetle.mount()
-        hero.note(
-            "Lands on the Para-Beetle: it dips under him, then climbs, carrying him across; he hops "
-            "off before its top gets to the panel's"
-        )
+        hero.note(beetle.LANDED)
 
     def carry(self, beetle):
         """Carried on its top as it dips and climbs (the game has it climb as long as he's on). If
-        the scene may end (hero.ride_off), he rides it on, off the top of the panel or a side, and the
-        next scene comes on (Hero.offstage). Else he hops off before his head is at the panel's top
+        the scene may end (hero.ride_off), or it always takes him with it (carries_off), he rides it on,
+        off the top of the panel or a side, and the next scene comes on (Hero.offstage). Else he hops off before his head is at the panel's top
         (HEAD) or he's carried to a side (SIDE), or once it's gone."""
         h = self.hero
-        if beetle is None or beetle.state != "path" or not beetle.ridden:
+        if beetle is None or not beetle.carries:
             self.hop_off(beetle)
             return
         h.x = beetle.x + self.dx
         h.lift = beetle.lift + beetle.height
         at_top = h.lift + art_height(h.look.stand) + HEAD >= GROUND_Y
         if at_top or h.mid < SIDE or h.mid > W - SIDE:
-            if h.ride_off or self.off_panel:
+            if h.ride_off or self.off_panel or beetle.carries_off:
                 self.off_panel, h.exit_dir = True, beetle.dir  # (on from the other side next)
             else:
                 self.hop_off(beetle)

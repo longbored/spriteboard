@@ -14,6 +14,7 @@ from .bowser import BowserFlames
 from .bros import Bro, BusterBeetle, Ptooie, Spike
 from .dinos import DinoRhino, DinoTorch
 from .fliers import Bullet, Fuzzy, Grinder, Paratroopa, SuperKoopa, Swooper
+from .giants import MegaMole, Porcupuffer
 from .goombas import Bomber, ParaGoomba
 from .items import OneUp, Star
 from .passers import (
@@ -99,6 +100,8 @@ CLASSES = (
     SweepingTroopa,
     DinoRhino,
     DinoTorch,
+    MegaMole,
+    Porcupuffer,
 )
 BY_BEHAVIOR = {b: cls for cls in CLASSES for b in cls.BEHAVIORS}
 

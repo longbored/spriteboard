@@ -159,8 +159,10 @@ class Enemy:
     # the scene's about to want it gone (the minute change's quiet spell, or the hero leaving the
     # scene): one that would stay on goes
     wind_down = False
-    # something he can land on and ride (a low Para-Beetle: passers.Beetle), not stomp
+    # something he can land on and ride (a low Para-Beetle: passers.Beetle; a Mega Mole:
+    # giants.MegaMole), not stomp
     rideable = False
+    carries_off = False  # ...and always off the panel, to the next scene
 
     def __init__(self, kind, frames, faces_left, x, direction, behavior="walk", tune=None):
         self.kind, self.frames, self.faces_left = kind, frames, faces_left
