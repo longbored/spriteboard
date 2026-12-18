@@ -73,5 +73,8 @@ copy `config.example.json` to `config.json`:
 
 ---
 
+The code is under the [MIT license](LICENSE). That covers this project's own code only,
+not the games, their characters, art or levels.
+
 An unofficial fan project, not affiliated with or endorsed by Nintendo. Mario and
 the games belong to Nintendo.
