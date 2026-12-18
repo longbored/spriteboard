@@ -4,8 +4,8 @@ over its map (its page: web/scenes.html). It also runs on its own:
     .venv/bin/python tools/scene_picker.py        # then open http://localhost:8765
 
 It reads and writes spriteboard/sprites/mario.json (only the "pieces", "top",
-"sky" (not SMW's), "underwater" and "slippery" of the level being saved, adding the level if
-it's new) and can run tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps. An SMW
+"sky" (not SMW's), "underwater" and "slippery" of the level being saved, and the marks the page
+sends: "exits", "pipes", "nets" and "grinder_line", adding the level if it's new) and can run tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps. An SMW
 map's background, sky and nudge belong to its image: they're set in the studio's Sheets tab
 (the image's entry in games.example.json or games.json, and per place on it: its areas), so
 a save here never writes them; a map without them is drawn on SMW's blue sky and S00.
@@ -148,6 +148,78 @@ def stage_tiles(sheet):
     return _TILES[sheet]
 
 
+# A level's marks on its map (the whole level's, in map px; the scene's x is taken off in Stage):
+#   exits        [[kind, x, width], ...]  kind "door" or "pipe"; x the left of its mouth; at the floor
+#   pipes        [[x, width], ...]        Wendy's and Lemmy's pipes
+#   nets         [[x0, x1, y], ...]       fences to climb; y the mesh's bottom row
+#   grinder_line [x0, x1, y]              the line a Grinder rides
+EXIT_KINDS = ("door", "pipe")
+
+
+def clean_marks(marks):
+    """The page's marks as mario.json keeps them: {"exits": [...], "pipes": [...], "nets": [...],
+    "grinder_line": [x0, x1, y] or None}, whole numbers, a key only for the ones that were sent."""
+    out = {}
+    if "exits" in marks:
+        out["exits"] = []
+        for kind, x, w in marks["exits"]:
+            if kind not in EXIT_KINDS:
+                raise ValueError(f"an exit is a door or a pipe, not {kind!r}")
+            out["exits"].append([kind, int(x), max(1, int(w))])
+    if "pipes" in marks:
+        out["pipes"] = [[int(x), max(1, int(w))] for x, w in marks["pipes"]]
+    if "nets" in marks:
+        out["nets"] = [
+            [min(int(a), int(b)), max(int(a), int(b)), int(y)] for a, b, y in marks["nets"]
+        ]
+    if "grinder_line" in marks:
+        line = marks["grinder_line"]
+        out["grinder_line"] = None
+        if line:
+            a, b, y = (int(v) for v in line)
+            out["grinder_line"] = [min(a, b), max(a, b), y]
+    return out
+
+
+def apply_marks(level, marks):
+    """Sets the level's marks to `marks` (clean_marks'); one that's empty is left out. A key whose
+    value is already what was sent is left as it is."""
+    for key, value in marks.items():
+        if value == level.get(key, None if key == "grinder_line" else []):
+            continue
+        if value:
+            level[key] = value
+        else:
+            level.pop(key, None)
+
+
+_DONUTS = {}
+
+
+def donut_marks(level_name):
+    """Where the build found SMB3 donut lifts in a level's scenes, on its map: [[x0, x1, y of the
+    top], ...] (from scenes.json, the last build; none if it hasn't been built). Read only: the
+    lifts come from the tiles ("games" > "donut_tiles" in mario.json)."""
+    from spriteboard.mario.tiles import donut_lifts
+
+    f = SPRITES / "scenes.json"
+    if not f.exists():
+        return []
+    theme = json.loads(THEME.read_text())
+    tiles = {tuple(c) for e in theme["games"].values() for c in e.get("donut_tiles", [])}
+    if not tiles:
+        return []
+    stamp = (f.stat().st_mtime_ns, sorted(tiles))
+    if _DONUTS.get("stamp") != stamp:
+        _DONUTS.update(stamp=stamp, data=json.loads(f.read_text())["scenes"])
+    found = set()
+    for sc in _DONUTS["data"]:
+        if sc["level"] == level_name:
+            for x0, x1, y in donut_lifts(sc, tiles):
+                found.add((sc["x"] + x0, sc["x"] + x1, sc["top"] + y))
+    return [list(t) for t in sorted(found)]
+
+
 def save(req):
     theme = json.loads(THEME.read_text())
     game, sheet = req["game"], req["sheet"]
@@ -249,6 +321,8 @@ def save(req):
         level["slippery"] = True  # an ice level: Mario slides
     else:
         level.pop("slippery", None)
+    if isinstance(req.get("marks"), dict):
+        apply_marks(level, clean_marks(req["marks"]))
     level.pop("day_sky", None)  # (the level's sky is always drawn now)
     for k in ("surface", "waterfall", "ice"):
         level.pop(k, None)  # (each scene says its own)
@@ -346,6 +420,8 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(state())
         elif path == "/api/scenes":
             self._json(scenes())
+        elif path == "/api/donuts":  # an SMB3 level's donut lifts, found by the last build
+            self._json(donut_marks(parse_qs(urlparse(self.path).query).get("name", [""])[0]))
         elif path == "/api/tiles":  # an SMW stage's animated tiles
             self._json(stage_tiles(parse_qs(urlparse(self.path).query).get("sheet", [""])[0]))
         elif path.startswith("/sprites/"):  # a sheet, by its ID

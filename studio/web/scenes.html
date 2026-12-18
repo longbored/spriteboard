@@ -156,6 +156,22 @@
       A waterfall pushes him down hard (strokes up, no bubbles). Ice is the cyan along the floor.
       These are each scene's own; a new scene starts with the selected one's.</p>
   </div>
+  <h4>Doors, pipes and nets</h4>
+  <div id="marksBox">
+    <div class="row"><label><input type="checkbox" id="marksOn" checked> Show them on the map</label></div>
+    <div class="row" id="markAdd">
+      <button data-add="door" title="A door he can leave by: its mouth at the floor of the scene it's in">Add door</button>
+      <button data-add="pipe-exit" title="A pipe he can leave by (he sinks down it)">Add pipe exit</button>
+      <button data-add="pipe" title="A pipe Wendy or Lemmy comes up out of">Add pipe</button>
+      <button data-add="net" title="A climbing fence: x from, x to, and the y of the mesh's bottom row">Add net</button>
+      <button data-add="grinder" id="addGrinder" title="The line a Grinder rides: x from, x to, y">Grinder line</button>
+    </div>
+    <table><tbody id="markList"></tbody></table>
+    <p class="help" id="donutInfo"></p>
+    <p class="help">Map pixels, drawn on the map: <b>drag</b> one to move it (doors and pipes keep to the 16 px grid, <kbd>Alt</kbd> to skip it;
+      their mouth is at the floor of the scene they're in), <kbd>Delete</kbd> removes the selected one. Green: doors and pipe exits; teal: pipes;
+      orange: nets (the bottom edge is the y); violet: the Grinder's line. They're saved with the level.</p>
+  </div>
   <div id="status"></div>
 </aside>
 
@@ -177,6 +193,9 @@ const bgImages = {};       // SMW background sheets, by path
 let anim = null;           // timer for animated backgrounds in the preview
 let stageTiles = [];       // SMW: [[x, y, name]] of the open stage's animated tiles
 let part = null, partImg = null;   // SMW: the open map's moving part (its motion: games.example.json) and its image
+let marksData = { exits: [], pipes: [], nets: [], grinder_line: null };   // the level's doors, pipes, nets and Grinder line (map px)
+let donuts = [];                   // SMB3: [[x0, x1, y]] where the last build found donut lifts (read only)
+let selMark = null;                // {kind: "exits" | "pipes" | "nets" | "grinder_line", i}
 let partSurface = 0;               // ...and the first row of its image with any water, where its surface is at rest
 
 const $ = id => document.getElementById(id);
@@ -455,6 +474,10 @@ async function open(m) {
   const cc = c.getContext("2d"); cc.drawImage(img, 0, 0);
   px = cc.getImageData(0, 0, img.width, img.height).data;
   const L = m.level;
+  marksData = { exits: (L?.exits || []).map(e => [...e]), pipes: (L?.pipes || []).map(e => [...e]),
+                nets: (L?.nets || []).map(e => [...e]), grinder_line: L?.grinder_line ? [...L.grinder_line] : null };
+  selMark = null; donuts = [];
+  if (L && GAME === "SMB3") fetch("api/donuts?name=" + encodeURIComponent(L.name)).then(r => r.json()).then(d => { if (cur === m) { donuts = d; draw(); markList(); } }).catch(() => {});
   // a scene's own settings (after its top), else the level's
   pieces = L ? L.pieces.map(([x, lo, hi, top, o = {}]) => {
     const { underwater: _u, surface: _s, waterfall: _w, ice: _i, outlines: _o, moving: _m, tide: _t, ...rest } = o;   // (what this page has no controls for goes back as it was)
@@ -474,7 +497,7 @@ async function open(m) {
   $("add").disabled = false;
   sel = pieces.length ? 0 : -1;
   setDirty(false);
-  showSky(); resize(); draw(); list();
+  showSky(); resize(); draw(); list(); markList();
   if (sel >= 0) scrollTo(sel);
   status(L ? `${pieces.length} scenes from mario.json` : "No scenes yet: double-click the map to add one.");
 }
@@ -536,7 +559,128 @@ function draw() {
     ctx.font = `bold ${10 + 2 * z}px sans-serif`;
     ctx.fillText(String(i + 1), X + 3, Y - 4);
   });
+  drawMarks(z);
   preview();
+}
+
+// --- the level's doors, pipes, nets and Grinder line, in map px ---
+const MARK_COLOR = { exits: "#4ade80", pipes: "#2dd4bf", nets: "#fb923c", grinder_line: "#a78bfa", donuts: "#38bdf8" };
+const MARK_H = 32;       // how tall a door or pipe is drawn above its mouth
+const NET_H = 16;        // ...a net's mesh, up from its bottom row
+function floorFor(x, w) {          // the floor (map y) of the scene a door or pipe at x is in: the nearest scene's
+  let best = null, gap = Infinity;
+  for (const p of pieces) {
+    const d = Math.max(p.x - (x + w), x - (p.x + W), 0) + Math.abs(p.x + W / 2 - (x + w / 2)) / 1000;
+    if (d < gap) { gap = d; best = p; }
+  }
+  return best ? best.top + GROUND : img.height / 2;
+}
+function markRect(kind, i) {         // [x, y, w, h] on the map
+  if (kind === "exits" || kind === "pipes") {
+    const m = marksData[kind][i], x = kind === "exits" ? m[1] : m[0], w = kind === "exits" ? m[2] : m[1];
+    return [x, floorFor(x, w) - MARK_H, w, MARK_H];
+  }
+  if (kind === "nets") { const [a, b, y] = marksData.nets[i]; return [a, y - NET_H, b - a, NET_H]; }
+  const [a, b, y] = marksData.grinder_line; return [a, y - 4, b - a, 8];
+}
+function allMarks() {
+  const out = [];
+  for (const kind of ["exits", "pipes", "nets"]) marksData[kind].forEach((_, i) => out.push([kind, i]));
+  if (marksData.grinder_line) out.push(["grinder_line", 0]);
+  return out;
+}
+function drawMarks(z) {
+  if (!$("marksOn").checked) return;
+  ctx.save();
+  for (const [x0, x1, y] of donuts) {            // (found by the build: not editable)
+    ctx.strokeStyle = MARK_COLOR.donuts; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+    ctx.strokeRect(x0 * z + 0.5, y * z + 0.5, (x1 - x0) * z - 1, 16 * z - 1);
+  }
+  ctx.setLineDash([]);
+  for (const [kind, i] of allMarks()) {
+    const [x, y, w, h] = markRect(kind, i), on = selMark && selMark.kind === kind && selMark.i === i, c = MARK_COLOR[kind];
+    ctx.lineWidth = on ? 3 : 2; ctx.strokeStyle = c; ctx.fillStyle = c + "44";
+    if (kind === "grinder_line") {
+      const yy = marksData.grinder_line[2] * z;
+      ctx.beginPath(); ctx.moveTo(x * z, yy); ctx.lineTo((x + w) * z, yy); ctx.stroke();
+      ctx.fillStyle = c; ctx.fillRect(x * z - 3, yy - 3, 6, 6); ctx.fillRect((x + w) * z - 3, yy - 3, 6, 6);
+      ctx.font = "bold 11px sans-serif"; ctx.fillText("Grinder", x * z + 6, yy - 6);
+    } else {
+      ctx.fillRect(x * z, y * z, w * z, h * z); ctx.strokeRect(x * z, y * z, w * z, h * z);
+      if (kind === "nets") { ctx.fillStyle = c; ctx.fillRect(x * z, (y + h - 1) * z, w * z, Math.max(2, z)); }
+      ctx.fillStyle = c; ctx.font = "bold 11px sans-serif";
+      const m = marksData[kind][i];
+      ctx.fillText(kind === "exits" ? m[0] : kind === "pipes" ? "pipe" : "net", x * z + 3, y * z + 12);
+    }
+  }
+  ctx.restore();
+}
+function markAt(mx, my) {            // topmost mark under the map point
+  if (!$("marksOn").checked) return null;
+  const all = allMarks().reverse();
+  const hit = all.find(([k, i]) => { const [x, y, w, h] = markRect(k, i); return mx >= x && mx < x + w && my >= y - 2 && my < y + h + 2; });
+  return hit ? { kind: hit[0], i: hit[1] } : null;
+}
+const MARK_FIELDS = {
+  exits: [["kind", "select"], ["x", 1], ["wide", 2]], pipes: [["x", 0], ["wide", 1]],
+  nets: [["x from", 0], ["x to", 1], ["y", 2]], grinder_line: [["x from", 0], ["x to", 1], ["y", 2]],
+};
+function markList() {
+  const tb = $("markList"); tb.innerHTML = "";
+  const names = { exits: "exit", pipes: "pipe", nets: "net", grinder_line: "Grinder" };
+  for (const [kind, i] of allMarks()) {
+    const m = kind === "grinder_line" ? marksData.grinder_line : marksData[kind][i];
+    const tr = document.createElement("tr");
+    tr.className = selMark && selMark.kind === kind && selMark.i === i ? "on" : "";
+    const td = document.createElement("td"); td.textContent = names[kind]; td.style.color = MARK_COLOR[kind]; tr.appendChild(td);
+    for (const [label, idx] of MARK_FIELDS[kind]) {
+      const c = document.createElement("td");
+      if (idx === "select") {
+        const sl = document.createElement("select");
+        for (const k of ["door", "pipe"]) { const o = document.createElement("option"); o.textContent = k; sl.appendChild(o); }
+        sl.value = m[0]; sl.onchange = () => { m[0] = sl.value; markChanged(kind, i); };
+        c.appendChild(sl);
+      } else {
+        const inp = document.createElement("input"); inp.type = "number"; inp.value = m[idx]; inp.title = label; inp.placeholder = label;
+        inp.onchange = () => { m[idx] = Math.round(+inp.value || 0); markChanged(kind, i); };
+        c.appendChild(inp);
+      }
+      tr.appendChild(c);
+    }
+    const x = document.createElement("td"), b = document.createElement("button"); b.textContent = "×"; b.title = "Remove"; b.onclick = e => { e.stopPropagation(); removeMark(kind, i); };
+    x.appendChild(b); tr.appendChild(x);
+    tr.onclick = e => { if (e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON" && e.target.tagName !== "SELECT") { selMark = { kind, i }; draw(); markList(); } };
+    tb.appendChild(tr);
+  }
+  $("addGrinder").disabled = !!marksData.grinder_line;
+  $("donutInfo").textContent = donuts.length ? `Blue dashed boxes: ${donuts.length} donut lifts the build found here, from the tiles (read only; Games > donut tiles).` : "";
+}
+function markChanged(kind, i) { selMark = { kind, i }; setDirty(true); draw(); markList(); }
+function removeMark(kind, i) {
+  if (kind === "grinder_line") marksData.grinder_line = null; else marksData[kind].splice(i, 1);
+  selMark = null; setDirty(true); draw(); markList();
+}
+function addMark(what) {
+  const w = $("wrap"), z = zoom();
+  const cx = Math.round((w.scrollLeft + w.clientWidth / 2) / z), cy = Math.round((w.scrollTop + w.clientHeight / 2) / z);
+  const g = Math.max(0, Math.round(cx / 16) * 16);
+  let kind, i;
+  if (what === "door") { kind = "exits"; marksData.exits.push(["door", g, 16]); }
+  else if (what === "pipe-exit") { kind = "exits"; marksData.exits.push(["pipe", g, 32]); }
+  else if (what === "pipe") { kind = "pipes"; marksData.pipes.push([g, 32]); }
+  else if (what === "net") { kind = "nets"; marksData.nets.push([cx - 32, cx + 32, cy]); }
+  else { kind = "grinder_line"; marksData.grinder_line = [cx - 64, cx + 64, cy]; }
+  i = kind === "grinder_line" ? 0 : marksData[kind].length - 1;
+  markChanged(kind, i);
+}
+document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => addMark(b.dataset.add));
+$("marksOn").onchange = draw;
+function moveMark(d, mx, my, free) {   // dragging: d = {kind, i, ox, oy, orig}
+  const dx = mx - d.ox, dy = my - d.oy, m = d.kind === "grinder_line" ? marksData.grinder_line : marksData[d.kind][d.i], o = d.orig;
+  const snapX = v => free ? Math.round(v) : Math.round(v / 16) * 16;
+  if (d.kind === "exits") m[1] = Math.max(0, snapX(o[1] + dx));
+  else if (d.kind === "pipes") m[0] = Math.max(0, snapX(o[0] + dx));
+  else { const sx = Math.round(dx); m[0] = Math.max(0, o[0] + sx); m[1] = o[1] + sx; m[2] = Math.round(o[2] + dy); }
 }
 
 // SMW: the background behind the map (its first frame). It's lined up with the
@@ -763,6 +907,14 @@ map.addEventListener("mousedown", e => {
     sky = at(Math.floor(mx), Math.floor(my)); pickingSky = false; $("pickSky").classList.remove("on");
     showSky(); setDirty(true); draw(); return;
   }
+  const mk = markAt(mx, my);
+  if (mk) {
+    selMark = mk;
+    const cur_ = mk.kind === "grinder_line" ? marksData.grinder_line : marksData[mk.kind][mk.i];
+    drag = { mark: { ...mk, ox: mx, oy: my, orig: [...cur_] }, moved: false };
+    draw(); markList(); return;
+  }
+  if (selMark) { selMark = null; markList(); }
   // topmost box under the cursor, the selected one first
   const order = [sel, ...pieces.map((_, i) => i).reverse()].filter(i => i >= 0);
   const hit = order.find(i => { const p = pieces[i]; return mx >= p.x && mx < p.x + W && my >= p.top && my < p.top + H; });
@@ -772,6 +924,11 @@ map.addEventListener("mousedown", e => {
 });
 window.addEventListener("mousemove", e => {
   if (!drag) return;
+  if (drag.mark) {
+    const z = zoom(), r = map.getBoundingClientRect();
+    moveMark(drag.mark, (e.clientX - r.left) / z, (e.clientY - r.top) / z, e.altKey);
+    drag.moved = true; draw(); return;
+  }
   const z = zoom(), r = map.getBoundingClientRect(), p = pieces[drag.i];
   const nx = Math.round((e.clientX - r.left) / z - drag.dx), ny = Math.round((e.clientY - r.top) / z - drag.dy);
   p.x = tileX(nx); p.top = Math.max(0, Math.min(img.height - H, ny));
@@ -779,6 +936,7 @@ window.addEventListener("mousemove", e => {
 });
 window.addEventListener("mouseup", e => {
   if (!drag) return;
+  if (drag.mark) { if (drag.moved) setDirty(true); drag = null; draw(); markList(); return; }
   const p = pieces[drag.i];
   if (drag.moved) { if ($("snap").checked && !e.altKey) snap(p); setDirty(true); }
   drag = null; draw(); list();
@@ -809,7 +967,8 @@ $("add").onclick = () => {
 };
 window.addEventListener("keydown", e => {
   if (!img || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
-  const p = pieces[sel];
+  if (selMark && (e.key === "Delete" || e.key === "Backspace")) { removeMark(selMark.kind, selMark.i); e.preventDefault(); return; }
+  const p = selMark ? null : pieces[sel];
   const step = e.shiftKey ? 8 : 1;
   const moves = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
   if (p && moves[e.key]) {
@@ -878,7 +1037,8 @@ async function save() {
   if (!cur) return;
   if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
   const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky,
-                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, moving: p.moving, tide: p.tide, ...p.rest }]) };
+                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, moving: p.moving, tide: p.tide, ...p.rest }]),
+                 marks: { exits: marksData.exits, pipes: marksData.pipes, nets: marksData.nets, grinder_line: marksData.grinder_line } };
   const r = await (await fetch("api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }
   setDirty(false);
