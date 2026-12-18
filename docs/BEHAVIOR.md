@@ -218,7 +218,8 @@ and where the board differs on purpose.
     `underwater`, `slippery` (ice on every scene's floor), `outlines`
     (`"teal"`: SMB3's dark-area enemy colors, every scene),
     and `erase` (map boxes `[x0, y0, x1, y1]` whose black pixels become sky, for
-    things the window cuts off, like palm trunks whose fronds sit above it).
+    things the window cuts off, like palm trunks whose fronds sit above it; a display tall
+    enough to show the rows above has them whole).
   - `games`: each game's `cast` (characters from `characters.json`), and its
     own items (1-up, star, bubble, SMB3's splash and spray).
   - **The game catalog** (`games.example.json`; your own `games.json`, not committed,

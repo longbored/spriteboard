@@ -18,7 +18,10 @@ it (spriteboard/panel.py), so every scene is built with the 32 rows above "top" 
 as there are ("above": fewer under the top of the map, or of an SMB1 map's 240 px band, as what's
 over that is another room). Everything about the scene (its background, whether it's under water,
 which colors stand for which) is still told from the 32 rows picked, so those come out the same
-whatever is over them; a tile up there that's on no sheet is left empty.
+whatever is over them. Up there, a tile on no sheet is redrawn or cut from the map like any other
+in SMB3 and SMW (the build names SMB3's: look that none is a label drawn on the map), and left
+empty in SMB1; and over a scene on the sea's bottom there's only water, the surface left out, as
+he's under water all the way up there.
 
 The two tilesets are laid out differently:
 - SMB1's has tidy 16x16 cells on a plain background, so the tool lists the cells.
@@ -109,6 +112,34 @@ def rows_above(top, band=0):
     """How many rows there are over a scene's "top", of the ABOVE wanted: down to the top of its map, or of
     the band of it that starts at `band`."""
     return min(ABOVE, top - band)
+
+
+def water_from(m_img, level, row, top, above, gy0, sky):
+    """The first of the map's tile rows over a scene to draw as it is: gy0, but over one on the sea's
+    bottom (under water, no sky in its own 32 rows) the first under the surface. Any over
+    that are drawn as that one, so there's no sky in the `above` rows for his bubbles to rise through."""
+    says = {**level, **(row[1] if len(row) > 1 else {})}
+    if (
+        says.get("surface") is not None
+        or says.get("waterfall")
+        or (m_img[top : top + H] == sky).any()
+    ):
+        return gy0
+    with_sky = [
+        ty
+        for ty in range(gy0, top - 15, 16)
+        if (m_img[max(ty, top - above) : ty + 16] == sky).any()
+    ]
+    return max(with_sky) + 16 if with_sky else gy0
+
+
+def erased(level, x, top):
+    """A level's "erase" boxes in a scene's own 32 rows, from its top left corner."""
+    return [
+        [x0 - x, y0 - top, x1 - x, y1 - top]
+        for x0, y0, x1, y1 in level.get("erase", [])
+        if x0 < x + W and x1 >= x and y0 < top + H and y1 >= top
+    ]
 
 
 def bg_span(level, facts, bg):
@@ -853,7 +884,7 @@ def main():
     finders = {}
     tiles, cache, missing = [], {}, 0
     picked = {}  # the tiles in some scene's own 32 rows (a dict: in order), not only over one's
-    missing_above = {}  # each game's tiles over its scenes that are on no sheet
+    missing_above = {}  # the tiles only over a scene that are on no sheet, and where one is
 
     # Pass 1: every scene tile and the tileset spots that could draw it.
     for level in theme["levels"]:
@@ -866,11 +897,13 @@ def main():
             finders[game_name] = (Cells if game["method"] == "cells" else Search)(ts, game)
             print(f"{game_name}: tileset loaded")
         finder = finders[game_name]
-        m_img = rgb(open_sheet(level["sheet"])).copy()
+        whole = rgb(open_sheet(level["sheet"]))
+        m_img = whole.copy()
         sky = pack(level["sky"])
         # "erase": map boxes [x0, y0, x1, y1] (inclusive) whose black outline pixels
         # become sky, for things a 32-row window would cut off (palm trunks without
-        # their fronds read as bare black poles).
+        # their fronds read as bare black poles). The scene is told from what's left, but its
+        # tiles are whole: the board erases the boxes, where it doesn't show the rows over them.
         for x0, y0, x1, y1 in level.get("erase", []):
             box = m_img[y0 : y1 + 1, x0 : x1 + 1]
             box[box.sum(axis=2) == 0] = level["sky"]
@@ -892,21 +925,28 @@ def main():
             if wet:
                 bg = 0
             gx0, gy0 = x // 16 * 16, band + (top - above - band) // 16 * 16
+            first = (
+                water_from(codes(m_img[:, x : x + W]), level, row, top, above, gy0, sky)
+                if wet
+                else gy0
+            )
             grid = []
-            for ty in range(gy0, top + H, 16):
+            for ty in (max(ty, first) for ty in range(gy0, top + H, 16)):
                 line = []
                 for tx in range(gx0, x + W, 16):
-                    mt = codes(m_img[ty : ty + 16, tx : tx + 16])
+                    mt = codes(whole[ty : ty + 16, tx : tx + 16])
+                    # (one the erasing changes has no say, like what's over the scene)
+                    own = ty + 16 > top and (mt == codes(m_img[ty : ty + 16, tx : tx + 16])).all()
                     if (mt == bg).all():
                         line.append(None)
                         continue
                     key = (game_name, mt.tobytes(), bg)
                     if key not in cache:
                         cache[key] = finder.find(mt, bg)
-                    if ty + 16 <= top:  # over the scene: one that isn't found is just left out
+                    if not own:
                         if not cache[key]:
-                            missing_above[game_name] = missing_above.get(game_name, 0) + 1
-                        line.append(key if cache[key] else None)
+                            missing_above.setdefault(key, f"{level['name']} x={x} ({tx},{ty})")
+                        line.append(key if cache[key] or "extra" in game else None)
                         continue
                     if key not in picked:
                         picked[key] = True
@@ -926,7 +966,11 @@ def main():
                 else (sky != pack(WATER) and bool((window == pack(WATER)).sum() > W * H // 4))
             )
             tiles.append(
-                (game_name, level["name"], x, top, above, x - gx0, top - gy0, bg, underwater, grid)
+                (
+                    (game_name, level["name"], x, top, above, x - gx0, top - gy0, bg, underwater),
+                    erased(level, x, top),
+                    grid,
+                )
             )
 
     # Each game's palette: which tileset color each map color is, voted on by
@@ -953,11 +997,11 @@ def main():
 
     # Tiles the sheet couldn't give: redrawn from the map in the sheet's colors.
     extras = {}
-    for key in picked:
+    for key in [*picked, *(k for k in cache if k not in picked)]:  # (the scenes' own first)
         game_name, raw, bg = key
         if cache[key] or "extra" not in GAMES[game_name]:
             continue
-        known = learned.get(game_name, {})
+        known = (learned if key in picked else learned_above).get(game_name, {})
         m = np.frombuffer(raw, dtype=np.int64).reshape(16, 16)
         pixels = [
             (0, 0, 0, 0) if v == bg else (*unpack(known.get(int(v), int(v))), 255)
@@ -1011,7 +1055,7 @@ def main():
 
     # Pass 2: write them out.
     scenes = []
-    for game_name, name, x, top, above, dx, dy, bg, underwater, grid in tiles:
+    for (game_name, name, x, top, above, dx, dy, bg, underwater), boxes, grid in tiles:
         scenes.append(
             {
                 "level": name,
@@ -1023,6 +1067,7 @@ def main():
                 "dy": dy,
                 "background": "black" if bg == 0 else "sky",
                 "underwater": underwater,
+                **({"erase": boxes} if boxes else {}),
                 "grid": [[cell(k) if k else None for k in line] for line in grid],
             }
         )
@@ -1040,9 +1085,9 @@ def main():
     }
     (SPRITES / "scenes.json").write_text(json.dumps(out, separators=(",", ":")) + "\n")
     print(f"{len(scenes)} scenes, {len(cache)} distinct tiles, {missing} tiles without a match")
-    if missing_above:
-        left = ", ".join(f"{n} in {g}" for g, n in missing_above.items())
-        print(f"over the scenes, left empty (on no sheet): {left}")
+    for (game_name, *_), where in missing_above.items():
+        done = "redrawn from the map" if "extra" in GAMES[game_name] else "left empty"
+        print(f"  only over {where}: on no sheet, {done}")
 
 
 if __name__ == "__main__":

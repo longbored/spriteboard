@@ -90,7 +90,8 @@ At run time the board looks each position up on the tileset and pastes the tile 
 A 64 px tall panel shows the 32 rows of the map over a scene too, so the build takes
 those as well: `above` in `scenes.json` says how many there are (fewer near the top of a
 map, or of an SMB1 map's 240 px band, which is a room of its own). The panel's rows past them
-are sky, or black in a scene on black. Everything else about a scene is told from its own 64x32,
+are sky, or black in a scene on black. Over a scene on the sea's bottom it's water
+all the way up, with no surface. Everything else about a scene is told from its own 64x32,
 so a 32 px tall panel shows the same whatever is over it.
 
 Why tiles and not a copy of the map:
@@ -107,8 +108,8 @@ and finds where each cell sits on a tileset sheet. SMB1 and SMB3 are matched by
 pattern, since their colors differ. If a cell isn't on any sheet, what happens
 depends on the game. SMW tries a few colors swapped, then 8x8 quarters, then cuts
 the cell from the map. SMB3 redraws it from the map in the sheet's colors. SMB1
-leaves it empty and prints a note (often a label drawn on the map). Over a scene, only
-SMW cuts one from the map; in SMB1 and SMB3 it's left empty, and the build says how many were.
+leaves it empty and prints a note (often a label drawn on the map). The build
+names the ones it only found over a scene: if one SMB3 redraws is a label, pick the scene elsewhere.
 
 To fix a miss, get the missing tileset sheet in place (the Sheets tab, or
 `sheets.json`) and build again. There's no key to add a tile by hand.

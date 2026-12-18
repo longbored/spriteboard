@@ -79,6 +79,16 @@ def test_an_older_build_has_nothing_over_it(tall):
     assert img.getpixel((0, 31)) == CLEAR and img.getpixel((0, 32)) == (*GREEN, 255)
 
 
+def test_what_the_panels_top_cuts_off_is_erased(high):
+    """A palm's trunk, with its fronds in the rows over the scene: there where those are."""
+    row = [{"fill": [0, 0, 0]}, {"fill": list(GREEN)}, None, None]
+    sc = scene([[None] * 4, [None] * 4, row, row], above=32, dy=32, erase=[[7, -4, 24, 20]])
+    img = drawn(sc)
+    assert img.getpixel((7, high)) == (BLACK if high else CLEAR)
+    assert img.getpixel((6, high)) == img.getpixel((7, high + 21)) == BLACK
+    assert img.getpixel((20, high)) == (*GREEN, 255)
+
+
 def test_smw_backgrounds_have_their_rows_over_it(high):
     """A cell of the atlas is 64x64 where the scene has an "above", 64x32 in an older build."""
     atlas = Image.new("RGBA", (64, 64), RED)
@@ -161,3 +171,23 @@ def test_how_many_rows_the_build_finds_over_a_scene():
     assert build_scenes.rows_above(100) == 32
     assert build_scenes.rows_above(8) == 8
     assert build_scenes.rows_above(250, 240) == 10
+
+
+def test_the_build_leaves_the_waters_surface_out_over_the_seabed():
+    np = pytest.importorskip("numpy")
+    import build_scenes
+
+    sky, water = 1, 2
+    level_map = np.full((160, 64), water)
+    level_map[:50] = sky  # (the surface is in the tile row at 48)
+
+    def first(top, level=None, row=()):
+        gy0 = (top - 32) // 16 * 16
+        return build_scenes.water_from(level_map, level or {}, row, top, 32, gy0, sky)
+
+    assert first(80) == 64
+    assert first(100) == 64  # (none over it has any sky)
+    assert first(80, {"surface": 12}) == 48  # wading: it's all there
+    assert first(80, {}, [80, {"waterfall": True}]) == 48
+    assert first(82) == 48  # its tiles' row is, but the sky in it isn't
+    assert first(40) == 0  # the surface is in view

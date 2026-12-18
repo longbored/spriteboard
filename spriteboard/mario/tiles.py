@@ -164,6 +164,12 @@ def from_tiles(tiles, sc, sheet, black=None, see_through=(TILE_CLEAR,), water_st
                 big.paste(cut(cell[0], cell[1], 16, cell[2] if len(cell) > 2 else {}), at)
     out = Image.new("RGBA", (W, H), nothing)
     out.paste(big.crop((sc["dx"], y0, sc["dx"] + W, y1)), (0, ABOVE - above))
+    if not ABOVE:  # (what would be cut off by the panel's top: a palm's trunk with no fronds)
+        for x0, y0, x1, y1 in sc.get("erase", []):
+            for x in range(max(x0, 0), min(x1 + 1, W)):
+                for y in range(max(y0, 0), min(y1 + 1, H)):
+                    if out.getpixel((x, y)) == (0, 0, 0, 255):
+                        out.putpixel((x, y), nothing)
     return out
 
 
