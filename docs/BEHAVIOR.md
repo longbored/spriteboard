@@ -255,6 +255,9 @@ and the picker share:
   frames with the arches showing through their placeholder (`under` in
   `tools/smw.py`). It's Ludwig's boss room's and no other's: the game draws it with
   sprites there, not as a level's background.
+  It's kept where the game has it, so a 32 px tall panel shows only a few bricks over
+  the floor; the torches (48 px up) and arches show on a taller display. That room's map
+  is painted on solid black: its all-black tiles are taken for see-through (`ON_BLACK`).
   Each has an id (`S00`... still, `A0`... animated) and a name. The panels'
   labels are only palette swatches, so the names are ours.
 - **Their sky:** every panel's sky is a placeholder teal (0, 132, 132) that

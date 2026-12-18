@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 import site_settings  # (tools/site_settings.py)
+import smw  # (tools/smw.py)
 from PIL import Image
 
 from main import HERE, load_config
@@ -113,7 +114,9 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path == "/scenes" or url.path.startswith("/scenes/"):
             return self._picker("do_GET")
         if url.path.startswith("/sheets/"):  # a sprite sheet, by its ID, for the Sprites tab
-            return self._png(find_sheet(unquote(url.path[len("/sheets/") :])))
+            sheet = unquote(url.path[len("/sheets/") :])
+            path = find_sheet(sheet)
+            return self._png(path and smw.stage_png(sheet, path))
         answer = GETS.get(url.path)
         if answer is not None:
             return answer(self, q)

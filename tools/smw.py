@@ -10,6 +10,7 @@ it's filled with the level's "sky" color, so every SMW scene looks as the
 game draws it.
 """
 
+import io
 import json
 from pathlib import Path
 
@@ -202,6 +203,34 @@ def default_background(world, title, sheet=None):
     if world == "Donut Plains" and "secret" in t:
         return "A2"
     return _WORLD.get(world, "S00")
+
+
+# Stages painted on solid black where the background should show (their art has black in it too,
+# so only what's black for a whole 16 px tile is see-through)
+ON_BLACK = {"smw/stages/ludwigs-castle-boss-room"}
+
+
+def stage_image(sheet, img):
+    """A stage's image, see-through where its background shows."""
+    if sheet not in ON_BLACK:
+        return img
+    a = np.array(img.convert("RGBA"))
+    for y in range(0, a.shape[0], 16):
+        for x in range(0, a.shape[1], 16):
+            tile = a[y : y + 16, x : x + 16]
+            if not tile[..., :3].any():
+                tile[..., 3] = 0
+    return Image.fromarray(a)
+
+
+def stage_png(sheet, path):
+    """Its file, as the studio sends it to a page: PNG bytes, see-through as it's built."""
+    if sheet not in ON_BLACK:
+        return path.read_bytes()
+    buf = io.BytesIO()
+    with Image.open(path) as img:
+        stage_image(sheet, img).save(buf, "PNG")
+    return buf.getvalue()
 
 
 # the game screen, in stage pixels (the background moves with this camera)

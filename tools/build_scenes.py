@@ -641,7 +641,7 @@ def build_smw(theme):
 
     def sheet(name):
         if name not in sheets:
-            sheets[name] = open_sheet(name).convert("RGBA")
+            sheets[name] = smw.stage_image(name, open_sheet(name)).convert("RGBA")
         return sheets[name]
 
     layers = {}

@@ -942,6 +942,16 @@
             ]
         },
         {
+            "name": "SMW #4 Ludwig's Castle (Boss Room)",
+            "level": "smw-4-ludwigs-castle",
+            "sheet": "smw/stages/ludwigs-castle-boss-room",
+            "game": "SMW",
+            "top": 152,
+            "pieces": [
+                [160, 0, 48]
+            ]
+        },
+        {
             "name": "SMW Butter Bridge 1 (1/2)",
             "level": "smw-butter-bridge-1",
             "sheet": "smw/stages/butter-bridge-1-1-2",

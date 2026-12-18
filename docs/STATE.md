@@ -157,11 +157,6 @@ Most important first. What's done is in BEHAVIOR.md and the enemies' notes.
 - **Enemies with no scene to be in:** Para-Goombas in SMW's Donut Plains 4, both
   parachuters in Chocolate Island 5's main part, and SMB3's Cheep-Cheeps in 2-4,
   3-4 and 5-2.
-- **The Arches background** (SMW's A17) and its torches: Ludwig's boss room, and
-  nowhere else. The game draws it there with sprites (SMWDisX `ProcM7BossObjBG`;
-  Morton's and Roy's room has wooden boards instead). The torches hang 48 px over
-  the floor, so a 32 px panel in the true place shows only a few bricks. The
-  room's map is painted on solid black, which would have to be see-through.
 
 ### Bigger displays, later
 

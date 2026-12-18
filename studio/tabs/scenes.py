@@ -382,10 +382,11 @@ class Handler(SimpleHTTPRequestHandler):
         elif path == "/api/tiles":  # an SMW stage's animated tiles
             self._json(stage_tiles(parse_qs(urlparse(self.path).query).get("sheet", [""])[0]))
         elif path.startswith("/sprites/"):  # a sheet, by its ID
-            f = find_sheet(path[len("/sprites/") :])
+            sheet = path[len("/sprites/") :]
+            f = find_sheet(sheet)
             if f is None:
                 return self.send_error(404)
-            body = f.read_bytes()
+            body = smw.stage_png(sheet, f)
             self.send_response(200)
             self.send_header("Content-Type", "image/png")
             self.send_header("Content-Length", str(len(body)))
