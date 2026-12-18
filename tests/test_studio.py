@@ -12,11 +12,14 @@ import urllib.request
 
 import pytest
 import sheet_mapper
+import site_settings
 from blank import blank_theme
 
 from spriteboard.mario import scene as scenes
 from spriteboard.mario.director import Director
 from studio import server as studio
+from studio.board import FPS
+from studio.settings_page import SettingsPage
 
 
 class Client:
@@ -48,7 +51,7 @@ class Client:
 
     def play(self, seconds):
         """Run the board on this long (of its own time): the last frame's readout."""
-        frames = round(seconds * studio.FPS / 8)
+        frames = round(seconds * FPS / 8)
         while frames > 0:
             n = min(frames, 40)
             info = self.get(f"/api/frames?n={n}&skip=8")["frames"][-1]["info"]
@@ -63,9 +66,9 @@ def serve(repo, tmp_path):
 
     def start():
         studio.Handler.board = studio.Board({})
-        studio.Handler.config_path = tmp_path / "config.json"
-        studio.Handler.env_path = tmp_path / ".env"
-        studio.Handler.mock_commands = True
+        studio.Handler.settings = SettingsPage(
+            site_settings, tmp_path / "config.json", tmp_path / ".env", mock=True
+        )
         server = studio.Server(("127.0.0.1", 0), studio.Handler)
         threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
         servers.append(server)
@@ -182,6 +185,12 @@ def test_a_change_missing_what_it_needs_says_so_and_changes_nothing(bare, repo, 
     assert files(repo) == before
 
 
+@pytest.mark.parametrize("path", CHANGES)
+def test_a_change_that_isnt_json_says_so(bare, path):
+    status, out = bare.ask(path, b"not JSON")
+    assert status == 400 and "Expecting value" in out["error"]
+
+
 def test_a_change_to_nowhere(bare):
     assert bare.ask("/api/nothing", {}) == (404, {"error": "not found"})
 
@@ -244,7 +253,7 @@ CHANGE = {"env": {"PI_HOST": "pi.example"}}
 @pytest.mark.parametrize("path", ["/api/settings/save", "/api/settings/run"])
 def test_settings_refuses_another_sites_page(bare, path, headers):
     assert bare.ask(path, {**CHANGE, "action": "deploy"}, **headers)[0] == 403
-    assert not studio.Handler.env_path.exists()
+    assert not studio.Handler.settings.env_path.exists()
 
 
 def test_settings_are_saved(bare):
@@ -264,6 +273,11 @@ def test_settings_that_wont_do(bare, data):
     assert status == 400 and out["error"]
 
 
+def test_settings_opened_by_another_name_cant_change_anything(bare):
+    status, out = bare.ask("/api/settings/save", CHANGE, **OURS, Host="pi.example.com")
+    assert status == 403 and "isn't this machine's" in out["error"]
+
+
 def test_a_deploy_then_a_restart(bare):
     bare.ask(
         "/api/settings/save", {"env": {"PI_HOST": "pi.example", "SPRITEBOARD_MODE": "dev"}}, **OURS
@@ -278,7 +292,7 @@ def test_one_deploy_at_a_time(bare):
     bare.ask(
         "/api/settings/save", {"env": {"PI_HOST": "pi.example", "SPRITEBOARD_MODE": "dev"}}, **OURS
     )
-    with studio.Handler.running:
+    with studio.Handler.settings.running:
         status, out = bare.ask("/api/settings/run", {"action": "restart"}, **OURS)
     assert status == 409 and "still going" in out["error"]
 
@@ -289,7 +303,7 @@ def test_one_deploy_at_a_time(bare):
 def test_the_panels_frames(live):
     live.do("time", time="2026-01-01T09:05:00")
     out = live.get("/api/frames?n=3&skip=2")
-    assert (out["w"], out["h"], out["fps"], len(out["frames"])) == (64, 32, studio.FPS, 3)
+    assert (out["w"], out["h"], out["fps"], len(out["frames"])) == (64, 32, FPS, 3)
     assert all(len(base64.b64decode(f["px"])) == 64 * 32 * 3 for f in out["frames"])
     info = out["frames"][-1]["info"]
     assert (info["frame"], info["shown"]) == (6, "09:05")
@@ -337,6 +351,11 @@ def test_sending_an_enemy(live):
     live.do("spawn", kind="smw_b")  # (at once, or when he's standing still)
     assert live.play(4)["enemy"] == "smw_b"
     assert "still on" in live.do("spawn", kind="smw_a")["note"]
+
+
+def test_an_enemy_that_cant_come(live):
+    live.do("auto", on=False)
+    assert live.do("spawn", kind="nobody")["note"] == "nobody can't come in right now"
 
 
 def test_the_time(live):
@@ -418,6 +437,13 @@ def test_moving_the_board_by_hand_stops_a_tour(live):
     tour(live, mode="scenes")
     state = live.do("goto", scene=1)
     assert state["tour"]["stopped"] and "you moved the board" in state["note"]
+
+
+def test_changing_the_games_stops_a_tour(live):
+    tour(live, mode="scenes")
+    state = live.do("games", games=["SMW"])
+    assert state["tour"]["stopped"] and "the games in the mix changed" in state["note"]
+    assert state["games"] == ["SMW"]
 
 
 def test_a_scene_that_breaks_is_noted_and_the_tour_goes_on(live, monkeypatch):

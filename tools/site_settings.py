@@ -365,7 +365,7 @@ def deploy_excludes(env):
 
 def after_deploy(env, at, path, ssh):
     """DEPLOY_AFTER, run over ssh in the board's folder; None when it isn't set. It's a
-    shell command on the Pi by design: only this machine can set it (see studio/server.py)."""
+    shell command on the Pi by design: only this machine can set it (see studio/settings_page.py)."""
     cmd = env.get("DEPLOY_AFTER", "").strip()
     if not cmd:
         return None

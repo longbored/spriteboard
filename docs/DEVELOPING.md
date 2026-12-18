@@ -11,7 +11,11 @@ things stand.
 | `main.py` | Entry point: panel or emulator, clock, main loop |
 | `demo.py` | Test program: every scene numbered, every enemy's defeat |
 | `studio.py`, `studio/` | The studio: a local web app to watch and steer the board (Live), pick scenes (Scenes), place frames (Sprites), say which file is which sheet (Sheets), arrange each game and browse its images (Games), tune each game (Moves), and set up, deploy and restart the board (Settings, the gear) |
-| `studio/server.py` | The board the studio runs, and what it answers to each tab (`studio.py` starts it) |
+| `studio/server.py` | What the studio answers to each tab, by address (`studio.py` starts it) |
+| `studio/board.py` | The board the studio runs: the scene, its clock, and the Live tab's controls |
+| `studio/listing.py` | What the tabs list from the scene: its scenes in order, where each enemy comes in, the 1-ups |
+| `studio/settings_page.py` | The Settings page: who may change things, saving, deploying and restarting (with `tools/site_settings.py`) |
+| `studio/impact.py` | Runs `tools/impact.py` for the Moves and Sprites tabs |
 | `studio/tour.py` | The Live tab's tour: each scene or enemy in turn, audited |
 | `studio/web/` | The studio's pages, scripts and styles: all a browser is given |
 | `spriteboard/sprites.py` | `Sprite`: an image, drawn as it is or mirrored |
