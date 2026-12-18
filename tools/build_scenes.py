@@ -13,6 +13,13 @@ a color). The maps and the tilesets come from different emulator palettes, so
 colors aren't compared exactly; when a pattern appears in several palettes
 (overworld, underground, castle...), the closest colors win.
 
+A scene is picked as 64x32 (its "x" and "top"), but a taller panel shows more of the map over
+it (spriteboard/panel.py), so every scene is built with the 32 rows above "top" too, or as many
+as there are ("above": fewer under the top of the map, or of an SMB1 map's 240 px band, as what's
+over that is another room). Everything about the scene (its background, whether it's under water,
+which colors stand for which) is still told from the 32 rows picked, so those come out the same
+whatever is over them; a tile up there that's on no sheet is left empty.
+
 The two tilesets are laid out differently:
 - SMB1's has tidy 16x16 cells on a plain background, so the tool lists the cells.
 - SMB3's packs tiles into columns with notes between them, so the tool searches
@@ -34,7 +41,8 @@ colors swapped and a pixel or two set (SMWTiles.near), else in 8x8 quarters
 (SMWTiles.quarters); one on none even so is cut from the stage into
 SMW/scene-tiles.png (today there are none). The animated tiles in view are
 listed for the board to cycle (smw.TILE_ANIMS), and the background window
-(every frame, if it's animated) is cut into SMW/scenes.png. A water overlay (a moving part with a
+(every frame, if it's animated; 64x64, its lower half behind the 32 rows picked) is cut into
+SMW/scenes.png. A water overlay (a moving part with a
 "drift") isn't cut into the tiles: its 16 px repeating column goes into SMW/scene-water.png, and the
 scene's "water" says where, for the board to draw.
 """
@@ -54,7 +62,9 @@ from spriteboard.sheets import open_sheet, sheet_ids, sheet_map, sheet_path
 
 HERE = Path(__file__).resolve().parent.parent
 SPRITES = HERE / "spriteboard" / "sprites"
-W, H = 64, 32
+W, H = 64, 32  # a scene as it's picked
+ABOVE = 32  # the rows over it built too, for a taller panel
+BAND = 240  # SMB1 maps stack bands this tall, each a room of its own
 WATER = (32, 56, 236)  # SMB1 maps' underwater blue
 
 GAMES = {
@@ -93,6 +103,12 @@ def piece_facts(level, x, row):
     it sits), else its level's."""
     top = row[0] if row else level["top"]
     return LEVELS.facts(level, x, top, row[1] if len(row) > 1 else {})
+
+
+def rows_above(top, band=0):
+    """How many rows there are over a scene's "top", of the ABOVE wanted: down to the top of its map, or of
+    the band of it that starts at `band`."""
+    return min(ABOVE, top - band)
 
 
 def bg_span(level, facts, bg):
@@ -549,8 +565,8 @@ class SMWTiles:
 
 def build_smw(theme):
     """SMW scenes: each one's stage window as a grid of sheet tiles (SMWTiles; the
-    rest cut into SMW_EXTRA), and its background window(s) in SMW_ATLAS (64x32
-    each, 16 to a row)."""
+    rest cut into SMW_EXTRA), and its background window(s) in SMW_ATLAS (64x64
+    each, 16 to a row: the 32 rows over the scene's, and its own)."""
     bgs, cells, scenes, sheets, found = smw.backgrounds(), [], [], {}, {}
     tiles = np.asarray(open_sheet(smw.TILES).convert("RGB"))
     lookup, looked, extra = SMWTiles(), {}, {}
@@ -579,13 +595,13 @@ def build_smw(theme):
         return waters[part["sheet"]][0]
 
     def bg_window(bg, frame, bx, by, fill, behind=None):
-        """64x32 of a background panel from (bx, by), wrapping around across and
-        down; its placeholder sky filled with `fill` (the level's sky color)."""
+        """64x64 of a background panel, the scene's 32 rows from (bx, by) and the 32 over
+        them, wrapping around across and down; its placeholder sky filled with `fill` (the level's sky color)."""
         _x, _y, w, h = frame
         # (with what's under it: the Arches' flames)
         panel = smw.panel(sheet(bg["sheet"]), bg, frame)
-        out = Image.new("RGBA", (W, H))
-        for oy in range(-by, H, h):
+        out = Image.new("RGBA", (W, ABOVE + H))
+        for oy in range(-((by - ABOVE) % h), ABOVE + H, h):
             for ox in range(-bx, W, w):
                 out.paste(panel, (ox, oy))
         a = np.array(out)
@@ -597,16 +613,16 @@ def build_smw(theme):
         return Image.fromarray(a)
 
     def fish_band(top):
-        """The fish layer's 512x32 band at stage rows top..top+32 (it repeats every
-        512 down, lying on the level), or None if no fish are in it."""
+        """The fish layer's 512x64 band at stage rows top-32..top+32 (it repeats every
+        512 down, lying on the level), or None if no fish are in the scene's own 32."""
         x, y, w, h = bgs[smw.FISH]["frames"][0]
         panel = sheet(bgs[smw.FISH]["sheet"]).crop((x, y, x + w, y + h))
-        band = Image.new("RGBA", (w, H))
-        for oy in range(-(top % h), H, h):
+        band = Image.new("RGBA", (w, ABOVE + H))
+        for oy in range(-((top - ABOVE) % h), ABOVE + H, h):
             band.paste(panel, (0, oy))
         a = np.array(band)
         a[np.all(a[..., :3] == smw.PLACEHOLDER, axis=2)] = 0
-        return Image.fromarray(a) if a[..., 3].any() else None
+        return Image.fromarray(a) if a[ABOVE:, :, 3].any() else None
 
     for level in theme["levels"]:
         if level.get("game") != "SMW":
@@ -620,7 +636,7 @@ def build_smw(theme):
         grids, votes = [], {}
         for x, _lo, _hi, *row in level["pieces"]:
             top = row[0] if row else level["top"]
-            gx0, gy0 = x // 16 * 16, top // 16 * 16
+            gx0, gy0 = x // 16 * 16, (top - rows_above(top)) // 16 * 16
             grid = []
             for ty in range(gy0, top + H, 16):
                 line = []
@@ -643,7 +659,7 @@ def build_smw(theme):
                             looked[k] = (
                                 ("sheet", hits) if hits else ("quarters", lookup.quarters(t))
                             )
-                    if looked[k][0] == "sheet":
+                    if looked[k][0] == "sheet" and ty + 16 > top:  # (what's over it has no say)
                         for name in looked[k][1]:
                             votes[name] = votes.get(name, 0) + 1
                     line.append((k, tx, ty))
@@ -699,7 +715,7 @@ def build_smw(theme):
                 if ax - x < W
                 and ay - top < H
                 and ax - x + smw.TILE_ANIMS[name][0][2] > 0
-                and ay - top + smw.TILE_ANIMS[name][0][3] > 0
+                and ay - top + smw.TILE_ANIMS[name][0][3] > -rows_above(top)
             ]
             # its background, sky and nudge: its own, its area's, its map image's (the catalog's "sheets")
             facts = piece_facts(level, x, row)
@@ -714,15 +730,18 @@ def build_smw(theme):
             # into the stage's tiles)
             if moving:
                 if moving[1] == "behind":
-                    behind = layer_window(layer(moving[0]), x, top, W, H, moving[2], moving[3])
+                    behind = layer_window(
+                        layer(moving[0]), x, top - ABOVE, W, ABOVE + H, moving[2], moving[3]
+                    )
                 else:
                     front = (layer(moving[0]), moving[2], moving[3])
             refs = []
             for im in [bg_window(bg, f, bx, by, tuple(facts["sky"]), behind) for f in bg["frames"]]:
-                refs.append([len(cells) % 16 * W, len(cells) // 16 * H])
+                refs.append([len(cells) % 16 * W, len(cells) // 16 * (ABOVE + H)])
                 cells.append(im)
 
-            # the scene's "tileset": the sheet most of its tiles are on (those don't name it)
+            # the scene's "tileset": the sheet most of its own tiles are on, not those over it
+            # (tiles on it don't name it)
             def put(item, front=front, cell=cell, st_rgba=st_rgba):
                 """A cell of the grid; a tile the moving part (in front) covers is cut from the stage with the part over it."""
                 if item is None or front is None:
@@ -739,7 +758,8 @@ def build_smw(theme):
                 return [16 * extra[key][0], 0, {"sheet": SMW_EXTRA}]
 
             grid = [[put(item) for item in line] for line in grid]
-            used = [c[2]["sheet"] for line in grid for c in line if isinstance(c, list)]
+            own = grid[(top - gy0) // 16 :]
+            used = [c[2]["sheet"] for line in own for c in line if isinstance(c, list)]
             main = max(SMW_SHEETS, key=used.count)
             for c in (
                 c for line in grid for c in line if isinstance(c, list) and c[2]["sheet"] == main
@@ -754,6 +774,7 @@ def build_smw(theme):
                     "image": SMW_ATLAS,
                     "x": x,
                     "top": top,
+                    "above": rows_above(top),
                     "tileset": main,
                     "dx": x - gx0,
                     "dy": top - gy0,
@@ -783,15 +804,15 @@ def build_smw(theme):
                 if band is not None:  # the fish across the whole layer, 8 cells wide
                     refs = []
                     for c in range(band.width // W):
-                        refs.append([len(cells) % 16 * W, len(cells) // 16 * H])
-                        cells.append(band.crop((c * W, 0, c * W + W, H)))
+                        refs.append([len(cells) % 16 * W, len(cells) // 16 * (ABOVE + H)])
+                        cells.append(band.crop((c * W, 0, c * W + W, ABOVE + H)))
                     scenes[-1].update(drift=refs, drift_speed=-smw.FISH_DRIFT)
             if anims:
                 scenes[-1].update(anims=anims, fg_fps=smw.TILE_FPS)
     if cells:
-        atlas = Image.new("RGBA", (16 * W, (len(cells) + 15) // 16 * H))
+        atlas = Image.new("RGBA", (16 * W, (len(cells) + 15) // 16 * (ABOVE + H)))
         for i, im in enumerate(cells):
-            atlas.paste(im, (i % 16 * W, i // 16 * H))
+            atlas.paste(im, (i % 16 * W, i // 16 * (ABOVE + H)))
         save(atlas, SMW_ATLAS, optimize=True)
         if waters:
             out = Image.new("RGBA", (16 * len(waters), max(c.shape[0] for _, c in waters.values())))
@@ -831,6 +852,8 @@ def main():
     theme = json.loads((SPRITES / "mario.json").read_text())
     finders = {}
     tiles, cache, missing = [], {}, 0
+    picked = {}  # the tiles in some scene's own 32 rows (a dict: in order), not only over one's
+    missing_above = {}  # each game's tiles over its scenes that are on no sheet
 
     # Pass 1: every scene tile and the tileset spots that could draw it.
     for level in theme["levels"]:
@@ -853,7 +876,8 @@ def main():
             box[box.sum(axis=2) == 0] = level["sky"]
         for x, _lo, _hi, *row in level["pieces"]:
             top = row[0] if row else level["top"]
-            band = top // 240 * 240 if game_name == "SMB1" else 0  # SMB1 maps stack 240 px bands
+            band = top // BAND * BAND if game_name == "SMB1" else 0
+            above = rows_above(top, band)
             window = codes(m_img[top : top + H, x : x + W])
             # The background: sky if any shows; black if that's what fills the scene
             # (underground, castle, night); otherwise it's just covered up (a big hill).
@@ -867,7 +891,7 @@ def main():
             wet = piece_underwater(level, x, row)
             if wet:
                 bg = 0
-            gx0, gy0 = x // 16 * 16, band + (top - band) // 16 * 16
+            gx0, gy0 = x // 16 * 16, band + (top - above - band) // 16 * 16
             grid = []
             for ty in range(gy0, top + H, 16):
                 line = []
@@ -879,6 +903,13 @@ def main():
                     key = (game_name, mt.tobytes(), bg)
                     if key not in cache:
                         cache[key] = finder.find(mt, bg)
+                    if ty + 16 <= top:  # over the scene: one that isn't found is just left out
+                        if not cache[key]:
+                            missing_above[game_name] = missing_above.get(game_name, 0) + 1
+                        line.append(key if cache[key] else None)
+                        continue
+                    if key not in picked:
+                        picked[key] = True
                         if not cache[key] and "extra" not in game:
                             print(
                                 f"  {level['name']} x={x}: map tile ({tx},{ty}) left empty "
@@ -895,27 +926,36 @@ def main():
                 else (sky != pack(WATER) and bool((window == pack(WATER)).sum() > W * H // 4))
             )
             tiles.append(
-                (game_name, level["name"], x, top, x - gx0, top - gy0, bg, underwater, grid)
+                (game_name, level["name"], x, top, above, x - gx0, top - gy0, bg, underwater, grid)
             )
 
     # Each game's palette: which tileset color each map color is, voted on by
     # the closest matches (only trusted where the two colors are alike).
-    learned = {}
-    for (game_name, _, bg), hits in cache.items():
-        if not hits:
-            continue
-        best = min(hits, key=lambda h: sum(distance(c, v) for c, v in h[1].items() if v != bg))
-        for c, v in best[1].items():
-            if v != bg and distance(c, v) < 120:
-                learned.setdefault(game_name, {}).setdefault(v, {}).setdefault(c, 0)
-                learned[game_name][v][c] += 1
-    learned = {g: {v: max(cs, key=cs.get) for v, cs in vs.items()} for g, vs in learned.items()}
+    def learn(keys):
+        votes = {}
+        for key in keys:
+            game_name, _, bg = key
+            if not cache[key]:
+                continue
+            best = min(
+                cache[key], key=lambda h: sum(distance(c, v) for c, v in h[1].items() if v != bg)
+            )
+            for c, v in best[1].items():
+                if v != bg and distance(c, v) < 120:
+                    votes.setdefault(game_name, {}).setdefault(v, {}).setdefault(c, 0)
+                    votes[game_name][v][c] += 1
+        return {g: {v: max(cs, key=cs.get) for v, cs in vs.items()} for g, vs in votes.items()}
+
+    learned = learn(picked)
+    # (what's only over a scene says only what the colors seen nowhere else are, and only to itself)
+    more = learn(k for k in cache if k not in picked)
+    learned_above = {g: {**more.get(g, {}), **learned.get(g, {})} for g in {*more, *learned}}
 
     # Tiles the sheet couldn't give: redrawn from the map in the sheet's colors.
     extras = {}
-    for key, hits in cache.items():
+    for key in picked:
         game_name, raw, bg = key
-        if hits or "extra" not in GAMES[game_name]:
+        if cache[key] or "extra" not in GAMES[game_name]:
             continue
         known = learned.get(game_name, {})
         m = np.frombuffer(raw, dtype=np.int64).reshape(16, 16)
@@ -943,7 +983,7 @@ def main():
         game_name, _, bg = key
         if key in extra_at:
             return extra_at[key]
-        known = learned.get(game_name, {})
+        known = (learned if key in picked else learned_above).get(game_name, {})
 
         def changes(h):
             return {
@@ -971,13 +1011,14 @@ def main():
 
     # Pass 2: write them out.
     scenes = []
-    for game_name, name, x, top, dx, dy, bg, underwater, grid in tiles:
+    for game_name, name, x, top, above, dx, dy, bg, underwater, grid in tiles:
         scenes.append(
             {
                 "level": name,
                 "tileset": GAMES[game_name]["tileset"],
                 "x": x,
                 "top": top,
+                "above": above,
                 "dx": dx,
                 "dy": dy,
                 "background": "black" if bg == 0 else "sky",
@@ -999,6 +1040,9 @@ def main():
     }
     (SPRITES / "scenes.json").write_text(json.dumps(out, separators=(",", ":")) + "\n")
     print(f"{len(scenes)} scenes, {len(cache)} distinct tiles, {missing} tiles without a match")
+    if missing_above:
+        left = ", ".join(f"{n} in {g}" for g, n in missing_above.items())
+        print(f"over the scenes, left empty (on no sheet): {left}")
 
 
 if __name__ == "__main__":

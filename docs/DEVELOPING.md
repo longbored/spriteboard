@@ -188,7 +188,8 @@ in the new class rather than teaching the hero or the scene about it.
 
 ## Adding a level or scene
 
-Use the scene picker (`tools/scene_picker.py`), then `tools/build_scenes.py`;
+Use the scene picker (`tools/scene_picker.py`), then `tools/build_scenes.py` (it builds each
+scene with the 32 rows of the map over it, for a 64 px tall panel);
 see [STUDIO.md](STUDIO.md). The picker sets each scene's water (under water, wading with
 its `"surface"` row, a `"waterfall"`), `"ice"` (all the floor, or stretches
 of the panel) and SMB3's `"outlines": "teal"` (a dark area: `MarioScene.frames_of`

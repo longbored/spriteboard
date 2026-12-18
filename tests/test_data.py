@@ -77,6 +77,15 @@ def test_every_scene_has_been_built():
     assert wanted == built
 
 
+def test_every_scene_has_the_rows_over_it():
+    """(for a taller panel: its grid starts "above" rows over its "top")"""
+    for s in SCENES["scenes"]:
+        where = s["level"], s["x"], s["top"]
+        assert 0 <= s["above"] <= min(32, s["top"]), where
+        assert 0 <= s["dy"] - s["above"] < 16, where
+        assert len(s["grid"]) == -(-(s["dy"] + 32) // 16), where
+
+
 def test_every_character_has_its_sheet_and_a_standing_frame():
     for name, spec in CHARACTERS.items():
         if not name.startswith("_"):

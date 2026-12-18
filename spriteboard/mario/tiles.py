@@ -1,10 +1,16 @@
 """Drawing a scene from its tiles (scenes.json, made by tools/build_scenes.py): its cells off the
 tileset, its steps where they animate, the layers behind and in front of it, and where its
-floor is donut lifts. Also a floating level's water, from the game's own blocks."""
+floor is donut lifts. Also a floating level's water, from the game's own blocks.
+
+A scene's pictures are as tall as this run's panel shows (scene.H): the 32 rows it was picked by
+at the foot and, over them, the ABOVE rows of the map over those. The map hasn't always that many
+(the scene's "above"; none in a scenes.json from before it had one): the rest is as the scene's
+background is, clear or black."""
 
 from PIL import Image, ImageChops
 
-from ..scene import GROUND_Y, H, W
+from ..panel import LEAST_H, MOST_H
+from ..scene import ABOVE, GROUND_Y, H, W
 from ..sheets import _cut
 from ..sprites import Sprite
 from .common import SLOWDOWN, frames
@@ -41,9 +47,15 @@ def scene_art(sc, data, sheet, donut_tiles):
     MissingSheet if a sheet it needs isn't here."""
     if "image" in sc:  # SMW: over its own background, cut whole
         atlas = sheet(sc["image"])
+        # (a cell of the atlas: the scene's 32 rows under the 32 over them, or its own alone)
+        over = MOST_H - LEAST_H if "above" in sc else 0
 
         def cut(xy):
-            return atlas.crop((xy[0], xy[1], xy[0] + W, xy[1] + H))
+            x, y = xy[0], xy[1] + over
+            out = Image.new("RGBA", (W, H))
+            up = min(ABOVE, over)
+            out.paste(atlas.crop((x, y - up, x + W, y + LEAST_H)), (0, ABOVE - up))
+            return out
 
         fg = from_tiles(sheet(sc["tileset"]), sc, sheet, black=False, see_through=())
         steps = animate(fg, sc["anims"], data["tile_anims"], sheet) if "anims" in sc else None
@@ -90,7 +102,7 @@ def scene_art(sc, data, sheet, donut_tiles):
 
 
 def from_tiles(tiles, sc, sheet, black=None, see_through=(TILE_CLEAR,), water_step=0):
-    """A 64x32 scene put together from tileset cells (see tools/build_scenes.py).
+    """A scene put together from tileset cells (see tools/build_scenes.py), W x H.
     A cell is [x, y] or [x, y, {...}] on the tileset (or the "sheet" it names),
     16x16; or (SMW) {"fill": [r, g, b]}, one color, or {"parts": [[dx, dy, x, y,
     {...}], ...]}, 8x8 pieces. black: see-through pixels drawn black, not clear
@@ -131,8 +143,14 @@ def from_tiles(tiles, sc, sheet, black=None, see_through=(TILE_CLEAR,), water_st
                             tile.paste(rows[(y - 2 * water_step) % 8], (qx, qy + y))
         return tile
 
-    big = Image.new("RGBA", (cols * 16, rows * 16), (0, 0, 0, 255 if black else 0))
+    nothing = (0, 0, 0, 255 if black else 0)
+    # the rows of the grid in view: the 32 from "dy", and what there is of the ABOVE over them
+    above = min(ABOVE, sc.get("above", 0))
+    y0, y1 = sc["dy"] - above, sc["dy"] + LEAST_H
+    big = Image.new("RGBA", (cols * 16, rows * 16), nothing)
     for r, line in enumerate(sc["grid"]):
+        if (r + 1) * 16 <= y0:
+            continue
         for c, cell in enumerate(line):
             if not cell:
                 continue
@@ -144,7 +162,9 @@ def from_tiles(tiles, sc, sheet, black=None, see_through=(TILE_CLEAR,), water_st
                     big.paste(cut(x, y, 8, extra[0] if extra else {}), (at[0] + dx, at[1] + dy))
             else:
                 big.paste(cut(cell[0], cell[1], 16, cell[2] if len(cell) > 2 else {}), at)
-    return big.crop((sc["dx"], sc["dy"], sc["dx"] + W, sc["dy"] + H))
+    out = Image.new("RGBA", (W, H), nothing)
+    out.paste(big.crop((sc["dx"], y0, sc["dx"] + W, y1)), (0, ABOVE - above))
+    return out
 
 
 def donut_lifts(sc, tiles):
@@ -152,7 +172,7 @@ def donut_lifts(sc, tiles):
     the stretches of the panel and the top row of the tile, in the row he stands on."""
     out = []
     for r, line in enumerate(sc["grid"]):
-        y = r * 16 - sc["dy"]
+        y = r * 16 - sc["dy"] + ABOVE
         if not GROUND_Y - 2 <= y <= GROUND_Y:  # (its top is the floor's)
             continue
         for c, cell in enumerate(line):
@@ -169,8 +189,14 @@ def donut_lifts(sc, tiles):
 
 def animate(img, anims, table, sheet):
     """The steps of a scene whose stage tiles animate (SMW ?-blocks, coins...):
-    anims [[x, y, name], ...] on the scene, each cycling through table["frames"][name]
-    ([x, y, w, h] on table["sheet"], table["key"] see-through)."""
+    anims [[x, y, name], ...] from the scene's "top" (over it, y is negative), each cycling
+    through table["frames"][name] ([x, y, w, h] on table["sheet"], table["key"] see-through).
+    None if those are all higher than the panel shows."""
+    anims = [
+        (x, y + ABOVE, name) for x, y, name in anims if y + ABOVE + table["frames"][name][0][3] > 0
+    ]
+    if not anims:
+        return None
     src, key = sheet(table["sheet"]).convert("RGB"), tuple(table["key"])
     cuts = {}
     for name in {a[2] for a in anims}:

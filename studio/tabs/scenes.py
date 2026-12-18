@@ -159,6 +159,7 @@ def donut_marks(level_name):
     top], ...] (from scenes.json, the last build; none if it hasn't been built). Read only: the
     lifts come from the tiles ("games" > "donut_tiles" in mario.json)."""
     from spriteboard.mario.tiles import donut_lifts
+    from spriteboard.scene import ABOVE
 
     f = SPRITES / "scenes.json"
     if not f.exists():
@@ -174,7 +175,7 @@ def donut_marks(level_name):
     for sc in _DONUTS["data"]:
         if sc["level"] == level_name:
             for x0, x1, y in donut_lifts(sc, tiles):
-                found.add((sc["x"] + x0, sc["x"] + x1, sc["top"] + y))
+                found.add((sc["x"] + x0, sc["x"] + x1, sc["top"] - ABOVE + y))
     return [list(t) for t in sorted(found)]
 
 

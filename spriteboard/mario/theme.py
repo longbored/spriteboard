@@ -15,6 +15,7 @@ from PIL import Image
 
 from .. import font
 from ..catalog import VARIANTS, Catalog, game_of
+from ..panel import LEAST_H
 from ..scene import ABOVE, H, W
 from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme
 from ..sprites import Sprite
@@ -29,6 +30,7 @@ log = logging.getLogger(__name__)
 THEME_FILE = SPRITES_DIR / "mario.json"
 SCENES_FILE = "scenes.json"  # the scenes as tiles (tools/build_scenes.py), beside the theme's file
 WATER = (32, 56, 236)  # underwater background on the maps
+SMB1_BAND = 240  # SMB1's maps stack bands this tall, each a room of its own
 # what of an enemy's theme entry isn't for the enemy itself (the rest is: its settings, settings.py)
 NOT_SPEC = (
     "frames",
@@ -207,7 +209,7 @@ class Theme:
             spec = self.games[game]["digits"]
             font.add_hud(game.lower(), cells, spec["fill"], spec.get("outline"))
         # things drawn into a scene that its tiles leave out (they're sprites in the game): a
-        # scene's "props" in mario.json are [[name, x, y], ...] at the panel's x, y
+        # scene's "props" in mario.json are [[name, x, y], ...] from its top left corner
         self.props = {
             name: self._optional(f"{name} prop", lambda s=spec: self._one_frame(s).get())
             for name, spec in data.get("props", {}).items()
@@ -449,26 +451,37 @@ class Theme:
 
     def _off_the_map(self, level, x, top, sky):
         """A scene that isn't built (saved since the last build, or its tileset isn't here), cut
-        from its level map: as tiles.scene_art has one, and "full" if no sky shows. None if the
-        map isn't here either (the Pi doesn't get them)."""
+        from its level map: as tiles.scene_art has one, and "full" if no sky shows in the 32 rows it
+        was picked by. The panel's rows over the map, or over an SMB1 map's own band (the room it's
+        in), are sky, or black in a full one. None if the map isn't here either (the Pi doesn't get
+        them)."""
         if not self.catalog.has(level["sheet"]):
             return None
-        img = self.catalog.sheet(level["sheet"]).crop((x, top, x + W, top + H))
+        band = top // SMB1_BAND * SMB1_BAND if level.get("game", "SMB1") == "SMB1" else 0
+        above = min(ABOVE, top - band)
+        img = self.catalog.sheet(level["sheet"]).crop((x, top - above, x + W, top + LEAST_H))
         data = [(0, 0, 0, 0) if p[:3] == sky else p for p in img.getdata()]
         img.putdata(data)
+        picked = data[above * W :]
+        full = all(p[3] for p in picked)
+        if above < ABOVE:
+            whole = Image.new("RGBA", (W, H), (0, 0, 0, 255 if full else 0))
+            whole.paste(img, (0, ABOVE - above))
+            img = whole
         return {
             "image": img,
-            "underwater": sum(p[:3] == WATER for p in data) > W * H // 4,
-            "full": all(p[3] for p in data),
+            "underwater": sum(p[:3] == WATER for p in picked) > W * LEAST_H // 4,
+            "full": full,
         }
 
     def _with_props(self, img, props):
-        """A scene's picture with its props drawn in, [[name, x, y], ...] (those that are here)."""
+        """A scene's picture with its props drawn in, [[name, x, y], ...] from its "top" (those that
+        are here)."""
         here = [(self.props[name], x, y) for name, x, y in props if self.props.get(name)]
         if here:
             img = img.copy()
             for prop, x, y in here:
-                img.paste(prop, (x, y), prop)
+                img.paste(prop, (x, y + ABOVE), prop)
         return img
 
     # --- who comes in -------------------------------------------------------------------
