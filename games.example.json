@@ -292,8 +292,11 @@
     "smb3/stages/3-pipe-1": {"level": "smb3-3-pipe-1", "size": [256, 192], "areas": []},
     "smb3/stages/3-pipe-2": {"level": "smb3-3-pipe-2", "size": [256, 192], "areas": []},
     "smb3/stages/3-pipe-3": {"level": "smb3-3-pipe-3", "size": [256, 192], "areas": []},
-    "smb3/stages/4-1": {"size": [2576, 640], "areas": [
-     {"rect": [256, 56, 832, 90], "level": "smb3-4-1", "part": "sky lake", "group": "water", "underwater": true}]},
+    "smb3/stages/4-1": {"name": "4-1 Waterfall", "size": [2576, 640], "areas": [
+     {"rect": [256, 56, 832, 90], "level": "smb3-4-1", "part": "sky lake", "group": "water", "underwater": true},
+     {"rect": [192, 504, 480, 120], "level": "smb3-4-1", "part": "Bonus Room Water", "underwater": true},
+     {"rect": [800, 274, 64, 78], "level": "smb3-4-1", "underwater": true},
+     {"rect": [800, 146, 64, 62], "level": "smb3-4-1", "part": "Upper Waterfall", "underwater": true}]},
     "smb3/stages/4-5": {"level": "smb3-4-5", "size": [2576, 880], "areas": []},
     "smb3/stages/4-fortress-1": {"level": "smb3-4-fortress-1", "size": [2304, 656], "areas": []},
     "smb3/stages/4-hammer-brother-1": {"level": "smb3-4-hammer-brother", "size": [256, 432], "areas": []},

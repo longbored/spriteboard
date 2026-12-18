@@ -68,6 +68,9 @@ EXCLUDES = (
     "NPCs/",
     "config.json",
     ".playlist.json*",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".golden*.json",
 )
 
 DEFAULTS = {
