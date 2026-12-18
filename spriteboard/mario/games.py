@@ -291,7 +291,7 @@ class SMB3(Tuning):
     """Super Mario Bros. 3 (captainsouthbird-smb3, cross-checked with segaloco-smb3). Its
     speeds are in 1/16 px a frame like SMW's, and its enemies fall as SMW's do (3/16,
     at most 4 px a frame; in water 1/16, at most 1). What it doesn't set is SMW's.
-    (Skid dust: to check.)"""
+    (No skid dust: its skid is a frame and a sound, prg008.asm:3058-3065.)"""
     MOVES = frozenset(("skid", "kick", "run", "duck", "swim", "pipe"))
     WALK_SPEED = slowed(90)    # 21 (SMB3: 1.5 px a frame)
     HUNT_SPEED = slowed(90)

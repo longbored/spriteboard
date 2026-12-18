@@ -377,14 +377,14 @@ class Blooper(Passer):
     @classmethod
     def takes(cls, spec, tune):
         # (in, its bobs, away; its babies after: measured)
-        return 18.0 if spec.get("followers") else 12.0
+        return 19.0 if spec.get("followers") else 13.0
 
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
         """In front of him on the minute, bobbing: it drops the time there. Sent as late as
         its pulses in (9 px each, plan_blooper's) and one bob leave it."""
         x0 = -16.0 if scene.hero.x + 8 > W / 2 else float(W)
-        reach = math.ceil((abs(scene.hero.x - x0) - 22) / 9) * 1.1 + 1.1
+        reach = math.ceil((abs(scene.hero.x - x0) - 22) / 9) * 1.2 + 1.2
         if left > reach:
             return None
         hero = scene.hero

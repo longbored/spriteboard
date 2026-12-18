@@ -211,12 +211,14 @@ def plan_boo(hx, hero_dir, speed, gap, freeze):
 
 
 def plan_blooper(hx, h):
-    """A Blooper pulsing in from a side as in the game, each pulse a quick push
-    with its tentacles out and a slow sink all bunched up. It comes up to the
+    """A Blooper pulsing in from a side as in the game, each pulse a push
+    with its tentacles out and a sink all bunched up. It comes up to the
     hero, bobs in front of him a few times, then pulses up and away off the top.
     Returns (path, seconds, direction) or None; the path also gives the frame
     (0 out, 1 bunched)."""
-    push, sink = 0.3, 0.8
+    # (SMB3, prg003 ObjNorm_Blooper: its speed up or down changes 2/16 px a frame each frame, to
+    # 36/16 and back, so it's 36 frames rising, across as fast as up, then 36 sinking)
+    push = sink = 36 / 60
     cycle = push + sink
     for _ in range(40):
         d = random.choice((-1, 1))
@@ -238,8 +240,8 @@ def plan_blooper(hx, h):
             for along, up, down in moves[:n] + moves[-1:] * max(n - len(moves), 0):
                 x, lift = x + d * along, lift + up - down  # (past its end: still pulsing away)
             along, up, down = moves[min(n, len(moves) - 1)]
-            if f < push:  # ease out: fast, then slowing
-                g = math.sin(f / push * math.pi / 2)
+            if f < push:  # picking up speed, then slowing
+                g = (1 - math.cos(f / push * math.pi)) / 2
                 return x + d * along * g, lift + up * g, 0
             return x + d * along, lift + up - down * (f - push) / sink, 1
 

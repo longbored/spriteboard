@@ -124,8 +124,8 @@ Every change to movement is run through:
   `in_view`, not by their source at the room's edge).
 - **`tools/check_sync.py`** (`--game` too): an hour and a half, twice over.
   The last runs: every minute (90 of 90, both times, in all three games)
-  landed by a stomp; SMW and SMB1 within 0.10–0.15 s of the minute, SMB3
-  within 0.6 s (its airship's Bullet Bills aim 0.3 s late on purpose).
+  landed by a stomp; SMW and SMB1 within 0.10–0.15 s of the minute, and SMB3's
+  airships and tanks 0.1 s (a Goomba or Koopa is sent, not a Bullet Bill).
 - **`tools/golden.py`:** for changes meant to look the same: a fingerprint of
   every frame over 936 seeded runs, recorded before and compared after. Every
   refactor (the package, the enemy classes, the per-game tuning) was checked
@@ -140,10 +140,6 @@ the user's check.
 
 Most important first. What's done is in BEHAVIOR.md.
 
-### The clock
-
-- **SMB3's airship minute** can land up to 0.6 s late.
-
 ### Enemies not drawn yet
 
 - **SMW castles** (from the Lunar Magic table, most common first): Ball 'n' Chains,
@@ -152,15 +148,6 @@ Most important first. What's done is in BEHAVIOR.md.
 - **SMW ghost houses:** floating spike balls, Big Boos, Boo Blocks.
 - **SMB3:** the Blooper that shoots its babies out (7-4's water, 6-9's
   underground) and the Heavy Bro (4-3, the Hand Trap).
-
-### SMB3 moves that aren't the game's yet
-
-From the disassemblies (captainsouthbird-smb3, segaloco-smb3):
-
-- Skid dust, a Blooper's pushes, and the Micro-Goombas slowing his walk.
-- A swimming Cheep-Cheep's wobble; the green one turning back 48 px either side
-  of where it started (here it swims straight across).
-- The fortresses' own enemy outlines (dark red and brown).
 
 ### Things the board can do that no scene uses
 
@@ -200,12 +187,15 @@ the hops, bounces and fliers use the height (BEHAVIOR.md). Next, roughly in orde
 
 ### Limits we live with
 
+- **SMB3's fortress enemies** have black outlines, not the game's dark red and
+  brown, which would hardly show on the panel.
 - **Tall enemies:** Mario goes briefly off the top of the panel landing on a
   Koopa, Rex or Dry Bones, and a green Paratroopa is mostly out of view as it
   bounces over him: the panel's 25 rows above the ground can't fit more. A
   Ptooie's ball is mostly above the panel too.
 - **Cheep-Cheeps** bob 1 px each way, not the game's 4 (more would take them off
-  the top).
+  the top). SMB3's green one turns back 48 px either side of where it started;
+  here it swims straight across, as the panel's too narrow for that.
 - **Berries** play 1-2-3-2-1: the game has four graphics, the rip three.
 - **SMB3's ice:** the game's two grades (snow tops a little slippery, ice blocks
   very) are one here.
