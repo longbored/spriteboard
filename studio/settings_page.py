@@ -1,6 +1,7 @@
 """The studio's Settings page (the gear): config.json and .env, deploying to the Pi and
-restarting the board, through tools/site_settings.py. Only this machine, or one with the studio
-token, may change them, and only from the studio's own page."""
+restarting the board, through tools/site_settings.py; and who may change anything in the studio
+(refused): this machine, or one on its network with the studio token, from the studio's own
+page."""
 
 import json
 import logging
@@ -76,17 +77,28 @@ class SettingsPage:
             "listening": listening,
         }
 
-    def post(self, path, client_ip, headers, read, board, listening):
-        """A change from the page (path: /api/settings/save or /run): (status, answer). read():
-        the request's body, read only once it's allowed. board: the studio's, to set up again
-        with new settings. listening: the address the studio's on."""
+    def refused(self, client_ip, headers):
+        """Why this request may not change anything, as (status, answer), or None if it may: it
+        must come from the studio's own page (its header, and no other site's Origin), with this
+        machine's name as the Host, and from this machine or, with the studio token, one on its
+        network. Every change of every tab is asked this first."""
         site = self.site
-        env = site.read_env(self.env_path)
-        can, why, where = site.access(client_ip, headers, env)
+        can, why, _ = site.access(client_ip, headers, site.read_env(self.env_path))
         if not site.request_ok(headers):
             return 403, {"ok": False, "error": "that didn't come from the studio's own page"}
         if not can:
             return 403, {"ok": False, "error": f"Not allowed: {why}."}
+        return None
+
+    def post(self, path, client_ip, headers, read, board, listening):
+        """A change from the page (path: /api/settings/save or /run): (status, answer). read():
+        the request's body, read only once it's allowed. board: the studio's, to set up again
+        with new settings. listening: the address the studio's on."""
+        refused = self.refused(client_ip, headers)
+        if refused:
+            return refused
+        env = self.site.read_env(self.env_path)
+        _, _, where = self.site.access(client_ip, headers, env)
         try:
             req = json.loads(read(MAX_BODY) or b"{}")
         except ValueError:

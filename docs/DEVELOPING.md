@@ -14,10 +14,10 @@ things stand.
 | `studio/server.py` | What the studio answers to each tab, by address (`studio.py` starts it) |
 | `studio/board.py` | The board the studio runs: the scene, its clock, and the Live tab's controls |
 | `studio/listing.py` | What the tabs list from the scene: its scenes in order, where each enemy comes in, the 1-ups |
-| `studio/settings_page.py` | The Settings page: who may change things, saving, deploying and restarting (with `tools/site_settings.py`) |
+| `studio/settings_page.py` | Who may change anything in the studio (every change is asked), and the Settings page: saving, deploying and restarting (with `tools/site_settings.py`) |
 | `studio/impact.py` | Runs `tools/impact.py` for the Moves and Sprites tabs |
 | `studio/tour.py` | The Live tab's tour: each scene or enemy in turn, audited |
-| `studio/web/` | The studio's pages, scripts and styles: all a browser is given |
+| `studio/web/` | The studio's pages, scripts and styles: all a browser is given (`requests.js` puts the studio's header and token on every change a page sends) |
 | `spriteboard/sprites.py` | `Sprite`: an image, drawn as it is or mirrored |
 | `spriteboard/catalog.py` | Every sprite by name (`smb1_mario`, `smw_koopa_red`): one lookup for the characters and the enemies, and their frames cut from the sheets |
 | `spriteboard/sheets.py` | Finds a sheet by its ID (through `sheets.example.json` and `sheets.json`) and cuts characters out of it |

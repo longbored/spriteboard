@@ -39,13 +39,15 @@ every key), for the Settings page and `tools/site_settings.py`:
 - `DEPLOY_AFTER`: a command the Pi runs in the board's folder after copying and
   before the restart (installing requirements, say). Since the Pi's shell runs
   it, only this machine can change it from the Settings page.
-- `STUDIO_TOKEN`: lets other machines on your network change settings (see
-  below). It's never shown in the page, only whether it's set.
+- `STUDIO_TOKEN`: lets other machines on your network change things in the
+  studio (see below). It's never shown in the page, only whether it's set.
 
-The Settings page changes things only for a browser on the same machine as the
-studio; one elsewhere on your local network needs the studio token (typed into
-the page, kept in that tab), and anywhere else, never. The page says which
-applies. Its commands are fixed in the code (rsync, ssh, `systemctl`,
+The studio changes things (its settings, the board in Live, a save in any tab)
+only for a browser on the same machine as the studio; one elsewhere on your
+local network needs the studio token (typed into the Settings page, kept in that
+tab), and anywhere else, never. Every change must also come from the studio's
+own page, so a page on another site can't send one. The Settings page says
+which applies. Its commands are fixed in the code (rsync, ssh, `systemctl`,
 `journalctl`), run without a shell, and the host, user, folder and service
 going into them are checked first. `--mock-commands` shows what it would run
 without running anything (to try the page out), and `--env` reads another `.env`.

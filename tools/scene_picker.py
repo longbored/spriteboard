@@ -42,6 +42,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import level_editor
+import site_settings
 import smw
 import stages
 
@@ -355,6 +356,7 @@ class Handler(SimpleHTTPRequestHandler):
         elif path in (
             "/base.css",
             "/scene-list.js",
+            "/requests.js",
         ):  # the studio's look and scene list, which the page shares
             body = (PAGE.parent.parent / "studio" / "web" / path[1:]).read_bytes()
             self.send_response(200)
@@ -388,6 +390,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if not site_settings.request_ok(self.headers) or not site_settings.host_ok(
+            self.headers.get("Host")
+        ):  # (the studio asks more of its own: SettingsPage.refused)
+            return self._json(
+                {"ok": False, "error": "that didn't come from the picker's own page"}, 403
+            )
         req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         try:
             if path == "/api/save":

@@ -26,8 +26,11 @@ class Client:
     def __init__(self, url):
         self.url = url
 
-    def ask(self, path, data=None, **headers):
-        """(status, the answer: from JSON if it is)."""
+    def ask(self, path, data=None, page=True, **headers):
+        """(status, the answer: from JSON if it is). page: a change sent as the studio's own page
+        sends it (its header)."""
+        if data is not None and page:
+            headers = {**OURS, **headers}
         body = data if data is None or isinstance(data, bytes) else json.dumps(data).encode()
         try:
             with urllib.request.urlopen(
@@ -243,16 +246,60 @@ def test_what_a_change_would_do_says_why_it_cant(bare):
     assert "no sheets here" in out["error"]
 
 
-# --- Settings: from the studio's own page only ---
+# --- who may change anything ---
 
-OURS = {"X-Studio-Request": "1"}
+OURS = {"X-Studio-Request": "1"}  # (what the studio's own pages send: requests.js)
+
+EVERY_CHANGE = (
+    *CHANGES,
+    "/api/settings/save",
+    "/api/settings/run",
+    "/scenes/api/save",
+    "/scenes/api/build",
+)
+
+
+@pytest.mark.parametrize("path", EVERY_CHANGE)
+@pytest.mark.parametrize(
+    ("headers", "why"),
+    [
+        ({}, "the studio's own page"),  # (a form, or a page on another site: no header)
+        ({**OURS, "Origin": "https://evil.example"}, "the studio's own page"),
+        ({**OURS, "Host": "evil.example"}, "isn't this machine's"),  # (a name pointed at it)
+    ],
+)
+def test_a_change_from_anywhere_else_is_refused(bare, repo, path, headers, why):
+    before = files(repo)
+    status, out = bare.ask(path, {"action": "goto", "scene": 0}, page=False, **headers)
+    assert status == 403 and why in out["error"]
+    assert files(repo) == before
+
+
+@pytest.mark.parametrize(
+    ("ip", "token", "can"),
+    [
+        ("127.0.0.1", None, True),
+        ("192.168.1.20", None, False),  # (another machine on the network)
+        ("192.168.1.20", "wrong", False),
+        ("192.168.1.20", "s3cret", True),
+        ("8.8.8.8", "s3cret", False),  # (not on the network)
+    ],
+)
+def test_who_may_change_things(tmp_path, ip, token, can):
+    env = tmp_path / ".env"
+    env.write_text("STUDIO_TOKEN=s3cret\n")
+    page = SettingsPage(site_settings, tmp_path / "config.json", env)
+    headers = {"Host": "127.0.0.1:8890", **OURS, **({"X-Studio-Token": token} if token else {})}
+    assert (page.refused(ip, headers) is None) == can
+
+
+# --- Settings ---
+
 CHANGE = {"env": {"PI_HOST": "pi.example"}}
 
 
-@pytest.mark.parametrize("headers", [{}, {**OURS, "Origin": "https://evil.example"}])
-@pytest.mark.parametrize("path", ["/api/settings/save", "/api/settings/run"])
-def test_settings_refuses_another_sites_page(bare, path, headers):
-    assert bare.ask(path, {**CHANGE, "action": "deploy"}, **headers)[0] == 403
+def test_settings_need_the_studios_own_page(bare):
+    assert bare.ask("/api/settings/save", CHANGE, page=False)[0] == 403
     assert not studio.Handler.settings.env_path.exists()
 
 
@@ -271,11 +318,6 @@ def test_settings_are_saved(bare):
 def test_settings_that_wont_do(bare, data):
     status, out = bare.ask("/api/settings/save", data, **OURS)
     assert status == 400 and out["error"]
-
-
-def test_settings_opened_by_another_name_cant_change_anything(bare):
-    status, out = bare.ask("/api/settings/save", CHANGE, **OURS, Host="pi.example.com")
-    assert status == 403 and "isn't this machine's" in out["error"]
 
 
 def test_a_deploy_then_a_restart(bare):

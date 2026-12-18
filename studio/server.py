@@ -190,6 +190,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        refused = self.settings.refused(self.client_address[0], self.headers)
+        if refused:  # (every change: see SettingsPage.refused)
+            return self._json(refused[1], refused[0])
         if path in ("/api/settings/save", "/api/settings/run"):
             code, out = self.settings.post(
                 path,
