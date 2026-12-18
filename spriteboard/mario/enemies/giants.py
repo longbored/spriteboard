@@ -22,7 +22,14 @@ class MegaMole(Enemy):
     SETTINGS = (
         Setting("speed", slowed(60), "px/s", "across, walking"),
         Setting("anim", 4, "frames", "a step of its walk"),
-        Setting("near", (8, 16), "px", "how near he lets it come before he runs away", game=PANEL),
+        Setting(
+            "near",
+            (8, 16),
+            "px",
+            "how near he lets it come before he runs away (on ice, sooner by what it gains on him "
+            "as he gets going)",
+            game=PANEL,
+        ),
         Setting(
             "rides",
             0.7,
@@ -78,7 +85,15 @@ class MegaMole(Enemy):
     @property
     def nears(self):
         """Whether it's come as near him as he lets it."""
-        return self.hero_x is not None and edge_gap(self.hero_x, self.x, self.frame.w) < self.near
+        if self.hero_x is None:
+            return False
+        near = self.near + (self._ice_gain() if self.hero.slippery else 0)
+        return edge_gap(self.hero_x, self.x, self.frame.w) < near
+
+    def _ice_gain(self):
+        """px it gains on him on ice, as he skids round and slowly gets up to its speed."""
+        tune = self.tune
+        return self.speed * tune.SKID_TIME + self.speed**2 / (2 * tune.ICE_ACCEL)
 
     # --- carrying him (riding.Ride) ---
 

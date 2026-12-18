@@ -37,7 +37,7 @@ def giant(behavior, x, way=-1):
 
 def together(hero, enemy, seconds=20):
     for _ in range(round(seconds / DT)):
-        enemy.hero_x = hero.x
+        enemy.hero_x, enemy.hero = hero.x, hero
         enemy.update(DT)
         hero.update(DT, enemy, False)
         yield
@@ -48,6 +48,19 @@ def test_he_runs_from_a_mega_mole(x, way):
     hero, mole = him(24), giant("megamole", x, way)
     for _ in together(hero, mole):
         assert not mole.x < hero.x + 16 < mole.x + 32 or hero.x + 16 <= mole.x
+        if hero.offstage:
+            break
+    assert hero.offstage and hero.exit_dir == way
+
+
+@pytest.mark.parametrize(("x", "way"), [(64, -1), (-32, 1)])
+@pytest.mark.parametrize("seed", range(5))
+def test_he_sets_off_sooner_on_ice(x, way, seed):
+    random.seed(seed)
+    hero, mole = him(24), giant("megamole", x, way)
+    hero.ice = True
+    for _ in together(hero, mole):
+        assert mole.x >= hero.x + 16 or mole.x + 32 <= hero.x
         if hero.offstage:
             break
     assert hero.offstage and hero.exit_dir == way
