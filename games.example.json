@@ -650,7 +650,7 @@
     "smw/stages/green-switch-palace-2-2": {"level": "smw-green-switch-palace", "name": "(2/2)", "size": [768, 432], "background": "S61", "sky": [0, 96, 184], "areas": []},
     "smw/stages/groovy": {"level": "smw-groovy", "size": [5120, 432], "background": "S30", "sky": [152, 224, 224], "areas": []},
     "smw/stages/iggys-larrys-castle-boss-room": {"level": "smw-1-iggys-castle", "name": "Boss room", "size": [494, 192], "background": "A12", "sky": [0, 96, 184], "areas": []},
-    "smw/stages/ludwigs-castle-boss-room": {"level": "smw-4-ludwigs-castle", "name": "Boss room", "size": [512, 256], "background": "A12", "sky": [0, 96, 184], "areas": []},
+    "smw/stages/ludwigs-castle-boss-room": {"level": "smw-4-ludwigs-castle", "name": "Boss room", "size": [512, 256], "background": "A17", "sky": [0, 0, 0], "bg_shift": [16, 208], "areas": []},
     "smw/stages/mondo-1-2": {"name": "(1/2)", "size": [4096, 432], "background": "S02", "sky": [0, 96, 184], "areas": []},
     "smw/stages/mondo-1-2-scrolling-water-overlay": {"level": "smw-mondo", "name": "(1/2) water overlay", "role": "moving", "size": [4096, 432], "motion": {"of": "smw/stages/mondo-1-2", "kind": "tide", "layer": "front", "axis": "y", "range": [0, 112], "start": 48, "drift": -1,
        "about": "The water in front of everything rises and falls between a high and a low tide, pausing five seconds at each end, and its ripples drift left constantly; the level starts part way up."}, "areas": []},

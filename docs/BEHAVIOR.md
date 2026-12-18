@@ -253,7 +253,8 @@ and the picker share:
   The exception is Arches (`A17`): its row is the arches, then the wall
   torches' two flame frames on their own, so its two frames are the flame
   frames with the arches showing through their placeholder (`under` in
-  `tools/smw.py`).
+  `tools/smw.py`). It's Ludwig's boss room's and no other's: the game draws it with
+  sprites there, not as a level's background.
   Each has an id (`S00`... still, `A0`... animated) and a name. The panels'
   labels are only palette swatches, so the names are ours.
 - **Their sky:** every panel's sky is a placeholder teal (0, 132, 132) that
