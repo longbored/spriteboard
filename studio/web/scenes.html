@@ -13,8 +13,8 @@
   body.layout { height:100vh; }
   #wrap { flex:1; min-height:0; overflow:auto; position:relative; background:#111; }
   #map { display:block; image-rendering: pixelated; cursor:crosshair; }
-  #side { padding:12px; }
-  #side h4 { margin:14px 0 6px; }
+  #side { padding:10px; display:flex; flex-direction:column; gap:10px; }
+  #side > * { flex-shrink:0; }
   #preview { width:100%; max-width:384px; height:auto; aspect-ratio:2 / 1; image-rendering: pixelated; background:#000; display:block; border:1px solid var(--line); }
   #side label { color:var(--dim); }
   input[type=number] { width:58px; padding:2px 4px; }
@@ -28,7 +28,7 @@
   tr { cursor:pointer; }
   td button { padding:1px 6px; }
   .swatch { display:inline-block; width:16px; height:16px; border:1px solid #000; vertical-align:middle; border-radius:2px; }
-  #side .row { margin:6px 0; }
+  #side .row { margin:0; }
   #status { color:var(--dim); white-space:pre-wrap; font:11px/1.35 ui-monospace, Menlo, monospace; max-height:220px; overflow:auto; margin-top:8px; }
   .dirty { color:#ff9a6b; }
   .help { color:var(--dim); font-size:12px; }
@@ -43,7 +43,7 @@
   #all figcaption { color:var(--dim); font-size:11px; margin-top:2px; }
   #all figure.off { cursor:default; opacity:.8; }
   #all figure.off:hover img { border-color:transparent; }
-  #movingRow, #waterRow { margin:10px 0 6px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; }
+  #movingRow, #waterRow { margin:4px 0; padding:8px 10px; background:var(--nest); border-left:2px solid var(--guide); border-radius:0 6px 6px 0; }
   #movingRow .row, #waterRow .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:4px 0; }
   #movingRow input[type=number], #waterRow input[type=number] { width:70px; }
   #movingRow input[type=range] { flex:1; min-width:120px; }
@@ -87,6 +87,7 @@
 </div>
 
 <aside id="side" class="form">
+  <section class="block">
   <canvas id="preview" width="64" height="32"></canvas>
   <div class="row">
     <label>Hero at</label><input type="range" id="heroX" min="0" max="48" value="8" style="flex:1">
@@ -96,7 +97,9 @@
     Boxes sit on the 16 px tile grid across: <kbd>←</kbd><kbd>→</kbd> move one tile, <kbd>↑</kbd><kbd>↓</kbd> nudge 1 px (<kbd>Shift</kbd> 8), <kbd>Delete</kbd> removes, <kbd>Tab</kbd> next scene.
     Hold <kbd>Alt</kbd> while dropping to skip snapping.
   </p>
+  </section>
 
+  <section class="block">
   <h4>Level</h4>
   <div class="row"><label>Name</label><input type="text" id="name"></div>
   <div class="row not-smw">
@@ -107,7 +110,9 @@
     <div class="row"><label>Background</label><span class="swatch" id="bgSky"></span><span id="bgInfo"></span></div>
     <p class="help">The background, its sky color and its nudge belong to the map image, and to each place on it: they're set in the
       <a href="../#sheets" id="toSheets">Sheets tab</a>, where a map's places are drawn. What's behind the map here is the map's own.</p>
-  </div>
+  </div>  </section>
+
+  <section class="block">
   <h4>Scenes</h4>
   <table>
     <thead><tr><th>#</th><th>x</th><th>top</th><th>walk from</th><th>to</th><th></th><th></th></tr></thead>
@@ -155,22 +160,16 @@
     <p class="help">Wading: the water's surface is the cyan line in the preview; he jumps out of it, slowly, and sinks back in.
       A waterfall pushes him down hard (strokes up, no bubbles). Ice is the cyan along the floor.
       These are each scene's own; a new scene starts with the selected one's.</p>
-  </div>
+  </div>  </section>
+
+  <section class="block">
   <h4>Doors, pipes and nets</h4>
   <div id="marksBox">
     <div class="row"><label><input type="checkbox" id="marksOn" checked> Show them on the map</label></div>
-    <div class="row" id="markAdd">
-      <button data-add="door" title="A door he can leave by: its mouth at the floor of the scene it's in">Add door</button>
-      <button data-add="pipe-exit" title="A pipe he can leave by (he sinks down it)">Add pipe exit</button>
-      <button data-add="pipe" title="A pipe Wendy or Lemmy comes up out of">Add pipe</button>
-      <button data-add="net" title="A climbing fence: x from, x to, and the y of the mesh's bottom row">Add net</button>
-      <button data-add="grinder" id="addGrinder" title="The line a Grinder rides: x from, x to, y">Grinder line</button>
-    </div>
-    <table><tbody id="markList"></tbody></table>
     <p class="help" id="donutInfo"></p>
-    <p class="help">Map pixels, drawn on the map: <b>drag</b> one to move it (doors and pipes keep to the 16 px grid, <kbd>Alt</kbd> to skip it;
-      their mouth is at the floor of the scene they're in), <kbd>Delete</kbd> removes the selected one. Green: doors and pipe exits; teal: pipes;
-      orange: nets (the bottom edge is the y); violet: the Grinder's line. They're saved with the level.</p>
+    <p class="help">Drawn here to see them against the scenes, read only. Edit this map's doors, pipes and nets in the
+      <a href="../#sheets" id="marksToSheets">Sheets tab</a>: select the map there, and drag them on it. Green: doors and pipe exits; teal: pipes;
+      orange: nets; violet: the Grinder's line; blue dashed: SMB3's donut lifts.</p>
   </div>
   <div id="status"></div>
 </aside>
@@ -193,9 +192,8 @@ const bgImages = {};       // SMW background sheets, by path
 let anim = null;           // timer for animated backgrounds in the preview
 let stageTiles = [];       // SMW: [[x, y, name]] of the open stage's animated tiles
 let part = null, partImg = null;   // SMW: the open map's moving part (its motion: games.example.json) and its image
-let marksData = { exits: [], pipes: [], nets: [], grinder_line: null };   // the level's doors, pipes, nets and Grinder line (map px)
+let marksData = { exits: [], pipes: [], nets: [], grinder_line: null };   // the level's doors, pipes, nets and Grinder line (map px; read only here: the Sheets tab edits them)
 let donuts = [];                   // SMB3: [[x0, x1, y]] where the last build found donut lifts (read only)
-let selMark = null;                // {kind: "exits" | "pipes" | "nets" | "grinder_line", i}
 let partSurface = 0;               // ...and the first row of its image with any water, where its surface is at rest
 
 const $ = id => document.getElementById(id);
@@ -476,8 +474,8 @@ async function open(m) {
   const L = m.level;
   marksData = { exits: (L?.exits || []).map(e => [...e]), pipes: (L?.pipes || []).map(e => [...e]),
                 nets: (L?.nets || []).map(e => [...e]), grinder_line: L?.grinder_line ? [...L.grinder_line] : null };
-  selMark = null; donuts = [];
-  if (L && GAME === "SMB3") fetch("api/donuts?name=" + encodeURIComponent(L.name)).then(r => r.json()).then(d => { if (cur === m) { donuts = d; draw(); markList(); } }).catch(() => {});
+  donuts = [];
+  if (L && GAME === "SMB3") fetch("api/donuts?name=" + encodeURIComponent(L.name)).then(r => r.json()).then(d => { if (cur === m) { donuts = d; draw(); markInfo(); } }).catch(() => {});
   // a scene's own settings (after its top), else the level's
   pieces = L ? L.pieces.map(([x, lo, hi, top, o = {}]) => {
     const { underwater: _u, surface: _s, waterfall: _w, ice: _i, outlines: _o, moving: _m, tide: _t, ...rest } = o;   // (what this page has no controls for goes back as it was)
@@ -497,7 +495,7 @@ async function open(m) {
   $("add").disabled = false;
   sel = pieces.length ? 0 : -1;
   setDirty(false);
-  showSky(); resize(); draw(); list(); markList();
+  showSky(); resize(); draw(); list(); markInfo();
   if (sel >= 0) scrollTo(sel);
   status(L ? `${pieces.length} scenes from mario.json` : "No scenes yet: double-click the map to add one.");
 }
@@ -598,90 +596,32 @@ function drawMarks(z) {
   }
   ctx.setLineDash([]);
   for (const [kind, i] of allMarks()) {
-    const [x, y, w, h] = markRect(kind, i), on = selMark && selMark.kind === kind && selMark.i === i, c = MARK_COLOR[kind];
-    ctx.lineWidth = on ? 3 : 2; ctx.strokeStyle = c; ctx.fillStyle = c + "44";
+    const [x, y, w, h] = markRect(kind, i), c = MARK_COLOR[kind];
+    ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.fillStyle = c + "44";
+    const m = kind === "grinder_line" ? marksData.grinder_line : marksData[kind][i];
+    let ty = y * z - 17;
     if (kind === "grinder_line") {
-      const yy = marksData.grinder_line[2] * z;
+      const yy = m[2] * z;
       ctx.beginPath(); ctx.moveTo(x * z, yy); ctx.lineTo((x + w) * z, yy); ctx.stroke();
       ctx.fillStyle = c; ctx.fillRect(x * z - 3, yy - 3, 6, 6); ctx.fillRect((x + w) * z - 3, yy - 3, 6, 6);
-      ctx.font = "bold 11px sans-serif"; ctx.fillText("Grinder", x * z + 6, yy - 6);
+      ty = yy - 22;
     } else {
       ctx.fillRect(x * z, y * z, w * z, h * z); ctx.strokeRect(x * z, y * z, w * z, h * z);
       if (kind === "nets") { ctx.fillStyle = c; ctx.fillRect(x * z, (y + h - 1) * z, w * z, Math.max(2, z)); }
-      ctx.fillStyle = c; ctx.font = "bold 11px sans-serif";
-      const m = marksData[kind][i];
-      ctx.fillText(kind === "exits" ? m[0] : kind === "pipes" ? "pipe" : "net", x * z + 3, y * z + 12);
     }
+    ctx.font = "bold 11px sans-serif";            // (its label, above it, as the Sheets tab draws them)
+    const t = markName(kind, m);
+    ctx.fillStyle = "#000b"; ctx.fillRect(x * z, ty, ctx.measureText(t).width + 6, 16);
+    ctx.fillStyle = c; ctx.fillText(t, x * z + 3, ty + 12);
   }
   ctx.restore();
 }
-function markAt(mx, my) {            // topmost mark under the map point
-  if (!$("marksOn").checked) return null;
-  const all = allMarks().reverse();
-  const hit = all.find(([k, i]) => { const [x, y, w, h] = markRect(k, i); return mx >= x && mx < x + w && my >= y - 2 && my < y + h + 2; });
-  return hit ? { kind: hit[0], i: hit[1] } : null;
-}
-const MARK_FIELDS = {
-  exits: [["kind", "select"], ["x", 1], ["wide", 2]], pipes: [["x", 0], ["wide", 1]],
-  nets: [["x from", 0], ["x to", 1], ["y", 2]], grinder_line: [["x from", 0], ["x to", 1], ["y", 2]],
-};
-function markList() {
-  const tb = $("markList"); tb.innerHTML = "";
-  const names = { exits: "exit", pipes: "pipe", nets: "net", grinder_line: "Grinder" };
-  for (const [kind, i] of allMarks()) {
-    const m = kind === "grinder_line" ? marksData.grinder_line : marksData[kind][i];
-    const tr = document.createElement("tr");
-    tr.className = selMark && selMark.kind === kind && selMark.i === i ? "on" : "";
-    const td = document.createElement("td"); td.textContent = names[kind]; td.style.color = MARK_COLOR[kind]; tr.appendChild(td);
-    for (const [label, idx] of MARK_FIELDS[kind]) {
-      const c = document.createElement("td");
-      if (idx === "select") {
-        const sl = document.createElement("select");
-        for (const k of ["door", "pipe"]) { const o = document.createElement("option"); o.textContent = k; sl.appendChild(o); }
-        sl.value = m[0]; sl.onchange = () => { m[0] = sl.value; markChanged(kind, i); };
-        c.appendChild(sl);
-      } else {
-        const inp = document.createElement("input"); inp.type = "number"; inp.value = m[idx]; inp.title = label; inp.placeholder = label;
-        inp.onchange = () => { m[idx] = Math.round(+inp.value || 0); markChanged(kind, i); };
-        c.appendChild(inp);
-      }
-      tr.appendChild(c);
-    }
-    const x = document.createElement("td"), b = document.createElement("button"); b.textContent = "×"; b.title = "Remove"; b.onclick = e => { e.stopPropagation(); removeMark(kind, i); };
-    x.appendChild(b); tr.appendChild(x);
-    tr.onclick = e => { if (e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON" && e.target.tagName !== "SELECT") { selMark = { kind, i }; draw(); markList(); } };
-    tb.appendChild(tr);
-  }
-  $("addGrinder").disabled = !!marksData.grinder_line;
+function markName(kind, m) { return kind === "exits" ? (m[0] === "door" ? "Door" : "Pipe exit") : { pipes: "Pipe", nets: "Net", grinder_line: "Grinder line" }[kind]; }
+function markInfo() {
   $("donutInfo").textContent = donuts.length ? `Blue dashed boxes: ${donuts.length} donut lifts the build found here, from the tiles (read only; Games > donut tiles).` : "";
 }
-function markChanged(kind, i) { selMark = { kind, i }; setDirty(true); draw(); markList(); }
-function removeMark(kind, i) {
-  if (kind === "grinder_line") marksData.grinder_line = null; else marksData[kind].splice(i, 1);
-  selMark = null; setDirty(true); draw(); markList();
-}
-function addMark(what) {
-  const w = $("wrap"), z = zoom();
-  const cx = Math.round((w.scrollLeft + w.clientWidth / 2) / z), cy = Math.round((w.scrollTop + w.clientHeight / 2) / z);
-  const g = Math.max(0, Math.round(cx / 16) * 16);
-  let kind, i;
-  if (what === "door") { kind = "exits"; marksData.exits.push(["door", g, 16]); }
-  else if (what === "pipe-exit") { kind = "exits"; marksData.exits.push(["pipe", g, 32]); }
-  else if (what === "pipe") { kind = "pipes"; marksData.pipes.push([g, 32]); }
-  else if (what === "net") { kind = "nets"; marksData.nets.push([cx - 32, cx + 32, cy]); }
-  else { kind = "grinder_line"; marksData.grinder_line = [cx - 64, cx + 64, cy]; }
-  i = kind === "grinder_line" ? 0 : marksData[kind].length - 1;
-  markChanged(kind, i);
-}
-document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => addMark(b.dataset.add));
 $("marksOn").onchange = draw;
-function moveMark(d, mx, my, free) {   // dragging: d = {kind, i, ox, oy, orig}
-  const dx = mx - d.ox, dy = my - d.oy, m = d.kind === "grinder_line" ? marksData.grinder_line : marksData[d.kind][d.i], o = d.orig;
-  const snapX = v => free ? Math.round(v) : Math.round(v / 16) * 16;
-  if (d.kind === "exits") m[1] = Math.max(0, snapX(o[1] + dx));
-  else if (d.kind === "pipes") m[0] = Math.max(0, snapX(o[0] + dx));
-  else { const sx = Math.round(dx); m[0] = Math.max(0, o[0] + sx); m[1] = o[1] + sx; m[2] = Math.round(o[2] + dy); }
-}
+$("marksToSheets").onclick = (e) => { if (window.parent !== window) { e.preventDefault(); window.parent.location.hash = "sheets"; } };   // (in the studio: its tab)
 
 // SMW: the background behind the map (its first frame). It's lined up with the
 // selected scene and repeats from there; inside every scene box it's drawn
@@ -907,14 +847,6 @@ map.addEventListener("mousedown", e => {
     sky = at(Math.floor(mx), Math.floor(my)); pickingSky = false; $("pickSky").classList.remove("on");
     showSky(); setDirty(true); draw(); return;
   }
-  const mk = markAt(mx, my);
-  if (mk) {
-    selMark = mk;
-    const cur_ = mk.kind === "grinder_line" ? marksData.grinder_line : marksData[mk.kind][mk.i];
-    drag = { mark: { ...mk, ox: mx, oy: my, orig: [...cur_] }, moved: false };
-    draw(); markList(); return;
-  }
-  if (selMark) { selMark = null; markList(); }
   // topmost box under the cursor, the selected one first
   const order = [sel, ...pieces.map((_, i) => i).reverse()].filter(i => i >= 0);
   const hit = order.find(i => { const p = pieces[i]; return mx >= p.x && mx < p.x + W && my >= p.top && my < p.top + H; });
@@ -924,11 +856,6 @@ map.addEventListener("mousedown", e => {
 });
 window.addEventListener("mousemove", e => {
   if (!drag) return;
-  if (drag.mark) {
-    const z = zoom(), r = map.getBoundingClientRect();
-    moveMark(drag.mark, (e.clientX - r.left) / z, (e.clientY - r.top) / z, e.altKey);
-    drag.moved = true; draw(); return;
-  }
   const z = zoom(), r = map.getBoundingClientRect(), p = pieces[drag.i];
   const nx = Math.round((e.clientX - r.left) / z - drag.dx), ny = Math.round((e.clientY - r.top) / z - drag.dy);
   p.x = tileX(nx); p.top = Math.max(0, Math.min(img.height - H, ny));
@@ -936,7 +863,6 @@ window.addEventListener("mousemove", e => {
 });
 window.addEventListener("mouseup", e => {
   if (!drag) return;
-  if (drag.mark) { if (drag.moved) setDirty(true); drag = null; draw(); markList(); return; }
   const p = pieces[drag.i];
   if (drag.moved) { if ($("snap").checked && !e.altKey) snap(p); setDirty(true); }
   drag = null; draw(); list();
@@ -967,8 +893,7 @@ $("add").onclick = () => {
 };
 window.addEventListener("keydown", e => {
   if (!img || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
-  if (selMark && (e.key === "Delete" || e.key === "Backspace")) { removeMark(selMark.kind, selMark.i); e.preventDefault(); return; }
-  const p = selMark ? null : pieces[sel];
+  const p = pieces[sel];
   const step = e.shiftKey ? 8 : 1;
   const moves = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
   if (p && moves[e.key]) {
@@ -1037,8 +962,7 @@ async function save() {
   if (!cur) return;
   if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
   const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky,
-                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, moving: p.moving, tide: p.tide, ...p.rest }]),
-                 marks: { exits: marksData.exits, pipes: marksData.pipes, nets: marksData.nets, grinder_line: marksData.grinder_line } };
+                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, moving: p.moving, tide: p.tide, ...p.rest }]) };
   const r = await (await fetch("api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }
   setDirty(false);

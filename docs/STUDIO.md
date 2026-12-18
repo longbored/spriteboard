@@ -125,9 +125,45 @@ It's the studio's Scenes tab. To run it on its own:
   ice as cyan lines.
 - On a map with a moving part (SMW; see "Moving parts in scenes"), the map view draws
   the part and the scene's **Moving part** row places it: Show it, a slider, a number.
+- The level's doors, pipes, nets and Grinder line are drawn on the map, each with a label
+  (Door, Pipe exit, Pipe, Net, Grinder line), and SMB3's donut lifts as blue dashed boxes,
+  with a "Show them on the map" box. They are read only here: they're edited in the Sheets
+  tab (below), and a save here leaves them as they are.
 - Save writes the level's `pieces`, `top`, `sky` (not SMW's), `underwater` and `slippery` into
   `mario.json` (new levels get goombas and koopas); Build scenes runs
   `tools/build_scenes.py`. Then deploy as usual.
+
+### Doors, pipes and nets: the Sheets tab
+
+A stage map's marks are edited in the Sheets tab, in the form's **Doors, pipes and nets**
+group under the map's areas, drawn over the same image (the Background box and zoom work as
+they do for areas). They belong to the map's level in `mario.json` (`exits` `[kind, x, width]`,
+`pipes` `[x, width]`, `nets` `[x0, x1, y of the mesh's bottom row]`, `grinder_line`
+`[x0, x1, y]`; `spriteboard/mario/stage.py` says what each does), so a map that has no level
+entry there says that its scenes must be picked in the Scenes tab first.
+
+- **Add** door, pipe exit, pipe, net or Grinder line (one a map) puts one in the middle of
+  what's on screen. Each is drawn in its kind's color with a label: green doors and pipe
+  exits, teal pipes, orange nets, violet Grinder line. The list names each and where it is.
+- **The selected one** has labeled number fields: **Left edge**, **Width** and **Right edge**
+  (pixels from the map's left edge; a door or pipe stands at the floor of the nearest scene,
+  so that's all it has), a net's **Bottom** (the row of its mesh's bottom, from the map's top
+  edge) and the Grinder line's **Height of the line**; a door or pipe exit has its **Kind**.
+  Nothing is narrower than 8 px.
+- **On the map:** click selects. Drag its middle to move it; drag its left or right edge
+  (a net's bottom edge too, which moves its y) to resize it; the selected one shows handles
+  and the cursor says which edge. Edges can be grabbed from 6 screen pixels outside the mark
+  at any zoom. Positions snap to 8 px; hold Alt to place freely. The arrow keys nudge the
+  selected mark 1 px (Shift: 8; Alt moves the right edge), Delete removes it, Escape lets go.
+- **Marks and areas:** a mark's body and edges take the mouse before an area does, so
+  dragging on a mark never draws or moves an area; hold Shift to reach the area under it.
+  Drag on empty map to draw an area as before.
+- **Saving:** the areas' Save button saves the tab's map as a whole; its marks go by their own
+  request (`/api/sheets/marks/save`, `areas.save_marks`), which changes only that level's
+  mark keys in `mario.json` as text (a key whose value is what it was isn't touched, an empty
+  one is taken out, no other line moves) and reloads the board. They are not part of "Save
+  to": `mario.json` is the repo's. The map's changes (areas, name, background, marks) count as
+  unsaved together: Discard puts them all back, and leaving the map or the page asks first.
 
 ### Moving parts in scenes
 

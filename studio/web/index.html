@@ -349,7 +349,7 @@
       <label class="check"><input type="checkbox" id="sh-missing"> Missing only</label>
     </div>
     <div id="sh-levels"></div>
-    <div id="sh-items" class="side-list"></div>
+    <div id="sh-items" class="side-list" data-autogroup></div>
   </aside>
 
   <section class="work">
@@ -369,7 +369,7 @@
     </div>
     <div class="help-bar">The boxes are what the board cuts from this sheet: with the right file, they sit on its sprites.
       If they don't, the frames can be moved in the Sprites tab. On a stage map the thin outlines are its scenes, and you draw its areas:
-      the bonus rooms, the flooded parts, each with its own level, group and facts. An SMW map shows its background behind it (the Background box turns that off).</div>
+      the bonus rooms, the flooded parts, each with its own level, group and facts. Its doors, pipes and nets are there too, below the areas. An SMW map shows its background behind it (the Background box turns that off).</div>
   </section>
 
   <aside class="form sp-form" id="sh-form"></aside>
@@ -378,7 +378,7 @@
 <main id="games" class="view layout" hidden>
   <aside class="side">
     <div id="ga-games" class="side-games"></div>
-    <div id="ga-sections" class="side-list"></div>
+    <div id="ga-sections" class="side-list side-block"></div>
     <div class="small muted ga-legend">Everything about a game in one place. Nothing here is required:
       the board uses what the catalog and the sheets name, and an image is only ever one that goes with them.</div>
   </aside>
@@ -401,7 +401,7 @@
 <main id="moves" class="view layout games" hidden>
   <aside class="side">
     <div class="side-games"><input id="gm-filter" type="search" placeholder="Filter, e.g. speed" class="grow"></div>
-    <div id="gm-groups" class="side-list"></div>
+    <div id="gm-groups" class="side-list side-block"></div>
     <div class="gm-save small">
       <label for="gm-to">Save to</label>
       <select id="gm-to" title="tuning.json: yours, not committed, read over the repo's. mario.json: the repo's own, in its game's &quot;tuning&quot;.">

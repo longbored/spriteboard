@@ -9,7 +9,8 @@
 // repo's own names).
 //
 // A stage map also gets its areas (areas.js): the places on it, drawn over the image (for an SMW
-// map, over its background, where the stage is see-through). A sheet has an image or it
+// map, over its background, where the stage is see-through). The same file draws and edits the
+// map's marks (its level's doors, pipes, nets and Grinder line). A sheet has an image or it
 // hasn't (sheets.example.json holds this repo's own associations, and yours go over them).
 // Some stage images aren't maps but moving parts of a level (a platform, wall or layer that
 // moves): they're listed under their level, marked, and have no areas but a "motion" (how they move
@@ -402,7 +403,7 @@
   $("sh-missing").onchange = renderList;
   $("sh-bg").checked = localStorage.getItem("sheetsBackground") !== "0";
   $("sh-bg").onchange = () => { localStorage.setItem("sheetsBackground", $("sh-bg").checked ? "1" : "0"); paint(); };
-  const leaving = (id) => !(areas.dirty && id !== sel) || confirm("Leave without saving this map's areas?");
+  const leaving = (id) => !(areas.dirty && id !== sel) || confirm("Leave without saving this map's changes (its areas, name, background or marks)?");
   $("sh-items").onclick = (e) => {
     const it = e.target.closest(".sh-item");
     if (!it || !leaving(it.dataset.id)) return;

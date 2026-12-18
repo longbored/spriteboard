@@ -274,6 +274,7 @@ CHANGES = {
     # the Sheets tab
     "/api/sheets/choose": Change(_tab(sheets.choose), reload=True),
     "/api/sheets/areas/save": Change(_tab(areas.save_areas), reload=True),
+    "/api/sheets/marks/save": Change(_tab(areas.save_marks), reload=True),
     "/api/sheets/map/save": Change(_tab(areas.save_map), reload=True),
     "/api/sheets/name/save": Change(_tab(areas.save_name), reload=True),
     "/api/sheets/motion/save": Change(_tab(areas.save_motion), reload=True),

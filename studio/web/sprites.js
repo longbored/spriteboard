@@ -172,6 +172,9 @@
     return `<div class="side-item${on}${cls}${unused ? " dim" : ""}" data-kind="${e.kind}" data-name="${e.name}" title="${e.name}"><span>${label}${yours}${unused}</span><span class="muted">${n}</span></div>`;
   }
 
+  // a group of the list: a block with its header (base.css: .side-group)
+  const group = (head, inner) => `<section class="side-group"><h4>${head}</h4>${inner}</section>`;
+
   function renderList() {
     const q = $("sp-filter").value.trim().toLowerCase();
     const match = (e) => !q || e.name.includes(q) || (e.spec.family || "").includes(q);
@@ -184,21 +187,21 @@
       // the effects, and the game's other elements under headings of their own
       const fx = all.filter((e) => !e.section || e.section === "Effects");
       if (!chars.length && !list.length && !all.length) html += `<p class="muted">Nothing${q ? " matches" : ""} here.</p>`;
-      if (chars.length) html += "<h4>Characters</h4>" + chars.map((e) => item(e, " in")).join("");
+      if (chars.length) html += group("Characters", chars.map((e) => item(e, " in")).join(""));
       for (const head of ["Clock digits", "Items", "Props"]) {
         const mine = all.filter((e) => e.section === head);
-        if (mine.length) html += `<h4>${head}</h4>` + mine.map((e) => item(e, " in")).join("");
+        if (mine.length) html += group(head, mine.map((e) => item(e, " in")).join(""));
       }
       if (fx.length || !q) {
         // its effects; a game without a bubble of its own uses every game's
         const shared = S.entries.find((e) => e.kind === "effect" && e.shared);
         const own = fx.some((e) => e.effect === "bubble" && !e.shared);
-        html += "<h4>Effects</h4>" + fx.map((e) => item(e, " in")).join("")
+        html += group("Effects", fx.map((e) => item(e, " in")).join("")
           + (shared && shared.game !== game && !own ? `<div class="side-item in dim" data-kind="effect" data-name="${shared.name}" title="It uses every game's (${shared.game}'s sheet): give it its own with New effect">bubble <span class="muted">every game's</span></div>` : "")
-          + (!fx.length && !(shared && shared.game !== game && !own) ? '<p class="muted small in">none</p>' : "");
+          + (!fx.length && !(shared && shared.game !== game && !own) ? '<p class="muted small in">none</p>' : ""));
       }
       if (!list.length) continue;
-      html += "<h4>Enemies</h4>";
+      let enemies = "";
       // a family with more than one here gets a heading; the rest stand alone, all in name order
       const count = {};
       for (const e of list) if (e.spec.family) count[e.spec.family] = (count[e.spec.family] || 0) + 1;
@@ -209,8 +212,9 @@
       }
       for (const key of Object.keys(groups).sort((a, b) => a.slice(2).localeCompare(b.slice(2)))) {
         const g = groups[key].sort((a, b) => shown(a).localeCompare(shown(b)));
-        html += key.startsWith("f:") ? `<h5>${familyLabel(key.slice(2))}</h5>` + g.map((e) => item(e, " in2")).join("") : item(g[0], " in");
+        enemies += key.startsWith("f:") ? `<div class="side-sub"><h5>${familyLabel(key.slice(2))}</h5>${g.map((e) => item(e, " in2")).join("")}</div>` : item(g[0], " in");
       }
+      html += group("Enemies", enemies);
     }
     $("sp-items").innerHTML = html + viewsHtml(q);
   }
@@ -219,8 +223,8 @@
   function viewsHtml(q) {
     let html = "";
     if (GAME !== "other" && (!q || "1-up".includes(q))) {
-      html += `<h4>1-up</h4><div class="side-item in${view && view.kind === "oneup" ? " on" : ""}" data-view="oneup" data-index="0"
-        title="The 1-up in each place (overground, underground, under water) and its &quot;1UP&quot;">1-up <span class="muted">${GAME}</span></div>`;
+      html += group("1-up", `<div class="side-item in${view && view.kind === "oneup" ? " on" : ""}" data-view="oneup" data-index="0"
+        title="The 1-up in each place (overground, underground, under water) and its &quot;1UP&quot;">1-up <span class="muted">${GAME}</span></div>`);
     }
     return html;
   }

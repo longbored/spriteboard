@@ -8,6 +8,11 @@ Saved to games.json (yours, not committed: "to": "mine", the default) or to the 
 games.example.json ("to": "repo"). Neither file is re-dumped: only the "sheets" (or a
 game's "worlds") is written, as text, in the layout the files already have, so the rest
 (their comments, the groups' lines) stays as it is.
+
+A stage map's marks (doors, pipe exits, pipes, nets and the Grinder's line) are edited here too,
+over the same map. They belong to the map's level entry in spriteboard/sprites/mario.json (the one
+whose "sheet" it is, kept by the Scenes tab): save_marks changes only that entry's mark keys, as
+text, and nothing else in the file.
 """
 
 import json
@@ -26,7 +31,17 @@ from spriteboard.mario.levels import (
     LevelCatalog,
     image_size,
 )
-from studio.tabs.files import THEME, own_sheets, read, set_path, target
+from studio.tabs.files import (
+    THEME,
+    dump,
+    level_object,
+    own_sheets,
+    read,
+    set_member,
+    set_path,
+    target,
+    write,
+)
 
 TOGGLES = ("underwater", "slippery", "night", "indoor")  # an area's true / false facts
 AREA_KEYS = ("rect", "level", "part", "group", *FACTS)  # in the order they're written
@@ -136,6 +151,7 @@ def mario_levels(sheet, cat=None):
                 "level": cat.level_id(lv),
                 "group": lv.get("group"),
                 "scenes": scenes,
+                "marks": level_marks(lv),
                 **{k: lv[k] for k in (*FACTS, "outlines") if k in lv},
             }
         )
@@ -501,3 +517,83 @@ def sheet_levels(cat=None):
         if lid:
             out[lv["sheet"]] = lid
     return out
+
+
+# A level's marks on its map (the whole level's, in map px; the scene's x is taken off in Stage):
+#   exits        [[kind, x, width], ...]  kind "door" or "pipe"; x the left of its mouth; at the floor
+#   pipes        [[x, width], ...]        Wendy's and Lemmy's pipes
+#   nets         [[x0, x1, y], ...]       fences to climb; y the mesh's bottom row
+#   grinder_line [x0, x1, y]              the line a Grinder rides
+EXIT_KINDS = ("door", "pipe")
+
+
+def clean_marks(marks):
+    """The page's marks as mario.json keeps them: {"exits": [...], "pipes": [...], "nets": [...],
+    "grinder_line": [x0, x1, y] or None}, whole numbers, a key only for the ones that were sent."""
+    out = {}
+    if "exits" in marks:
+        out["exits"] = []
+        for kind, x, w in marks["exits"]:
+            if kind not in EXIT_KINDS:
+                raise ValueError(f"an exit is a door or a pipe, not {kind!r}")
+            out["exits"].append([kind, int(x), max(1, int(w))])
+    if "pipes" in marks:
+        out["pipes"] = [[int(x), max(1, int(w))] for x, w in marks["pipes"]]
+    if "nets" in marks:
+        out["nets"] = [
+            [min(int(a), int(b)), max(int(a), int(b)), int(y)] for a, b, y in marks["nets"]
+        ]
+    if "grinder_line" in marks:
+        line = marks["grinder_line"]
+        out["grinder_line"] = None
+        if line:
+            a, b, y = (int(v) for v in line)
+            out["grinder_line"] = [min(a, b), max(a, b), y]
+    return out
+
+
+MARK_KEYS = ("exits", "pipes", "nets", "grinder_line")
+
+
+def level_marks(level):
+    """A level entry's marks as the page has them: all four keys, [] or None where it has none."""
+    return {
+        "exits": level.get("exits", []),
+        "pipes": level.get("pipes", []),
+        "nets": level.get("nets", []),
+        "grinder_line": level.get("grinder_line"),
+    }
+
+
+def _member_text(key, value):
+    """A level's member `key` as mario.json lays it out (dump: number lists on a line), its
+    value's lines indented as a level's members are (3 deep)."""
+    body = dump({key: value}).splitlines()[1:-1]
+    first = body[0].split(": ", 1)[1]
+    return "\n".join([first, *("        " + line for line in body[1:])])
+
+
+def save_marks(req):
+    """Save a map's marks (clean_marks), {"sheet", "marks": {"exits", "pipes", "nets",
+    "grinder_line"}}, into the map's level entry of mario.json: only those keys of that entry, as
+    text, and only the ones that differ (an empty one is taken out); the rest of the file is as
+    it was. A map with no entry there has no level to keep them with: its scenes are picked first
+    (the Scenes tab). Returns {"ok", "marks" (as saved), "changed" (the keys written)}."""
+    sheet = req["sheet"]
+    text = THEME.read_text()
+    obj = level_object(text, sheet)
+    if obj is None:
+        raise ValueError(
+            "this map has no scenes yet: pick some for it in the Scenes tab, then its marks can be saved"
+        )
+    level = next(lv for lv in json.loads(text)["levels"] if lv.get("sheet") == sheet)
+    new = clean_marks(req["marks"])
+    old = level_marks(level)
+    changed = [k for k in MARK_KEYS if k in new and new[k] != old[k]]
+    for key in changed:
+        text = set_member(text, obj, key, _member_text(key, new[key]) if new[key] else None)
+        obj = level_object(text, sheet)  # (an edit moves what follows it)
+    if changed:
+        write(THEME, text)  # (which checks it still loads)
+    after = next(lv for lv in json.loads(text)["levels"] if lv.get("sheet") == sheet)
+    return {"ok": True, "marks": level_marks(after), "changed": changed}

@@ -97,6 +97,54 @@ def set_path(text, path, value):
     return text
 
 
+def _items(t, start):
+    """[(start, end)] of the elements of the array that starts at t[start]."""
+    out, i = [], start + 1
+    while True:
+        while t[i] in " \n\t\r,":
+            i += 1
+        if t[i] == "]":
+            return out
+        end = _skip(t, i)
+        out.append((i, end))
+        i = end
+
+
+def level_object(text, sheet):
+    """The index of the "{" of the first entry of mario.json's "levels" whose "sheet" is this one,
+    or None."""
+    obj = text.index("{")
+    found = next((m for m in _members(text, obj)[0] if m[0] == "levels"), None)
+    if found is None:
+        return None
+    for start, end in _items(text, found[1]):
+        if text[start] == "{" and json.loads(text[start:end]).get("sheet") == sheet:
+            return start
+    return None
+
+
+def set_member(text, obj, key, value):
+    """The text with the member `key` of the object at text[obj] set to `value` (a value as the
+    file lays it out: the member's own lines, indented as its siblings are), added after the
+    last one where it isn't there, or taken out if `value` is None. Nothing else changes."""
+    members = _members(text, obj)[0]
+    found = next((n for n, m in enumerate(members) if m[0] == key), None)
+    if value is None:
+        if found is None:
+            return text
+        if found == 0:
+            raise ValueError(f"{key!r} is the first member of its object: not taken out as text")
+        return text[: members[found - 1][2]] + text[members[found][2] :]
+    if found is not None:
+        return text[: members[found][1]] + value + text[members[found][2] :]
+    if not members:
+        raise ValueError("an empty object takes no member as text")
+    # (the siblings' indent: the line the last one starts on)
+    line = text.rfind("\n", 0, members[-1][1]) + 1
+    pad = " " * (len(text[line:]) - len(text[line:].lstrip(" ")))
+    return text[: members[-1][2]] + f",\n{pad}{json.dumps(key)}: {value}" + text[members[-1][2] :]
+
+
 def read(path):
     return Path(path).read_text() if Path(path).exists() else "{}\n"
 

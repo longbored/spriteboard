@@ -18,11 +18,11 @@ things stand.
 | `studio/impact.py` | Runs `tools/impact.py` for the Moves and Sprites tabs |
 | `studio/tour.py` | The Live tab's tour: each scene or enemy in turn, audited |
 | `studio/web/` | The studio's pages, scripts and styles: all a browser is given (`requests.js` puts the studio's header and token on every change a page sends) |
-| `studio/tabs/files.py` | Saving into the JSON files as text, one value in its place, the rest of the file as it was |
-| `studio/tabs/scenes.py` | The studio's Scenes tab, the scene picker: choosing scenes by dragging boxes over a map (`tools/scene_picker.py` runs it on its own) |
+| `studio/tabs/files.py` | Saving into the JSON files as text, one value in its place (`set_path`; `set_member` for one key of a `mario.json` level), the rest of the file as it was |
+| `studio/tabs/scenes.py` | The studio's Scenes tab, the scene picker: choosing scenes by dragging boxes over a map (`tools/scene_picker.py` runs it on its own); it draws a level's marks read only |
 | `studio/tabs/sprites.py` | The studio's Sprites tab: reads and writes where frames are on the sheets, and replays an enemy |
 | `studio/tabs/sheets.py` | The studio's Sheets tab: which file is which sheet |
-| `studio/tabs/areas.py` | The studio's Sheets tab, the places on a map: saves a stage's areas into `games.json` or `games.example.json` as text (leaving the rest of the file alone), and an SMW map's own background, sky and nudge into the image's entry in the same files |
+| `studio/tabs/areas.py` | The studio's Sheets tab, the places on a map: saves a stage's areas into `games.json` or `games.example.json` as text (leaving the rest of the file alone), and an SMW map's own background, sky and nudge into the image's entry in the same files; and a map's marks (doors, pipes, nets, the Grinder's line) into its level in `mario.json`, as text |
 | `studio/tabs/games.py` | The studio's Games tab: a game's details, worlds, levels and groups saved into `games.json` or `games.example.json` as text, the image browser's data, and giving an image a place |
 | `studio/tabs/moves.py` | The studio's Moves tab: each game's tuning, yours and the repo's over the code's |
 | `spriteboard/sprites.py` | `Sprite`: an image, drawn as it is or mirrored |

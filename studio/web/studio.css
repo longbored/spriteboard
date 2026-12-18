@@ -86,11 +86,11 @@ main#live.lacking .lv-stage, main#live.lacking .controls > fieldset { display: n
 
 /* the form: sections of label / field, scrolling, with Save always in view below */
 .sp-form { display: flex; flex-direction: column; padding: 0; gap: 0; overflow: hidden; }
-.sp-form-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.sp-form-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 .sp-form-body > * { flex-shrink: 0; }
 .sp-head { display: flex; align-items: baseline; gap: 8px; }
+.sp-form-body > .sp-head { background: var(--block); border-radius: 8px; padding: 10px 12px; }
 .sp-head h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
-.sp-sec { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .sp-grid { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px 10px; align-items: center; }
 .sp-grid > label { font-size: 12px; color: var(--muted); }
 .sp-grid > label[for=f-other], .sp-grid > label[for=f-comment] { align-self: start; padding-top: 6px; }
@@ -101,11 +101,11 @@ main#live.lacking .lv-stage, main#live.lacking .controls > fieldset { display: n
 .sp-xywh { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
 .sp-xywh label { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--muted); }
 .sp-form .sp-xywh input[type=number], .sp-form .sp-grid input[type=number] { width: 3.8em; padding: 3px 4px; }
-.sp-actions { flex: none; border-top: 1px solid var(--line); padding: 10px 12px; background: var(--panel); }
+.sp-actions { flex: none; border-top: 1px solid var(--line); padding: 10px 12px; background: var(--block); }
 .sp-actions .status { margin-top: 4px; }
 button.primary { font-weight: 600; background: #3a4a5c; border-color: #56708c; }
 button.on-btn { border-color: var(--text); }
-.sp-form h4 { margin: 4px 0 0; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.sp-form h4 { margin: 4px 0 0; font-size: 12px; color: var(--head-text); font-weight: 700; }
 .sp-form input[type=number] { width: 4.5em; }
 .sp-places th { text-align: left; font-weight: normal; color: var(--muted); padding: 3px 14px 3px 0; }
 .sp-places td { padding: 3px 0; }
@@ -115,11 +115,11 @@ button.on-btn { border-color: var(--text); }
 .swatch { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 5px; padding: 2px 2px 2px 4px; }
 .swatch i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid #0006; }
 .swatch button { padding: 0 5px; border: 0; background: none; color: var(--muted); }
-.group { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
-.group.on { border-color: var(--muted); }
-.group-head { display: flex; align-items: center; gap: 6px; }
+.group { background: var(--block); border: 1px solid var(--block); border-radius: 8px; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; }
+.group.on { border-color: var(--active-edge); }
+.group-head { display: flex; align-items: center; gap: 6px; margin: -6px -8px 0; padding: 6px 8px; background: var(--block-head); border-radius: 7px 7px 0 0; color: var(--head-text); }
 .group-head .dot { width: 10px; height: 10px; border-radius: 50%; }
-.group-head strong { flex: 1; cursor: pointer; }
+.group-head strong { flex: 1; cursor: pointer; font-size: 13px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; }
 .chip { background: repeating-conic-gradient(#2c3035 0 25%, #24272b 0 50%) 0 0 / 8px 8px; border: 2px solid transparent; border-radius: 4px; cursor: pointer; image-rendering: pixelated; display: block; }
 .chip.on { border-color: #fff; }
@@ -177,7 +177,7 @@ main.sheets code { overflow-wrap: anywhere; }
 .sp-other-keys { margin: 3px 0 0; padding-left: 16px; color: var(--muted); }
 
 /* Sprites tab form: a fixed top (name, preview, tabs), the tab's pane scrolling under it */
-.sp-form-top { flex: none; padding: 12px 12px 0; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); }
+.sp-form-top { flex: none; padding: 12px 12px 0; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); background: var(--block); }
 .sp-top-row { display: flex; gap: 10px; align-items: flex-start; }
 .sp-top-row canvas { flex: none; max-width: 112px; max-height: 112px; image-rendering: pixelated; border-radius: 6px; }
 .sp-top-info { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -187,8 +187,7 @@ main.sheets code { overflow-wrap: anywhere; }
   color: var(--muted); font-size: 13px; white-space: nowrap; }
 .sp-tabs button:hover { color: var(--text); background: none; }
 .sp-tabs button.on { color: var(--text); border-bottom-color: #e0b44c; }
-.sp-tabs .n { font-size: 10px; background: #33383e; border-radius: 8px; padding: 0 5px; margin-left: 2px; vertical-align: 1px; }
-.sp-form-body .sp-sec:first-child { border-top: none; padding-top: 0; }
+.sp-tabs .n { font-size: 10px; background: var(--hover); border-radius: 8px; padding: 0 5px; margin-left: 2px; vertical-align: 1px; }
 .sp-form .muted { color: var(--muted); }
 .sp-form p.small { margin: 0; line-height: 1.4; }
 .sp-lab { font-size: 12px; color: var(--muted); }
@@ -243,7 +242,7 @@ main.sheets code { overflow-wrap: anywhere; }
 .sp-set-slide .ends { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; }
 .sp-set-val input.num { flex: 1; min-width: 0; }
 .sp-set-val .reset { flex: none; padding: 0 5px; font-size: 12px; line-height: 18px; }
-.sp-form-body > .sp-sec:has(> .sp-replay) { position: sticky; top: -12px; z-index: 2; background: var(--bg); margin: -12px -12px 0; padding: 12px 12px 8px; border-bottom: 1px solid var(--line); }
+.sp-form-body > .sp-sec:has(> .sp-replay) { position: sticky; top: -10px; z-index: 2; border-radius: 0; margin: -10px -10px 0; padding: 12px 10px 8px; border-bottom: 1px solid var(--line); }
 
 /* --- Moves page--------------------------------------------------------------------- */
 .gm-save { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
@@ -348,14 +347,14 @@ main.sheets code { overflow-wrap: anywhere; }
 .st-field .st-controls input[type=number] { width: 4.5em; }
 .st-field > label { align-self: start; padding-top: 5px; }
 #st-board .st-field { grid-template-columns: 7.5em minmax(0, 1fr); }
-#st-board fieldset { padding-left: 10px; padding-right: 10px; }
 
 /* Sheets tab: a stage map's areas */
+#ar-root { display: flex; flex-direction: column; gap: 10px; }
 .ar-sec { gap: 6px; }
 #sh-form summary { cursor: pointer; }
 .ar-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
-.ar-row:hover { background: var(--panel); }
-.ar-row.on { background: #33383e; }
+.ar-row:hover { background: var(--hover); }
+.ar-row.on { background: var(--active); box-shadow: inset 0 0 0 1px var(--active-edge); }
 .ar-chip { width: 12px; height: 12px; border-radius: 3px; }
 .ar-name { overflow-wrap: anywhere; font-size: 13px; }
 .ar-scenes { grid-column: 2 / 4; }
@@ -415,7 +414,7 @@ main.sheets .sp-form select, main.sheets .sp-form input[type=text], main.sheets 
 .ga-level > span select { width: 7.5em; min-width: 0; }
 .ga-level .ga-id { grid-column: 1 / 5; margin-top: -4px; font-size: 11px; }
 .ga-mini { padding: 1px 6px; }
-.ga-group { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; max-width: 760px; }
+.ga-group { background: var(--block); border: 1px solid var(--block); border-radius: 8px; padding: 6px 10px; max-width: 760px; }
 .ga-group > summary { cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
 .ga-group > .ga-body { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
 .ga-pool { display: grid; grid-template-columns: minmax(0, 1fr) 5.5em auto; gap: 4px 6px; align-items: center; }
