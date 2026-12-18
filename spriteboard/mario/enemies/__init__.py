@@ -34,6 +34,7 @@ from .passers import (
     Overhead,
     Swimmer,
     Thwimp,
+    Thwomp,
     Wave,
     Zigzag,
 )
@@ -54,6 +55,7 @@ CLASSES = (
     Flier,
     Overhead,
     Thwimp,
+    Thwomp,
     Hopper,
     Boo,
     Zigzag,

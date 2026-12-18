@@ -573,6 +573,74 @@ class Thwimp(Passer):
         )
 
 
+# A Thwomp (SMW, sprite 26; SMWDisX bank_01): it hangs, looks once he's within 64 px
+# and falls once he's within about 40, speeding up by 1/4 px a frame each frame to 4 px
+# a frame; it stays down 64 frames (the screen shakes 24), then rises at 1 px a frame.
+THWOMP_FALL = (0.25, 4.0)  # px a game frame: speeding up each frame by, and at most
+THWOMP_DOWN = 64  # game frames it stays down
+THWOMP_RISE = 1.0  # px a game frame
+
+
+def thwomp_path(x, hang, look):
+    """[(x, lift, face)] a game frame: down into view at its rising speed to `hang` px up,
+    still (face 0), looking at him (1) for `look` frames, then angry (2) down to the
+    ground, a while there, and up out of view."""
+    top = GROUND_Y + 1  # (its bottom above the panel)
+    out, lift = [], float(top)
+    while lift > hang:
+        lift = max(lift - THWOMP_RISE, hang)
+        out.append((x, lift, 0))
+    out += [(x, hang, 0)] * 10 + [(x, hang, 1)] * look
+    v = 0.0
+    while lift > 0:
+        v = min(v + THWOMP_FALL[0], THWOMP_FALL[1])
+        lift = max(lift - v, 0.0)
+        out.append((x, lift, 2))
+    out += [(x, 0.0, 2)] * THWOMP_DOWN
+    while lift < top:
+        lift += THWOMP_RISE
+        out.append((x, lift, 0))
+    return out
+
+
+class Thwomp(Passer):
+    """A Thwomp (SMW) comes down into view beside the hero, glares, and slams down short
+    of him; after a while it rises back out of sight."""
+
+    BEHAVIORS = ("thwomp",)
+    ROOMY = True
+    FRAMES = (
+        Frames(
+            "walk", "its faces: still, looking at him, angry (as it falls)", need=True, many=True
+        ),
+    )
+    SETTINGS = (
+        Setting("hang", 8, "px", "how far up it hangs (its bottom), before it falls", game=PANEL),
+        Setting("gap", (4, 10), "px", "how far off him it comes down", game=PANEL),
+        Setting("look", 24, "frames", "it looks at him this long before it falls", game=PANEL),
+    )
+    DIFFERS = (
+        "It comes down into view, to where it hangs, at its rising speed; in the game it's "
+        "there all along, falls only once he's near, and the screen shakes as it lands.",
+    )
+
+    @classmethod
+    def plan(cls, scene, frames, behavior):
+        hx, w = scene.hero.x, frames["walk"][0].w
+        gap = random.uniform(*cls.set(frames, scene, "gap"))
+        spots = [x for x in (hx - gap - w, hx + 16 + gap) if 0 <= x <= W - w]
+        if not spots:
+            return None
+        x = random.choice(spots)
+        gf = 1 / (60 * SLOWDOWN)
+        pts = thwomp_path(x, cls.set(frames, scene, "hang"), cls.set(frames, scene, "look"))
+
+        def path(t):
+            return pts[min(int(t / gf), len(pts) - 1)]
+
+        return path, len(pts) * gf, 1 if x > hx else -1
+
+
 # A Fishbone (SMW, castle water): swims in spurts, speeding up for 48 frames (by 1/16
 # px a frame every other frame, to 1 px a frame), then easing off for 48 (by 1/16 every
 # 4); its tail wags (a frame every 2) as it speeds up, and now and then it blinks.

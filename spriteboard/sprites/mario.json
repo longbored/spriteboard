@@ -4817,6 +4817,25 @@
             ],
             "family": "dino_rhino"
         },
+        "smw_thwomp": {
+            "_comment": "SMW Thwomp (sprite 26): comes down into view beside the hero, looks at him, slams down short of him (falling faster each frame, to 4 px a frame), stays down 64 frames and rises back out of sight at 1 px a frame (passers.py). Its frames: still, looking, angry",
+            "sheet": "smw/enemies/object-enemies-hazards",
+            "size": [16, 16],
+            "behavior": "thwomp",
+            "frames": {
+                "walk": [
+                    [8, 168, 24, 32],
+                    [40, 168, 24, 32],
+                    [72, 168, 24, 32]
+                ]
+            },
+            "transparent": [
+                [0, 192, 192],
+                [0, 158, 0]
+            ],
+            "faces": "left",
+            "family": "thwomp"
+        },
         "smw_ninji": {
             "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
