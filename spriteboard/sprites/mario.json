@@ -4907,8 +4907,10 @@
             "family": "lil_sparky"
         },
         "smw_fire_snake": {
+            "_comment": "SMW hopping flame (sprite 1D): hops in short of the hero and mostly back out, as a Thwimp does, leaving a small flame where it lands that burns a while and flickers out; it can't be stomped (passers.py)",
             "sheet": "smw/enemies/fireball-enemies",
             "size": [16, 16],
+            "behavior": "firesnake",
             "frames": {
                 "walk": [
                     [112, 64],

@@ -573,6 +573,60 @@ class Thwimp(Passer):
         )
 
 
+class FireSnake(Thwimp):
+    """A Fire Snake (SMW's hopping flame, sprite 1D) hopping in short of the hero and
+    mostly back out, as a Thwimp does; where it lands it leaves a small flame
+    ("small_walk"), which burns a while and dies down. It can't be stomped."""
+
+    BEHAVIORS = ("firesnake",)
+    FRAMES = (Frames("small_walk", "the small flame it leaves where it lands", many=True),)
+    SETTINGS = (
+        Setting("burns", 2.5, "s", "each small flame burns", game=PANEL),
+        Setting("flicker", 0.8, "s", "...the last of it flickering out", game=PANEL),
+    )
+    DIFFERS = (
+        "It hops in and out as a Thwimp does; in the game it hops at him, turning to him "
+        "one hop in four, and each small flame lasts 255 frames.",
+    )
+
+    def start(self):
+        super().start()
+        self.flames = []  # [x, s since it was left]
+        self.landed = True
+
+    def update(self, dt):
+        was = self.lift
+        super().update(dt)
+        for f in self.flames:
+            f[1] += dt
+        self.flames = [f for f in self.flames if f[1] < self.setting("burns")]
+        if self.state == "path" and self.lift <= 0.01 < was and "small_walk" in self.frames:
+            self.flames.append([self.x + (self.frame.w - self.frames["small_walk"][0].w) / 2, 0.0])
+
+    def _draw_behind(self, img):
+        super()._draw_behind(img)
+        if not self.flames:
+            return
+        seq, burns, flicker = (
+            self.frames["small_walk"],
+            self.setting("burns"),
+            self.setting("flicker"),
+        )
+        for x, age in self.flames:
+            if age > burns - flicker and int(age * 15) % 2:
+                continue
+            f = seq[int(age / 0.1) % len(seq)]
+            im = f.get(False)
+            img.paste(im, (round(x), GROUND_Y - f.h), im)
+
+    def stomp(self):
+        return  # (it can't be)
+
+    @property
+    def gone(self):
+        return not self.flames and super().gone
+
+
 # A Thwomp (SMW, sprite 26; SMWDisX bank_01): it hangs, looks once he's within 64 px
 # and falls once he's within about 40, speeding up by 1/4 px a frame each frame to 4 px
 # a frame; it stays down 64 frames (the screen shakes 24), then rises at 1 px a frame.

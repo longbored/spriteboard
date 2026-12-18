@@ -343,7 +343,7 @@
      "enemies": {"smw_paratroopa_red": 3, "smw_paratroopa": 3, "smw_koopa_red": 1.5, "smw_koopa": 1.5, "smw_goomba": 1.5, "smw_koopa_blue": 1, "smw_koopa_yellow": 1, "smw_super_koopa": 1.5, "smw_super_koopa_red": 0.6, "smw_super_koopa_green": 0.5, "smw_spiny": 1, "smw_pidget_bill": 0.5}},
     "castle": {"name": "Castle", "indoor": true,
      "about": "Castles and fortresses: gray stone, lava, black behind.",
-     "enemies": {"smw_drybones": 3, "smw_thwimp": 1.5, "smw_thwomp": 1.5, "smw_lil_sparky": 1, "smw_magikoopa": 1.25, "smw_bony_beetle": 1.5}},
+     "enemies": {"smw_drybones": 3, "smw_thwimp": 1.5, "smw_thwomp": 1.5, "smw_lil_sparky": 1, "smw_fire_snake": 0.8, "smw_magikoopa": 1.25, "smw_bony_beetle": 1.5}},
     "ghost": {"name": "Ghost house", "indoor": true,
      "about": "Ghost houses, the ghost ship below decks: wood, doors, dark.",
      "enemies": {"smw_boo": 3, "smw_boo_buddies": 1.5, "smw_eerie": 1, "smw_eerie_wavy": 1}},
