@@ -337,6 +337,8 @@ def _check(kind, name, spec):
     p = prefix(game_of(spec.get("sheet", "")))
     if not name.startswith(p):
         raise ValueError(f"its sheet is {p[:-1].upper()}'s, so its name starts {p}")
+    if name == p:
+        raise ValueError(f"a name says what it is after {p} (e.g. {p}goomba)")
     if "family" in spec and not NAME.match(spec["family"] or ""):
         raise ValueError("a family is lower case letters, digits and _ (starting with a letter)")
     sheet = find_sheet(spec.get("sheet", ""))

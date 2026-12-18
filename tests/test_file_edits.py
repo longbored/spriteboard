@@ -240,3 +240,9 @@ def test_a_new_level_starts_with_enemies(repo):
     scenes.save({"game": "SMB3", "sheet": sheet, "sky": [0, 0, 0], "pieces": [[0, 0, 48, 9]]})
     new = json.loads(scenes.THEME.read_text())["levels"][-1]
     assert new["sheet"] == sheet and new["enemies"]
+
+
+def test_a_sprite_needs_a_name_after_its_game():
+    spec = {"sheet": "smw/enemies/rex-blargg-dino-rhino", "size": [16, 16], "frames": {}}
+    with pytest.raises(ValueError, match="after smw_"):
+        sprites._check("enemy", "smw_", spec)
