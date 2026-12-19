@@ -20,15 +20,26 @@ def clamp(v, lo=0.0, hi=1.0):
     return max(lo, min(hi, v))
 
 
+def clock_options(cfg):
+    """What a config's "clock" asks for, as a Scene takes it."""
+    clock = cfg.get("clock", {})
+    return {
+        "clock_size": clock.get("size", "small"),
+        "clock_corner": clock.get("corner", "top-left"),
+        "clock_hours": clock.get("hours", 12),
+    }
+
+
 class Scene:
     """What every theme shares: the clock."""
 
-    def __init__(self, clock_size="small", clock_corner="top-left"):
+    def __init__(self, clock_size="small", clock_corner="top-left", clock_hours=12):
         self.clock_size, self.clock_corner = clock_size, clock_corner
+        self.clock_hours = clock_hours
         self.t = 0.0
 
     def _clock_text(self, now):
-        hour = now.hour % 12 or 12
+        hour = f"{now.hour:02d}" if self.clock_hours == 24 else now.hour % 12 or 12
         colon = ":" if now.second % 2 == 0 else " "
         return f"{hour}{colon}{now.minute:02d}"
 

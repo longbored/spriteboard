@@ -15,6 +15,7 @@ BOARD = {
     "cast": [],
     "clock_size": "small",
     "clock_corner": "top-left",
+    "clock_hours": 12,
     "dark": ["23:00", "06:30"],
     "gpio_mapping": "adafruit-hat",
     "gpio_slowdown": 4,
@@ -112,6 +113,7 @@ def test_saving_keeps_what_the_page_does_not_know(tmp_path):
 def test_what_is_saved_is_what_the_page_shows_next(tmp_path):
     f = tmp_path / "config.json"
     new = {**BOARD, "clock_size": "large", "clock_corner": "top-center", "brightness": 35}
+    new["clock_hours"] = 24
     st.save_board(f, new)
     assert st.board_settings(f) == {**st.SIZE, **new}
 
@@ -123,6 +125,7 @@ def test_what_is_saved_is_what_the_page_shows_next(tmp_path):
         {"games": []},
         {"dark": ["25:00", "06:00"]},
         {"brightness": 0},
+        {"clock_hours": 13},
         {"gpio_mapping": "wires"},
     ],
 )

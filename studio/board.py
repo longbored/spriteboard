@@ -11,6 +11,7 @@ from spriteboard.mario.games import TUNING_LOCAL
 from spriteboard.mario.levels import EXAMPLE as LEVELS_EXAMPLE
 from spriteboard.mario.levels import LOCAL as LEVELS_LOCAL
 from spriteboard.mario.theme import NotEnough
+from spriteboard.scene import clock_options
 from spriteboard.sheets import (
     MAP_EXAMPLE,
     MAP_LOCAL,
@@ -83,11 +84,9 @@ class Board:
         return [looks[n] for n in names if n in looks]
 
     def _scene(self, **more):
-        clock = self.cfg.get("clock", {})
         return MarioScene(
             playlist_file=None,
-            clock_size=clock.get("size", "small"),
-            clock_corner=clock.get("corner", "top-left"),
+            **clock_options(self.cfg),
             **more,
         )
 

@@ -63,6 +63,7 @@
     $("st-dark-from").value = dark ? b.dark[0] : "23:00";
     $("st-dark-to").value = dark ? b.dark[1] : "06:30";
     $("st-clock-size").value = b.clock_size;
+    $("st-clock-hours").value = b.clock_hours;
     $("st-clock-corner").replaceChildren(...c.corners.map((k) => el("option", { value: k, textContent: k.replace("-", " ") })));
     $("st-clock-corner").value = b.clock_corner;
     $("st-games").replaceChildren(...c.games.map((g) => el("label", {}, [el("input", { type: "checkbox", value: g, checked: b.games.includes(g) }), g])));
@@ -165,6 +166,7 @@
       timezone: $("st-tz").value.trim(), sprites_dir: $("st-sprites").value.trim(),
       games: checked("st-games"), cast: checked("st-cast"),
       clock_size: $("st-clock-size").value, clock_corner: $("st-clock-corner").value,
+      clock_hours: +$("st-clock-hours").value,
       dark: $("st-dark-on").checked ? [$("st-dark-from").value, $("st-dark-to").value] : [],
       gpio_mapping: $("st-gpio").value, gpio_slowdown: +$("st-slow").value, brightness: +$("st-bright").value,
       cols: +$("st-cols").value, rows: +$("st-rows").value, chain_length: +$("st-chain").value,

@@ -239,6 +239,7 @@ def board_settings(config_path):
         "cast": cfg.get("cast") or [],
         "clock_size": clock.get("size", "small"),
         "clock_corner": clock.get("corner", "top-left"),
+        "clock_hours": clock.get("hours", 12),
         "dark": cfg.get("dark") or [],
         "gpio_mapping": have.get("gpio_mapping", "adafruit-hat"),
         "gpio_slowdown": have.get("gpio_slowdown", 4),
@@ -289,6 +290,12 @@ def save_board(config_path, new, characters=()):
         raise ValueError(f"cast: no character called {', '.join(unknown)}")
     if new.get("clock_size") not in ("small", "large") or new.get("clock_corner") not in CORNERS:
         raise ValueError("clock: a size (small, large) and a corner")
+    clock = {"size": new["clock_size"], "corner": new["clock_corner"]}
+    if "clock_hours" in new:
+        if new["clock_hours"] not in (12, 24):
+            raise ValueError("clock: 12 or 24 hours")
+        if new["clock_hours"] == 24 or "hours" in cfg.get("clock", {}):
+            clock["hours"] = new["clock_hours"]
     dark = new.get("dark") or []
     if dark and (
         len(dark) != 2 or not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) for t in dark)
@@ -308,7 +315,7 @@ def save_board(config_path, new, characters=()):
         cfg["games"] = games
     # the clock and the panel: written when they're there already or differ from the default
     for k, values, default in (
-        ("clock", {"size": new["clock_size"], "corner": new["clock_corner"]}, DEFAULTS["clock"]),
+        ("clock", clock, DEFAULTS["clock"]),
         (
             "panel",
             {

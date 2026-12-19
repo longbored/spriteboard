@@ -28,7 +28,7 @@ if __name__ == "__main__":  # the display's size, before anything takes it
 
 from spriteboard.mario import MarioScene
 from spriteboard.mario.theme import NotEnough
-from spriteboard.scene import ClockScene
+from spriteboard.scene import ClockScene, clock_options
 from spriteboard.sheets import cast_names, load_cast, sprites_dir, use_sheets
 
 log = logging.getLogger("spriteboard")
@@ -131,11 +131,7 @@ def main():
         )
     log.info("cast: %s", ", ".join(names) or "none")
     log.info("games: %s", ", ".join(cfg["games"]) if cfg.get("games") else "all")
-    clock_cfg = cfg.get("clock", {})
-    clock_kw = {
-        "clock_size": clock_cfg.get("size", "small"),
-        "clock_corner": clock_cfg.get("corner", "top-left"),
-    }
+    clock_kw = clock_options(cfg)
     try:
         scene = MarioScene(
             cast=[looks[n] for n in names],

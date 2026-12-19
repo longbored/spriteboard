@@ -12,7 +12,7 @@ Copy `config.example.json` to start. Every key is optional.
 | `timezone` | The clock's, e.g. `"Europe/London"`. Without it, the machine's own |
 | `games` | Which games' scenes to show: `["SMB1", "SMB3", "SMW"]`. All of them if not given |
 | `cast` | Who walks in SMB1's scenes: `["smb1_mario", "smb1_luigi"]` |
-| `clock` | `size`: `"small"` or `"large"`; `corner`: `"top-left"`, `"top-center"`, `"top-right"`, `"bottom-left"` or `"bottom-right"` |
+| `clock` | `size`: `"small"` or `"large"`; `corner`: `"top-left"`, `"top-center"`, `"top-right"`, `"bottom-left"` or `"bottom-right"`; `hours`: `12` (3:09) or `24` (15:09) |
 | `dark` | Hours to turn the panel off: `["23:00", "06:30"]` |
 | `sprites_dir` | The folder your sheets are in, if not `spriteboard/sprites/`, e.g. `"~/sprite-sheets"`. Deploying doesn't copy a folder outside the repo: see [SETUP.md](SETUP.md#deploying) |
 | `panel` | The display and its wiring (below) |
