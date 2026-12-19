@@ -37,6 +37,31 @@ def test_a_level_that_cant_be_built_keeps_its_scenes(builder):
     )
 
 
+def test_a_kept_scene_loses_a_tile_made_here_only_where_its_own_window_doesnt_show_it(builder):
+    made = [16, 0, {"sheet": "smb3/built/scene-tiles"}]
+    tall = {"level": "SMB3 1-3", "dx": 0, "dy": 16, "grid": [[made, [0, 0]], [[0, 0], [0, 0]]]}
+    (still,) = builder.kept([tall], LEVELS, {"SMB3 1-1"})
+    assert still["grid"] == [[None, [0, 0]], [[0, 0], [0, 0]]]
+    assert tall["grid"][0][0] == made
+    assert builder.kept([{**tall, "dy": 0}], LEVELS, {"SMB3 1-1"}) == []
+
+
+def test_a_map_thats_been_redrawn_is_told_by_its_size_or_its_sky(monkeypatch):
+    from spriteboard.mario import levels
+
+    monkeypatch.setattr(levels, "image_colors", lambda sheet: {(1, 2, 3)})
+
+    def redrawn(size, **level):
+        catalog = levels.LevelCatalog(size_of=lambda sheet: size)
+        return catalog.redrawn({"sheet": "smb3/stages/1-1", "sky": [1, 2, 3], **level})
+
+    assert not redrawn((2816, 640), game="SMB3")
+    assert redrawn((2816, 624), game="SMB3")
+    assert redrawn((2816, 640), game="SMB3", sky=[9, 9, 9])
+    assert not redrawn((2816, 640), game="SMB1", sky=[9, 9, 9])
+    assert not redrawn(None, game="SMB3"), "no map here"
+
+
 def test_a_game_that_isnt_built_keeps_the_sheets_made_for_it(builder):
     still = builder.kept(OLD, LEVELS, {"SMB1 1-1"})
     assert [s["level"] for s in still] == ["SMB3 1-1", "SMB3 1-2", "SMB3 1-3"]

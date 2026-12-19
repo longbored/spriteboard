@@ -18,7 +18,7 @@ Press **Build scenes** in the Scenes tab, or:
 ```
 
 Run it after changing a level's scenes, or an SMW map's background or moving part. It leaves alone the levels whose maps
-or tilesets aren't here.
+or tilesets aren't here, and those whose map is [another drawing](SHEETS.md#if-the-site-has-a-new-version-of-a-map).
 
 It also makes up to four images: `scenes.png`, `scene-tiles.png` and `scene-water.png` in `SMW/`, and
 `scene-tiles.png` in `SMB3/`. They belong with that `scenes.json`, so keep them together.

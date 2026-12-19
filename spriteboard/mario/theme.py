@@ -410,8 +410,8 @@ class Theme:
         """A scene that isn't built (saved since the last build, or its tileset isn't here), cut
         from its level map, "full" if no sky shows in the 32 rows it was picked by. Rows above
         the map, or above an SMB1 map's own band (the room it's in), are sky, or black if full.
-        None if the map isn't here either (the Pi doesn't get them)."""
-        if not self.catalog.has(level["sheet"]):
+        None if the map isn't here either (the Pi doesn't get them), or is another drawing."""
+        if not self.catalog.has(level["sheet"]) or self.level_catalog.redrawn(level):
             return None
         band = top // SMB1_BAND * SMB1_BAND if level.get("game", "SMB1") == "SMB1" else 0
         above = min(ABOVE, top - band)

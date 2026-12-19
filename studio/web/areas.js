@@ -603,8 +603,8 @@
           Drag on the map to draw one. Click to select; drag to move, drag its edges to resize; Delete removes it.
           A scene (a thin outline; its dot is its center) takes its facts from the smallest area holding that dot.
           ${where ? `Saved in ${esc(where)}.` : `None saved yet.`}</p>
-        ${S.mismatch ? `<p class="small warn">This file is ${S.size.join("×")}, but the areas were drawn on ${S.saved_size.join("×")}: the board skips
-          them until you save again (saving records this size). Check they still sit where they should.</p>` : ""}
+        ${S.mismatch ? `<p class="small warn">This file is ${S.size.join("×")}, but the areas were drawn on ${S.saved_size.join("×")}: it's another
+          drawing of this map, so the board keeps the scenes it has and cuts none from this one. Saving here records this size and uses it. Check they still sit where they should.</p>` : ""}
         <div id="ar-areaform"></div>
       </div>
       <div class="sp-sec ar-sec"><div id="ar-list"></div></div>

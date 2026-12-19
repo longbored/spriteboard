@@ -7,7 +7,7 @@ import json
 import logging
 from pathlib import Path
 
-from ..sheets import find_sheet
+from ..sheets import find_sheet, open_sheet
 
 log = logging.getLogger(__name__)
 
@@ -137,6 +137,12 @@ def image_size(sheet):
         return im.size
 
 
+def image_colors(sheet):
+    """Every (r, g, b) in a sheet that's here."""
+    with open_sheet(sheet) as im:
+        return {color for _, color in im.convert("RGB").getcolors(im.width * im.height)}
+
+
 class LevelCatalog:
     """The merged catalog: games[game]["groups"] ({id: {"name", "about", "indoor", "enemies"}}),
     games[game]["worlds"] ([{"name", "levels": [{"id", "name", "group"}]}]) and
@@ -155,25 +161,24 @@ class LevelCatalog:
             for world in spec["worlds"]:
                 for level in world["levels"]:
                     self.levels[level["id"]] = (game, level)
-        self.size_of, self._fits = size_of, {}
+        self.size_of, self._redrawn = size_of, {}
 
     def areas(self, sheet):
-        """[] if it has none or its image isn't the size they were drawn on."""
-        have = self.sheets.get(sheet)
-        if not have or not have.get("areas"):
-            return []
-        if sheet not in self._fits:
-            size, now = have.get("size"), self.size_of(sheet)
-            # no file here: can't tell
-            self._fits[sheet] = now is None or size is None or tuple(size) == tuple(now)
-            if not self._fits[sheet]:
-                log.warning(
-                    "%s: its image is %dx%d, not the %dx%d its areas were drawn on: they're skipped",
-                    sheet,
-                    *now,
-                    *size,
-                )
-        return have["areas"] if self._fits[sheet] else []
+        return (self.sheets.get(sheet) or {}).get("areas") or []
+
+    def redrawn(self, level):
+        """Whether the map here isn't the one its scenes were picked on: The Spriters Resource
+        gets new versions of some, of other sizes and colors. Nothing's cut or built from it."""
+        sheet = level["sheet"]
+        if sheet not in self._redrawn:
+            size, now = (self.sheets.get(sheet) or {}).get("size"), self.size_of(sheet)
+            other_size = bool(size and now) and tuple(size) != tuple(now)
+            # (an SMB1 map's rooms don't all show the sky the level names; an SMW map has none)
+            sky = level.get("sky") if level.get("game") == "SMB3" and now else None
+            self._redrawn[sheet] = other_size or (sky and tuple(sky) not in image_colors(sheet))
+            if self._redrawn[sheet]:
+                log.warning("%s: another drawing of this map than its scenes are from", sheet)
+        return bool(self._redrawn[sheet])
 
     def area_at(self, sheet, x, top):
         """The area holding the scene's center (the smallest, where they overlap), or None."""

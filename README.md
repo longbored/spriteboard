@@ -39,12 +39,12 @@ Open <http://localhost:8888>. You have a clock, and nothing else yet: the games'
 |---|---|
 | [Mario & Luigi](https://www.spriters-resource.com/nes/supermariobros/asset/50365/) | `NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png` |
 | [Enemies & Bosses](https://www.spriters-resource.com/nes/supermariobros/asset/52570/) | `NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png` |
-| [World 1-1](https://www.spriters-resource.com/nes/supermariobros/asset/20592/) | `NES - Super Mario Bros. - Stages - World 1-1.png` |
+| [Tileset](https://www.spriters-resource.com/nes/supermariobros/asset/52571/) | `NES - Super Mario Bros. - Miscellaneous - Tileset.png` |
 
 They're found by those names, the ones they download with.
 
 **3. Start it again.** Stop it with Ctrl+C and run `.venv/bin/python main.py`. Mario and Luigi take turns
-walking World 1-1, stomping Goombas and Koopas to change the time.
+walking through Super Mario Bros., stomping Goombas and Koopas to change the time.
 
 ## Then what
 
@@ -52,11 +52,10 @@ walking World 1-1, stomping Goombas and Koopas to change the time.
 <http://localhost:8890>.
 
 **Add more of the games.** Each image you add brings more levels or enemies. The studio's **Sheets** tab shows what's
-missing and what each one adds, and lets you pick a file that has another name. SMB3 and SMW work the same way
-([which images to get](docs/SHEETS.md)).
+missing and what each one adds, and lets you pick a file that has another name. SMB3 takes three more images; SMW
+takes its level maps too ([which images to get](docs/SHEETS.md)).
 
-**Build the scenes** once you have a game's maps and tilesets: **Build scenes** in the **Scenes** tab. On your computer
-it's optional, as scenes are cut straight from the maps without it. A Pi doesn't get the maps, so build before you deploy.
+**Build the scenes** if you add SMW, or change a scene: **Build scenes** in the **Scenes** tab, before you put it on a Pi.
 
 ## Put it on a panel
 

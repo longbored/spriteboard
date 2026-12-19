@@ -275,9 +275,11 @@
      {"rect": [2224, 0, 336, 432], "level": "smb3-1-6", "part": "end room", "group": "underground"}]},
     "smb3/stages/1-airship": {"level": "smb3-1-airship", "size": [1536, 880], "areas": []},
     "smb3/stages/1-coin-ship": {"level": "smb3-1-coin-ship", "size": [1296, 192], "areas": []},
+    "smb3/stages/1-fortress": {"size": [2560, 880], "areas": []},
     "smb3/stages/1-hammer-brother-1-2": {"level": "smb3-1-hammer-brother", "size": [256, 432], "areas": []},
     "smb3/stages/2-2": {"size": [2576, 192], "areas": [
      {"rect": [798, 112, 1010, 80], "level": "smb3-2-2", "part": "lagoon", "group": "water", "underwater": true}]},
+    "smb3/stages/2-fortress": {"size": [3072, 800], "areas": []},
     "smb3/stages/2-hidden-hammer-brother": {"level": "smb3-2-hidden-hammer-brother", "size": [256, 432], "areas": []},
     "smb3/stages/2-pipe-1": {"level": "smb3-2-pipe-1", "size": [256, 192], "areas": []},
     "smb3/stages/2-pyramid": {"size": [2048, 880], "areas": [
@@ -301,6 +303,9 @@
     "smb3/stages/4-fortress-1": {"level": "smb3-4-fortress-1", "size": [2304, 656], "areas": []},
     "smb3/stages/4-hammer-brother-1": {"level": "smb3-4-hammer-brother", "size": [256, 432], "areas": []},
     "smb3/stages/5-3": {"level": "smb3-5-3", "size": [2832, 656], "areas": []},
+    "smb3/stages/5-6": {"size": [2320, 352], "areas": []},
+    "smb3/stages/5-7": {"size": [2048, 720], "areas": []},
+    "smb3/stages/5-8": {"size": [2576, 352], "areas": []},
     "smb3/stages/5-hammer-brother-2": {"level": "smb3-5-hammer-brother-2", "size": [256, 432], "areas": []},
     "smb3/stages/5-hammer-brother-3-4": {"level": "smb3-5-hammer-brother-3-4", "size": [256, 432], "areas": []},
     "smb3/stages/5-tower-down": {"name": "Down"},
@@ -312,6 +317,7 @@
     "smb3/stages/6-pipe-2": {"level": "smb3-6-pipe-2", "size": [256, 192], "areas": []},
     "smb3/stages/7-2": {"size": [2576, 432], "areas": [
      {"rect": [0, 320, 200, 112], "level": "smb3-7-2", "part": "left bank", "group": "desert"}]},
+    "smb3/stages/7-3": {"size": [3328, 432], "areas": []},
     "smb3/stages/7-7": {"level": "smb3-7-7", "size": [3072, 880], "areas": []},
     "smb3/stages/7-9": {"size": [3088, 432], "areas": [
      {"rect": [2736, 0, 352, 432], "level": "smb3-7-9", "part": "end room", "group": "underground"}]},

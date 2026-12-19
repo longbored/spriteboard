@@ -882,24 +882,42 @@ def lacks(level):
 
 
 def kept(old, levels, building):
-    """The scenes built before (old) of the levels that can't be built now, except those using a
-    sheet made here when their game is being built: that sheet is made again without their tiles."""
+    """The scenes built before (old) of the levels that can't be built now. If their game is being
+    built, the sheets made here are made again without their tiles: a scene that shows one in its
+    own 64x32 goes, and one that has it only over or right of that loses the tile."""
     games = {lv["name"]: lv.get("game", "SMB1") for lv in levels}
     redone = {games[name] for name in building}
-    return [
-        s
-        for s in old
-        if s["level"] in games
-        and s["level"] not in building
-        and not (games[s["level"]] in redone and any(f'"{b}"' in json.dumps(s) for b in BUILT))
-    ]
+    still = []
+    for s in old:
+        if s["level"] not in games or s["level"] in building:
+            continue
+        if games[s["level"]] in redone:
+            s = without_built(s)
+        if s:
+            still.append(s)
+    return still
+
+
+def without_built(scene):
+    """The scene with no tile from a sheet made here, or None if its own 64x32 shows one."""
+    dx, dy = scene.get("dx", 0), scene.get("dy", 0)
+    grid = [list(row) for row in scene["grid"]]
+    for r, row in enumerate(grid):
+        for c, cell in enumerate(row):
+            if cell and any(f'"{b}"' in json.dumps(cell) for b in BUILT):
+                if c * 16 < dx + W and (r + 1) * 16 > dy:
+                    return None
+                row[c] = None
+    scene = {**scene, "grid": grid}
+    return None if any(f'"{b}"' in json.dumps(scene) for b in BUILT) else scene
 
 
 def main():
     use_config()
     theme = json.loads((SPRITES / "mario.json").read_text())
     levels = theme["levels"]
-    theme["levels"] = [lv for lv in levels if not lacks(lv)]
+    here = [lv for lv in levels if not lacks(lv)]
+    theme["levels"] = [lv for lv in here if not LEVELS.redrawn(lv)]
     building = {lv["name"] for lv in theme["levels"]}
     if not building:
         sys.exit(
@@ -909,10 +927,16 @@ def main():
     out_file = SPRITES / "scenes.json"
     old = json.loads(out_file.read_text())["scenes"] if out_file.exists() else []
     still = kept(old, levels, building)
-    if len(building) < len(levels):
+    redrawn = [lv["name"] for lv in here if lv["name"] not in building]
+    if redrawn:
+        print(
+            f"{len(redrawn)} levels left as they were, as their maps here are other drawings than "
+            f"the ones their scenes are from: {', '.join(redrawn)}"
+        )
+    if len(here) < len(levels):
         missing_sheets = sorted({s for lv in levels for s in lacks(lv)})
         print(
-            f"{len(levels) - len(building)} levels not built, for want of {len(missing_sheets)} sheets "
+            f"{len(levels) - len(here)} levels not built, for want of {len(missing_sheets)} sheets "
             f"({', '.join(missing_sheets[:4])}{', ...' if len(missing_sheets) > 4 else ''}); "
             f"{len(still)} of their scenes kept as they were"
         )

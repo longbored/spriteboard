@@ -116,7 +116,7 @@ One map often holds several kinds of place. Each entry in `sheets` is for one im
 |---|---|
 | `name` | What it's called within its level, in the studio's lists |
 | `level` | The level the whole image is (`mario.json`'s own comes first) |
-| `size` | The image's size when its areas were drawn. If yours isn't that size, its areas are skipped, and the log says so |
+| `size` | The size of the image its scenes and areas are from. If yours isn't that size, it's another drawing: no scene is cut or built from it, and the ones already built stay |
 | `background`, `sky`, `bg_shift` | SMW only: what's behind the stage, its color, and how far it's nudged |
 | `bg_repeat` | SMW only. `true`: repeat the background down, where the map is taller than it |
 | `areas` | Rectangles with facts of their own: `rect`, `level`, `part` (`"bonus room"`), `group`, `underwater`, `slippery`, `night`, `indoor`, and SMW's three above |

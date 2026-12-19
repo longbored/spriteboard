@@ -38,6 +38,7 @@ _where = {
     "dir": Path(os.environ.get(VAR) or SPRITES_DIR),
     "local": MAP_LOCAL,
     "map": None,
+    "renamed": {},
     "sprites": SPRITES_LOCAL,
 }
 
@@ -76,11 +77,14 @@ def sprites_dir():
 def sheet_map():
     """{sheet ID: file}: sheets.json's over sheets.example.json's (a null: none for that sheet)."""
     if _where["map"] is None:
-        merged = {}
+        merged, renamed = {}, {}
         for f in (MAP_EXAMPLE, _where["local"]):
             if f.exists():
-                merged.update(json.loads(f.read_text()).get("sheets", {}))
+                data = json.loads(f.read_text())
+                merged.update(data.get("sheets", {}))
+                renamed.update(data.get("renamed", {}))
         _where["map"] = {k: v for k, v in merged.items() if v}
+        _where["renamed"] = renamed
     return _where["map"]
 
 
@@ -90,9 +94,10 @@ def sheet_ids(prefix=""):
 
 def _name_key(name):
     """What a download's called, however the site has its stages filed: "World 1 Stages - 1-1.png"
-    was one, and is now "Stages - World 1-1.png"."""
+    was one, and is now "Stages - World 1-1.png"; "Grass Land Stages - 1-1.png" is "Grass Land -
+    World 1-1.png"."""
     name = re.sub(r" - [^-]*\bstages - ", " - stages - ", name.lower())
-    return re.sub(r" - stages - world (?=\d+-)", " - stages - ", name)
+    return re.sub(r" - (stages|[a-z]+ land) - world (?=\d+-)", " - stages - ", name)
 
 
 def _by_name():
@@ -116,7 +121,11 @@ def sheet_path(sheet):
     path = _where["dir"] / Path(name).expanduser()
     if sheet in BUILT or path.is_file():
         return path
-    return _by_name().get(_name_key(path.name), path)
+    by_name = _by_name()
+    for called in filter(None, (path.name, _where["renamed"].get(sheet))):
+        if found := by_name.get(_name_key(called)):
+            return found
+    return path
 
 
 def sheet_file(sheet):

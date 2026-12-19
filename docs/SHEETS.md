@@ -13,8 +13,19 @@ anywhere else that has the same sheets:
 Any of them: the board uses what it finds and leaves out the rest. An enemy without its sheet never turns up, and a
 level whose enemies are all missing borrows some from another.
 
-**The least** for a scene is a level's map, a hero and an enemy from the same game. For SMW that's three images: a level
-map, Mario's sheet, and the Goomba and Bob-omb sheet. With less, the board shows only the clock.
+**SMB1 and SMB3** take three images each: the heroes, the enemies and the tileset. That's nearly every scene, as the repo
+says which tiles each is made of. SMB1's are in the [quick start](../README.md#quick-start). SMB3's are:
+
+- [Mario & Luigi](https://www.spriters-resource.com/nes/supermariobros3/asset/4230/)
+- [Enemies](https://www.spriters-resource.com/nes/supermariobros3/asset/25685/)
+- [Stage Tiles](https://www.spriters-resource.com/nes/supermariobros3/asset/81122/)
+
+Their level maps are only for changing the scenes, and for the few with a tile that isn't on the tileset.
+
+**SMW** takes its level maps too, as its scenes are put together on your computer. The least is a level's map, Mario's sheet, and the
+Goomba and Bob-omb sheet.
+
+With less than a scene, a hero and an enemy, the board shows only the clock.
 
 To see what's missing and what each would add, open the studio's **Sheets** tab, or run:
 
@@ -39,7 +50,13 @@ The board knows each sheet by an ID, like `smw/characters/mario`. There are two 
   {"sheets": {"smw/characters/mario": "SMW/downloads/hero.png"}}
   ```
 
-Then, for every level map you add, [build the scenes](BUILDING.md).
+Then, if you added level maps, [build the scenes](BUILDING.md).
+
+## If the site has a new version of a map
+
+It has redrawn some of SMB3's, Worlds 1 and 2 above all, with other sizes and colors than the ones these scenes were
+picked on. The board tells by the size and the sky's color. It keeps the scenes the repo has, and doesn't cut or build any
+from that map.
 
 ## A sheet laid out another way
 

@@ -128,9 +128,10 @@ def test_donut_lifts_are_on_the_floor(high):
     assert tiles.donut_lifts(sc, {(7, 7)}) == [(16, 32, 25 + high)]
 
 
-def off_the_map(image, level, top):
+def off_the_map(image, level, top, redrawn=False):
     catalog = SimpleNamespace(has=lambda name: True, sheet=lambda name: image)
-    here = SimpleNamespace(catalog=catalog)
+    levels = SimpleNamespace(redrawn=lambda level: redrawn)
+    here = SimpleNamespace(catalog=catalog, level_catalog=levels)
     return theme.Theme._off_the_map(here, {"sheet": "a map", **level}, 0, top, SKY)
 
 
@@ -152,6 +153,10 @@ def test_cut_from_the_map_its_own_rows_say_what_its_like(tall):
     assert art["full"] and not art["underwater"]
     level_map.paste(SKY, (0, 64, 64, 80))
     assert not off_the_map(level_map, {}, 64)["full"]
+
+
+def test_nothings_cut_from_another_drawing_of_the_map():
+    assert off_the_map(Image.new("RGBA", (64, 96), RED), {}, 64, redrawn=True) is None
 
 
 def test_a_prop_stays_where_it_was_picked(high):

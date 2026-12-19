@@ -59,8 +59,27 @@ def test_a_stage_is_found_by_the_sites_name_for_it_now(tmp_path):
     assert sheets.find_sheet("smb3/stages/1-1") is None
 
 
+@pytest.mark.parametrize(
+    ("sheet", "now"),
+    [
+        ("smb3/stages/1-1", "Grass Land - World 1-1"),
+        ("smb3/stages/7-airship", "Pipe Land - World 7-Airship"),
+        ("smb3/stages/8-bowsers-castle", "Dark Land - World 8-Bowser's Castle"),
+        ("smb3/stages/5-hammer-brother-3-4", "Sky Land - World 5-Hammer Brothers 3 & 4"),
+        ("smb3/overworld/world-1-grass-land", "World Maps - World 1_ Grass Land"),
+    ],
+)
+def test_smb3s_are_found_by_their_names_now(tmp_path, sheet, now):
+    sheets.use_sheets(tmp_path, local=tmp_path / "none.json")
+    here = put(tmp_path / f"NES - Super Mario Bros. 3 - {now}.png")
+    assert sheets.find_sheet(sheet) == here
+    assert [s for s in sheets.sheet_ids() if sheets.find_sheet(s)] == [sheet]
+
+
 def test_no_two_sheets_would_take_the_same_download():
-    files = json.loads(sheets.MAP_EXAMPLE.read_text())["sheets"]
-    names = [f.rsplit("/", 1)[-1] for s, f in files.items() if f and s not in sheets.BUILT]
+    data = json.loads(sheets.MAP_EXAMPLE.read_text())
+    assert set(data["renamed"]) <= set(data["sheets"])
+    files = [f for s, f in data["sheets"].items() if f and s not in sheets.BUILT]
+    names = [f.rsplit("/", 1)[-1] for f in (*files, *data["renamed"].values())]
     keys = [sheets._name_key(n) for n in names]
     assert sorted({k for k in keys if keys.count(k) > 1}) == []

@@ -1,5 +1,5 @@
 {
- "_comment": "Which file is which sprite sheet: sheet ID (what mario.json, characters.json and scenes.json call it) -> the file, relative to the config's sprites_dir (spriteboard/sprites if it has none), or a full path. These are this repo's own associations (names and layout). Your own go in sheets.json (not committed), the same shape: only the sheets you name there, the rest as here; a null says a sheet has no image. A sheet ID has an image or it hasn't. The studio's Sheets tab writes it. A sheet that isn't there is left out.",
+ "_comment": "Which file is which sprite sheet: sheet ID (what mario.json, characters.json and scenes.json call it) -> the file, relative to the config's sprites_dir (spriteboard/sprites if it has none), or a full path. These are this repo's own associations (names and layout). Your own go in sheets.json (not committed), the same shape: only the sheets you name there, the rest as here; a null says a sheet has no image. A sheet ID has an image or it hasn't. The studio's Sheets tab writes it. A sheet that isn't there is left out. \"renamed\": what the site calls some of them now, where spriteboard/sheets.py can't tell from the name here.",
  "sheets": {
   "smb1/characters/mario-luigi": "SMB1/Playable Characters/NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png",
   "smb1/enemies/enemies-bosses": "SMB1/Enemies & Bosses/NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png",
@@ -428,5 +428,11 @@
   "smw/tilesets/switch-palace-bonus-game-tileset": "SMW/Tilesets/SNES - Super Mario World - Tilesets - Switch Palace _ Bonus Game Tileset.png",
   "smw/tilesets/underground-underwater-tileset": "SMW/Tilesets/SNES - Super Mario World - Tilesets - Underground _ Underwater Tileset.png",
   "smw/tilesets/yoshis-house-tileset": "SMW/Tilesets/SNES - Super Mario World - Tilesets - Yoshi's House Tileset.png"
+ },
+ "renamed": {
+  "smb1/tilesets/tileset": "NES - Super Mario Bros. - Miscellaneous - Tileset.png",
+  "smb3/stages/1-hammer-brother-1-2": "NES - Super Mario Bros. 3 - Grass Land - World 1-Hammer Brother.png",
+  "smb3/stages/4-hammer-brother-1": "NES - Super Mario Bros. 3 - Giant Land - World 4-Hammer Brothers.png",
+  "smb3/stages/5-hammer-brother-3-4": "NES - Super Mario Bros. 3 - Sky Land - World 5-Hammer Brothers 3 & 4.png"
  }
 }
