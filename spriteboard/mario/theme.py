@@ -17,7 +17,7 @@ from ..sprites import Sprite
 from .common import FEET, HERO_W
 from .enemies import enemy_class
 from .games import local_overrides, repo_overrides, tuning, use_overrides
-from .levels import LevelCatalog
+from .levels import FILLER, LevelCatalog, rows_above
 from .stage import Level, Stage
 from .tiles import scene_art, water_band
 
@@ -409,15 +409,20 @@ class Theme:
     def _off_the_map(self, level, x, top, sky):
         """A scene that isn't built (saved since the last build, or its tileset isn't here), cut
         from its level map, "full" if no sky shows in the 32 rows it was picked by. Rows above
-        the map, or above an SMB1 map's own band (the room it's in), are sky, or black if full.
-        None if the map isn't here either (the Pi doesn't get them), or is another drawing."""
+        the map, or above its room (an SMB1 map's band, or up to an SMB3 map's gray), are sky, or
+        black if full. None if the map isn't here either (the Pi doesn't get them), or is another
+        drawing."""
         if not self.catalog.has(level["sheet"]) or self.level_catalog.redrawn(level):
             return None
         band = top // SMB1_BAND * SMB1_BAND if level.get("game", "SMB1") == "SMB1" else 0
         above = min(ABOVE, top - band)
         level_map = self.catalog.sheet(level["sheet"])
+        nothing = {sky}
+        if level.get("game") == "SMB3":
+            above = rows_above(level_map.convert("RGB"), x, top, above)
+            nothing.add(FILLER)
         img = level_map.crop((x, top - above, x + W, top + LEAST_H))
-        data = [(0, 0, 0, 0) if p[:3] == sky else p for p in img.getdata()]
+        data = [(0, 0, 0, 0) if p[:3] in nothing else p for p in img.getdata()]
         img.putdata(data)
         picked = [p for n, p in enumerate(data[above * W :]) if n % W < LEAST_W]
         full = all(p[3] for p in picked)

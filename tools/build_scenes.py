@@ -14,7 +14,8 @@ sheet with an FFT over which pixels match their right and lower neighbors; SMW (
 looks tiles up exactly (SMWTiles).
 
 A scene is picked as 64x32, but every scene is built with up to 96 rows above "top" for a taller
-panel (fewer at the top of the map or of an SMB1 map's 240 px band: over that is another room).
+panel (fewer at the top of the map, of an SMB1 map's 240 px band or under an SMB3 map's gray: over
+that is another room).
 Everything about the scene (background, underwater, which colors stand for which) is told from
 the 32 rows picked only. Over them a tile on no sheet is redrawn or cut from the map in SMB3
 and SMW, and left empty in SMB1.
@@ -32,7 +33,8 @@ import numpy as np
 import smw
 from PIL import Image
 
-from spriteboard.mario.levels import LevelCatalog, is_water, moving_offset, tide_limits
+from spriteboard.mario import levels as maps
+from spriteboard.mario.levels import FILLER, LevelCatalog, is_water, moving_offset, tide_limits
 from spriteboard.sheets import (
     BUILT,
     find_sheet,
@@ -955,8 +957,11 @@ def main():
             ts = rgb(open_sheet(game["tileset"]))
             finders[game_name] = (Cells if game["method"] == "cells" else Search)(ts, game)
             print(f"{game_name}: tileset loaded")
-        whole = rgb(open_sheet(level["sheet"]))
+        picture = open_sheet(level["sheet"]).convert("RGB")
+        whole = rgb(picture)
         wide = whole.shape[1]
+        if game_name == "SMB3":
+            whole[(whole == FILLER).all(axis=2)] = level["sky"]
         whole = np.pad(whole, ((0, 0), (0, 16), (0, 0)))
         whole[:, wide:] = level["sky"]
         m_img = whole.copy()
@@ -972,6 +977,8 @@ def main():
             top = row[0] if row else level["top"]
             band = top // BAND * BAND if game_name == "SMB1" else 0
             above = rows_above(top, band)
+            if game_name == "SMB3":
+                above = maps.rows_above(picture, x, top, above)
             window = codes(m_img[top : top + H, x : x + W])
             # The background: sky if any shows; black if that's what fills the scene
             # (underground, castle, night); otherwise covered up (a big hill). Black wins over

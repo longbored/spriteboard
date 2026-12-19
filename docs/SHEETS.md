@@ -54,9 +54,11 @@ Then, if you added level maps, [build the scenes](BUILDING.md).
 
 ## If the site has a new version of a map
 
-It has redrawn some of SMB3's, Worlds 1 and 2 above all, with other sizes and colors than the ones these scenes were
+It has redrawn SMB3's Worlds 1 and 2, and 3-1, with other sizes and colors than the ones these scenes were
 picked on. The board tells by the size and the sky's color. It keeps the scenes the repo has, and doesn't cut or build any
 from that map.
+
+The gray on the rest of SMB3's maps is where there's no room. A taller panel shows the sky there.
 
 ## A sheet laid out another way
 

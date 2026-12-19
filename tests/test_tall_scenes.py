@@ -146,6 +146,17 @@ def test_cut_from_the_map_it_stays_in_its_own_band(tall):
     assert img.getpixel((0, 0)) == (*RED, 255)
 
 
+def test_cut_from_the_map_its_room_ends_at_the_gray(tall):
+    """SMB3's maps have gray where there's no room: over it is another, right of it is nothing."""
+    level_map = Image.new("RGBA", (128, 128), RED)
+    level_map.paste(theme.FILLER, (0, 70, 128, 80))
+    level_map.paste(theme.FILLER, (60, 80, 63, 128))
+    img = off_the_map(level_map, {"game": "SMB3"}, 96)["image"]
+    over = [img.getpixel((0, y))[3] for y in range(64)]
+    assert over == [0] * 16 + [255] * 48
+    assert img.getpixel((61, 40))[3] == 0
+
+
 def test_cut_from_the_map_its_own_rows_say_what_its_like(tall):
     level_map = Image.new("RGBA", (64, 96), theme.WATER)
     level_map.paste(RED, (0, 64, 64, 96))

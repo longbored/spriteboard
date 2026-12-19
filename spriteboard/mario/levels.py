@@ -23,6 +23,9 @@ MOTION_KEYS = ("of", "kind", "layer", "axis", "range", "start", "path", "drift",
 
 # the part of FACTS that's the map image's own (its "sheets" entry)
 MAP_FACTS = ("background", "sky", "bg_shift", "bg_repeat")
+# The Spriters Resource's gray round the rooms of an SMB3 map: there's no map there
+FILLER = (52, 52, 52)
+
 # SMW's blue, for a map that says no sky
 SMW_SKY = [0, 96, 184]
 
@@ -141,6 +144,16 @@ def image_colors(sheet):
     """Every (r, g, b) in a sheet that's here."""
     with open_sheet(sheet) as im:
         return {color for _, color in im.convert("RGB").getcolors(im.width * im.height)}
+
+
+def rows_above(img, x, top, most):
+    """How many of the `most` rows over (x, top) on an SMB3 map (RGB) are the same room: up to the
+    first of FILLER."""
+    right = min(x + 63, img.width - 1)
+    for n in range(most):
+        if img.getpixel((x, top - 1 - n)) == FILLER == img.getpixel((right, top - 1 - n)):
+            return n
+    return most
 
 
 class LevelCatalog:

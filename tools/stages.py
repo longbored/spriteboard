@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from spriteboard.sheets import find_sheet, sheet_ids
+from spriteboard.sheets import find_sheet, sheet_ids, sheet_map
 
 # Not stages to pick from: moving parts of a level ("role": "moving" in games.example.json;
 # these names catch one not marked yet), and Japanese versions (SMW's).
@@ -29,9 +29,9 @@ def stage_files(game):
         p = find_sheet(sheet)
         if p is None or sheet in moving or any(s in sheet.split("/")[-1] for s in SKIP):
             continue
-        title = p.stem.split(" Stages - ", 1)[-1]
-        out.append((sheet, p.parent.name, title))
-    return sorted(out, key=lambda t: str(find_sheet(t[0])))
+        named = Path(sheet_map()[sheet])  # the file may be in any folder, by a newer name
+        out.append((sheet, named.parent.name, named.stem.split(" Stages - ", 1)[-1]))
+    return sorted(out, key=lambda t: str(sheet_map()[t[0]]))
 
 
 def _natural(text):
