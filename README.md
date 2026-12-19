@@ -5,9 +5,8 @@ A Mario clock for an RGB LED panel (64×32 or bigger) and a Raspberry Pi.
 ![Mario lands on a Koopa as the clock turns from 3:09 to 3:10, drawn as the LED panel shows it](sample_scene.gif)
 
 Mario or Luigi wanders through scenes from *Super Mario Bros.*, *Super Mario
-Bros. 3* and *Super Mario World*, dealing with whatever comes along. The clock
-in the corner turns over when he lands on something, so he times a stomp to the
-minute.
+Bros. 3* and *Super Mario World*, dealing with whatever comes along. The
+clock pops out of whatever he lands on, and he times a stomp to the minute.
 
 It's two programs in one repo:
 

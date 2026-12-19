@@ -47,7 +47,6 @@ class MarioScene(Scene):
         """playlist_file: where to keep the run through the scenes. The rest: what to load
         (theme.Theme). NotEnough if the sheets don't make up a scene."""
         super().__init__(**kw)
-        self.base_clock_size = self.clock_size
         self.theme = Theme(cast, theme_file, games, level_files)
         self.levels = self.theme.levels
         self.piece_seconds = self.theme.piece_seconds
@@ -112,7 +111,7 @@ class MarioScene(Scene):
         self.enemy = None
         self.walking_off = []
         game_digits = self.level.game.lower()
-        self.clock_size = game_digits if game_digits in font.HUD else self.base_clock_size
+        self.digits = game_digits if game_digits in font.HUD else None
         self.director.start_stage()
 
     def _next_stage(self):

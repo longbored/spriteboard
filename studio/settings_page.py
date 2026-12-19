@@ -69,7 +69,6 @@ class SettingsPage:
             "board": site.board_settings(self.config_path),
             "choices": {
                 "games": list(site.GAMES),
-                "corners": list(site.CORNERS),
                 "gpio_mappings": list(site.GPIO_MAPPINGS),
                 "characters": [n for n in names if n.startswith("smb1_")],
                 "timezones": sorted(site.available_timezones()),

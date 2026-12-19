@@ -13,6 +13,7 @@ from spriteboard.scene import Scene, clock_options
         ({}, (0, 5), "12:05"),
         ({}, (15, 9), "3:09"),
         ({"hours": 12}, (12, 0), "12:00"),
+        ({"size": "large", "corner": "top-right"}, (15, 9), "3:09"),  # (settings there once were)
         ({"hours": 24}, (0, 5), "00:05"),
         ({"hours": 24}, (9, 30), "09:30"),
         ({"hours": 24}, (15, 9), "15:09"),

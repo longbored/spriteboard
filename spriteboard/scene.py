@@ -22,19 +22,14 @@ def clamp(v, lo=0.0, hi=1.0):
 
 def clock_options(cfg):
     """What a config's "clock" asks for, as a Scene takes it."""
-    clock = cfg.get("clock", {})
-    return {
-        "clock_size": clock.get("size", "small"),
-        "clock_corner": clock.get("corner", "top-left"),
-        "clock_hours": clock.get("hours", 12),
-    }
+    return {"clock_hours": cfg.get("clock", {}).get("hours", 12)}
 
 
 class Scene:
     """What every theme shares: the clock."""
 
-    def __init__(self, clock_size="small", clock_corner="top-left", clock_hours=12):
-        self.clock_size, self.clock_corner = clock_size, clock_corner
+    def __init__(self, clock_hours=12):
+        self.digits = None  # the game whose own digits the clock has (font.HUD), or ours
         self.clock_hours = clock_hours
         self.t = 0.0
 
@@ -44,36 +39,28 @@ class Scene:
         return f"{hour}{colon}{now.minute:02d}"
 
     def _clock_size(self, text):
-        if self.clock_size == "large":
-            return font.text_width(text), font.HEIGHT
-        if self.clock_size in font.HUD:
-            _, h, outlined = font.HUD[self.clock_size]
+        if self.digits in font.HUD:
+            _, h, outlined = font.HUD[self.digits]
             bare = 0 if outlined else 2  # sized as if outlined: see _draw_clock
-            return font.hud_width(self.clock_size, text) - bare, h - bare
+            return font.hud_width(self.digits, text) - bare, h - bare
         return font.tiny_width(text), font.TINY_HEIGHT
 
     def _draw_clock(self, img, now, pos=None):
         text = self._clock_text(now)
         # a game's own digits: its white
-        color = font.HUD_WHITE.get(self.clock_size, CLOCK_COLOR)
-        tw, th = self._clock_size(text)
-        if pos:
-            x, y = pos
-        else:
-            corner = self.clock_corner
-            x = {"left": 1, "right": W - 1 - tw, "center": (W - tw) // 2}[corner.split("-")[-1]]
-            y = 1 if corner.startswith("top") else H - 1 - th
-        if self.clock_size in font.HUD:
+        color = font.HUD_WHITE.get(self.digits, CLOCK_COLOR)
+        x, y = pos or (1, 1)  # top left till he's landed on something
+        if self.digits in font.HUD:
 
             def draw(*a, **k):
-                return font.draw_hud(self.clock_size, *a, **k)
+                return font.draw_hud(self.digits, *a, **k)
 
-            if not font.HUD[self.clock_size][2]:
+            if not font.HUD[self.digits][2]:
                 # digits with no outline (SMB1's) fill the box the outlined ones'
                 # outlines reach, so they line up with them in the corner
                 x, y = x - 1, y - 1
         else:
-            draw = {"large": font.draw_text}.get(self.clock_size, font.draw_tiny)
+            draw = font.draw_tiny
         draw(img, text, x, y, color, outline=(0, 0, 0))
 
 
