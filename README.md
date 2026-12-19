@@ -39,9 +39,9 @@ Open <http://localhost:8888>. You have a clock, and nothing else yet: the games'
 |---|---|
 | [Mario & Luigi](https://www.spriters-resource.com/nes/supermariobros/asset/50365/) | `NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png` |
 | [Enemies & Bosses](https://www.spriters-resource.com/nes/supermariobros/asset/52570/) | `NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png` |
-| [World 1-1](https://www.spriters-resource.com/nes/supermariobros/asset/20592/) | `NES - Super Mario Bros. - World 1 Stages - 1-1.png` |
+| [World 1-1](https://www.spriters-resource.com/nes/supermariobros/asset/20592/) | `NES - Super Mario Bros. - Stages - World 1-1.png` |
 
-They're found by those names, so rename any that came with another.
+They're found by those names, the ones they download with.
 
 **3. Start it again.** Stop it with Ctrl+C and run `.venv/bin/python main.py`. Mario and Luigi take turns
 walking World 1-1, stomping Goombas and Koopas to change the time.

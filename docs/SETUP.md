@@ -11,7 +11,8 @@ How to run the board on a Raspberry Pi. Get it working on your computer first ([
 
 ## Setting up the Pi
 
-You need Raspberry Pi OS with Python 3.11 or newer (Bookworm or later), on your network, and an SSH key that lets you in from your
+You need [Raspberry Pi OS](https://www.raspberrypi.com/documentation/computers/getting-started.html) with Python 3.11 or
+newer (Bookworm or later), on your network, and an SSH key that lets you in from your
 computer without a password.
 
 1. **Tools.** On the Pi:

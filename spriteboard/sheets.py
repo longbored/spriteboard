@@ -88,14 +88,21 @@ def sheet_ids(prefix=""):
     return sorted(k for k in sheet_map() if k.startswith(prefix))
 
 
+def _name_key(name):
+    """What a download's called, however the site has its stages filed: "World 1 Stages - 1-1.png"
+    was one, and is now "Stages - World 1-1.png"."""
+    name = re.sub(r" - [^-]*\bstages - ", " - stages - ", name.lower())
+    return re.sub(r" - stages - world (?=\d+-)", " - stages - ", name)
+
+
 def _by_name():
-    """{file name, in lower case: path} of every PNG in the sheets' folder, looked for again
+    """{_name_key of its file name: path} of every PNG in the sheets' folder, looked for again
     after a second (a studio is open while they're dropped in)."""
     root, (of, at, found) = _where["dir"], _where.get("names", (None, 0, {}))
     if of != root or time.monotonic() - at > 1:
         found = {}
         for p in sorted(root.rglob("*.png")):
-            found.setdefault(p.name.lower(), p)
+            found.setdefault(_name_key(p.name), p)
         _where["names"] = root, time.monotonic(), found
     return found
 
@@ -109,7 +116,7 @@ def sheet_path(sheet):
     path = _where["dir"] / Path(name).expanduser()
     if sheet in BUILT or path.is_file():
         return path
-    return _by_name().get(path.name.lower(), path)
+    return _by_name().get(_name_key(path.name), path)
 
 
 def sheet_file(sheet):

@@ -2,7 +2,17 @@
 
 import json
 
+import pytest
+
 from spriteboard import sheets
+
+
+@pytest.fixture(autouse=True)
+def back_to_none():
+    yield
+    sheets.use_sheets()
+    sheets._where.pop("names", None)
+
 
 HERO = "smb1/characters/mario-luigi"
 
@@ -39,3 +49,18 @@ def test_a_built_sheet_is_only_where_it_is_built(tmp_path):
     for sheet in sheets.BUILT:
         put(tmp_path / "old" / named(sheet).rsplit("/", 1)[-1])
         assert sheets.find_sheet(sheet) is None
+
+
+def test_a_stage_is_found_by_the_sites_name_for_it_now(tmp_path):
+    sheets.use_sheets(tmp_path, local=tmp_path / "none.json")
+    now = put(tmp_path / "NES - Super Mario Bros. - Stages - World 1-1.png")
+    assert sheets.find_sheet("smb1/stages/1-1") == now
+    assert sheets.find_sheet("smb1/stages/1-2") is None
+    assert sheets.find_sheet("smb3/stages/1-1") is None
+
+
+def test_no_two_sheets_would_take_the_same_download():
+    files = json.loads(sheets.MAP_EXAMPLE.read_text())["sheets"]
+    names = [f.rsplit("/", 1)[-1] for s, f in files.items() if f and s not in sheets.BUILT]
+    keys = [sheets._name_key(n) for n in names]
+    assert sorted({k for k in keys if keys.count(k) > 1}) == []
