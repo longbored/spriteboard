@@ -1,6 +1,6 @@
 # Putting it on a panel
 
-How to run the board on a Raspberry Pi. Get it working on your computer first ([README](../README.md#try-it)).
+How to run the board on a Raspberry Pi. Get it working on your computer first ([README](../README.md#quick-start)).
 
 ## What you need
 

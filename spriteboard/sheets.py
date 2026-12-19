@@ -7,6 +7,7 @@ other way); they're mirrored for walking left.
 import json
 import os
 import re
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -87,10 +88,37 @@ def sheet_ids(prefix=""):
     return sorted(k for k in sheet_map() if k.startswith(prefix))
 
 
+def _by_name():
+    """{file name, in lower case: path} of every PNG in the sheets' folder, looked for again
+    after a second (a studio is open while they're dropped in)."""
+    root, (of, at, found) = _where["dir"], _where.get("names", (None, 0, {}))
+    if of != root or time.monotonic() - at > 1:
+        found = {}
+        for p in sorted(root.rglob("*.png")):
+            found.setdefault(p.name.lower(), p)
+        _where["names"] = root, time.monotonic(), found
+    return found
+
+
 def sheet_path(sheet):
-    """Where this sheet's file is, or would go (a built one); None if the maps don't have it."""
+    """Where this sheet's file is, or would go (a built one); None if the maps don't have it.
+    One that isn't in its folder is found by its name in any other."""
     name = sheet_map().get(sheet)
-    return _where["dir"] / Path(name).expanduser() if name else None
+    if not name:
+        return None
+    path = _where["dir"] / Path(name).expanduser()
+    if sheet in BUILT or path.is_file():
+        return path
+    return _by_name().get(path.name.lower(), path)
+
+
+def sheet_file(sheet):
+    """sheet_path() as the maps write it: from sprites_dir, if it's in there."""
+    path = sheet_path(sheet)
+    root = _where["dir"]
+    return (
+        None if path is None else str(path.relative_to(root) if path.is_relative_to(root) else path)
+    )
 
 
 def find_sheet(sheet):

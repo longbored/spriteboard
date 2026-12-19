@@ -2,7 +2,7 @@
 
 Getting the images the board needs, and telling it where they are.
 
-They aren't in the repo. Download them in a browser from The Spriters Resource (the site doesn't take scripts), or
+The [quick start](../README.md#quick-start) has three to begin with. They aren't in the repo. Download them in a browser from The Spriters Resource (the site doesn't take scripts), or
 anywhere else that has the same sheets:
 [Super Mario Bros.](https://www.spriters-resource.com/nes/supermariobros/),
 [Super Mario Bros. 3](https://www.spriters-resource.com/nes/supermariobros3/),
@@ -25,14 +25,14 @@ To see what's missing and what each would add, open the studio's **Sheets** tab,
 
 ## Where to put them
 
-In `spriteboard/sprites/`, in a folder for each game: `SMB1/`, `SMB3/`, `SMW/`. To keep them somewhere else, set
+Anywhere in `spriteboard/sprites/`; a folder for each game keeps them tidy. To keep them somewhere else, set
 `sprites_dir` ([SETTINGS.md](SETTINGS.md)).
 
 The board knows each sheet by an ID, like `smw/characters/mario`. There are two ways to say which image that is:
 
 - **Name it as the repo does.** `sheets.example.json` has a file for every ID, with the names The Spriters Resource gives
-  them, in folders by kind (`Playable Characters/`, `Enemies & Bosses/`, `Tilesets/`, `Stages/Yoshi's Island/`). An
-  image that's already there is found by itself.
+  them. An image with that name is found by itself, in any folder. Deploying leaves out folders called `Stages/` and
+  `Backgrounds/`, which the Pi doesn't need, so keep maps in those.
 - **Name it what you like**, and choose it for its sheet in the Sheets tab. That's saved in your own `sheets.json`:
 
   ```json

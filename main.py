@@ -141,7 +141,11 @@ def main():
         )
         log.info("%d level(s), %d enemies", len(scene.levels), len(scene.theme.enemy_kinds))
     except NotEnough as e:
-        log.warning("%s (looked in %s): showing just the clock", e, sprites_dir())
+        log.warning(
+            "%s (looked in %s): showing just the clock. The README's quick start has three images to begin with",
+            e,
+            sprites_dir(),
+        )
         scene = ClockScene(**clock_kw)
 
     clock = Clock(tz, args.time, args.date, args.speed)

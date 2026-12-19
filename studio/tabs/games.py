@@ -13,13 +13,12 @@ which makes a new sheet ID and records the level in the catalog.
 
 import json
 import re
-from pathlib import Path
 
 from sheets import Uses, pages, unlocks
 
 from spriteboard.catalog import Catalog, game_of, prefix
 from spriteboard.mario.levels import DETAILS, EXAMPLE, LOCAL, SMW_SKY, LevelCatalog, image_size
-from spriteboard.sheets import SPRITES_DIR, local_map, set_sheet, sheet_map, sprites_dir
+from spriteboard.sheets import SPRITES_DIR, local_map, set_sheet, sheet_map, sheet_path, sprites_dir
 from studio.tabs import areas
 from studio.tabs import sheets as sheet_tab
 from studio.tabs.areas import render_sheets, render_worlds
@@ -351,10 +350,9 @@ def _natural(s):
 
 
 def _files_of():
-    root = sprites_dir()
     out = {}
-    for sid, f in sheet_map().items():
-        out.setdefault(str((root / Path(f).expanduser()).resolve()), []).append(sid)
+    for sid in sheet_map():
+        out.setdefault(str(sheet_path(sid).resolve()), []).append(sid)
     return out
 
 

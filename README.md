@@ -17,37 +17,46 @@ It's two programs in one repo:
 It has 12 kinds of enemy from SMB1, 33 from SMB3 and 65 from SMW, moving the way they do in each. You don't
 need a panel to try it. [How it fits together](docs/ARCHITECTURE.md) has the whole picture.
 
-## Try it
+## Quick start
 
-You need Python 3.11 or newer, and the games' sprite sheets. **The sheets aren't
-included**: download them from The Spriters Resource
-([SMB](https://www.spriters-resource.com/nes/supermariobros/),
-[SMB3](https://www.spriters-resource.com/nes/supermariobros3/),
-[SMW](https://www.spriters-resource.com/snes/smarioworld/)). You don't need them
-all: the board uses what it finds and leaves out the rest. One level's map, Mario's
-sheet and an enemy's sheet from the same game make a first scene.
+You need Python 3.11 or newer. No panel and no Pi: it plays in your browser.
 
-In a copy of this repo:
+**1. Get it running.** This takes a minute or so:
 
 ```bash
+git clone https://github.com/longbored/spriteboard.git
+cd spriteboard
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python studio.py
+.venv/bin/python main.py
 ```
 
-1. Put the images you download in `spriteboard/sprites/SMB1/`, `SMB3/` and `SMW/`
-   (make the folders). Any names and subfolders will do.
-2. Open <http://localhost:8890>. The **Sheets** tab shows which images are missing
-   and lets you pick a file for each. Ones named and filed as in `sheets.example.json`
-   are found by themselves.
-3. With a game's level maps and tilesets in place, press **Build scenes** in the
-   **Scenes** tab. On your computer this is optional: without it, scenes are cut straight
-   from the maps. The Pi doesn't get the maps, so build before you deploy.
+Open <http://localhost:8888>. You have a clock, and nothing else yet: the games' art **isn't included**.
 
-[More about sheets](docs/SHEETS.md).
+**2. Add Mario.** Download these three images from The Spriters Resource and put them in `spriteboard/sprites/`:
 
-To see the board without the studio, run `.venv/bin/python main.py` and open <http://localhost:8888>. With no
-sheets yet, it shows only the clock.
+| Image | Its file name |
+|---|---|
+| [Mario & Luigi](https://www.spriters-resource.com/nes/supermariobros/asset/50365/) | `NES - Super Mario Bros. - Playable Characters - Mario & Luigi.png` |
+| [Enemies & Bosses](https://www.spriters-resource.com/nes/supermariobros/asset/52570/) | `NES - Super Mario Bros. - Enemies & Bosses - Enemies & Bosses.png` |
+| [World 1-1](https://www.spriters-resource.com/nes/supermariobros/asset/20592/) | `NES - Super Mario Bros. - World 1 Stages - 1-1.png` |
+
+They're found by those names, so rename any that came with another.
+
+**3. Start it again.** Stop it with Ctrl+C and run `.venv/bin/python main.py`. Mario and Luigi take turns
+walking World 1-1, stomping Goombas and Koopas to change the time.
+
+## Then what
+
+**Open the studio** to see every scene, send in enemies and change things: `.venv/bin/python studio.py`, then
+<http://localhost:8890>.
+
+**Add more of the games.** Each image you add brings more levels or enemies. The studio's **Sheets** tab shows what's
+missing and what each one adds, and lets you pick a file that has another name. SMB3 and SMW work the same way
+([which images to get](docs/SHEETS.md)).
+
+**Build the scenes** once you have a game's maps and tilesets: **Build scenes** in the **Scenes** tab. On your computer
+it's optional, as scenes are cut straight from the maps without it. A Pi doesn't get the maps, so build before you deploy.
 
 ## Put it on a panel
 

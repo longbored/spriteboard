@@ -18,6 +18,7 @@ from spriteboard.sheets import (
     load_characters,
     load_theme,
     set_sheet,
+    sheet_file,
     sheet_map,
     sprites_dir,
 )
@@ -64,7 +65,7 @@ def state():
                 "label": (cat.sheets.get(sid) or {}).get("name")
                 or labels.get(sid)
                 or sid.split("/", 2)[-1],
-                "file": mapped.get(sid),
+                "file": sheet_file(sid),
                 "here": bool(find_sheet(sid)),
                 "uses": unlocks(u.uses.get(sid, [])),
                 "n": len(u.uses.get(sid, [])),
