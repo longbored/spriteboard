@@ -156,7 +156,6 @@
      {"id": "smb3-2-quicksand", "name": "2-Quicksand", "group": "desert"},
      {"id": "smb3-2-pyramid", "name": "2-Pyramid", "group": "desert"},
      {"id": "smb3-2-hammer-brother-1", "name": "2-Hammer Brother 1", "group": "desert"},
-     {"id": "smb3-2-hidden-hammer-brother", "name": "2-Hidden Hammer Brother", "group": "desert"},
      {"id": "smb3-2-pipe-1", "name": "2-Pipe 1", "group": "pipe"},
      {"id": "smb3-2-fortress", "name": "2-Fortress", "group": "fortress"},
      {"id": "smb3-2-airship", "name": "2-Airship", "group": "airship"}]},
@@ -201,7 +200,6 @@
      {"id": "smb3-5-9", "name": "5-9", "group": "sky"},
      {"id": "smb3-5-tower", "name": "5-Tower", "group": "sky"},
      {"id": "smb3-5-hammer-brother", "name": "5-Hammer Brother", "group": "sky"},
-     {"id": "smb3-5-hammer-brother-2", "name": "5-Hammer Brother 2", "group": "sky"},
      {"id": "smb3-5-hammer-brother-3-4", "name": "5-Hammer Brother 3 & 4", "group": "sky"},
      {"id": "smb3-5-fortress-1", "name": "5-Fortress 1", "group": "fortress"},
      {"id": "smb3-5-fortress-2", "name": "5-Fortress 2", "group": "fortress"},
@@ -298,7 +296,6 @@
     "smb3/stages/2-2": {"size": [2576, 192], "areas": [
      {"rect": [798, 112, 1010, 80], "level": "smb3-2-2", "part": "lagoon", "group": "water", "underwater": true}]},
     "smb3/stages/2-fortress": {"size": [3072, 800], "areas": []},
-    "smb3/stages/2-hidden-hammer-brother": {"level": "smb3-2-hidden-hammer-brother", "size": [256, 432], "areas": []},
     "smb3/stages/2-pipe-1": {"level": "smb3-2-pipe-1", "size": [256, 192], "areas": []},
     "smb3/stages/2-pyramid": {"size": [2048, 880], "areas": [
      {"rect": [0, 444, 2048, 436], "level": "smb3-2-pyramid", "part": "inside", "group": "underground"}]},
@@ -324,7 +321,6 @@
     "smb3/stages/5-6": {"size": [2320, 432], "areas": []},
     "smb3/stages/5-7": {"size": [2048, 640], "areas": []},
     "smb3/stages/5-8": {"size": [2576, 432], "areas": []},
-    "smb3/stages/5-hammer-brother-2": {"level": "smb3-5-hammer-brother-2", "size": [256, 432], "areas": []},
     "smb3/stages/5-hammer-brother-3-4": {"level": "smb3-5-hammer-brother-3-4", "size": [256, 432], "areas": []},
     "smb3/stages/5-tower-down": {"name": "Down"},
     "smb3/stages/5-tower-up": {"name": "Up"},
