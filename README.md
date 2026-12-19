@@ -60,9 +60,8 @@ it's optional, as scenes are cut straight from the maps without it. A Pi doesn't
 
 ## Put it on a panel
 
-You need a Raspberry Pi (3, 4 or Zero 2 W), a HUB75 LED panel (64×32 or bigger), an Adafruit RGB Matrix HAT or
-Bonnet (or direct wiring), and a 5 V supply big enough for the panel. [Putting it on a panel](docs/SETUP.md) goes
-through it.
+You need a Raspberry Pi, an [Adafruit RGB Matrix Bonnet](https://www.adafruit.com/product/3211), a 64×32 RGB LED panel and
+a 5 V power supply for it. [Putting it on a panel](docs/SETUP.md) has the parts and the steps.
 
 ## More
 
@@ -80,6 +79,7 @@ through it.
 - [Working on the code](docs/DEVELOPING.md): how it's laid out, adding enemies, checking a change
 - [The data files](docs/DATA.md) and [how scenes are built](docs/BUILDING.md), for reference
 - [What's next](docs/ROADMAP.md): what it doesn't do yet
+- [Contributing](CONTRIBUTING.md): reporting a bug, sending a change
 
 ---
 

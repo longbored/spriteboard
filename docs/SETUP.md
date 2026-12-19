@@ -4,10 +4,18 @@ How to run the board on a Raspberry Pi. Get it working on your computer first ([
 
 ## What you need
 
-- A Raspberry Pi: a 3, 4 or Zero 2 W
-- A HUB75 RGB LED panel, 64×32 or [bigger](SETTINGS.md#sizes-of-display)
-- An Adafruit RGB Matrix HAT or Bonnet, or the panel wired straight to the GPIO
-- A 5 V supply big enough for the panel
+This is what it was made on, and needs no soldering:
+
+| Part | Notes |
+|---|---|
+| Raspberry Pi 4 | A 3 or a Zero 2 W should do too |
+| [Adafruit RGB Matrix Bonnet](https://www.adafruit.com/product/3211) | Sits on the Pi's pins, and the panel plugs into it. `config.example.json` is set for it |
+| 64×32 RGB LED panel, HUB75 | From AliExpress, Amazon or anywhere else. Check it comes with its ribbon and power cables |
+| 5 V power supply for the panel, 4 A or more | Plugs into the Bonnet. The Pi's own supply can't run the panel |
+
+Adafruit's [guide to the Bonnet](https://learn.adafruit.com/adafruit-rgb-matrix-bonnet-for-raspberry-pi) shows how it all
+connects. An Adafruit RGB Matrix HAT works as well, or wiring the panel straight to the Pi
+([`gpio_mapping`](SETTINGS.md)). So do [bigger panels](SETTINGS.md#sizes-of-display), which need a bigger supply.
 
 ## Setting up the Pi
 
