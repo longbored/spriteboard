@@ -253,7 +253,7 @@ class Tour:
         if touching(scene):
             result.touched += 1
         was, visit.spot = visit.spot, (hero.state, round(hero.x))
-        busy = hero.state in ("hunt", "kick", "shift")
+        busy = hero.state in ("hunt", "kick", "carry", "shift")
         visit.still = visit.still + 1 if busy and visit.spot == was else 0
         if visit.still > STUCK and not result.stuck:
             result.stuck = f"{hero.state} at x {round(hero.x)}"

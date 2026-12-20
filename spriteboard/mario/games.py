@@ -31,7 +31,7 @@ class Tuning:
     # The moves Mario has in this game (he makes one only if his sheet has its frames
     # too): a spin jump, skidding (and its dust), his kick pose, running, looking up,
     # ducking, swimming, sinking down a pipe.
-    MOVES = frozenset(("spin", "skid", "dust", "kick", "run", "look_up", "duck", "swim", "pipe"))
+    MOVES = frozenset(("spin", "skid", "dust", "kick", "carry", "run", "look_up", "duck", "swim", "pipe"))
     CLEARANCE = 7         # how far above an enemy's head the jump peaks (for a 16px hero; less
                           # for a taller one, so less of him goes off the top: hero.clearance)
     SKID_TIME = 0.2
@@ -57,6 +57,10 @@ class Tuning:
     HEAD_CLEAR = 4        # px at least he clears a head by (a tall Mario too), so he's over it
                           # long enough to come in over it at his run speed
     KICK_POSE = 0.25      # s he holds his kick pose (SMW)
+    CARRY_CHANCE = 0.5    # how often he picks a shell up and carries it a way, where he can (the panel's)
+    CARRY_WAY = (10, 34)  # px he carries it before he lets go, which kicks it (the panel's)
+    CARRY_TURN = frames(8)  # s turning round with it, facing us (SMW: 8 frames)
+    PICK_UP = frames(8)   # s he stoops to pick it up (SMW: 8 frames; SMB3 has no frame for it)
     KICK_FX = 0.15        # s the burst shows where his foot meets it (SMW)
     DUST_EVERY = frames(4)     # between puffs of dust as he skids (SMW: every 4 frames)
     DUST_FRAME = frames(19) / 3   # per frame of each puff, shrinking away (SMW: 19 frames, three sizes)
@@ -144,7 +148,7 @@ class Tuning:
     # just drops (SMW: 1/2 px a frame up, nothing to see).
     BOUNCE_RISE = 12      # px
     HIGH_BOUNCE = (0.72, 6)  # s and px: off a Grinder, up while it rolls on under him (the panel's)
-    # A kicked Galoomba or Bob-omb flies off in an arc (the panel's: SMW kicks them
+    # A kicked Galoomba flies off in an arc (the panel's: SMW kicks them
     # along the ground like a shell)
     THROW_SPEED = 60.0    # px/s across
     THROW_RISE = 15       # px up
@@ -192,12 +196,14 @@ class Tuning:
         "THROW_SPEED": PANEL,
         "THROW_RISE": PANEL,
         "HOP_BOUNCE": PANEL,
+        "CARRY_CHANCE": PANEL,
+        "CARRY_WAY": PANEL,
     }
     WHY = {
         "BULLET_SPEED": "fast, so he can jump clean over it",
-        "THROW_SPEED": "the game kicks a flipped Galoomba or Bob-omb along the ground like a shell; "
+        "THROW_SPEED": "the game kicks a flipped Galoomba along the ground like a shell; "
                        "here it arcs away",
-        "THROW_RISE": "the game kicks a flipped Galoomba or Bob-omb along the ground like a shell; "
+        "THROW_RISE": "the game kicks a flipped Galoomba along the ground like a shell; "
                       "here it arcs away",
         "HOP_BOUNCE": "long enough to clear him in one bounce (at the game's speed, slowed, it'd hop about "
                       "9 px), and mostly off the top of the panel",
@@ -291,7 +297,7 @@ class SMB3(Tuning):
     speeds are in 1/16 px a frame like SMW's, and its enemies fall as SMW's do (3/16,
     at most 4 px a frame; in water 1/16, at most 1). What it doesn't set is SMW's.
     (No skid dust: its skid is a frame and a sound, prg008.asm:3058-3065.)"""
-    MOVES = frozenset(("skid", "kick", "run", "duck", "swim", "pipe"))
+    MOVES = frozenset(("skid", "kick", "carry", "run", "duck", "swim", "pipe"))
     WALK_SPEED = slowed(90)    # 21 (SMB3: 1.5 px a frame)
     HUNT_SPEED = slowed(90)
     RUN_SPEED = slowed(150)    # 35 (SMB3: 2.5 px a frame; 3.5 with the P-meter full)
@@ -300,6 +306,7 @@ class SMB3(Tuning):
     SKID_TIME = frames(12)     # (SMB3: turning from a walk, skidding takes 2/16 px a frame off his
                                # speed each frame, from $18 to a stop in 12 frames)
     KICK_POSE = frames(12)     # (SMB3: 12 frames)
+    CARRY_TURN = frames(7)     # (SMB3: 7 frames)
     SHELL_FRAME = frames(2)    # (SMB3: its spin, 2 frames a step)
     WALK_STEP = steps(4)       # his walk, per step (SMB3: every 4 frames at his top walk; 6
                                # here, 2 of the panel's, so his stride keeps an even beat)
@@ -402,6 +409,10 @@ ABOUT = (
     Value("BOUNCE_RISE", "Mario", "px", "how high he bounces off whatever he lands on"),
     Value("HIGH_BOUNCE", "Mario", "s, px", "off a Grinder: how long he's up, and how high, while it rolls on under him"),
     Value("KICK_POSE", "Mario", "s", "he holds his kick pose"),
+    Value("CARRY_CHANCE", "Mario", "chance", "he picks up a shell he could carry, rather than kick it where it lies"),
+    Value("CARRY_WAY", "Mario", "px", "he carries it before letting go, which kicks it"),
+    Value("CARRY_TURN", "Mario", "s", "he faces us, turning round with it"),
+    Value("PICK_UP", "Mario", "s", "he stoops to pick it up (if his sheet has the frame)"),
     Value("KICK_FX", "Mario", "s", "the burst where his foot meets what he kicks"),
     Value("DUST_EVERY", "Mario", "s", "between puffs of dust as he skids"),
     Value("DUST_FRAME", "Mario", "s", "each frame of a puff of dust, shrinking away"),
@@ -455,8 +466,8 @@ ABOUT = (
     Value("SHELL_FRAME", "Enemies", "s", "each frame of a kicked shell spinning"),
     Value("KNOCK_RISE", "Enemies", "px", "knocked out (by the star or a shell): how high it flips up before it falls away"),
     Value("KNOCK_SPEED", "Enemies", "px/s", "knocked out: how fast it goes across"),
-    Value("THROW_SPEED", "Enemies", "px/s", "a kicked Galoomba or Bob-omb arcs away: across"),
-    Value("THROW_RISE", "Enemies", "px", "a kicked Galoomba or Bob-omb arcs away: up"),
+    Value("THROW_SPEED", "Enemies", "px/s", "a kicked Galoomba arcs away: across"),
+    Value("THROW_RISE", "Enemies", "px", "a kicked Galoomba arcs away: up"),
     Value("BONES_TIME", "Enemies", "s", "a stomped Dry Bones lies in a heap before it gets up"),
     Value("HOP_BOUNCE", "Enemies", "px, px", "a Paratroopa's bounce: how long, how high"),
     Value("BULLET_SPEED", "Enemies", "px/s", "a Bullet Bill"),
@@ -479,7 +490,7 @@ ABOUT = (
     Value("ITEM_SPEED", "The star and items", "px/s", "a 1-up mushroom sliding along"),
 )
 # fmt: on
-ALL_MOVES = ("spin", "skid", "dust", "kick", "run", "look_up", "duck", "swim", "pipe")
+ALL_MOVES = ("spin", "skid", "dust", "kick", "carry", "run", "look_up", "duck", "swim", "pipe")
 
 
 def code_value(game, name):

@@ -479,6 +479,12 @@ class Overhead(Passer):
         Setting("bob", 0, "px", "up and down as it goes"),
         Setting("followers", 0, "", "more of it following along the same path (Boo Buddies)"),
         Setting("lag", 0, "s", "between each follower and the one ahead"),
+        Setting(
+            "each",
+            0,
+            "",
+            "frames of its walk each of them keeps to, the next one the next few (0: all of them)",
+        ),
         Setting("accel", 0, "px/s/s", "speeding up across (Torpedo Ted)"),
         Setting("top", None, "px/s", "as fast as it speeds up to (none: no limit)"),
     )

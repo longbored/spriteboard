@@ -61,6 +61,14 @@ def frame_of(hero):
         return look.look_up
     if hero.kick_t > 0 and hero.can("kick") and not hero.airborne:
         return look.kick
+    if hero.state == "carry":
+        if hero.responses.picking_up:
+            return look.pick_up
+        if hero.responses.turning:
+            return look.pipe or look.carry
+        if hero.moved and look.carry_walk:
+            return look.carry_walk[int(hero.anim / hero.tune.WALK_STEP) % len(look.carry_walk)]
+        return look.carry
     if hero.state == "sink" and look.swim:
         return look.swim[
             int(hero.air_t / (hero.tune.SWIM_FRAME * hero.tune.SWIM_TREAD)) % len(look.swim)

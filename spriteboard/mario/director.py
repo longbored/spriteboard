@@ -27,7 +27,7 @@ class Director:
         self.chuck_plan = None  # kept while the hero steps over for it
 
     def start_stage(self):
-        # a level can have groups that never meet: one is picked per scene (Wendy or Lemmy)
+        # a level can have groups that never meet: one is picked per scene (two Koopalings)
         groups = self.scene.level.one_of
         mine = random.choice(groups) if groups else []
         self.left_out = {k for g in groups if g is not mine for k in g}

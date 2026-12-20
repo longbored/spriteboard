@@ -311,7 +311,10 @@ class Look:
     skid: Sprite | None = None
     jump: Sprite | None = None
     spin: list = field(default_factory=list)  # a spin jump's turns (SMW)
-    kick: Sprite | None = None  # kicking a shell (SMW)
+    kick: Sprite | None = None  # kicking a shell (SMB3, SMW)
+    carry: Sprite | None = None  # holding a shell (SMB3, SMW)...
+    carry_walk: list = field(default_factory=list)  # ...walking with it
+    pick_up: Sprite | None = None  # ...and stooping to pick it up (SMW)
     duck: Sprite | None = None  # crouching, for something passing over his head (SMW)
     look_up: Sprite | None = None  # watching something well over his head (SMW)
     dust: list = field(default_factory=list)  # the puff of dust at his feet as he skids (SMW)

@@ -66,7 +66,13 @@
                 [235, 16],
                 [253, 16],
                 [271, 16]
-            ]
+            ],
+            "stand_hold": [145, 16],
+            "walk_hold": [
+                [145, 16],
+                [163, 16]
+            ],
+            "kick": [181, 16]
         },
         "faces": "left"
     },
@@ -92,7 +98,13 @@
                 [235, 52],
                 [253, 52],
                 [271, 52]
-            ]
+            ],
+            "stand_hold": [145, 52],
+            "walk_hold": [
+                [145, 52],
+                [163, 52]
+            ],
+            "kick": [181, 52]
         },
         "faces": "left"
     },
@@ -161,7 +173,20 @@
                 [436, 309],
                 [486, 310],
                 [536, 310]
-            ]
+            ],
+            "stand_hold": [24, 226],
+            "walk_run_jump_hold": [
+                [192, 224],
+                [242, 224],
+                [292, 226]
+            ],
+            "swim_hold": [
+                [348, 226],
+                [398, 226],
+                [448, 226]
+            ],
+            "look_up_hold": [80, 226],
+            "duck_hold": [136, 226]
         },
         "faces": "left"
     },
@@ -265,9 +290,22 @@
                 [436, 309],
                 [486, 310],
                 [536, 310]
-            ]
+            ],
+            "stand_hold": [24, 226],
+            "walk_run_jump_hold": [
+                [192, 224],
+                [242, 224],
+                [292, 226]
+            ],
+            "swim_hold": [
+                [348, 226],
+                [398, 226],
+                [448, 226]
+            ],
+            "look_up_hold": [80, 226],
+            "duck_hold": [136, 226]
         },
         "faces": "left"
     },
-    "_smw": "SMW's small Mario, and Luigi drawn from the same sheet in SMW's Luigi colors (his \"recolor\"): each frame is cut from the 16 px wide box drawn around it on the sheet, with the feet on the bottom row; the box shades are all see-through. The sheet draws him facing left. \"spin\": the spin jump's four turns; \"kick\": kicking a shell; \"duck\": cap pulled down, crouching, for something passing over his head; \"look_up\": watching something well over his head."
+    "_smw": "SMW's small Mario, and Luigi drawn from the same sheet in SMW's Luigi colors (his \"recolor\"): each frame is cut from the 16 px wide box drawn around it on the sheet, with the feet on the bottom row; the box shades are all see-through. The sheet draws him facing left. \"spin\": the spin jump's four turns; \"kick\": kicking a shell; \"duck\": cap pulled down, crouching, for something passing over his head; \"look_up\": watching something well over his head. \"..._hold\": the same, holding a shell (duck_hold also shows as he picks one up; he never looks up or swims with one)."
 }

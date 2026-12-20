@@ -2,8 +2,9 @@
 which stops to breathe fire ahead or up.
 
 Game (SMWDisX bank_03 DinoMainSubRt; bank_01 CODE_01A979 for the stomp): a Rhino walks 1/2 px a
-frame, a Torch 1 px. A breath is 255 frames: no flame for 48, it grows a size each 8 frames to
-4, stays 136, shrinks the same way, and is out 24 frames before the Torch walks on.
+frame, a Torch 1 px. A breath is 255 frames: no flame for 48 (its mouth open from 16), it grows a
+size each 8 frames to 4, stays 136, shrinks the same way, and is out 24 frames before the Torch
+walks on.
 
 The flame ahead is 46 px long, most of the panel, so a Torch breathes it only from where it
 can't reach the hero; otherwise it breathes up. He dodges it as a dodge.Missile.
@@ -15,14 +16,16 @@ from ...scene import GROUND_Y, W
 from ..common import edge_gap, slowed
 from ..dodge import GAME_FRAME, Missile
 from ..settings import PANEL, Frames, Setting
-from .bros import Thrower, gf
+from .bros import REFUSED_LIMIT, Thrower, gf
 from .shells import Rex
 
 # flame size (0: none, 1-4: its frames) per 8 frames of a breath (DinoFlameTable)
 FLAME_SIZES = (0,) * 6 + (1, 2, 3) + (4,) * 17 + (3, 2, 1) + (0,) * 3
+MOUTH_FIRST, MOUTH_LAST = 16, 248  # ...and its mouth is open from, and till
 FLAME_FIRST, FLAME_LAST = 48, 232  # frames into a breath the flame shows from, and till
 SIDE_IN = 10  # px into the body (from its back) the flame ahead starts
 UP_IN = 8  # px down into the body the flame up starts
+ASK_AGAIN = 0.2  # s it walks on before asking again, where he'd have no way out of a breath
 FLICKER = 4  # frames each of the flame's two looks shows
 
 
@@ -52,7 +55,8 @@ class DinoRhino(Rex):
 
 
 class DinoTorch(Thrower):
-    """Walks on, stops to breathe fire (ahead or up), maybe again, then comes at him or leaves."""
+    """Walks on, stops to breathe fire (ahead or up), maybe again, then comes at him to be
+    stomped. It's always walking or breathing, never standing idle."""
 
     BEHAVIORS = ("dinotorch",)
     FRAMES = (
@@ -67,7 +71,7 @@ class DinoTorch(Thrower):
         *Thrower.SETTINGS,
         Setting("speed", slowed(60), "px/s", "walking (SMW: 1 px a frame)"),
         Setting("breath", 255, "frames", "a breath of fire, from stopping to walking on"),
-        Setting("rest", 64, "frames", "between two breaths (SMW: it walks on that long)"),
+        Setting("rest", 64, "frames", "it walks between two breaths"),
         Setting("breaths", (1, 2), "", "how many times it breathes fire", game=PANEL),
         Setting("gap", (20, 32), "px", "how far off him it stops to breathe up", game=PANEL),
         Setting("ahead", 0.5, "", "the chance it breathes ahead, where it can", game=PANEL),
@@ -75,13 +79,15 @@ class DinoTorch(Thrower):
     DIFFERS = (
         "It breathes fire ahead only from where the flame can't reach him (in the game it "
         "breathes wherever it is); otherwise it breathes up.",
-        "It stops to breathe once or twice, then comes at him or walks off; in the game it "
-        "walks on for 64 frames between breaths, and turns to face him every 64 frames.",
+        "It stops to breathe once or twice, then comes at him; in the game it goes on "
+        "breathing every 64 frames, and turns to face him every 64 frames.",
+        "Between breaths it turns back short of him and of the panel's edges.",
     )
 
     def start(self):
         super().start()
         self.breaths = random.randint(*self.setting("breaths"))
+        self.refused = 0.0  # s it's walked on for want of a way out for him
         self.way = "up"  # arrive may make the first one "side"
         self.breath_t = None  # s into a breath
         self.gap = random.uniform(*self.setting("gap"))
@@ -98,7 +104,7 @@ class DinoTorch(Thrower):
     # --- moving -----------------------------------------------------------------------
     @property
     def v(self):
-        if self.state in ("enter", "walk", "leave") and not self.still:
+        if self.state in ("enter", "walk", "rest") and not self.still:
             return self.dir * self.setting("speed")
         return 0.0
 
@@ -115,9 +121,10 @@ class DinoTorch(Thrower):
                 if self.breaths > 0:
                     self.state, self.timer, self.way = "rest", 0.0, "up"
                 else:
-                    self._done_breathing()
+                    self._go_at_him()
         elif self.state == "rest":
             self.timer += dt
+            self._pace()
             if self.timer >= gf(self.setting("rest")):
                 self._breathe()
 
@@ -134,20 +141,39 @@ class DinoTorch(Thrower):
         if edge_gap(self.hero.x, self.x, w) <= self.gap and 0 <= self.x <= W - w:
             self._breathe()
 
+    def _pace(self):
+        """Between breaths: on the way it's facing, turning back where there's no more room."""
+        if not self._room(self.dir):
+            if self._room(-self.dir):
+                self.dir = -self.dir
+            else:
+                self._go_at_him()
+
+    def _room(self, way):
+        """Whether it can walk on that way: on the panel, and not up against him."""
+        w = self.frames["walk"][0].w
+        if not (self.x > 0 if way < 0 else self.x < W - w):
+            return False
+        toward = (self.hero.x > self.x) == (way > 0)
+        return not toward or edge_gap(self.hero.x, self.x, w) > self.keep_away
+
     def _breathe(self):
         m = self._flame(self.way)
+        was = self.state
+        self.state, self.breath_t = "breathe", 0.0  # standing still, as he looks for a way out
         if self.can_throw(m):
-            self.state, self.breath_t = "breathe", 0.0
+            self.refused = 0.0
             self.missiles.append(m)
-        else:
-            self.state, self.timer = "rest", gf(self.setting("rest")) - 0.2  # asks again soon
+            return
+        if was != "rest":
+            self.refused = 0.0
+        self.refused += ASK_AGAIN
+        self.state, self.timer = "rest", gf(self.setting("rest")) - ASK_AGAIN
+        if self.refused > REFUSED_LIMIT:
+            self._go_at_him()
 
-    def _done_breathing(self):
-        if self.plan == "stomp":
-            self.state, self.walked = "walk", 999.0
-        else:
-            self.state = "leave"
-            self.dir = -1 if self.x + self.frame.w / 2 < W / 2 else 1
+    def _go_at_him(self):
+        self.state, self.walked = "walk", 999.0
 
     # --- the flame --------------------------------------------------------------------
     def _flame(self, way):
@@ -200,11 +226,9 @@ class DinoTorch(Thrower):
     def frame(self):
         if self.state == "breathe":
             n = int(self.breath_t / GAME_FRAME)
-            if n < FLAME_FIRST - 8 or n >= FLAME_LAST + 8:
+            if not MOUTH_FIRST <= n < MOUTH_LAST:
                 return self.frames["walk"][0]
             return self.frames[f"fire_breathe_{self.way}"]
-        if self.state == "rest":
-            return self.frames["walk"][0]
         return super().frame
 
     def response(self, hero):
@@ -218,7 +242,7 @@ class DinoTorch(Thrower):
     def gone(self):
         if self.state in ("enter", "breathe", "rest"):
             return False
-        if self.state in ("walk", "leave"):
+        if self.state == "walk":
             return self.x < -self.frame.w - 1 or self.x > W + 1
         return super().gone
 

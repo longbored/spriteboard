@@ -27,7 +27,7 @@ Each is a level's map with the scenes picked from it:
 | `sky` | Its sky color: see-through on the map, and drawn behind its scenes |
 | `group` | For an image that's another kind of place than its catalog level |
 | `enemies`, `no_enemies` | What it adds to its group's enemies (`{kind: how often}`), and which of them it holds back |
-| `one_of` | Groups of enemies that never meet in a scene (Wendy's puppets and Lemmy's) |
+| `one_of` | Groups of enemies that never meet in a scene (two Koopalings and their puppets) |
 | `underwater`, `night`, `slippery` | Facts about every scene in it |
 | `indoor` | Which colors its indoor scenes' enemies come in: `"castle"`, else underground |
 | `outlines` | `"teal"` for SMB3's dark areas, where a black outline wouldn't show |
@@ -98,7 +98,8 @@ What's on each map, in pixels on it: `{map: {"exits": [...], "nets": [...], "net
 
 In `spriteboard/sprites/`. The heroes, in the same form as an enemy: `sheet`, `size`, `transparent`, `frames`,
 `recolor`. `stand` is the only frame he has to have; a move whose frames are missing (`spin`, `duck`,
-`look_up`, `swim`...) is one he doesn't make. Frames should face right, or say `"faces": "left"`.
+`look_up`, `swim`...) is one he doesn't make. `stand_hold`, `walk_hold` (SMW: `walk_run_jump_hold`) and `duck_hold` are him
+carrying a shell. Frames should face right, or say `"faces": "left"`.
 
 ## games.example.json: the game catalog
 

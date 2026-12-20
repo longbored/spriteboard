@@ -2,6 +2,7 @@
 slides out of its shell), Galoomba (and Bob-omb), and Rex. The factory picks one from the
 theme entry: "shell" frames, "naked_walk" frames, "stomped": "flip" or "shrink"."""
 
+import math
 import random
 
 from PIL import ImageOps
@@ -55,6 +56,7 @@ class Shelled(Walker):
         ),
         Setting("shake", 96, "frames", "the last of those, when it shakes (SMB3: 96)"),
     )
+    can_hold = True
     wake_left = None  # s till a shell wakes (None: it doesn't, or isn't one)
 
     def start(self):
@@ -73,6 +75,10 @@ class Shelled(Walker):
             self.wake_left -= dt
             if self.wake_left <= 0:
                 self._wake()
+
+    @property
+    def holds_for(self):
+        return math.inf if self.wake_left is None else self.wake_left
 
     def _wake(self):
         """Faces him as it wakes (ObjectHeld_WakeUpDir, prg000:3431)."""
@@ -135,7 +141,7 @@ class Shelled(Walker):
         if self.state == "slide" and "spin" in self.frames:
             spin = self.frames["spin"]
             return spin[int(self.anim / self.tune.SHELL_FRAME) % len(spin)]
-        if self.state in ("shell", "slide"):
+        if self.state in ("shell", "held", "slide"):
             return self.frames["shell"]
         return super().frame
 
@@ -154,6 +160,10 @@ class Koopa(Shelled):
         Frames("naked_skid", "lying flat as it slides out of its shell", many=False),
         Frames("naked_kick", "kicking a shell back (SMW's blue Koopa)", many=False),
     )
+
+    @property
+    def can_hold(self):
+        return not self.naked  # (else it's in the way, or coming back for it)
 
     # the hero always kicks its shell at it (a red Paratroopa's, once it's a Koopa)
     always_kick = False
@@ -380,8 +390,8 @@ class Koopa(Shelled):
         img.paste(im, (int(n["x"] + (16 - f.w) / 2), round(GROUND_Y - n["lift"] - f.h)), im)
 
 
-class Galoomba(Walker):
-    """A Galoomba (SMW), Mechakoopa: stomped, it's flipped on its back and kicked away in an arc."""
+class Flipped(Walker):
+    """Stomped, it's flipped on its back (a Galoomba, a Bob-omb)."""
 
     FRAMES = (
         Frames(
@@ -398,22 +408,13 @@ class Galoomba(Walker):
             "a Bob-omb: stomped, its fuse is lit, and kicked away, it goes off",
         ),
     )
-    DIFFERS = ("Kicked, it arcs away rather than sliding along the ground like a shell.",)
-    SETTINGS = (
-        Setting("throw_speed", Tune("THROW_SPEED"), "px/s", "kicked, across as it arcs away"),
-        Setting("throw_rise", Tune("THROW_RISE"), "px", "kicked, how high it arcs"),
-    )
 
     def start(self):
         super().start()
         self.upside = False  # on its back
-        self.throw_vx = None  # a kicked Bob-omb's, so it lands at the far end
 
     def _stomped(self):
         self.state, self.upside = "shell", True  # on its back, kicked like a shell
-
-    def kick(self, direction):
-        self.throw(direction)
 
     @property
     def frame(self):
@@ -423,6 +424,20 @@ class Galoomba(Walker):
         return super().frame
 
 
+class Galoomba(Flipped):
+    """A Galoomba (SMW), Mechakoopa: stomped, it's flipped on its back and kicked away in an arc."""
+
+    can_hold = True
+    DIFFERS = ("Kicked, it arcs away rather than sliding along the ground like a shell.",)
+    SETTINGS = (
+        Setting("throw_speed", Tune("THROW_SPEED"), "px/s", "kicked, across as it arcs away"),
+        Setting("throw_rise", Tune("THROW_RISE"), "px", "kicked, how high it arcs"),
+    )
+
+    def kick(self, direction):
+        self.throw(direction)
+
+
 # A Bob-omb (SMW): stomped, its fuse is lit (its stun timer, as in the game) and goes on
 # burning once kicked; it goes off wherever it is (the explosion: 64 frames, BOOM_TIME).
 # In the fuse's last frames the game changes its palette every frame; the sheet has one
@@ -430,27 +445,30 @@ class Galoomba(Walker):
 # game's lights its own after 255 frames; here he always deals with it first.)
 
 
-class BobOmb(Galoomba):
-    """A Galoomba whose stomp lights its fuse; kicked to the far end, it lies there till it goes off."""
+class BobOmb(Flipped):
+    """Its stomp lights its fuse; kicked, it slides off the panel and goes off just out of view, its
+    stars flying back in."""
 
     FRAMES = (
         Frames("flash", "its fuse about to go, flashing", many=True),
         Frames("boom", "going off", many=True),
     )
-    WATCHED = ("thrown", "lying", "boom")
+    WATCHED = ("lying", "boom")
     DIFFERS = (
-        "Kicked, it comes down at the far end of the panel and lies there till it goes off.",
+        "Kicked, it stops just past the edge of the panel, so its stars show when it goes off; in the "
+        "game it slides on till its fuse is out or it hits something.",
         "One left walking would light its own fuse in the game; here he always deals with it first.",
     )
     SETTINGS = (
         Setting("fuse", 255, "frames", "stomped, till it goes off"),
         Setting("flash", 64, "frames", "it flashes for the last of its fuse"),
+        Setting("past", (0, 6), "px", "past the edge of the panel it stops, kicked", game=PANEL),
     )
 
     def start(self):
         super().start()
         self.fuse = None  # s left to burn
-        self.throw_land = None  # where it comes down
+        self.rest = None  # where it stops, kicked
 
     def _stomped(self):
         super()._stomped()
@@ -463,22 +481,28 @@ class BobOmb(Galoomba):
 
     @property
     def blast(self):
-        if self.fuse is None or self.state not in ("thrown", "lying", "boom"):
+        if self.fuse is None or self.state not in ("slide", "lying", "boom"):
             return None
-        x = self.throw_land if self.state == "thrown" and self.throw_land is not None else self.x
+        x = self.rest if self.state == "slide" else self.x
         return x - self.BLAST_REACH, x + 16 + self.BLAST_REACH
 
     def kick(self, direction):
         super().kick(direction)
-        # comes down at the far end, all in view, well away from him
-        land = W - 16.0 if direction > 0 else 0.0
-        self.throw_land = land
-        self.throw_vx = direction * abs(land - self.x) / (2 * self.vy / self.gravity)
+        past = random.uniform(*self.setting("past"))
+        self.rest = W + past if direction > 0 else -self.frame.w - past
+
+    def response(self, hero):
+        # (a lit one sliding off: he keeps out of its blast)
+        return "watch_it" if self.state == "slide" else super().response(hero)
+
+    @property
+    def gone(self):
+        return self.state not in ("slide", "lying") and super().gone
 
     def act(self, dt):
         super().act(dt)
-        if self.state == "thrown" and self.lift <= 0 and self.vy < 0:
-            self.state, self.lift, self.vy = "lying", 0.0, 0.0
+        if self.state == "slide" and (self.x - self.rest) * self.dir >= 0:
+            self.state, self.x = "lying", self.rest
         if self.fuse is not None and self.state != "boom":
             self.fuse -= dt
             if self.fuse <= 0:

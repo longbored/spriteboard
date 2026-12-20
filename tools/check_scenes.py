@@ -115,7 +115,9 @@ def _enemy_run(li, pi, kind, flags):
         if touching(sc):
             touch += 1
         st = (h.state, round(h.x))
-        stuck_hero = stuck_hero + 1 if st == last and h.state in ("hunt", "kick", "shift") else 0
+        stuck_hero = (
+            stuck_hero + 1 if st == last and h.state in ("hunt", "kick", "carry", "shift") else 0
+        )
         last = st
         if stuck_hero > 90:
             flags.append(f"hero stuck in {h.state} at {round(h.x)}")

@@ -31,6 +31,13 @@ SMB3. The panel is a quarter as wide as the game's screen, so everything is slow
 
 [DEVELOPING.md](DEVELOPING.md#tuning-a-game) has how to convert a number.
 
+## Carrying a shell
+
+In SMB3 and SMW he picks up about half the shells he could (a Koopa's, a Buzzy Beetle's, and in SMW a Galoomba or
+Mechakoopa on its back) instead of kicking them. He walks on a way with it, or turns round and goes the other way, and
+letting go kicks it. He leaves a shell where it is on ice, in water, on a conveyor belt or by donut lifts, with the minute
+close, or while its Koopa is still about. How often, and how far, are on the studio's Moves tab.
+
 ## On a net
 
 Where a scene is net from edge to edge there's no floor: he climbs, and only net Koopas come.

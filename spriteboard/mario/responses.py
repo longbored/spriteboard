@@ -8,6 +8,7 @@ from ..scene import W, clamp
 from .bass_jump import BassJump
 from .common import (
     HERO_W,
+    HOLD_OUT,
     KICK_REACH,
     SAFE_GAP,
     art_height,
@@ -28,6 +29,7 @@ from .dodge import (
 from .settings import settings_of
 
 HURDLE_H = 30  # how high (plus CLEARANCE) the hero jumps to clear one
+CARRY_TIME = 4.0  # s at least a shell must have before it wakes for him to pick it up
 BLAST_CLEAR = 3  # px more he keeps out of a lit Bob-omb's blast than its reach
 
 # How each way (Responses.<way>) reads in the studio's replay; a missing one reads as its
@@ -37,6 +39,7 @@ WAYS = {
     "time_jump": "It's flying at him: he stands and times a jump onto it, or clean over it",
     "stop_shell": "Its shell's coming back at him: he times a stomp onto it, to stop it",
     "kick_shell": "A shell: he goes and kicks it",
+    "carry": "He carries it a way, then lets go of it, which kicks it",
     "watch_it": "He stands and watches it",
     "watch_pass": "It's passing by: he stands still and watches it go",
     "watch_catch": "He waits while it catches the shell",
@@ -73,6 +76,10 @@ class Responses:
         self.dodge_run = False
         self.dodge_v = 0.0
         self.dodge_duck = False
+        self.picks_up = None  # [the shell, whether he'll carry it]
+        self.hold_t = 0.0  # s he's had hold of it
+        self.carry_to, self.carry_dir = 0.0, 1  # where he lets go of it, and the way there
+        self.turn_t = 0.0  # s left of turning round with it
 
     def _say_way(self, way):
         """A note when the way he's dealing with it changes."""
@@ -282,7 +289,7 @@ class Responses:
         h.state = "watch"
 
     def watch_facing(self, dt, enemy):
-        """Watch it, facing its middle (Wendy coming up out of her pipe, taunting him...)."""
+        """Watch it, facing its middle (a Koopaling coming up out of its pipe, taunting him...)."""
         h = self.hero
         h.state = "watch"
         h.face(1 if enemy.x + enemy.frame.w / 2 > h.mid else -1, skid=False)
@@ -691,11 +698,16 @@ class Responses:
             h.state = "watch"
 
     def kick_shell(self, dt, shell):
-        """A shell (or a flipped Galoomba): kick it."""
+        """A shell (or a flipped Galoomba): kick it, or pick it up."""
         h = self.hero
         gap = shell.x - h.x
         h.state = "kick"
         h.face(1 if gap > 0 else -1)
+        if self._will_carry(shell):
+            if abs(gap) > HOLD_OUT:
+                h.walk(dt, h.tune.WALK_SPEED)
+                return None
+            return self._pick_up(dt, shell)
         if shell.kick_reach(h):
             h.state, h.timer = "idle", random.uniform(1.5, 3)
             h.kick_t = h.tune.KICK_POSE
@@ -703,6 +715,76 @@ class Responses:
             return "kick"
         if abs(gap) > KICK_REACH or shell.lift <= 0:
             h.walk(dt, h.tune.WALK_SPEED)
+
+    def _will_carry(self, shell):
+        """Whether he'll pick this one up rather than kick it: settled once, as he comes to it."""
+        h = self.hero
+        if not (shell.can_hold and h.can("carry")):
+            return False
+        if self.picks_up is None or self.picks_up[0] is not shell:
+            self.picks_up = [shell, random.random() < h.tune.CARRY_CHANCE]
+        if not self.picks_up[1]:
+            return False
+        self.picks_up[1] = (
+            shell.holds_for > CARRY_TIME
+            and bool(self._carry_ways(shell))
+            and not (h.hurry or h.others or h.slippery or h.belt or h.in_water or h.donuts.lifts)
+        )
+        shell.handled = self.picks_up[1]
+        return shell.handled
+
+    def _carry_ways(self, shell):
+        """{way he'd go with it: px he could, with it all in view}, where that's far enough."""
+        h = self.hero
+        lo, hi = h.walk_span()
+        x = shell.x - (HOLD_OUT if shell.x > h.x else -HOLD_OUT)  # (where he picks it up)
+        room = {1: min(hi, W - shell.frame.w - HOLD_OUT) - x, -1: x - max(lo, HOLD_OUT)}
+        return {d: r for d, r in room.items() if r >= h.tune.CARRY_WAY[0]}
+
+    def _pick_up(self, dt, shell):
+        h = self.hero
+        ways = self._carry_ways(shell)
+        self.carry_dir = d = random.choice(list(ways)) if ways else h.dir
+        least, most = h.tune.CARRY_WAY
+        way = random.uniform(least, max(least, min(most, ways.get(d, 0.0))))
+        self.carry_to, self.hold_t = h.x + d * way, 0.0
+        self.turn_t = h.tune.CARRY_TURN if d != h.dir else 0.0
+        h.note(
+            f"Picks it up, to carry {way:.0f} px{' the other way' if d != h.dir else ''}",
+            ("tune", "CARRY_CHANCE"),
+            ("tune", "CARRY_WAY"),
+        )
+        return self.carry(dt, shell)
+
+    @property
+    def picking_up(self):
+        return bool(self.hero.look.pick_up) and self.hold_t < self.hero.tune.PICK_UP
+
+    @property
+    def turning(self):
+        """Turning round with it: he faces us, and it's in front of him."""
+        return not self.picking_up and self.turn_t > 0
+
+    def carry(self, dt, shell):
+        """Walk on with it in his hands (turning round first, maybe), then let go of it, which kicks
+        it on ahead of him."""
+        h = self.hero
+        h.state = "carry"
+        self.hold_t += dt
+        if self.turning:
+            self.turn_t -= dt
+            if self.turn_t <= 0:
+                h.face(self.carry_dir, skid=False)
+        elif not self.picking_up:
+            if h.hurry or (self.carry_to - h.x) * h.dir <= 0.5:
+                shell.lift = 0.0
+                h.state, h.timer = "idle", random.uniform(1.5, 3)
+                h.kick_t = h.tune.KICK_POSE
+                h.note("Lets go of it, which kicks it", ("tune", "KICK_POSE"))
+                return "kick"
+            h.walk(dt, h.tune.WALK_SPEED)
+        shell.held_by(h, self.turning)
+        return None
 
     def looks_up_at(self, enemy):
         """Something well over his head to watch: Bowser's fireballs coming down,

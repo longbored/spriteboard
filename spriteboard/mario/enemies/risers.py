@@ -1,5 +1,5 @@
 """Enemies that come up out of the floor and go back down: a Rocky Wrench out of its
-hatch in an airship's deck, and Wendy or Lemmy (or a puppet) out of a pipe."""
+hatch in an airship's deck, and a Koopaling (or its puppet) out of a pipe."""
 
 import random
 
@@ -8,6 +8,7 @@ from ..common import HERO_W, KICK_GAP, SAFE_GAP, frames, slowed
 from ..settings import PANEL, Frames, Setting
 from .base import SKIP, Enemy
 
+HIT_FRAME = 4  # frames each of a Koopaling's hit frames shows (SMWDisX CODE_03CE2F)
 WRENCH_LIFT = 2  # px of the wrench cell's bottom above the ground (its art sits 4 px up)
 
 
@@ -189,15 +190,15 @@ class RockyWrench(RisesUp):
 
 
 class Koopaling(RisesUp):
-    """Wendy or Lemmy (SMW) or a puppet: up out of a pipe, taunts or waits to be stomped
-    (`plan`), and goes back down; stomped, she shows she's hit and drops in."""
+    """A Koopaling (SMW) or its puppet: up out of a pipe, taunts or waits to be stomped
+    (`plan`), and goes back down; stomped, it shows it's hit and drops in."""
 
     BEHAVIORS = ("pipe",)
     FRAMES = (
         Frames("hit", "hit, before dropping back down", many=True),
         Frames(
             "taunt_*",
-            "a taunt (taunt_a, taunt_b...): one picked at random each time she comes up",
+            "a taunt (taunt_a, taunt_b...): one picked at random each time it comes up",
             many=True,
         ),
     )
@@ -211,43 +212,52 @@ class Koopaling(RisesUp):
         ),
     )
     DIFFERS = (
-        "She goes down with one stomp.",
-        "She plays her taunt over for as long as she's up; in the game she plays it once (64 "
+        "It goes down with one stomp.",
+        "It plays its taunt over for as long as it's up; in the game it plays it once (64 "
         "frames) and goes back down.",
     )
     # Each taunt as the game plays it (SMWDisX DATA_03CD37, one row a taunt): 16 steps of
     # `taunt_anim` frames (64), each the frame of the taunt's group to show, in the order
-    # shown (the game counts its timer down through the row). The sheet's Taunt A-G are
-    # the game's rows 0-5 and 7 (row 6 isn't on the sheet).
+    # shown (the game counts its timer down through the row). Its rows are the sheet's
+    # taunts B, F, A, C, E, H, D and G.
     TAUNT_STEPS = {
         "taunt_a": (0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0),
-        "taunt_b": (0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0),
-        "taunt_c": (0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0),
-        "taunt_d": (0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0),
+        "taunt_b": (0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0),
+        "taunt_c": (0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0),
+        "taunt_d": (0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0),
         "taunt_e": (0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0),
-        "taunt_f": (1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0),
+        "taunt_f": (0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0),
         "taunt_g": (1, 1, 1, 1, 0, 1, 2, 1, 0, 1, 2, 1, 0, 0, 0, 0),
+        "taunt_h": (1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0),
     }
     SETTINGS = (
         Setting(
             "up",
             2.5,
             "s",
-            "she's up out of the pipe before going back down (twice that if he's coming for her)",
+            "it's up out of the pipe before going back down (twice that if he's coming for it)",
             game=PANEL,
         ),
         Setting(
             "hit_time",
             frames(80),
             "s",
-            "she shows she's hit before dropping back in (a puppet: 31 frames)",
+            "it shows it's hit before dropping back in (a puppet: 31 frames)",
         ),
         Setting(
             "hit_step",
             0,
             "frames",
-            "each of her hit frames, once, the last held (a puppet: 8, SMW's "
-            "squashing it in steps); 0 spreads them over hit_time",
+            "each of its hit frames, once, the last held (a puppet: 8, SMW's "
+            "squashing it in steps); 0 shows them over and over, 4 frames each",
+        ),
+        Setting(
+            "hit_up",
+            None,
+            "px",
+            "of it over the pipe's mouth while it's hit, the rest hidden behind the pipe "
+            "(none: all its hit frames show)",
+            game=PANEL,
         ),
         Setting(
             "taunt_anim",
@@ -263,9 +273,9 @@ class Koopaling(RisesUp):
         return super().response(hero)
 
     def start(self):
-        self.taunt = None  # while she's up
+        self.taunt = None  # while it's up
         super().start()
-        self.plan = random.choice(("stomp", "wait"))  # what the hero does about her
+        self.plan = random.choice(("stomp", "wait"))  # what the hero does about it
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -347,17 +357,29 @@ class Koopaling(RisesUp):
             2 if self.state == "walk" else 1
         ):
             self.state, self.timer, self.still = "hide", 0.0, False
-        elif self.state == "hit" and self.timer >= self.setting("hit_time"):
-            self.state, self.timer = "hide", 0.0
+        elif self.state == "hit":
+            self.lift = -float(self._hidden)
+            if self.timer >= self.setting("hit_time"):
+                self.state, self.timer = "hide", 0.0
         elif self.state == "hide":
             # SMW: down twice as fast as up
-            self.lift = -self.height * min(self.timer / (self.pop_time / 2), 1.0)
+            down = min(self.timer / (self.pop_time / 2), 1.0)
+            self.lift = -self._hidden - (self.height if not self._hidden else self.hit_up) * down
+
+    @property
+    def hit_up(self):
+        return self.setting("hit_up")
+
+    @property
+    def _hidden(self):
+        """px of its hit frame behind the pipe."""
+        return self.frame.h - self.hit_up if self.hit and self.hit_up else 0
 
     def stomp(self):
         self.state, self.timer, self.still = "hit", 0.0, False
 
     def _bounce_off(self, hero):
-        """He lands clear of her hit pose, wider than she stands: the side he came from if room."""
+        """He lands clear of its hit pose, wider than it stands: the side he came from if room."""
         if hero.away is not None:
             return
         hit = self.frames.get("hit") or [self.frame]
@@ -384,14 +406,11 @@ class Koopaling(RisesUp):
     def frame(self):
         if self.hit and "hit" in self.frames:
             hit = self.frames["hit"]
-            step = (
-                frames(self.setting("hit_step"))
-                if self.setting("hit_step")
-                else self.setting("hit_time") / len(hit)
-            )
-            return (
-                hit[min(int(self.timer / step), len(hit) - 1)] if self.state == "hit" else hit[-1]
-            )
+            if self.state != "hit":
+                return hit[-1]
+            once = self.setting("hit_step")
+            k = int(self.timer / frames(once or HIT_FRAME))
+            return hit[min(k, len(hit) - 1) if once else k % len(hit)]
         if self.taunt and self.state in ("taunt", "walk"):
             seq = self.frames[self.taunt]
             k = int(self.timer / frames(self.setting("taunt_anim")))

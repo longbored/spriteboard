@@ -11,6 +11,9 @@ from PIL import ImageOps
 
 from ...scene import GROUND_Y, WIDER, H, W
 from ..common import (
+    HOLD_OUT,
+    HOLD_TURNING,
+    HOLD_UP,
     KICK_GAP,
     KICK_REACH,
     air_time,
@@ -126,6 +129,10 @@ class Enemy:
     # it bounces clean over him (a Paratroopa): he doesn't duck or turn, just looks up
     hops_over = False
     star_hits = True
+    handled = False  # he's stepping up to it to pick it up, or has
+    over_hero = False  # drawn in front of him (held, as he turns round)
+    can_hold = False  # stomped, he can pick it up and carry it (shells.py)...
+    holds_for = math.inf  # ...for this many s, before it wakes
     ducked_under = True
     passes_behind = False
     # drawn before the stage, so its fence's mesh covers it (a net Koopa on the far side)
@@ -180,7 +187,6 @@ class Enemy:
         self.hero_dir = 1
         self.hero_lift = 0.0
         self.flop = False
-        self.throw_vx = None  # a kicked Bob-omb: so it lands at the far end
         self.speed = None  # px/s, if not its state's usual
         self.path_frame = None
         self.fall_vx = 0.0
@@ -348,6 +354,8 @@ class Enemy:
             return "go_for"
         if self.state == "shell":
             return "kick_shell"
+        if self.state == "held":
+            return "carry"
         return None
 
     @property
@@ -453,11 +461,7 @@ class Enemy:
             self.lift += self.vy * dt
             self.x += self.fall_vx * dt
         if self.state == "thrown":
-            self.x += (
-                self.throw_vx
-                if self.throw_vx is not None
-                else self.dir * self.setting("throw_speed")
-            ) * dt
+            self.x += self.dir * self.setting("throw_speed") * dt
             self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
         if self.state == "puff":
@@ -572,6 +576,12 @@ class Enemy:
         a wider one, a knocked Mechakoopa, from its own edge)."""
         return edge_gap(hero.x, self.x, self.frame.w) <= KICK_REACH - 16
 
+    def held_by(self, hero, turning):
+        """In his hands, ahead of him or, as he turns round with it, between him and us."""
+        self.state, self.over_hero = "held", turning
+        self.x = hero.x + hero.dir * (HOLD_TURNING if turning else HOLD_OUT)
+        self.lift = hero.lift + HOLD_UP
+
     def kicked_by(self, hero):
         self.kick(1 if self.x > hero.x else -1)
 
@@ -600,7 +610,13 @@ class Enemy:
         walk = self.frames["walk"]
         if self.path_frame is not None:
             return walk[self.path_frame % len(walk)]
+        walk = self._own_frames(walk, 0)
         return walk[int(self.anim / self.step_time) % len(walk)]
+
+    def _own_frames(self, seq, k):
+        """Those of `seq` that the one k behind the first keeps to (its "each" setting)."""
+        n = self.spec.get("each")
+        return seq[k * n :][:n] or seq if n else seq
 
     def _draw_path_extras(self, img):
         if self.state == "path" and self.spec.get("followers"):
@@ -608,7 +624,8 @@ class Enemy:
             seq = self.frames.get("kid") or self.frames["walk"]
             for k in range(1, self.spec["followers"] + 1):
                 x, lift = self.path(max(self.t - k * self.spec["lag"], 0.0))[:2]
-                f = seq[int((self.anim + k * 0.3) / self.step_time) % len(seq)]
+                own = self._own_frames(seq, k)
+                f = own[int((self.anim + k * 0.3) / self.step_time) % len(own)]
                 im = f.get((self.dir > 0) if self.faces_left else (self.dir < 0))
                 img.paste(
                     im,
@@ -668,6 +685,10 @@ class Enemy:
         img.paste(im, (int(sx - f.w / 2), round(GROUND_Y - slift - f.h)), im)
 
     def draw(self, img):
+        if self.state != "held" or not self.over_hero:
+            self._draw(img)
+
+    def _draw(self, img):
         self._draw_path_extras(img)
         self._draw_behind(img)
         for sx, slift, sd, age in self.shots:
@@ -680,6 +701,8 @@ class Enemy:
 
     def draw_over_hero(self, img):
         """What it draws in front of the hero, after him."""
+        if self.state == "held" and self.over_hero:
+            self._draw(img)
 
     def body(self):
         """Its body as drawn: (image, x, y), or None if none of it shows."""
@@ -696,12 +719,13 @@ class Enemy:
         return (self.frames["walk"][0].w - frame.w) // 2
 
     # states it can touch him in harmlessly (touch.py doesn't count them)
-    HARMLESS = ("fall", "squished", "puff", "boom", "thrown")
+    HARMLESS = ("fall", "squished", "puff", "boom", "thrown", "held")
 
     def touch_ok(self, hero):
-        """Whether it touching him is as it should be: harmless, behind, or a 1-up."""
+        """Whether it touching him is as it should be: harmless, behind, in his hands, or a 1-up."""
         return (
             self.state in self.HARMLESS
+            or (self.handled and self.state in ("shell", "slide"))
             or self.state == "item"
             or self.done
             or self.passes_behind

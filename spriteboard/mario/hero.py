@@ -35,7 +35,7 @@ SKIM = 2.0
 CURRENT_IDLE = (0.5, 1.0)
 CURRENT_MOVING = (0.25, 0.5)
 # on the floor and free to act: what he does is up to the enemy, and a belt carries him
-ON_FOOT = ("walk", "idle", "watch", "hunt", "kick")
+ON_FOOT = ("walk", "idle", "watch", "hunt", "kick", "carry")
 
 
 class Hero:
@@ -895,7 +895,7 @@ class Hero:
         """Nothing to do about an enemy: wait (for the minute), wander, or head off."""
         if self.hold:
             self.state = "idle"
-        elif self.state in ("watch", "hunt", "kick"):
+        elif self.state in ("watch", "hunt", "kick", "carry"):
             self.state, self.timer = "idle", random.uniform(0.5, 1.5)
         elif leaving and self.exits and random.random() < EXIT_CHANCE:
             self.exit_to = random.choice(self.exits)

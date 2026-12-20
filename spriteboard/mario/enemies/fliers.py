@@ -3,11 +3,11 @@
 import math
 import random
 
-from ...scene import GROUND_Y, WIDER, H, W
-from ..common import frames, slowed
+from ...scene import WIDER, H, W
+from ..common import HERO_W, frames, slowed
 from ..planners import plan_overhead
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import Enemy, arrive_a_way_off
+from .base import Enemy
 from .shells import Koopa
 
 # s later than the minute a Bullet Bill aims to land (he times that jump himself)
@@ -268,59 +268,64 @@ class SuperKoopa(Enemy):
 
 
 class Swooper(Enemy):
-    """A Swooper (SMW) hangs at the top, dives, levels out low, then flies on like a Bullet Bill."""
+    """A Swooper (SMW): dives in from out of view overhead, levels out low, then flies on like a
+    Bullet Bill."""
 
     BEHAVIORS = ("swoop",)
-    FRAMES = (Frames("hang", "hanging at the top, before it dives", need=True, many=False),)
-    WATCHED = ("hang", "swoop")
+    WATCHED = ("swoop",)
     SETTINGS = (
-        Setting("gap", (24, 40), "px", "from him it hangs", game=PANEL),
-        Setting("hang", (0.8, 1.8), "s", "it hangs at the top first", game=PANEL),
+        Setting("gap", (10, 24), "px", "from him it levels out", game=PANEL),
         Setting("swoop_time", frames(128), "s", "its dive"),
+        Setting("drop", 132, "px", "down its dive brings it"),
         Setting("speed", slowed(60), "px/s", "across, once it's levelled out"),
         Setting("low", 1.0, "px", "over the ground it flies on at", game=PANEL),
         Setting("anim", 4, "frames", "a flap of its wings"),
     )
+    DIFFERS = (
+        "It's already diving as it comes into view: where it hangs in the game, waiting for him, "
+        "is far over the top of the panel.",
+    )
 
     def start(self):
-        self.state, self.timer = "hang", random.uniform(*self.setting("hang"))
+        self.state, self.t = "swoop", 0.0
+        self.lift = self.setting("low") + self.setting("drop")
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        e = arrive_a_way_off(
-            cls,
-            scene,
-            kind,
-            frames,
-            faces_left,
-            behavior,
-            cls.setting_in(frames, scene.tune, "gap"),
-        )
-        if e:
-            e.lift = float(GROUND_Y - frames["hang"].h)
-        return e
+        hero = scene.hero
+        if hero.state != "idle":
+            scene.director.hold(kind)
+            return None
+        scene.director.pending = None
+        near, far = cls.setting_in(frames, scene.tune, "gap")
+        w = frames["walk"][0].w
+        room = {1: hero.x - w, -1: W - hero.x - HERO_W - w}  # {way it's going: px beside him}
+        way = random.choice([d for d, r in room.items() if r >= near - w / 2] or [1])
+        gap = random.uniform(near, max(near, min(far, room[way])))
+        level = hero.x - gap - w if way > 0 else hero.x + HERO_W + gap
+        # (up to its speed in the first half of its dive)
+        across = cls.setting_in(frames, scene.tune, "speed") * 0.75
+        x = level - way * across * cls.setting_in(frames, scene.tune, "swoop_time")
+        return cls(kind, frames, faces_left, x, way, behavior, tune=scene.tune)
 
     def act(self, dt):
-        if self.state == "hang":
-            self.timer -= dt
-            if self.timer <= 0:
-                self.state, self.t, self.lift0 = "swoop", 0.0, self.lift
-        elif self.state == "swoop":
+        if self.state == "swoop":
             self.t += dt
             f = min(self.t / self.setting("swoop_time"), 1.0)
             # its fall slows to nothing while it speeds up across, to full in the first half
-            low = self.setting("low")
-            self.lift = low + (self.lift0 - low) * (1 - f) ** 2
+            self.lift = self.setting("low") + self.setting("drop") * (1 - f) ** 2
             self.x += self.dir * self.setting("speed") * min(f / 0.5, 1.0) * dt
             if f >= 1:
                 self.state, self.speed = "fly", self.setting("speed")
                 self.plan = random.choice(("stomp", "over"))
 
     @property
+    def gone(self):
+        return self.state != "swoop" and super().gone
+
+    @property
     def frame(self):
-        if self.state in ("hang", "swoop", "fly"):
-            if self.state == "hang":
-                return self.frames["hang"]
+        if self.state in ("swoop", "fly"):
             walk = self.frames["walk"]
             return walk[int(self.anim / self.step_time) % len(walk)]
         return super().frame

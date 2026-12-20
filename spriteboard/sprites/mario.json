@@ -3010,7 +3010,7 @@
             }
         },
         "smw_swooper": {
-            "_comment": "SMW Swooper: hangs at the top a way off, dives at the hero levelling out low, and flies on at him: he stomps it (it drops away). It's too slow for him to jump clean over: it would take longer to pass under him than a jump keeps him up",
+            "_comment": "SMW Swooper: swoops in from out of view overhead (where it hangs in the game), levelling out low, and flies on at the hero: he stomps it (it drops away). It's too slow for him to jump clean over: it would take longer to pass under him than a jump keeps him up",
             "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
             "transparent": [
@@ -3021,7 +3021,6 @@
             "stomped": "fall",
             "spin": true,
             "frames": {
-                "hang": [8, 104, 16, 16],
                 "walk": [
                     [32, 104],
                     [56, 104]
@@ -3084,7 +3083,7 @@
             "spin": true
         },
         "smw_boo": {
-            "_comment": "SMW Boo: glides up behind the hero tongue out (one face: it has no walk), covers its face when he turns round, then floats away",
+            "_comment": "SMW Boo: glides up behind the hero, mouth open (one face: it has no walk), goes shy when he turns round, then floats away. The sheet's bottom pair of Boos: the game's tiles $88 and $8C (SMWDisX SprTilemap, sprite $37); the other two pairs are only in its streams and rings of Boos",
             "family": "boo",
             "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [16, 16],
@@ -3095,9 +3094,9 @@
             "behavior": "float",
             "frames": {
                 "walk": [
-                    [266, 122]
+                    [286, 141]
                 ],
-                "hide": [286, 103]
+                "hide": [266, 141]
             }
         },
         "smw_drybones": {
@@ -3238,7 +3237,7 @@
             }
         },
         "smw_wendy": {
-            "_comment": "Wendy (SMW): rises out of a pipe the hero isn't on, taunts him (one of taunt_a...taunt_g, looping; A and B side-on, turned to face him), and goes back down; stomped, she's squashed (\"hit\": the sheet's Taunt H) and drops back into her pipe (in the game she takes three stomps; here each one just sends her back down). She sinks back down twice as fast as she rises. With him on or beside every pipe in view, he steps over first to leave one clear; on the minute she rises a jump away from him",
+            "_comment": "Wendy (SMW): rises out of a pipe the hero isn't on, taunts him (one of the taunts, as the game times each), and goes back down, twice as fast as it rose. Stomped, it flails, its legs hidden by the pipe, and drops back in (in the game it takes three stomps; here each just sends it back down). With him on or beside every pipe in view, he steps over first to leave one clear; on the minute it rises a jump away from him",
             "family": "wendy",
             "sheet": "smw/enemies/lemmy-wendy",
             "size": [30, 25],
@@ -3247,6 +3246,7 @@
                 [255, 128, 255]
             ],
             "behavior": "pipe",
+            "hit_up": 19,
             "side_on": [
                 "taunt_a",
                 "taunt_b"
@@ -3261,7 +3261,7 @@
                 ],
                 "taunt_b": [
                     [362, 24, 24, 24],
-                    [391, 20, 21, 28]
+                    [388, 20, 24, 28]
                 ],
                 "taunt_c": [
                     [427, 22, 30, 26],
@@ -3286,6 +3286,10 @@
                     [320, 118, 30, 18]
                 ],
                 "hit": [
+                    [477, 117, 32, 29],
+                    [517, 117, 30, 32]
+                ],
+                "taunt_h": [
                     [403, 123, 30, 13],
                     [438, 121, 26, 15]
                 ]
@@ -3319,7 +3323,7 @@
             }
         },
         "smw_lemmy": {
-            "_comment": "Lemmy (SMW), in Wendy's room as his own has uneven pipes: as Wendy, rises out of a pipe, taunts, goes back down; stomped, squashed and back down",
+            "_comment": "Lemmy (SMW), in Wendy's room as the pipes in his own are uneven: rises out of a pipe the hero isn't on, taunts him (one of the taunts, as the game times each), and goes back down, twice as fast as it rose. Stomped, it flails, its legs hidden by the pipe, and drops back in (in the game it takes three stomps; here each just sends it back down). With him on or beside every pipe in view, he steps over first to leave one clear; on the minute it rises a jump away from him",
             "family": "lemmy",
             "sheet": "smw/enemies/lemmy-wendy",
             "size": [30, 26],
@@ -3328,6 +3332,7 @@
                 [255, 128, 255]
             ],
             "behavior": "pipe",
+            "hit_up": 20,
             "side_on": [
                 "taunt_a",
                 "taunt_b"
@@ -3342,7 +3347,7 @@
                 ],
                 "taunt_b": [
                     [79, 19, 24, 29],
-                    [107, 19, 20, 29]
+                    [103, 19, 24, 29]
                 ],
                 "taunt_c": [
                     [137, 22, 30, 26],
@@ -3367,6 +3372,10 @@
                     [43, 117, 30, 19]
                 ],
                 "hit": [
+                    [196, 115, 32, 30],
+                    [234, 115, 30, 33]
+                ],
+                "taunt_h": [
                     [127, 123, 30, 13],
                     [161, 121, 26, 15]
                 ]
@@ -3522,7 +3531,7 @@
             "spin": true
         },
         "smw_bobomb": {
-            "_comment": "SMW Bob-omb: stomped, it's on its back kicking its feet like a Galoomba; kicked, it arcs off to the far end of the panel and explodes there. The stomp lights its fuse (255 frames in the game): kicked, it lies there kicking its feet while he watches, till it goes off. In the game one left walking lights its own; here he always deals with it first",
+            "_comment": "SMW Bob-omb: stomped, it's on its back kicking its feet like a Galoomba; kicked, it slides off along the ground like a shell, out of view, and goes off there, its stars flying back in. The stomp lights its fuse (255 frames in the game). In the game one left walking lights its own; here he always deals with it first",
             "family": "bobomb",
             "sheet": "smw/enemies/goomba-bob-omb",
             "size": [16, 16],
@@ -3633,7 +3642,7 @@
             }
         },
         "smw_boo_buddies": {
-            "_comment": "SMW Boo Buddies: three Boos in a line gliding by over the hero's head, tongues out (he ducks)",
+            "_comment": "SMW Boo Buddies: three Boos in a line gliding by over the hero's head (he ducks), each one of the sheet's three kinds, as the game mixes them (BooStreamFrntTiles), changing its face every 16 frames",
             "family": "boo",
             "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [16, 16],
@@ -3645,10 +3654,17 @@
             "speed": 14,
             "bob": 2,
             "followers": 2,
+            "each": 2,
+            "anim": 16,
             "lag": 1.4,
             "frames": {
                 "walk": [
-                    [266, 122, 16, 16]
+                    [286, 141, 16, 16],
+                    [266, 141, 16, 16],
+                    [286, 122, 16, 16],
+                    [266, 122, 16, 16],
+                    [286, 103, 16, 16],
+                    [266, 103, 16, 16]
                 ]
             }
         },
@@ -4778,7 +4794,7 @@
             "family": "dino_rhino"
         },
         "smw_dino_torch": {
-            "_comment": "SMW Dino-Torch (sprite 6F): walks at 1 px a frame, stops and breathes fire ahead or up for 255 frames (the flame grows from frame 48, full from 72 to 207, out by 232), then comes at the hero to be stomped (squashed) or walks off (dinos.py)",
+            "_comment": "SMW Dino-Torch (sprite 6F): walks at 1 px a frame, stops and breathes fire ahead or up for 255 frames (the flame grows from frame 48, full from 72 to 207, out by 232), walks on between breaths, then comes at the hero to be stomped (squashed); never stands idle or walks off (dinos.py)",
             "sheet": "smw/enemies/rex-blargg-dino-rhino",
             "size": [16, 16],
             "behavior": "dinotorch",

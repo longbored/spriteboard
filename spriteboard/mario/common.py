@@ -96,6 +96,9 @@ STAND_MIN, STAND_MAX = -4, W - 12
 FEET = (4, 12)
 LAND_ON = 5  # px at least of his feet on something for a stomp to count
 KICK_REACH = 17
+# px from his x to what he's holding, the same as he turns round with it, and how far it is off the
+# ground (SMWDisX DATA_019F5B, SMB3 prg000 ObjectHoldXOff: the same in both)
+HOLD_OUT, HOLD_TURNING, HOLD_UP = 11, 4, 1
 # px beside a stomped shell he comes down at, then steps up and kicks it
 KICK_GAP = 2
 CLEAR = 3  # px kept between a passer-by and the hero
