@@ -256,7 +256,8 @@ class Board:
                 }
                 for li, _, _, x, tags in self.scene_list
             ],
-            "enemies": sorted(s.director.weights) + (["oneup"] if s.oneup else []),
+            "enemies": sorted(s.director.weights)
+            + (["oneup"] if s.oneup and not s.stage.climb else []),
             "all_enemies": sorted(s.theme.enemy_kinds),
             "characters": Catalog().names(kind="character"),
             "auto": s.auto,
@@ -350,6 +351,9 @@ class Board:
             return
         s.director.pending = None
         if kind == "oneup":
+            if s.stage.climb:
+                self.note = "nothing but net Koopas can come here: there's no floor"
+                return
             s.director.send_oneup()
         elif kind in s.theme.enemy_kinds:
             s.director.send(kind)

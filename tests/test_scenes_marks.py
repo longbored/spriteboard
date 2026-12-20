@@ -1,4 +1,4 @@
-"""A map's marks on its level (doors, pipes, nets, the Grinder's line): edited in the Sheets tab and
+"""A map's marks on its level (doors, pipes, nets, lines): edited in the Sheets tab and
 saved by areas.save_marks, in the shapes the board reads, as text: only that level's mark keys change.
 The Scenes tab draws them read only, and its save leaves them as they are."""
 
@@ -34,15 +34,22 @@ def changed_lines(before, after):
     ]
 
 
-WITH_MARKS = [
-    "SMW Donut Secret House (1/3)",
-    "SMW #6 Wendy's Castle (3/3)",
-    "SMW #6 Wendy's Castle (1/3)",
-    "SMW #1 Iggy's Castle (1/2)",
-]
+# (the maps' own are in marks.json: these levels are given some more)
+WITH_MARKS = {
+    "SMW #4 Ludwig's Castle (3/3)": {"nets": [[37, 113, 1002, 52]], "net_doors": [[48, 960]]},
+    "SMW #6 Wendy's Castle (1/3)": {"lines": [[368, 1039, 367], [8, 90, 300]]},
+    "SMW #1 Iggy's Castle (1/2)": {"nets": [[1396, 1787, 378, 148]]},
+}
 
 
-def test_saving_the_marks_as_they_are_leaves_the_file_byte_for_byte(repo):
+@pytest.fixture
+def marked(repo):
+    for name, marks in WITH_MARKS.items():
+        save_with(name, marks)
+    return repo
+
+
+def test_saving_the_marks_as_they_are_leaves_the_file_byte_for_byte(marked):
     before = scenes.THEME.read_text()
     for level in json.loads(before)["levels"]:
         if "sheet" in level:
@@ -51,13 +58,13 @@ def test_saving_the_marks_as_they_are_leaves_the_file_byte_for_byte(repo):
             assert scenes.THEME.read_text() == before, level["name"]
 
 
-def test_the_levels_with_marks_have_them(repo):
+def test_the_levels_with_marks_have_them(marked):
     # (so the test above says something)
     for name in WITH_MARKS:
         assert any(marks_of(level_named(name)).values()), name
 
 
-def test_the_scenes_tab_leaves_the_marks_as_they_are(repo):
+def test_the_scenes_tab_leaves_the_marks_as_they_are(marked):
     before = scenes.THEME.read_text()
     for name in WITH_MARKS:
         level = level_named(name)
@@ -74,25 +81,24 @@ def without_marks(text, sheet):
     return text
 
 
-def test_a_door_moves_and_a_pipe_exit_is_added(repo):
+def test_a_door_and_a_pipe_are_added(repo):
     name = "SMW Donut Secret House (1/3)"
     before = scenes.THEME.read_text()
-    exits = [["door", 1248, 16], ["pipe", 64, 32.0]]
+    exits = [["boss_door", 1248, 256], ["pipe", 64, 320.0]]
     level = save_with(name, {"exits": exits})
-    assert level["exits"] == [["door", 1248, 16], ["pipe", 64, 32]]
+    assert level["exits"] == [["boss_door", 1248, 256], ["pipe", 64, 320]]
     assert all(isinstance(v, int) for e in level["exits"] for v in e[1:])
     after = scenes.THEME.read_text()
     assert without_marks(before, level["sheet"]) == without_marks(after, level["sheet"])
-    assert "1232" in {line.strip().rstrip(",") for _, line in changed_lines(before, after)}
 
 
-def test_marks_change_only_their_own_lines_in_the_file(repo):
+def test_marks_change_only_their_own_lines_in_the_file(marked):
     # a diff of the file: whatever differs is in the level's mark keys; no other line moved
     before = scenes.THEME.read_text()
     name = "SMW #1 Iggy's Castle (1/2)"
     nets = marks_of(level_named(name))["nets"]
     assert nets
-    save_with(name, {"nets": [[a + 8, b + 16, y] for a, b, y in nets]})
+    save_with(name, {"nets": [[a + 8, b + 16, y, tall - 8] for a, b, y, tall in nets]})
     after = scenes.THEME.read_text()
     sheet = level_named(name)["sheet"]
     assert without_marks(before, sheet) == without_marks(after, sheet)
@@ -105,72 +111,85 @@ def test_a_mark_key_the_level_lacks_is_added_and_taken_out_again(repo):
     name = "SMW Donut Secret House (3/3)"
     before = scenes.THEME.read_text()
     assert not any(marks_of(level_named(name)).values())
-    save_with(name, {"nets": [[40, 120, 400]], "grinder_line": [8, 90, 300]})
+    save_with(name, {"nets": [[40, 120, 400, 64]], "lines": [[8, 90, 300]]})
     added = scenes.THEME.read_text()
-    assert level_named(name)["nets"] == [[40, 120, 400]]
-    assert level_named(name)["grinder_line"] == [8, 90, 300]
+    assert level_named(name)["nets"] == [[40, 120, 400, 64]]
+    assert level_named(name)["lines"] == [[8, 90, 300]]
     # (only additions, and the comma the line above them takes)
     gone = [line for sign, line in changed_lines(before, added) if sign == "-"]
-    assert len(gone) == 1 and gone[0].rstrip().endswith("]"), gone
-    save_with(name, {"nets": [], "grinder_line": None})
+    assert all(line.strip() == "]" for line in gone) and len(gone) <= 1, gone
+    save_with(name, {"nets": [], "lines": []})
     assert scenes.THEME.read_text() == before
 
 
 def test_the_other_levels_and_keys_are_left_alone(repo):
     before = json.loads(scenes.THEME.read_text())
     name = "SMW Donut Secret House (1/3)"
-    save_with(name, {"exits": [["door", 1248, 16]]})
+    save_with(name, {"exits": [["door", 1248, 256]]})
     after = json.loads(scenes.THEME.read_text())
     assert {k: v for k, v in before.items() if k != "levels"} == {
         k: v for k, v in after.items() if k != "levels"
     }
     for a, b in zip(before["levels"], after["levels"], strict=True):
         if a["name"] == name:
-            a = {**a, "exits": [["door", 1248, 16]]}
+            a = {**a, "exits": [["door", 1248, 256]]}
         assert a == b
 
 
 def test_a_bad_exit_kind_is_refused(repo):
     with pytest.raises(ValueError, match="door or a pipe"):
-        save_with("SMW Donut Secret House (1/3)", {"exits": [["window", 1, 16]]})
+        save_with("SMW Donut Secret House (1/3)", {"exits": [["window", 1, 256]]})
 
 
 def test_a_map_without_a_level_is_refused_with_why(repo):
     before = scenes.THEME.read_text()
     with pytest.raises(ValueError, match="Scenes tab"):
-        areas.save_marks({"sheet": "smw/stages/not-picked-yet", "marks": {"nets": [[0, 8, 8]]}})
+        areas.save_marks({"sheet": "smw/stages/not-picked-yet", "marks": {"nets": [[0, 8, 8, 8]]}})
     assert scenes.THEME.read_text() == before
 
 
-def test_pipes_are_x_and_width(repo):
-    name = "SMW #3 Lemmy's Castle (4/4)"
-    assert save_with(name, {"pipes": [[16, 32], [48, 32]]})["pipes"] == [[16, 32], [48, 32]]
-
-
-def test_a_net_is_added_with_its_ends_in_order(repo):
+def test_a_net_is_added_with_its_ends_in_order(marked):
     name = "SMW #1 Iggy's Castle (1/2)"
-    nets = marks_of(level_named(name))["nets"] + [[300, 200, 380]]
-    assert save_with(name, {"nets": nets})["nets"][-1] == [200, 300, 380]
+    nets = marks_of(level_named(name))["nets"] + [[300, 200, 380, 48]]
+    assert save_with(name, {"nets": nets})["nets"][-1] == [200, 300, 380, 48]
 
 
-def test_the_grinder_line_moves_and_goes(repo):
+def test_a_line_moves_and_goes(marked):
     name = "SMW #6 Wendy's Castle (1/3)"
-    assert save_with(name, {"grinder_line": [370, 1040, 360]})["grinder_line"] == [370, 1040, 360]
-    assert "grinder_line" not in save_with(name, {"grinder_line": None})
+    assert save_with(name, {"lines": [[1040, 370, 360]]})["lines"] == [[370, 1040, 360]]
+    assert "lines" not in save_with(name, {"lines": []})
 
 
-def test_removing_every_mark_leaves_the_key_out(repo):
-    name = "SMW Valley Ghost House (2/3)"
-    level = save_with(name, {"exits": [], "pipes": [], "nets": [], "grinder_line": None})
-    assert not any(k in level for k in ("exits", "pipes", "nets", "grinder_line"))
+def test_removing_every_mark_leaves_the_key_out(marked):
+    name = "SMW #1 Iggy's Castle (1/2)"
+    level = save_with(name, {key: [] for key in areas.MARK_KEYS})
+    assert not any(key in level for key in areas.MARK_KEYS)
 
 
-def test_the_sheets_tab_is_given_each_levels_marks(repo):
+def test_the_sheets_tab_is_given_each_levels_marks(marked):
     name = "SMW #6 Wendy's Castle (1/3)"
     level = level_named(name)
     state = areas.areas_state(level["sheet"])
     assert state["levels"][0]["marks"] == marks_of(level)
-    assert state["levels"][0]["marks"]["grinder_line"] == level["grinder_line"]
+    assert state["levels"][0]["marks"]["lines"] == level["lines"]
+
+
+def test_the_sheets_tab_is_given_the_maps_own_marks(repo):
+    state = areas.areas_state("smw/stages/donut-secret-house-1-3")
+    assert state["known"] == {
+        "exits": [["door", 1232, 256]],
+        "nets": [],
+        "net_doors": [],
+        "lines": [],
+    }
+
+
+def test_a_scene_keeps_what_is_turned_off_in_it(repo):
+    level = level_named("SMW Donut Secret House (1/3)")
+    x, lo, hi = level["pieces"][0][:3]
+    off = {"water": "none", "off": {"exits": [["door", 1232, 256.0]], "nets": []}}
+    req = {"game": "SMW", "sheet": level["sheet"], "pieces": [[x, lo, hi, level["top"], off]]}
+    assert scenes.save(req)["level"]["pieces"][0][4]["off"] == {"exits": [["door", 1232, 256]]}
 
 
 def test_the_donut_lifts_are_found_on_the_map(repo):

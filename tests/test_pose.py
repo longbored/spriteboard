@@ -112,3 +112,14 @@ def test_leaving_by_a_door(hero):
         pass
     assert hero.state == "door" and hero.x == 36
     assert pose.frame_of(hero) is hero.look.look_up and drawn(hero) == (GROUND_Y - TALL, GROUND_Y)
+
+
+def test_a_ghost_houses_doors_open_for_him(hero):
+    """He looks up at them till they start to open, a step at a time, then goes in."""
+    steps = []
+    for _ in leave_by(hero, "ghost_door"):
+        if hero.state == "door":
+            steps.append(hero.door_step)
+            up = pose.frame_of(hero) is hero.look.look_up
+            assert up == (hero.door_step == 0)
+    assert steps == sorted(steps) and set(steps) == {0, 1, 2, 3}

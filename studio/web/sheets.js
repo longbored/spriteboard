@@ -53,12 +53,13 @@
 
   function renderHave() {
     const h = S.have, lack = ["level", "hero", "enemy"].filter((k) => !h[k]);
-    const page = S.pages[GAME];
+    const page = S.pages[GAME], maps = S.maps_pages[GAME];
     $("sh-have").innerHTML = (lack.length
       ? `<strong>Not enough for a scene yet:</strong> no ${lack.join(", no ")}.`
       : `<strong>Enough for the board to run.</strong>`)
       + ` <span class="muted">Sheets are looked for in ${esc(S.dir)}.</span>`
-      + (page ? ` <a href="${esc(page)}" target="_blank" rel="noopener">${GAME} on The Spriters Resource ↗</a>` : "");
+      + (page ? ` <a href="${esc(page)}" target="_blank" rel="noopener">${GAME} on The Spriters Resource ↗</a>` : "")
+      + (maps ? ` <a href="${esc(maps)}" target="_blank" rel="noopener">${GAME}'s level maps ↗</a>` : "");
   }
 
   function items() {
@@ -180,7 +181,7 @@
       ${s.built ? "" : `<div class="row"><button id="sh-choose" title="Look through the game's images and try one">Choose an image…</button>
         ${s.file ? `<button id="sh-reset" title="Take the image off this sheet">Remove</button>` : ""}</div>`}
       ${note ? `<p class="small note">${esc(note)}</p>` : ""}
-      ${s.built ? "" : `<div class="sp-sec">${D.page ? `<a class="small" href="${esc(D.page)}" target="_blank" rel="noopener">Find it on The Spriters Resource ↗</a>` : ""}</div>`}
+      ${s.built ? "" : `<div class="sp-sec">${D.page ? `<a class="small" href="${esc(D.page)}" target="_blank" rel="noopener">${D.maps ? `Get ${GAME}'s level maps` : "Find it on The Spriters Resource"} ↗</a>` : ""}</div>`}
       ${ar ? `</details>` : ""}
     </div><div class="sp-actions" id="ar-actions" hidden></div>`;
     areas.render();
@@ -364,6 +365,7 @@
     cx.drawImage(base, 0, 0, base.width * z, base.height * z);
     if (front) put();
     if (over) return;
+    areas.drawFront(cx, z, img);                            // (fish or mist, over everything)
     if (areas.active) return areas.draw(cx, z, img);
     areas.draw(cx, z, img);
     cx.lineWidth = Math.max(1, Math.min(2, z));

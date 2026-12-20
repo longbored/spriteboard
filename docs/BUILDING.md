@@ -18,7 +18,7 @@ Press **Build scenes** in the Scenes tab, or:
 ```
 
 Run it after changing a level's scenes, or an SMW map's background or moving part. It leaves alone the levels whose maps
-or tilesets aren't here, and those whose map is [another drawing](SHEETS.md#if-the-site-has-a-new-version-of-a-map).
+or tilesets aren't here, and those whose map is [another drawing](SHEETS.md#if-a-map-is-another-version).
 
 It also makes up to four images: `scenes.png`, `scene-tiles.png` and `scene-water.png` in `SMW/`, and
 `scene-tiles.png` in `SMB3/`. They belong with that `scenes.json`, so keep them together.
@@ -35,5 +35,10 @@ The build says which tiles it couldn't find. SMB1 leaves them empty, SMB3 redraw
 SMW's maps are see-through where the background shows, so each map's entry in `games.example.json` names one
 ([DATA.md](DATA.md#places-on-a-map)). Change it in the Sheets tab. It goes where the game draws it; `bg_shift` nudges it.
 
-Those names came from the game itself, through a level editor, and are in `tools/smw_levels.json`. You only need
-`tools/lunar_magic.py` to make that file again.
+They're the game's own, and are in `tools/smw_levels.json` too. Most came through a level editor
+(`tools/lunar_magic.py`), and the rest from the level headers in [SMWDisX](https://github.com/IsoFrieze/SMWDisX).
+
+- Where the game's second layer moves, the background is its third layer (castle windows or cave rocks), or `none`.
+- The ones named "half bright" are for five dim rooms, in the ghost houses and the Sunken Ghost Ship. The ghosts there are
+  see-through.
+- A few levels have something drifting in front: fish, or the ghost ship's mist. The Sheets tab shows it still.

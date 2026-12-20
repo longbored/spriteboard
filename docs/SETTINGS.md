@@ -16,6 +16,7 @@ Copy `config.example.json` to start. Every key is optional.
 | `dark` | Hours to turn the panel off: `["23:00", "06:30"]` |
 | `sprites_dir` | The folder your sheets are in, if not `spriteboard/sprites/`, e.g. `"~/sprite-sheets"`. Deploying doesn't copy a folder outside the repo: see [SETUP.md](SETUP.md#deploying) |
 | `panel` | The display and its wiring (below) |
+| `studio` | `{"add_marks": true}` to add doors, pipes, nets and lines of your own in the Sheets tab; the maps' own are known already |
 
 `panel` has the options of the driver, [rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix):
 

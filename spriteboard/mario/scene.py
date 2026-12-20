@@ -5,11 +5,12 @@ import math
 import random
 from datetime import timedelta
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 from .. import font
 from ..scene import GROUND_Y, WIDER, H, Scene, W, clamp
 from . import floating, pose, tide
+from .climbing import DOOR, FenceHero, NetHero
 from .common import (
     FPS,
     HERO_W,
@@ -34,6 +35,7 @@ CLOCK_RISE_FAST = 45.0  # out of a fish under his feet, so it doesn't sit on him
 FADE_TIME = 0.5
 SYNC_HOLD = 7  # s before: he stops wandering and waits
 MOVE_ON_CLEAR = 30  # s before it at least, for him to move on
+CLIMB_CLEAR = 12  # s before the quiet spell at least, for him to get on a net
 SYNC_LATE = 6  # s after the minute: show it anyway if nothing was stomped
 RIDE_OFF = 1 / 3  # of a scene's time before he may ride a Para-Beetle off it
 LABEL_RISE = 12.0  # px/s for the "1UP" that floats up from a 1-up
@@ -83,6 +85,8 @@ class MarioScene(Scene):
         self.on_piece = 0.0
         stage, game = self.stage, self.level.game
         looks = self.theme.cast_of(game)
+        if stage.climb:
+            looks = [look for look in looks if look.climb]
         weights = [
             self.theme.cast_weights[i] if i < len(self.theme.cast_weights) else 1
             for i in range(len(looks))
@@ -91,9 +95,13 @@ class MarioScene(Scene):
         if WIDER and (stage.lo > 0) != (stage.hi < W - HERO_W):
             # a wide panel has room for a pit or pipe he'd have to cross: on from the clear side
             self.heading = 1 if stage.lo <= 0 else -1
-        self.hero = Hero(
-            random.choices(looks, weights)[0], stage.lo, stage.hi, self.heading, self.tune
-        )
+        look = random.choices(looks, weights)[0]
+        if stage.climb:
+            self.hero = NetHero(look, stage, self.heading, self.tune)
+        elif stage.fence and look.climb:
+            self.hero = FenceHero(look, stage, self.heading, self.tune)
+        else:
+            self.hero = Hero(look, stage.lo, stage.hi, self.heading, self.tune)
         self.hero.floor_end = stage.ground[1] if stage.ground[1] < W else None
         self.hero.star = star
         if stage.floating:
@@ -200,6 +208,7 @@ class MarioScene(Scene):
         """Tell an enemy whether it's in the water and on ice, where it is now, and where the floor
         ends."""
         e.floor = self.stage.ground
+        e.belt = self.hero.belt
         e.shallow = self.hero.wading
         row = self.water_row
         if row is None:
@@ -228,8 +237,10 @@ class MarioScene(Scene):
     def goto(self, level_i, stage_i):
         self.level_i, self.stage_i = level_i, stage_i
         self._start_stage()
-        self.hero.look = self.theme.cast_of(self.level.game)[0]
-        self.hero.x, self.hero.state, self.hero.timer = self.hero.enter_to, "idle", 2.0
+        first = self.theme.cast_of(self.level.game)[0]
+        if first.climb or not self.hero.on_net:
+            self.hero.look = first
+        self.hero.settle()
 
     def _clock_pop(self, now):
         self.shown = now
@@ -310,6 +321,15 @@ class MarioScene(Scene):
             or (e is not None and e.sync_at is not None and not e.popped)
         )
         hero.donuts.quiet = self._donut_quiet(syncing, leaving)
+        hero.may_climb = (
+            self.auto
+            and self.stage.fence is not None
+            and bool(hero.look.climb)
+            and e is None
+            and not (leaving or self.walking_off or self.director.pending)
+            and hero.star <= 0
+            and self.to_change > SYNC_QUIET + CLIMB_CLEAR
+        )
 
     def _update_walking_off(self, dt):
         """What he's done with, on its way off; and the enemy joins it once he's done with that."""
@@ -366,14 +386,20 @@ class MarioScene(Scene):
             director.send_for_minute(now, change)
         elif self.auto and not leaving and not director.clearing:
             director.count_down(dt)
+        if self.enemy:
+            self.enemy.belt = hero.belt
 
     def _time_the_stomp(self, now):
         """The enemy that's timed to the minute (or a 1-up to the hour): he takes off so as to land
         on it as it changes."""
         e = self.enemy
+        self.hero.until = None
         if not (e and e.sync_at and not e.popped):
             return
         until = (e.sync_at - now).total_seconds()
+        if self.hero.on_net:
+            self.hero.until = until
+            return
         self.hero.responses.time_stomp(e, until)
         if e.state == "path" and until <= 0:
             e.popped = True  # the seabed: it drops the time
@@ -419,7 +445,7 @@ class MarioScene(Scene):
         first = not e.hit  # a Rex's second stomp doesn't pop the clock again
         e.popped = e.hit = True
         clock = e.stomped_by(self.hero)
-        if self.hero.notes is not None:
+        if self.hero.notes is not None and not self.hero.on_net:
             self._note_stomp(e)
         if clock == "after":
             e.clock_after = first
@@ -546,6 +572,26 @@ class MarioScene(Scene):
             im = fr.get()
             img.paste(im, (int(hero.x) + (HERO_W - fr.w) // 2, head - 16 + bob), im)
 
+    def _swinging_door(self):
+        """(x, y, picture) of the swivel door he's going round on, or None."""
+        step = self.hero.door_turn
+        if step is None:
+            return None
+        at = self.hero.door[0]
+        x, y, steps = next(d for d in self.stage.net_doors if d[0] + DOOR / 2 == at)
+        return x, y, steps[step].get()
+
+    def _draw_ghost_doors(self, img):
+        steps = self.theme.ghost_doors.get(self.level.game)
+        if not steps:
+            return
+        for x, y in self.stage.ghost_doors:
+            at = x - self.stage.x
+            his = self.hero.exit_to == ("ghost_door", at, 32)
+            im = steps[self.hero.door_step if his else 0].get()
+            # (the doors are the middle 32 px of their picture)
+            img.paste(im, (at - (im.width - 32) // 2, y - self.stage.view_top - im.height), im)
+
     def _paint_water(self, img):
         """A floating level's water band, over the scenery and floor, under the sprites (SMB3
         3-8). Its body is opaque; only the row of waves shows what's behind."""
@@ -567,6 +613,14 @@ class MarioScene(Scene):
         im = water["wide"].crop((phase, 0, phase + W, water["wide"].height))
         img.paste(im, (0, self._overlay_row(water)), im)
 
+    def _draw_see_through(self, enemy, img):
+        """Half its colors over what's behind it, as SMW draws ghosts in its dimmest rooms."""
+        drawn = img.copy()
+        enemy.draw(drawn)
+        where = ImageChops.difference(drawn, img).convert("L").point(lambda v: 255 if v else 0)
+        half = Image.blend(Image.new("RGB", img.size), drawn, 0.5)
+        img.paste(ImageChops.add(img, half), (0, 0), where)
+
     def render(self, now, dt):
         self.t += dt
         stage = self.stage
@@ -580,6 +634,8 @@ class MarioScene(Scene):
         for e in cast:
             if e.behind_scenery:
                 e.draw(img)
+        if self.hero.far_side:
+            pose.draw(self.hero, img)
         piece = stage.image
         if stage.steps:
             frames, fps = stage.steps
@@ -593,6 +649,12 @@ class MarioScene(Scene):
             im = im.copy()
             for box, _ in gaps:
                 im.paste((0, 0, 0, 255 if self.stage.dark else 0), box)
+        swinging = self._swinging_door()
+        if swinging:
+            x, y, door = swinging
+            im = im.copy()
+            im.paste((0, 0, 0, 0), (x, y, x + DOOR, y + DOOR))
+            im.paste(door, (x, y), door)
         shaking = [d for d in self.hero.donuts.lifts if d.on > 0]
         behind = img.copy() if shaking else None
         img.paste(im, (0, 0), im)
@@ -605,15 +667,23 @@ class MarioScene(Scene):
                 img.paste(tile, (box[0] - 1, d.y), tile)
         for box, tile, drop in falling:
             img.paste(tile, (box[0], box[1] + round(drop)), tile)
+        self._draw_ghost_doors(img)
         self._paint_water(img)
 
         for e in cast:
             if not e.behind_scenery:
-                e.draw(img)
-        pose.draw(self.hero, img)
+                if stage.see_through:
+                    self._draw_see_through(e, img)
+                else:
+                    e.draw(img)
+        if not self.hero.far_side:
+            pose.draw(self.hero, img)
         for e in cast:
             e.draw_over_hero(img)
         self._draw_water_fx(img)
+        shake = next((e.shake for e in cast if e.shake), 0)
+        if shake:
+            img.paste(img.copy(), (0, shake))
         for label, x, y, _ in self.popups:
             im = label.get()
             img.paste(im, (int(x), int(y)), im)
@@ -630,13 +700,16 @@ class MarioScene(Scene):
         if drift:
             band, speed = drift
             im = band.get()
-            x = (
-                -(int(self.t * -speed) % im.width)
-                if speed < 0
-                else int(self.t * speed) % im.width - im.width
-            )
-            img.paste(im, (x, 0), im)
-            img.paste(im, (x + im.width, 0), im)
+            if stage.drift_start is None:  # wherever it's got to by now
+                gone = int(self.t * speed)
+            else:
+                gone = stage.drift_start - stage.x + int(self.on_piece * speed)
+            x = gone % im.width - im.width
+            over = Image.new("RGB", img.size) if stage.drift_adds else img
+            over.paste(im, (x, 0), im)
+            over.paste(im, (x + im.width, 0), im)
+            if stage.drift_adds:
+                img = ImageChops.add(img, over)
         if self.fade > 0:
             img = Image.blend(img, Image.new("RGB", (W, H)), self.fade)
         pos = self.clock_pos and (int(self.clock_pos[0]), int(self.clock_pos[1]))

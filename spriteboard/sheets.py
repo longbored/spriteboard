@@ -95,18 +95,23 @@ def sheet_ids(prefix=""):
 def _name_key(name):
     """What a download's called, however the site has its stages filed: "World 1 Stages - 1-1.png"
     was one, and is now "Stages - World 1-1.png"; "Grass Land Stages - 1-1.png" is "Grass Land -
-    World 1-1.png"."""
-    name = re.sub(r" - [^-]*\bstages - ", " - stages - ", name.lower())
+    World 1-1.png". SMB3's maps as they're shared whole are "World 1 - Grass Land - 1-01.png"."""
+    name = name.lower()
+    name = re.sub(
+        r"^world \d - [a-z]+ land - (\d-)0?", r"nes - super mario bros. 3 - stages - \1", name
+    )
+    name = re.sub(r" - [^-]*\bstages - ", " - stages - ", name)
     return re.sub(r" - (stages|[a-z]+ land) - world (?=\d+-)", " - stages - ", name)
 
 
 def _by_name():
-    """{_name_key of its file name: path} of every PNG in the sheets' folder, looked for again
+    """{its file name, and its _name_key: path} of every PNG in the sheets' folder, looked for again
     after a second (a studio is open while they're dropped in)."""
     root, (of, at, found) = _where["dir"], _where.get("names", (None, 0, {}))
     if of != root or time.monotonic() - at > 1:
         found = {}
         for p in sorted(root.rglob("*.png")):
+            found.setdefault(p.name, p)
             found.setdefault(_name_key(p.name), p)
         _where["names"] = root, time.monotonic(), found
     return found
@@ -123,7 +128,7 @@ def sheet_path(sheet):
         return path
     by_name = _by_name()
     for called in filter(None, (path.name, _where["renamed"].get(sheet))):
-        if found := by_name.get(_name_key(called)):
+        if found := by_name.get(called) or by_name.get(_name_key(called)):
             return found
     return path
 
@@ -316,6 +321,10 @@ class Look:
     run: list = field(default_factory=list)  # running, arms out (SMW)
     swim: list = field(default_factory=list)  # swimming strokes, under water (SMW)
     pipe: Sprite | None = None  # facing out of the screen, going down a pipe (SMW)
+    # on a net (SMW): "away", on our side of it, his back to us; "towards", behind it, facing us
+    climb: dict = field(default_factory=dict)  # {side: [hand over hand, ...]}
+    climb_punch: dict = field(default_factory=dict)  # {side: Sprite}
+    climb_turn: list = field(default_factory=list)  # round with a net door, from away to towards
     walk_frame_time: float = 0.15
     speed: float = 6.0
     umbrella: bool = False

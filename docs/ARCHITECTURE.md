@@ -56,12 +56,13 @@ exist, yours are read over the repo's. That way an update to the repo doesn't un
 | Heroes: where their frames are | `characters.json` | `sprites.json` | Sprites tab |
 | Enemies: their frames and how they behave | `mario.json` (`enemies`) | `sprites.json` | Sprites tab |
 | How each game moves: speeds, jumps, gravity | `spriteboard/mario/games.py`, then `mario.json` (`games`) | `tuning.json` | Moves tab |
-| Which pieces of which levels are scenes, and who turns up | `mario.json` (`levels`) | (none: it's the repo's) | Scenes tab; doors, pipes and nets in the Sheets tab |
+| Which pieces of which levels are scenes, and who turns up | `mario.json` (`levels`) | (none: it's the repo's) | Scenes tab |
+| Where the maps' doors, pipes, nets and lines are | `marks.json` | (what's added to a level, in `mario.json`) | **Found, never edited**: `tools/find_marks.py` |
 | The scenes, worked out tile by tile | `scenes.json` | | **Built, never edited**: Build scenes, or `tools/build_scenes.py` |
 | The clock, the panel, which games | `config.example.json` (to copy) | `config.json` | Settings |
 | Where the Pi is | `.env.example` (to copy) | `.env` | Settings |
 
-`characters.json`, `mario.json` and `scenes.json` are in `spriteboard/sprites/`, which is also where the sprite
+`characters.json`, `mario.json`, `marks.json` and `scenes.json` are in `spriteboard/sprites/`, which is also where the sprite
 sheets go. The rest are at the top of the repo. [DATA.md](DATA.md) says what's in them.
 
 The images, downloaded or built, are never in the repo.

@@ -102,7 +102,10 @@ class Director:
     def send(self, kind=None):
         """Send in this kind, or one picked from the scene's mix (or a 1-up, or the star)."""
         weights = {k: w for k, w in self.weights.items() if not self._cls(k).IN_PLACE}
-        if kind is None:
+        hero = self.scene.hero
+        if kind is None and hero.on_net:
+            weights = self._for_now({k: w for k, w in weights.items() if self._cls(k).on_net})
+        elif kind is None:
             if self.oneup_here and random.random() < self.scene.oneup["chance"]:
                 self.send_oneup()
                 return
@@ -114,17 +117,26 @@ class Director:
             self.try_later()
             return
         kind = kind or _pick(weights)
-        if not self._cls(kind).available(self.scene):
-            others = {k: w for k, w in weights.items() if self._cls(k).available(self.scene)}
+        if not self._can_come(kind):
+            others = {k: w for k, w in weights.items() if self._can_come(k)}
             if not others:
                 self.try_later()
                 return
             kind = _pick(others)
+        if hero.on_net and not self._cls(kind).on_net:
+            hero.climb_down()
+            self.hold(kind)
+            return
         frames, faces_left, behavior = self.frames_of(kind)
         enemy = enemy_class(behavior, frames).arrive(self.scene, kind, frames, faces_left, behavior)
         if enemy is not None:
             self.scene.enemy = enemy
             self.pending = None
+
+    def _can_come(self, kind):
+        """(where it's all net, only what climbs, whatever the studio's Live tab sends)"""
+        cls = self._cls(kind)
+        return cls.available(self.scene) and (cls.on_net or not self.scene.stage.climb)
 
     def _for_now(self, weights):
         """The mix, less what would still be about in the quiet spell before the minute (a red
@@ -162,7 +174,7 @@ class Director:
         """Not in the water, unless it has underwater colors and this is all under water (the
         seabed, not wading or a waterfall)."""
         one, stage = self.scene.oneup, self.scene.stage
-        if one is None:
+        if one is None or stage.climb:
             return False
         if not self.scene.underwater:
             return True
@@ -244,6 +256,8 @@ class Director:
             if self._spiky(k) and not self.scene.hero.can("spin"):
                 continue  # landing on one hurts him where he can't spin-jump (SMB3)
             rank = self._cls(k).sync_rank(self.theme.enemy_kinds[k].behavior)
+            if self.scene.stage.climb:
+                rank = 0
             if rank is not None:
                 ranked.setdefault(rank, {})[k] = w
         if not ranked:

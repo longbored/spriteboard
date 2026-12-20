@@ -178,7 +178,9 @@ class Handler(SimpleHTTPRequestHandler):
         sheet = q.get("id", "")
         if not sheet.startswith(("smb1/", "smb3/", "smw/")):
             return self._json({"error": "not a sheet"}, 400)
-        return self._json(areas.areas_state(sheet))
+        state = areas.areas_state(sheet)
+        state["add_marks"] = site_settings.board_settings(self.settings.config_path)["add_marks"]
+        return self._json(state)
 
     def _image(self, q):
         """Any PNG in sprites_dir, by its path there; thumb: a small one, for the image browser."""

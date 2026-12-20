@@ -1,7 +1,8 @@
 """The stage maps, every game alike: the sheets whose IDs are "<game>/stages/...". Where a
 file is says its world and title: a folder per world (SMB1's 'World 1', SMB3's 'World 1 - Grass
 Land', SMW's 'Yoshi's Island'), each map named '<game prefix> - <world> Stages - <title>.png'
-('1-1', '2-Fortress', 'Yoshi's Island 4 (1_2)'). Shared by the Scenes tab and lunar_magic.py.
+('1-1', '2-Fortress', 'Yoshi's Island 4 (1_2)'), or for SMB3 '<world> - <title>.png' ('World 1 -
+Grass Land - 1-01'). Shared by the Scenes tab and lunar_magic.py.
 """
 
 import re
@@ -12,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from spriteboard.sheets import find_sheet, sheet_ids, sheet_map
 
 # Not stages to pick from: moving parts of a level ("role": "moving" in games.example.json;
-# these names catch one not marked yet), and Japanese versions (SMW's).
-SKIP = ("movable-stage-object", "scrolling-water-overlay", "jpn", "-background")
+# these names catch one not marked yet).
+SKIP = ("movable-stage-object", "scrolling-water-overlay", "-background")
 
 
 def moving_parts():
@@ -23,6 +24,12 @@ def moving_parts():
     return {sid for sid, have in LevelCatalog().sheets.items() if have.get("role") == "moving"}
 
 
+def title_of(stem):
+    """'1-1' from 'World 1 - Grass Land - 1-01', or what's after ' Stages - '."""
+    stem = re.sub(r"^World \d - .* Land - (\d-)0?", r"\1", stem)
+    return stem.split(" Stages - ", 1)[-1]
+
+
 def stage_files(game):
     out, moving = [], moving_parts()
     for sheet in sheet_ids(f"{game.lower()}/stages/"):
@@ -30,7 +37,7 @@ def stage_files(game):
         if p is None or sheet in moving or any(s in sheet.split("/")[-1] for s in SKIP):
             continue
         named = Path(sheet_map()[sheet])  # the file may be in any folder, by a newer name
-        out.append((sheet, named.parent.name, named.stem.split(" Stages - ", 1)[-1]))
+        out.append((sheet, named.parent.name, title_of(named.stem)))
     return sorted(out, key=lambda t: str(sheet_map()[t[0]]))
 
 

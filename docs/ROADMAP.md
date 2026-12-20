@@ -37,12 +37,6 @@ the hops, bounces and fliers use the height ([BEHAVIOR.md](BEHAVIOR.md#bigger-di
 - **Power-ups:** mushrooms, flowers and feathers, with him growing and shrinking.
   That would let him stomp the flashing-caped Super Koopa and take its feather.
 
-## Ideas
-
-- **Mario on the fence:** a scene that's fence from top to bottom, with Mario
-  climbing it himself and dealing with the net Koopas there (in the game he
-  punches them through the fence from the other side).
-
 ## Limits we live with
 
 Known, and not planned to change:
@@ -52,7 +46,7 @@ Known, and not planned to change:
 - **Tall enemies:** Mario goes briefly off the top of the panel landing on a
   Koopa, Rex or Dry Bones, and a green Paratroopa is mostly out of view as it
   bounces over him: the panel's 25 rows above the ground can't fit more. A
-  Ptooie's ball is mostly above the panel too.
+  Ptooie's ball is above the panel too.
 - **Cheep-Cheeps** bob 1 px each way, not the game's 4 (more would take them off
   the top). SMB3's green one turns back 48 px either side of where it started;
   here it swims straight across, as the panel's too narrow for that.

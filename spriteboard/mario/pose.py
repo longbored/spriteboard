@@ -46,6 +46,9 @@ def body(hero):
             int(hero.x),
             GROUND_Y - frame.h + round(hero.sink),
         )
+    if hero.on_net:
+        frame = hero.frame
+        return frame.get(hero.flipped), round(hero.x), GROUND_Y - frame.h - round(hero.lift)
     frame = frame_of(hero)
     return frame.get(hero.dir < 0), int(hero.x), GROUND_Y - frame.h - round(hero.lift)
 
@@ -54,7 +57,7 @@ def frame_of(hero):
     look = hero.look
     if hero.ducking:
         return look.duck
-    if hero.looking or (hero.state == "door" and hero.can("look_up")):
+    if hero.looking or (hero.state == "door" and not hero.door_step and hero.can("look_up")):
         return look.look_up
     if hero.kick_t > 0 and hero.can("kick") and not hero.airborne:
         return look.kick

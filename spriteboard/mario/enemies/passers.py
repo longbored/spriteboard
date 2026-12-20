@@ -6,8 +6,11 @@ import random
 
 from PIL import ImageOps
 
-from ...scene import GROUND_Y, REACH, WIDER, H, W
+from ...scene import GROUND_Y, WIDER, H, W
+from ..climbing import KOOPA_CHANCE
 from ..common import (
+    FPS,
+    PANEL_FRAME,
     SLOWDOWN,
     _check,
     _touches,
@@ -615,24 +618,19 @@ class FireSnake(Thwimp):
         return not self.flames and super().gone
 
 
-# A Thwomp (SMW, sprite 26; SMWDisX bank_01): it hangs, looks once he's within 64 px
-# and falls once he's within about 40; it stays down 64 frames (the screen shakes 24).
+# A Thwomp (SMW, sprite 26; SMWDisX bank_01), at the game's full speed: a slam is all it is.
 THWOMP_FALL = (0.25, 4.0)  # px a game frame: speeding up each frame by, and at most
 THWOMP_DOWN = 64  # game frames it stays down
 THWOMP_RISE = 1.0  # px a game frame
+THWOMP_SHAKE = (-2, 0, 2, 0)  # px down the screen goes, in turn, as it lands...
+THWOMP_SHAKES = 24  # ...for this many game frames
 
 
-def thwomp_path(x, hang, look):
-    """[(x, lift, face)] a game frame: down into view at its rising speed to `hang` px up,
-    still, looking at him for `look` frames, then angry down to the ground, a while there,
-    and up out of view. face: the frame group it shows, None its own."""
+def thwomp_path(x, over):
+    """[(x, lift, face)] a game frame: down from `over` px out of view to the ground, a while
+    there, and up out of view. face: the frame group it shows, None its own."""
     top = GROUND_Y + 1
-    out, lift = [], float(top)
-    while lift > hang:
-        lift = max(lift - THWOMP_RISE, hang)
-        out.append((x, lift, None))
-    out += [(x, hang, None)] * 10 + [(x, hang, "look")] * look
-    v = 0.0
+    out, lift, v = [], float(top + over), 0.0
     while lift > 0:
         v = min(v + THWOMP_FALL[0], THWOMP_FALL[1])
         lift = max(lift - v, 0.0)
@@ -645,29 +643,27 @@ def thwomp_path(x, hang, look):
 
 
 class Thwomp(Passer):
-    """A Thwomp (SMW) comes down beside the hero, glares, slams down short of him, then rises."""
+    """A Thwomp (SMW) slams down short of the hero, shaking the screen, then goes back up."""
 
     BEHAVIORS = ("thwomp",)
     ROOMY = True
     FRAMES = (
-        Frames("walk", "its calm face: hanging, and rising again", need=True, many=False),
-        Frames("look", "looking at him, about to fall (without it: its calm face)", many=False),
+        Frames("walk", "its calm face, rising again", need=True, many=False),
+        Frames("look", "looking at him, about to fall (it does that out of view)", many=False),
         Frames("fall", "angry, falling and landed (without it: its calm face)", many=False),
     )
     SETTINGS = (
         Setting(
-            "hang",
-            8,
+            "over",
+            16,
             "px",
-            "how far up it hangs (its bottom), before it falls (on a 32 px tall panel: as much higher as it's taller)",
+            "how far out of view it falls from: the more, the faster it comes in",
             game=PANEL,
         ),
         Setting("gap", (4, 10), "px", "how far off him it comes down", game=PANEL),
-        Setting("look", 24, "frames", "it looks at him this long before it falls", game=PANEL),
     )
     DIFFERS = (
-        "It comes down into view, to where it hangs, at its rising speed; in the game it's "
-        "there all along, falls only once he's near, and the screen shakes as it lands.",
+        "It hangs out of view, and goes back up there; in the game it falls once he's near.",
     )
 
     @classmethod
@@ -678,14 +674,20 @@ class Thwomp(Passer):
         if not spots:
             return None
         x = random.choice(spots)
-        gf = 1 / (60 * SLOWDOWN)
-        hang = cls.set(frames, scene, "hang") + REACH
-        pts = thwomp_path(x, hang, cls.set(frames, scene, "look"))
+        pts = thwomp_path(x, cls.set(frames, scene, "over"))
 
         def path(t):
-            return pts[min(int(t / gf), len(pts) - 1)]
+            return pts[min(int(t * FPS), len(pts) - 1)]
 
-        return path, len(pts) * gf, 1 if x > hx else -1
+        path.lands = next(n for n, p in enumerate(pts) if p[1] == 0) / FPS
+        return path, len(pts) / FPS, 1 if x > hx else -1
+
+    @property
+    def shake(self):
+        since = self.t - self.path.lands if self.state == "path" else -1
+        if not 0 <= since < THWOMP_SHAKES / FPS:
+            return 0
+        return THWOMP_SHAKE[int(since / PANEL_FRAME) % len(THWOMP_SHAKE)]
 
     @property
     def frame(self):
@@ -837,13 +839,14 @@ class Climber(Passer):
     stops short, it climbs off its end, swings round side-on (climb_turn) and climbs back."""
 
     BEHAVIORS = ("climb",)
+    on_net = True
     FRAMES = (
         Frames("behind", "climbing on the far side of the fence, facing out", need=True, many=True),
         Frames("climb_turn", "turning round on the fence, its arms back to it", many=False),
     )
     SETTINGS = (
         Setting(
-            "speed", slowed(30), "px/s", "climbing across (SMW's green one: 60 px/s in the game)"
+            "speed", slowed(30), "px/s", "climbing across (SMW's red one: 60 px/s in the game)"
         ),
         Setting("turn", 24, "frames", "it hangs side-on past a fence's end"),
         Setting(
@@ -857,11 +860,12 @@ class Climber(Passer):
 
     @classmethod
     def available(cls, scene):
-        return scene.stage.net() is not None
+        return scene.stage.climb is not None or scene.stage.net() is not None
 
     def start(self):
         super().start()
         self.start_behind, self.turn_at, self.overhead = False, None, False
+        self.by_the_door = False  # he gets away from it round a swivel door
 
     @property
     def behind(self):
@@ -882,12 +886,77 @@ class Climber(Passer):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
+        if scene.hero.on_net:
+            return cls._on_his_net(scene, kind, frames, faces_left, behavior)
+        if scene.hero.may_climb and random.random() < KOOPA_CHANCE:
+            scene.hero.climb_on()
+            scene.director.hold(kind)
+            return None
         behind = random.random() < 0.5
         e = super().arrive(scene, kind, frames, faces_left, "climb_behind" if behind else behavior)
         if e is not None:
             e.start_behind, e.turn_at = behind, getattr(e.path, "turn_at", None)
             e.overhead = cls._overhead_fence(scene)
         return e
+
+    @classmethod
+    def _on_his_net(cls, scene, kind, frames, faces_left, behavior, timed=False):
+        """Where he climbs too: right across, on the other side of the net from him, to be punched,
+        or on his own: low enough for him to be at its head, to stomp it."""
+        hero, w = scene.hero, frames["walk"][0].w
+        if hero.busy:
+            scene.director.hold(kind)
+            return None
+        stage, h = scene.stage, frames["walk"][0].h
+        left, right, *_ = stage.climb or stage.fence
+        if stage.climb:
+            lowest, highest = GROUND_Y - H, -3
+        else:
+            lowest = max(1, hero.up_down[0] - h // 2)
+            highest = min(hero.up_down[1] + 18, GROUND_Y - 12)
+        # from the side he's further from, if the net goes on off the panel there
+        ways = [d for d, there in ((1, left <= 0), (-1, right >= W - 1)) if there]
+        d = max(ways, key=lambda d: hero.mid if d > 0 else W - hero.mid)
+        x0, lift = (-float(w) if d > 0 else float(W)), random.randint(lowest, highest)
+        same = random.random() < 0.5
+        high = hero.up_down[1] + 13 - h
+        if not stage.climb and high < lowest:
+            same = False  # (no room over the floor to be at its head)
+        if same:
+            lift = random.randint(min(lowest, high - 2), high)
+        lift = float(lift)
+        speed = cls.set(frames, scene, "speed")
+        e = cls(kind, frames, faces_left, x0, d, behavior, tune=scene.tune)
+        e.by_the_door = same and not timed and hero.can_swing and random.random() < 0.5
+        e.start_behind = hero.far_side if same else not hero.far_side
+        e.follow(lambda t: (x0 + d * speed * t, lift), (W + w) / speed)
+        scene.director.pending = None
+        return e
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
+        if not scene.stage.climb:
+            return super().arrive_on_time(scene, kind, frames, faces_left, behavior, left)
+        w = frames["walk"][0].w
+        if left > (W + w) / 2 / cls.set(frames, scene, "speed"):
+            return None
+        return cls._on_his_net(scene, kind, frames, faces_left, behavior, timed=True)
+
+    def stomped_by(self, hero):
+        """Off it: punched from the other side, up and away from him; stomped, straight down."""
+        self.star_hit(1 if self.x > hero.x else -1)
+        if self.behind == hero.far_side:
+            self.vy = self.fall_vx = 0.0
+        return "now"
+
+    @property
+    def pops_low(self):
+        return False
+
+    def touch_ok(self, hero):
+        if hero.on_net and (hero.far_side != self.behind or hero.over(self)):
+            return True
+        return super().touch_ok(hero)
 
     @classmethod
     def plan(cls, scene, frames, behavior):
@@ -897,7 +966,7 @@ class Climber(Passer):
         net = scene.stage.net()
         if net is None:
             return None
-        left, right, lift = net
+        left, right, lift, top = net
         if cls._overhead_fence(scene):
             lift = max(hero.low + 2, lift - h // 2)
         if left <= 0 and right >= W - 1:
@@ -913,7 +982,8 @@ class Climber(Passer):
         # whether he's below where it goes: the fence, and its width past the end
         lo, hi = (left, right + 1 + w) if d > 0 else (left - w, right + 1)
         under = edge_gap(hero.x, lo, hi - lo) < 4
-        y = float(random.randint(lift, max(lift, GROUND_Y - cls.set(frames, scene, "shows"))))
+        highest = min(GROUND_Y - cls.set(frames, scene, "shows"), top - h // 2)
+        y = float(random.randint(lift, max(lift, highest)))
         y = max(float(hero.low + 2), y) if under else y
         arrive = reach / speed
         hold = cls.set(frames, scene, "turn") / 60 if "climb_turn" in frames else 0.0

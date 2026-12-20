@@ -142,7 +142,26 @@
                 [560, 141, 16, 22],
                 [610, 142, 16, 22]
             ],
-            "pipe": [722, 142, 16, 22]
+            "pipe": [722, 142, 16, 22],
+            "climbing_idle_away": [24, 310],
+            "climbing_away": [
+                [24, 310],
+                [74, 310]
+            ],
+            "climbing_punch_away": [230, 310],
+            "climbing_idle_towards": [124, 310],
+            "climbing_towards": [
+                [124, 310],
+                [174, 310]
+            ],
+            "climbing_punch_towards": [280, 310],
+            "climbing_door_turn": [
+                [336, 310],
+                [386, 310],
+                [436, 309],
+                [486, 310],
+                [536, 310]
+            ]
         },
         "faces": "left"
     },
@@ -227,7 +246,26 @@
                 [560, 141, 16, 22],
                 [610, 142, 16, 22]
             ],
-            "pipe": [722, 142, 16, 22]
+            "pipe": [722, 142, 16, 22],
+            "climbing_idle_away": [24, 310],
+            "climbing_away": [
+                [24, 310],
+                [74, 310]
+            ],
+            "climbing_punch_away": [230, 310],
+            "climbing_idle_towards": [124, 310],
+            "climbing_towards": [
+                [124, 310],
+                [174, 310]
+            ],
+            "climbing_punch_towards": [280, 310],
+            "climbing_door_turn": [
+                [336, 310],
+                [386, 310],
+                [436, 309],
+                [486, 310],
+                [536, 310]
+            ]
         },
         "faces": "left"
     },

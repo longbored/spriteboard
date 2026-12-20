@@ -366,10 +366,10 @@
             "game": "SMB3",
             "sheet": "smb3/stages/1-fortress",
             "sky": [0, 0, 0],
-            "top": 328,
+            "top": 280,
             "pieces": [
                 [1184, 0, 48],
-                [1088, 0, 48, 824]
+                [1088, 0, 48, 776]
             ]
         },
         {
@@ -427,8 +427,7 @@
             "enemies": {
                 "smw_grinder": 1.5,
                 "smw_fuzzy": 1
-            },
-            "grinder_line": [368, 1039, 367]
+            }
         },
         {
             "name": "SMW #6 Wendy's Castle (3/3)",
@@ -447,15 +446,6 @@
                 "smw_lemmy_puppet": 1,
                 "smw_zigzag": 1.5
             },
-            "pipes": [
-                [16, 32],
-                [48, 32],
-                [80, 32],
-                [112, 32],
-                [144, 32],
-                [176, 32],
-                [208, 32]
-            ],
             "one_of": [
                 [
                     "smw_wendy",
@@ -666,13 +656,6 @@
             "pieces": [
                 [336, 0, 48],
                 [1200, 0, 48]
-            ],
-            "exits": [
-                [
-                    "door",
-                    1232,
-                    16
-                ]
             ]
         },
         {
@@ -936,10 +919,7 @@
             "enemies": {
                 "smw_net_koopa_green": 1,
                 "smw_net_koopa_red": 0.5
-            },
-            "nets": [
-                [37, 113, 1002]
-            ]
+            }
         },
         {
             "name": "SMW #4 Ludwig's Castle (Boss Room)",
@@ -1062,10 +1042,12 @@
             "level": "smw-sunken-ghost-ship",
             "sheet": "smw/stages/sunken-ghost-ship-1-3",
             "game": "SMW",
-            "top": 216,
+            "top": 232,
             "pieces": [
-                [624, 0, 48]
-            ]
+                [176, 0, 48, 232, {"drift": 63}],
+                [32, 0, 48, 216]
+            ],
+            "underwater": true
         },
         {
             "name": "SMW Sunken Ghost Ship (2/3)",
@@ -1075,7 +1057,8 @@
             "top": 328,
             "pieces": [
                 [1168, 0, 48]
-            ]
+            ],
+            "underwater": true
         },
         {
             "name": "SMW Sunken Ghost Ship (3/3)",
@@ -1099,14 +1082,7 @@
             ],
             "enemies": {
                 "smw_green_bubble": 1
-            },
-            "exits": [
-                [
-                    "door",
-                    896,
-                    16
-                ]
-            ]
+            }
         },
         {
             "name": "SMW Valley of Bowser 3",
@@ -1155,11 +1131,6 @@
                     "smw_lemmy",
                     "smw_lemmy_puppet"
                 ]
-            ],
-            "pipes": [
-                [48, 32],
-                [80, 32],
-                [208, 32]
             ]
         },
         {
@@ -1237,15 +1208,14 @@
             "top": 360,
             "pieces": [
                 [1776, 0, 48],
-                [1424, 0, 48]
+                [1424, 0, 48],
+                [1232, 0, 48, 232],
+                [1280, 0, 48, 296]
             ],
             "enemies": {
                 "smw_net_koopa_green": 1,
                 "smw_net_koopa_red": 0.5
-            },
-            "nets": [
-                [1396, 1787, 378]
-            ]
+            }
         },
         {
             "name": "SMW Yoshi's Island 2",
@@ -1298,7 +1268,7 @@
             "sheet": "smb3/stages/2-hammer-brother-1",
             "game": "SMB3",
             "sky": [255, 204, 197],
-            "top": 392,
+            "top": 152,
             "pieces": [
                 [80, 0, 48]
             ],
@@ -1312,7 +1282,7 @@
             "sheet": "smb3/stages/2-quicksand",
             "game": "SMB3",
             "sky": [146, 144, 255],
-            "top": 392,
+            "top": 152,
             "pieces": [
                 [32, 0, 48]
             ]
@@ -1861,7 +1831,7 @@
             "top": 360,
             "pieces": [
                 [656, 0, 48, 330, {"belt": -1}],
-                [848, 0, 48]
+                [848, 0, 48, 360, {"enemies": {"smb3_stretch": 3}}]
             ]
         },
         {
@@ -2143,6 +2113,18 @@
             "pieces": [
                 [544, 0, 36]
             ]
+        },
+        {
+            "name": "SMW Ghost House Entrance",
+            "sheet": "smw/stages/ghost-house-entrance",
+            "game": "SMW",
+            "enemies": {
+                "smw_boo": 1
+            },
+            "top": 376,
+            "pieces": [
+                [160, 0, 48]
+            ]
         }
     ],
     "enemies": {
@@ -2223,7 +2205,6 @@
                 [0, 158, 0]
             ],
             "behavior": "climb",
-            "speed": 14,
             "frames": {
                 "walk": [
                     [128, 48, 16, 32],
@@ -2237,7 +2218,7 @@
             }
         },
         "smw_net_koopa_red": {
-            "_comment": "SMW red net Koopa: as the green, at half its speed",
+            "_comment": "SMW red net Koopa: as the green, twice as fast",
             "family": "koopa",
             "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 32],
@@ -2246,6 +2227,7 @@
                 [0, 158, 0]
             ],
             "behavior": "climb",
+            "speed": 14,
             "frames": {
                 "walk": [
                     [32, 48, 16, 32],
@@ -3606,7 +3588,7 @@
             }
         },
         "smw_grinder": {
-            "_comment": "SMW Grinder rolling along a line guide (the level's grinder_line); the hero jumps clean over it or spin-bounces off it",
+            "_comment": "SMW Grinder rolling along a line guide (the map's lines, in marks.json); the hero jumps clean over it or spin-bounces off it",
             "sheet": "smw/enemies/object-enemies-hazards",
             "size": [32, 32],
             "transparent": [
@@ -4839,7 +4821,7 @@
             "family": "dino_rhino"
         },
         "smw_thwomp": {
-            "_comment": "SMW Thwomp (sprite 26): comes down into view beside the hero, looks at him, slams down short of him (falling faster each frame, to 4 px a frame), stays down 64 frames and rises back out of sight at 1 px a frame (passers.py). Its faces: walk (calm), look, fall (angry)",
+            "_comment": "SMW Thwomp (sprite 26): slams down short of the hero from out of view (falling faster each frame, to 4 px a frame), shaking the screen, stays down 64 frames and rises back out of sight at 1 px a frame (passers.py). Its faces: walk (calm), look, fall (angry)",
             "sheet": "smw/enemies/object-enemies-hazards",
             "size": [16, 16],
             "behavior": "thwomp",
@@ -4876,7 +4858,7 @@
             "faces": "left"
         },
         "smw_fuzzy": {
-            "_comment": "SMW Fuzzy (sprite 68): runs along a line guide, where a level has one (its grinder_line); it hurts even a spin jump, so the hero jumps clean over it (fliers.py)",
+            "_comment": "SMW Fuzzy (sprite 68): runs along a line guide, where a level has one (its lines, in marks.json); it hurts even a spin jump, so the hero jumps clean over it (fliers.py)",
             "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
             "behavior": "fuzzy",
@@ -4952,6 +4934,26 @@
             ],
             "faces": "left",
             "family": "fire_snake"
+        },
+        "smb3_stretch": {
+            "_comment": "SMB3 Stretch (OBJ_BOOSTRETCH, $31): comes up out of a fortress's white floor, glides along it for 128 frames, sinks, and comes up again, heading for the hero each time; he can't stomp it (stretch.py). Its frames: a bump, a bigger one, its face, and its full height. The sheet's black-outlined row, to match the floor's line; in the game it's dark red",
+            "family": "boo",
+            "behavior": "stretch",
+            "sheet": "smb3/enemies/enemies",
+            "size": [16, 16],
+            "frames": {
+                "walk": [
+                    [560, 675],
+                    [577, 675],
+                    [594, 675],
+                    [611, 675]
+                ]
+            },
+            "transparent": [
+                [41, 88, 124],
+                [150, 83, 165]
+            ],
+            "faces": "left"
         }
     },
     "_order": "shuffle: pieces from every level mixed together; levels: each level in turn",
@@ -5181,6 +5183,33 @@
                     [80, 568]
                 ],
                 "chance": 0.05
+            },
+            "ghost_door": {
+                "_comment": "a ghost house's front doors, which its map leaves out: shut, then each step as they swing out",
+                "sheet": "smw/misc/objects-animated",
+                "transparent": [248, 0, 248],
+                "frames": [
+                    [8, 688, 64, 48],
+                    [80, 688, 64, 48],
+                    [152, 688, 64, 48],
+                    [224, 688, 64, 48]
+                ]
+            },
+            "net_door": {
+                "_comment": "the swivel door in a net: shut, then each step to edge on (in its castle's colors, from the scene)",
+                "sheet": "smw/misc/objects-animated",
+                "transparent": [248, 0, 248],
+                "frames": [
+                    [8, 832, 40, 40],
+                    [56, 832, 40, 40],
+                    [104, 832, 40, 40],
+                    [152, 832, 40, 40],
+                    [200, 832, 40, 40],
+                    [248, 832, 40, 40],
+                    [296, 832, 40, 40],
+                    [344, 832, 40, 40],
+                    [392, 832, 40, 40]
+                ]
             },
             "bubble": {
                 "_comment": "SMW's own air bubble (bottom left of the Mario sheet)",

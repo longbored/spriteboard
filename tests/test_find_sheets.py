@@ -66,6 +66,7 @@ def test_a_stage_is_found_by_the_sites_name_for_it_now(tmp_path):
         ("smb3/stages/7-airship", "Pipe Land - World 7-Airship"),
         ("smb3/stages/8-bowsers-castle", "Dark Land - World 8-Bowser's Castle"),
         ("smb3/stages/5-hammer-brother-3-4", "Sky Land - World 5-Hammer Brothers 3 & 4"),
+        ("smb3/stages/6-10", "Ice Land - World 6-10"),
         ("smb3/overworld/world-1-grass-land", "World Maps - World 1_ Grass Land"),
     ],
 )
@@ -76,6 +77,14 @@ def test_smb3s_are_found_by_their_names_now(tmp_path, sheet, now):
     assert [s for s in sheets.sheet_ids() if sheets.find_sheet(s)] == [sheet]
 
 
+def test_the_shared_smb3_maps_come_before_the_sites(tmp_path):
+    """They're the ones the scenes were picked on."""
+    sheets.use_sheets(tmp_path, local=tmp_path / "none.json")
+    put(tmp_path / "NES - Super Mario Bros. 3 - Grass Land - World 1-1.png")
+    shared = put(tmp_path / "World 1 - Grass Land - 1-01.png")
+    assert sheets.find_sheet("smb3/stages/1-1") == shared
+
+
 def test_no_two_sheets_would_take_the_same_download():
     data = json.loads(sheets.MAP_EXAMPLE.read_text())
     assert set(data["renamed"]) <= set(data["sheets"])
@@ -83,3 +92,11 @@ def test_no_two_sheets_would_take_the_same_download():
     names = [f.rsplit("/", 1)[-1] for f in (*files, *data["renamed"].values())]
     keys = [sheets._name_key(n) for n in names]
     assert sorted({k for k in keys if keys.count(k) > 1}) == []
+
+
+def test_a_missing_smb3_map_points_to_the_zip_of_them():
+    from studio.tabs import sheets as tab
+
+    assert tab.detail("smb3/stages/1-1")["page"] == tab.maps_pages()["SMB3"]
+    assert "spriters-resource" in tab.detail("smb3/enemies/enemies")["page"]
+    assert "spriters-resource" in tab.detail("smb1/stages/1-1")["page"]

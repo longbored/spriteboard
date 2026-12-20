@@ -41,6 +41,11 @@ ON_FOOT = ("walk", "idle", "watch", "hunt", "kick")
 class Hero:
     """Mario (or whoever's in the cast) on the current piece."""
 
+    on_net = False  # climbing a scene that's all net (climbing.NetHero)
+    far_side = False  # ...on the far side of it
+    may_climb = False  # there's a net behind him, and time to get on it (the scene says)
+    door_turn = None  # ...swinging round on a swivel door
+
     # The studio's replay sets this to a list of {"text", "refs"} (None: not kept); refs are
     # ["tune", NAME] or ["setting", key].
     notes = None
@@ -121,6 +126,10 @@ class Hero:
         self.ride = None
         # the scene may end now: he can ride one off the panel
         self.ride_off = False
+
+    def settle(self):
+        """Standing in the scene already, rather than walking on."""
+        self.x, self.state, self.timer = self.enter_to, "idle", 2.0
 
     def walk_on(self):
         self.x = -16.0 if self.dir > 0 else float(W)
@@ -454,7 +463,10 @@ class Hero:
 
     def _belt_heels(self, enemy):
         """Carried by a belt or the current towards something close: he digs his heels in (as on
-        ice) rather than be carried into it."""
+        ice) rather than be carried into it. On a belt he holds his ground while anything passes by
+        too: its way past him is planned from where he stood."""
+        if self.belt and enemy is not None and enemy.state == "path":
+            return True
         carried = self._carried(self.moved)
         if not carried or enemy is None or not enemy.on_screen:
             return False
@@ -668,7 +680,8 @@ class Hero:
         to = ex + ew / 2 - 8
         gap = to - self.x
         if abs(gap) <= 0.6:
-            self.x, self.state, self.exit_t, self.sink = to, kind, 0.0, 0.0
+            self.x, self.exit_t, self.sink = to, 0.0, 0.0
+            self.state = "pipe" if kind == "pipe" else "door"
             return
         self.face(1 if gap > 0 else -1)
         self.walk(dt, self.tune.WALK_SPEED)
@@ -801,6 +814,10 @@ class Hero:
             left = enemy.x - HEAP_GAP - HERO_W
             right = enemy.x + enemy.frame.w + HEAP_GAP
             self.away = left if left + 4 > self.stand_max - right else right
+            if self.belt:  # where it's carried away from him
+                self.away = left if self.belt > 0 else right
+        if self.away is not None and enemy:
+            self.away += enemy.carried
         rise, pull, natural = self._bounce_flight()
         dur = natural
         if self.away is not None:
@@ -932,4 +949,21 @@ class Hero:
     def gone_in(self):
         if self.state == "pipe":
             return self.sink >= self._pipe_depth
-        return self.state == "door" and self.exit_t >= self.tune.DOOR_HOLD
+        if self.state != "door":
+            return False
+        wait = self.tune.DOOR_HOLD
+        if self.at_ghost_door:
+            wait += 3 * self.tune.GHOST_DOOR_STEP + self.tune.GHOST_DOOR_OPEN
+        return self.exit_t >= wait
+
+    @property
+    def at_ghost_door(self):
+        return bool(self.exit_to) and self.exit_to[0] == "ghost_door"
+
+    @property
+    def door_step(self):
+        """How far the ghost house's doors he's at have opened for him: 0 (shut) to 3."""
+        if self.state != "door" or not self.at_ghost_door:
+            return 0
+        opening = (self.exit_t - self.tune.DOOR_HOLD) / self.tune.GHOST_DOOR_STEP
+        return int(min(max(opening + 1, 0), 3))

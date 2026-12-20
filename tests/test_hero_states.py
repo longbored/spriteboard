@@ -40,7 +40,15 @@ def play(hero, enemy=None, seconds=5):
 
 
 def squashed(x, height=8, **facts):
-    base = {"state": "squish", "on_screen": True, "v": 0.0, "dir": 1, "lift": 0, "shots": []}
+    base = {
+        "carried": 0.0,
+        "state": "squish",
+        "on_screen": True,
+        "v": 0.0,
+        "dir": 1,
+        "lift": 0,
+        "shots": [],
+    }
     base |= {"heap": False, "rebound_on": False, "falling": None, "steer_onto": False}
     return SimpleNamespace(x=x, height=height, frame=block(height), **(base | facts))
 

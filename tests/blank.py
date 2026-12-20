@@ -46,6 +46,7 @@ def blank_theme(mix=None, kinds=("a",), scenes=2, **facts):
             "spec": {"sheet": "smw/a", "size": 16, "frame": [0, 0], "label": [16, 0, 16, 8]},
         },
         bubble=lambda game: None,
+        ghost_doors={},
         enemy_kinds=dict.fromkeys(kinds, WALKER),
         enemy_every=[15, 45],
         level_catalog=SimpleNamespace(group=lambda game, name: None),

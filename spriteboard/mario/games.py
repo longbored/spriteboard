@@ -65,6 +65,13 @@ class Tuning:
     # presses up to open it); then the screen fades to black and back
     PIPE_SINK = rising(16)     # 42 px/s
     DOOR_HOLD = 0.25      # s he stands at the door before it goes dark
+    # On a net (SMW): the same speed every way, 1 px a frame; his hands and feet change over
+    # every 8 frames. His punch is over in 8: held longer here, to be seen.
+    CLIMB_SPEED = slowed(60)      # 14 px/s
+    CLIMB_STEP = frames(8)
+    PUNCH_POSE = 0.2              # s
+    GHOST_DOOR_STEP = frames(8)   # a ghost house's front doors swing open in 3 steps (SMW: 8 frames each)
+    GHOST_DOOR_OPEN = 0.5         # s they stand open before it goes dark (the panel's)
     # Running (SMW): off the panel at the end of a scene, after enemies with the star, and
     # out of the way of what's thrown at him (on foot, or drifting in a hop)
     RUN_SPEED = slowed(135)    # 31.5 (SMW: 135 against his walk's 75); also his top speed in the air
@@ -400,6 +407,11 @@ ABOUT = (
     Value("DUST_FRAME", "Mario", "s", "each frame of a puff of dust, shrinking away"),
     Value("SPIN_FRAME", "Mario", "s", "each quarter turn of a spin jump"),
     Value("PIPE_SINK", "Mario", "px/s", "sinking down a pipe"),
+    Value("CLIMB_SPEED", "Mario", "px/s", "climbing a net, every way"),
+    Value("CLIMB_STEP", "Mario", "s", "hand over hand on a net"),
+    Value("PUNCH_POSE", "Mario", "s", "he holds his punch at a net"),
+    Value("GHOST_DOOR_STEP", "Mario", "s", "each step of a ghost house's front doors opening"),
+    Value("GHOST_DOOR_OPEN", "Mario", "s", "they stand open before it goes dark"),
     Value("DOOR_HOLD", "Mario", "s", "he stands at a door before it goes dark"),
     Value("GRAVITY", "Gravity", "px/s/s", "things falling"),
     Value("JUMP_GRAVITY", "Gravity", "px/s/s", "his jumps (jump held)"),

@@ -28,7 +28,7 @@
     <section class="home-hero">
       <div class="home-mark"><span data-wordmark="10"></span><span class="home-studio">Studio</span></div>
       <p class="home-lede">Scenes from Super Mario Bros., SMB3 and Super Mario World on an LED panel:
-        Mario or Luigi walking through the games' levels, dealing with whatever comes along, a small clock in the corner.
+        Mario or Luigi walking through the games' levels, dealing with whatever comes along. The clock pops out of whatever he lands on.
         This is where the board is watched, its scenes cut, its sprites placed, its moves tuned and its settings kept.</p>
     </section>
     <a class="home-panel" href="#live" title="Open Live">
@@ -99,6 +99,9 @@
           <div class="st-field"><label for="st-sprites">Sprite sheets folder</label>
             <input id="st-sprites" placeholder="spriteboard/sprites" spellcheck="false">
             <span class="small">Where your sprite sheets are (~ works). The paths in sheets.json are inside it. Blank: spriteboard/sprites.</span></div>
+          <div class="st-field"><label for="st-add-marks">Adding to the maps</label>
+            <span class="st-controls"><input id="st-add-marks" type="checkbox"></span>
+            <span class="small">The maps' doors, pipes, nets and lines are known already. Tick this to add others in the Sheets tab, for maps of your own.</span></div>
         </fieldset>
         <fieldset><legend>Panel</legend>
           <div class="st-field"><label for="st-cols">One panel's size</label>
@@ -388,7 +391,7 @@
     </div>
     <div class="help-bar">The boxes are what the board cuts from this sheet: with the right file, they sit on its sprites.
       If they don't, the frames can be moved in the Sprites tab. On a stage map the thin outlines are its scenes, and you draw its areas:
-      the bonus rooms, the flooded parts, each with its own level, group and facts. Its doors, pipes and nets are there too, below the areas. An SMW map shows its background behind it (the Background box turns that off).</div>
+      the bonus rooms, the flooded parts, each with its own level, group and facts. Its doors, pipes and nets are there too, below the areas. An SMW map shows its background behind it (the Background box turns that off), and the fish or mist that drift in front of a few.</div>
   </section>
 
   <aside class="form sp-form" id="sh-form"></aside>
@@ -447,6 +450,7 @@
 <script src="live.js"></script>
 <script src="sprites.js"></script>
 <script src="images.js"></script>
+<script src="marks.js"></script>
 <script src="areas.js"></script>
 <script src="sheets.js"></script>
 <script src="games.js"></script>

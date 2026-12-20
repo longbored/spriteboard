@@ -1,14 +1,21 @@
 """A level, and its scenes. A Stage is one 64x32 scene, made once when the levels are loaded.
 Places are given on the level's map (x, top: the scene's top left corner there; pipes, exits,
-nets and grinder_line are the whole level's) and answered on the panel."""
+nets and lines are the whole level's) and answered on the panel."""
 
 import math
 from dataclasses import dataclass, field
 
-from ..panel import LEAST_W
+from ..panel import LEAST_H, LEAST_W
 from ..scene import ABOVE, GROUND_Y, WIDER, W
 from ..sprites import Sprite
 from .common import FEET, HERO_W, STAND_MAX, STAND_MIN, edge_gap
+
+PIPE_W = 32  # every pipe he can go down, in all three games
+# how wide each is. A ghost_door is a ghost house's front doors, which open for him; a boss_pipe is
+# one a boss comes up out of, not one he leaves by
+EXITS = {"door": 16, "boss_door": 32, "ghost_door": 32, "pipe": PIPE_W, "boss_pipe": PIPE_W}
+FENCE_LOW = 8  # px a net's bottom may be over the floor, for him to get on it standing
+FLOOR_NEAR = 4  # px a door's foot or a pipe's mouth may be off a scene's floor
 
 
 @dataclass
@@ -26,7 +33,10 @@ class Stage:
     # (frames, fps): the scene itself, where its tiles animate
     steps: tuple | None = None
     overlay: dict | None = None  # SMW's water in front of everything
-    drift: tuple | None = None  # (band, px/s): in front (SMW's fish)
+    drift: tuple | None = None  # (band, px/s): in front (SMW's fish and mist)
+    drift_adds: bool = False  # its colors are added to what's under it (the mist)
+    drift_start: int | None = None  # px right of where its picture has it, as the scene comes on
+    see_through: bool = False  # its enemies are (SMW's ghosts, in some rooms)
 
     # on a wider panel: where the floor ends, right of the scene's own 64 px (None: it doesn't)
     floor_end: int | None = None
@@ -46,14 +56,17 @@ class Stage:
     donuts: list = field(default_factory=list)  # [(x0, x1, y of its top), ...]
 
     # --- on the level's map ---
-    pipes: list = field(default_factory=list)  # [[x, width], ...]
+    pipes: list = field(default_factory=list)  # a boss's: [[x, y of its mouth], ...]
     exits: list = field(
         default_factory=list
-    )  # doors and pipes he can leave by: [[kind, x, width], ...]
+    )  # doors and pipes he can leave by: [[kind (EXITS), x, y of the floor he leaves from], ...]
+    ghost_doors: list = field(default_factory=list)  # drawn over it: [[x, y of the foot], ...]
     nets: list = field(
         default_factory=list
-    )  # fences to climb: [[x0, x1, y of its bottom row], ...]
-    grinder_line: list | None = None  # [x0, x1, y]
+    )  # fences to climb: [[x0, x1, y of its bottom row, how tall], ...]
+    # swivel doors in them, the part that turns: [(x, y of its top, its steps), ...]
+    net_doors: list = field(default_factory=list)
+    lines: list = field(default_factory=list)  # guides to ride: [[x0, x1, y], ...]
 
     # --- who comes in ---
     group: str | None = None
@@ -105,12 +118,20 @@ class Stage:
             end = self.hi + FEET[1] if self.hi < LEAST_W - HERO_W else math.inf
         return (self.lo + FEET[0] if self.lo > 0 else -math.inf, end)
 
+    def _on_floor(self, y):
+        """Whether a map's row is this scene's floor, near enough."""
+        return abs(y - (self.view_top + GROUND_Y)) <= FLOOR_NEAR
+
     def exits_in_view(self):
-        """[(kind, x, width)]"""
-        seen = [(kind, x - self.x, w) for kind, x, w in self.exits if 0 <= x - self.x <= W - w]
-        if not WIDER:
-            return seen
-        return [e for e in seen if self.lo - 8 <= e[1] + e[2] / 2 - 8 <= self.hi + 8]
+        """[("door", "ghost_door" or "pipe", x, width)]: those at his floor, in reach"""
+        return [
+            ("door" if kind == "boss_door" else kind, x - self.x, EXITS[kind])
+            for kind, x, y in self.exits
+            if 0 <= x - self.x <= W - EXITS[kind]
+            and self._on_floor(y)
+            # where he'd stand is on his walk, or a step off it
+            and self.lo - 8 <= x - self.x + EXITS[kind] / 2 - 8 <= self.hi + 8
+        ]
 
     def from_left(self, hero_x):
         """Whether what comes on from the far side comes from the left (on a wider panel, from the
@@ -121,7 +142,12 @@ class Stage:
         return hero_x + 8 > W / 2
 
     def pipes_in_view(self):
-        return [(x - self.x, w) for x, w in self.pipes if 0 <= x - self.x + w / 2 <= W]
+        """[(x, width)]: those whose mouths are at his floor"""
+        return [
+            (x - self.x, PIPE_W)
+            for x, y in self.pipes
+            if 0 <= x - self.x + PIPE_W / 2 <= W and self._on_floor(y)
+        ]
 
     def free_pipes(self, hero_x, near=None):
         """Pipes in view 4 px clear of him; near=(lo, hi): only those lo..hi px away."""
@@ -143,30 +169,48 @@ class Stage:
         return min(spots, key=lambda s: abs(s - hero_x)) if spots else None
 
     def grinder_lift(self):
-        """A Grinder's bottom on its line guide, px over the ground; None if the line isn't here."""
-        if not self.grinder_line:
-            return None
-        x0, x1, y = self.grinder_line
-        if (
-            x1 < self.x + 8
-            or x0 > self.x + W - 8
-            or not self.view_top <= y < self.view_top + GROUND_Y
-        ):
-            return None
-        return GROUND_Y - (y - self.view_top) - 16
+        """A Grinder's bottom on a line guide, px over the ground: the lowest going right across,
+        clear of the floor; None if there's none."""
+        lifts = [
+            GROUND_Y - (y - self.view_top) - 16
+            for x0, x1, y in self.lines
+            if x0 <= self.x and x1 >= self.x + W - 1 and y >= self.view_top
+        ]
+        return min((lift for lift in lifts if lift >= 0), default=None)
+
+    @property
+    def climb(self):
+        """(left, right, bottom, top) of the net he climbs, where it fills the 64x32 the scene's
+        picked by: on the panel across, and px over the ground line. None if there's floor."""
+        for x0, x1, y, tall in self.nets:
+            across = x0 <= self.x and x1 >= self.x + LEAST_W - 1
+            if across and y - tall <= self.top and y >= self.top + LEAST_H - 1:
+                low = GROUND_Y - 1 - (y - self.view_top)
+                return x0 - self.x, x1 - self.x, low, low + tall
+        return None
+
+    @property
+    def fence(self):
+        """(left, right, lift, top) of a net behind the floor that he can climb, as net() has it:
+        right across, and down to where he stands. None if there's none."""
+        net = None if self.climb else self.net()
+        if net and net[0] <= 0 and net[1] >= W - 1 and net[2] <= FENCE_LOW:
+            return net
+        return None
 
     def net(self):
-        """(left, right, lift): the fence a net Koopa can climb, lift how high its feet can come
-        down to, px over the ground. Only one reaching a side, with some in view; one right
-        across first."""
+        """(left, right, lift, top): the fence a net Koopa can climb, lift how high its feet can
+        come down to and top its top edge, px over the ground. Only one reaching a side, with
+        some in view; one right across first."""
         found = []
-        for x0, x1, y in self.nets:
+        for x0, x1, y, tall in self.nets:
             left, right = x0 - self.x, x1 - self.x
             if not self.view_top <= y < self.view_top + GROUND_Y or right < 4 or left > W - 5:
                 continue
             if left <= 0 or right >= W - 1:
-                found.append((left, right, GROUND_Y - 1 - (y - self.view_top)))
-        found.sort(key=lambda n: not (n[0] <= 0 and n[1] >= W - 1))
+                lift = GROUND_Y - 1 - (y - self.view_top)
+                found.append((left, right, lift, lift + tall))
+        found.sort(key=lambda n: (not (n[0] <= 0 and n[1] >= W - 1), -n[3]))
         return found[0] if found else None
 
 

@@ -10,12 +10,12 @@
 // the same file, saved where the areas are. The level catalog (each game's levels, by world)
 // is edited in the Games tab.
 //
-// The same map's marks are edited here too: its doors, pipe exits, pipes, nets and the Grinder's line
-// ("Doors, pipes and nets"), drawn over the image with their labels, in the kinds' colors. They belong to
-// the map's level in mario.json (so the map needs scenes picked first, in the Scenes tab) and are saved by
-// their own request (api/sheets/marks/save), with the same Save button. A mark under the pointer takes the
-// mouse before an area does (its body moves it, its left and right edges, and a net's bottom edge, resize it;
-// Shift-drag goes past the marks to the areas); the Scenes tab draws them read only.
+// The same map's marks are here too ("Doors, pipes and nets"), drawn over the image by marks.js: the map's
+// own (spriteboard/sprites/marks.json), to look at, and any added to it, if Settings allows adding. The
+// added belong to the map's level in mario.json (so the map needs scenes picked first, in the Scenes tab)
+// and are saved by their own request (api/sheets/marks/save), with the same Save button. One under the
+// pointer takes the mouse before an area does (its body moves it, its edges resize it; Shift-drag goes past
+// it to the areas).
 //
 // sheets.js hands over the stage that's picked (open), puts #ar-root in the form and the
 // sheet's canvas in draw(); this draws the areas over it, takes the mouse and keys, and
@@ -80,98 +80,55 @@
 
   const sceneArea = (s) => areaAt(s.x + 32, s.top + 16);
 
-  // --- the map's marks: doors, pipes, nets, the Grinder's line (map px, as stage.py reads them) -------------
-  //   exits [kind, x, width]  pipes [x, width]  nets [x0, x1, y of the mesh's bottom row]  grinder_line [x0, x1, y]
-  const GROUND = 25, SCENE_W = 64;          // (a scene's floor row, and its width: where a door's mouth is)
-  const MARK_H = 32, NET_H = 16;            // how tall a door or pipe is drawn above its mouth, and a net's mesh
-  const MIN_W = 8, GRID = 8, GRAB = 6;      // the least width, the snap, and the grab margin (screen px)
-  const KINDS = {
-    exits: { color: "#4ade80" }, pipes: { color: "#2dd4bf", name: "Pipe" },
-    nets: { color: "#fb923c", name: "Net" }, grinder_line: { color: "#a78bfa", name: "Grinder line" },
-  };
-  const markName = (kind, m) => kind === "exits" ? (m[0] === "door" ? "Door" : "Pipe exit") : KINDS[kind].name;
-  const marksShown = () => !!A && !!A.marks && (!$("mk-show") || $("mk-show").checked);
-  const markOf = (k) => k.kind === "grinder_line" ? A.marks.grinder_line : A.marks[k.kind][k.i];
-  const marksList = () => {
-    const out = [];
-    for (const kind of ["exits", "pipes", "nets"]) A.marks[kind].forEach((_, i) => out.push({ kind, i }));
-    if (A.marks.grinder_line) out.push({ kind: "grinder_line", i: 0 });
-    return out;
-  };
-  const sameMark = (a, b) => !!a && !!b && a.kind === b.kind && a.i === b.i;
-  // [left, right] of a mark, and the writing of them back (a door's and a pipe's width is kept, not its right edge)
-  const spanOf = (kind, m) => kind === "exits" ? [m[1], m[1] + m[2]] : kind === "pipes" ? [m[0], m[0] + m[1]] : [m[0], m[1]];
+  // --- the map's marks (marks.js): {kind, i, known: the map's own, read only} points to one -----------------
+  const { EXITS, KINDS, COLOR, NET_DOOR, isPipe } = mapMarks, markName = mapMarks.name;
+  const MIN_W = 8, GRID = 8, GRAB = 6;      // a net's least size, the snap, and the grab margin (screen px)
+  const marksShown = () => !!A && (!$("mk-show") || $("mk-show").checked);
+  const markOf = (k) => (k.known ? A.S.known : A.marks)[k.kind][k.i];
+  const marksList = () => KINDS.flatMap((kind) => [
+    ...A.S.known[kind].map((_, i) => ({ kind, i, known: true })),
+    ...(A.marks ? A.marks[kind] : []).map((_, i) => ({ kind, i, known: false }))]);
+  const sameMark = (a, b) => !!a && !!b && a.kind === b.kind && a.i === b.i && a.known === b.known;
+  const resizable = (kind) => kind === "nets" || kind === "lines";      // (a door, pipe or net door is one size)
+  // [left, right] of a mark, and the writing of them back; and where it keeps its y
+  const spanOf = (kind, m) => { const [x, , w] = mapMarks.rect(kind, m); return [x, x + w]; };
   function setSpan(kind, m, l, r) {
-    if (kind === "exits") { m[1] = l; m[2] = r - l; } else if (kind === "pipes") { m[0] = l; m[1] = r - l; } else { m[0] = l; m[1] = r; }
+    if (kind === "exits") m[1] = l; else { m[0] = l; if (resizable(kind)) m[1] = r; }
   }
-  const hasY = (kind) => kind === "nets" || kind === "grinder_line";
-  const floorFor = (l, r) => {                       // the floor (map y) of the scene a door or pipe is in: the nearest scene's
-    let best = null, gap = Infinity;
-    for (const p of (A.S.levels[0] || { scenes: [] }).scenes) {
-      const d = Math.max(p.x - r, l - (p.x + SCENE_W), 0) + Math.abs(p.x + SCENE_W / 2 - (l + r) / 2) / 1000;
-      if (d < gap) { gap = d; best = p; }
-    }
-    return best ? best.top + GROUND : (stage ? stage.height : 0) / 2;
-  };
-  function markRect(k) {                             // [x, y, w, h] on the map
-    const m = markOf(k), [l, r] = spanOf(k.kind, m);
-    if (k.kind === "exits" || k.kind === "pipes") return [l, floorFor(l, r) - MARK_H, r - l, MARK_H];
-    if (k.kind === "nets") return [l, m[2] - NET_H, r - l, NET_H];
-    return [l, m[2] - 4, r - l, 8];
-  }
+  const yAt = (kind) => kind === "net_doors" ? 1 : 2;
+  const allNets = () => [...A.S.known.nets, ...(A.marks ? A.marks.nets : [])];
+  const usedBy = (k) => scenes().filter((s) => mapMarks.usedIn(k.kind, markOf(k), s, allNets()));
+  const markRect = (k) => mapMarks.rect(k.kind, markOf(k));
 
   function drawMarks(cx, z) {
-    if (!A.marks || !marksShown()) return;
-    cx.save();
-    cx.setLineDash([]);
-    cx.font = "bold 11px system-ui, sans-serif";
-    for (const k of marksList()) {
-      const [x, y, w, h] = markRect(k).map((v) => v * z), m = markOf(k), on = sameMark(k, A.mark), c = KINDS[k.kind].color;
-      cx.lineWidth = on ? 3 : 2; cx.strokeStyle = c; cx.fillStyle = c + "44";
-      if (k.kind === "grinder_line") {
-        const yy = m[2] * z;
-        cx.beginPath(); cx.moveTo(x, yy); cx.lineTo(x + w, yy); cx.stroke();
-        cx.fillStyle = c; cx.fillRect(x - 3, yy - 3, 6, 6); cx.fillRect(x + w - 3, yy - 3, 6, 6);
-      } else {
-        cx.fillRect(x, y, w, h); cx.strokeRect(x, y, w, h);
-        if (k.kind === "nets") { cx.fillStyle = c; cx.fillRect(x, y + h - Math.max(2, z), w, Math.max(2, z)); }
-      }
-      const t = markName(k.kind, m), ty = k.kind === "grinder_line" ? m[2] * z - 22 : y - 17;     // (its label, above it)
-      cx.fillStyle = "#000b"; cx.fillRect(x, ty, cx.measureText(t).width + 6, 16);
-      cx.fillStyle = c; cx.fillText(t, x + 3, ty + 12);
-      if (on) {                                         // handles on the selected one's edges
-        cx.fillStyle = "#fff"; cx.strokeStyle = "#000"; cx.lineWidth = 1;
-        const my = k.kind === "grinder_line" ? m[2] * z : y + h / 2, hs = [[x, my], [x + w, my]];
-        if (k.kind === "nets") hs.push([x + w / 2, y + h]);
-        for (const [hx, hy] of hs) { cx.fillRect(hx - 4, hy - 4, 8, 8); cx.strokeRect(hx - 3.5, hy - 3.5, 7, 7); }
-      }
-    }
-    cx.restore();
+    if (marksShown()) mapMarks.draw(cx, z, marksList().map((k) => ({ ...k, m: markOf(k), on: sameMark(k, A.mark) })));
   }
 
   // the mark under the pointer, and which part: "l" or "r" (the edges, grabbed from GRAB screen px outside and
-  // up to a third of its width inside), "b" (a net's bottom edge) or "body"; the selected one first, then the
+  // up to a third of its width inside), "b" or "t" (a net's bottom and top edges) or "body" (all a door or pipe has); the selected one first, then the
   // topmost (the last drawn). A narrow one still has its middle: the edges' inner reach is at most a third.
   function markHit(ev) {
-    if (!A.marks || !marksShown()) return null;
+    if (!marksShown()) return null;
     const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, z = zoom();
-    const all = marksList().reverse();
+    const all = marksList().filter((k) => !k.known || !resizable(k.kind)).reverse();      // (the map's nets and lines leave the mouse to the areas)
     if (A.mark) all.sort((p, q) => sameMark(q, A.mark) - sameMark(p, A.mark));
     for (const k of all) {
       let [x, y, w, h] = markRect(k).map((v) => v * z);
-      if (k.kind === "grinder_line") { y += h / 2 - GRAB; h = 2 * GRAB; }       // (a line is thin: at least a grab wide)
+      if (k.kind === "lines") { y += h / 2 - GRAB; h = 2 * GRAB; }       // (a line is thin: at least a grab wide)
       const inX = Math.min(GRAB, w / 3), inY = Math.min(GRAB, h / 3);
       if (my < y - GRAB || my > y + h + GRAB || mx < x - GRAB || mx > x + w + GRAB) continue;
+      if (!resizable(k.kind)) return { ...k, part: "body" };
       const left = mx <= x + inX, right = mx >= x + w - inX;
       if (my >= y - GRAB && my <= y + h + GRAB && (left || right)) {
         return { ...k, part: left && right ? (mx - x < x + w - mx ? "l" : "r") : left ? "l" : "r" };
       }
       if (k.kind === "nets" && my >= y + h - inY) return { ...k, part: "b" };
+      if (k.kind === "nets" && my <= y + inY) return { ...k, part: "t" };
       if (mx >= x && mx <= x + w && my >= y && my <= y + h) return { ...k, part: "body" };
     }
     return null;
   }
-  const markCursor = (hit) => !hit ? "" : hit.part === "body" ? "move" : hit.part === "b" ? "ns-resize" : "ew-resize";
+  const markCursor = (hit) => !hit ? "" : hit.known ? "pointer" : hit.part === "body" ? "move" : hit.part === "b" || hit.part === "t" ? "ns-resize" : "ew-resize";
 
   const snap = (v, free) => free ? Math.round(v) : Math.round(v / GRID) * GRID;
 
@@ -185,15 +142,16 @@
       // (an axis he hasn't dragged along a few screen px is left where it was: a click doesn't snap it)
       const l = Math.abs(dx * z) < 3 ? l0 : Math.max(0, Math.min(snap(l0 + dx, free), stage_[0] - wide));
       setSpan(kind, m, l, l + wide);
-      if (hasY(kind) && Math.abs(dy * z) >= 3) m[2] = Math.max(0, Math.min(snap(o[2] + dy, free), stage_[1]));
-      else if (hasY(kind)) m[2] = o[2];
+      const yi = yAt(kind);
+      m[yi] = Math.abs(dy * z) < 3 ? o[yi] : Math.max(0, Math.min(snap(o[yi] + dy, free), stage_[1]));
     } else if (d.part === "l") setSpan(kind, m, Math.max(0, Math.min(snap(fx, free), r0 - MIN_W)), r0);
     else if (d.part === "r") setSpan(kind, m, l0, Math.min(stage_[0], Math.max(snap(fx, free), l0 + MIN_W)));
-    else m[2] = Math.max(0, Math.min(snap(fy, free), stage_[1]));
+    else if (d.part === "t") m[3] = Math.max(MIN_W, o[2] - Math.max(0, snap(fy, free)));
+    else { m[2] = Math.max(o[2] - o[3] + MIN_W, Math.min(snap(fy, free), stage_[1])); m[3] = m[2] - (o[2] - o[3]); }   // (its top stays)
   }
 
   function selectMark(k) {
-    A.mark = k ? { kind: k.kind, i: k.i } : null;
+    A.mark = k ? { kind: k.kind, i: k.i, known: k.known } : null;
     if (k) A.sel = -1;
     render();
   }
@@ -204,7 +162,7 @@
   }
 
   function removeMark(k) {
-    if (k.kind === "grinder_line") A.marks.grinder_line = null; else A.marks[k.kind].splice(k.i, 1);
+    A.marks[k.kind].splice(k.i, 1);
     A.mark = null;
     marksEdited();
   }
@@ -214,12 +172,11 @@
     const cx = Math.round((el.scrollLeft + el.clientWidth / 2) / z), cy = Math.round((el.scrollTop + el.clientHeight / 2) / z);
     const g = Math.max(0, Math.round(cx / GRID) * GRID), gy = Math.round(cy / GRID) * GRID;
     let kind;
-    if (what === "door") { kind = "exits"; A.marks.exits.push(["door", g, 16]); }
-    else if (what === "pipe-exit") { kind = "exits"; A.marks.exits.push(["pipe", g, 32]); }
-    else if (what === "pipe") { kind = "pipes"; A.marks.pipes.push([g, 32]); }
-    else if (what === "net") { kind = "nets"; A.marks.nets.push([Math.max(0, g - 32), g + 32, gy]); }
-    else { kind = "grinder_line"; A.marks.grinder_line = [Math.max(0, g - 64), g + 64, gy]; }
-    A.mark = { kind, i: kind === "grinder_line" ? 0 : A.marks[kind].length - 1 };
+    if (what === "door" || what === "pipe") { kind = "exits"; A.marks.exits.push([what, g, gy]); }
+    else if (what === "net") { kind = "nets"; A.marks.nets.push([Math.max(0, g - 32), g + 32, gy + 16, 32]); }
+    else if (what === "net-door") { kind = "net_doors"; A.marks.net_doors.push([g, Math.max(0, gy - NET_DOOR / 2)]); }
+    else { kind = "lines"; A.marks.lines.push([Math.max(0, g - 64), g + 64, gy]); }
+    A.mark = { kind, i: A.marks[kind].length - 1, known: false };
     A.sel = -1;
     marksEdited();
     render();
@@ -229,10 +186,10 @@
   function nudgeMark(ev) {
     const k = A.mark, m = markOf(k), [l, r] = spanOf(k.kind, m), step = ev.shiftKey ? 8 : 1, [W] = imgSize();
     const dx = { ArrowLeft: -step, ArrowRight: step }[ev.key] || 0, dy = { ArrowUp: -step, ArrowDown: step }[ev.key] || 0;
-    if (!dx && !(dy && hasY(k.kind))) return false;
-    if (dx && ev.altKey) setSpan(k.kind, m, l, Math.max(l + MIN_W, Math.min(W, r + dx)));
+    if (!dx && !dy) return false;
+    if (dx && ev.altKey && resizable(k.kind)) setSpan(k.kind, m, l, Math.max(l + MIN_W, Math.min(W, r + dx)));
     else if (dx) { const nl = Math.max(0, Math.min(l + dx, W - (r - l))); setSpan(k.kind, m, nl, nl + r - l); }
-    if (dy && hasY(k.kind)) m[2] = Math.max(0, m[2] + dy);
+    if (dy) m[yAt(k.kind)] = Math.max(0, m[yAt(k.kind)] + dy);
     marksEdited();
     return true;
   }
@@ -262,6 +219,25 @@
   const tiles = new Map();                  // "id|sky|shift|WxH" -> the panel repeated over a whole image (canvas, or null while it's made)
   const KEEP = 8;                           // (a long map is a few MB at 1x: only the latest few are kept)
 
+  // what drifts in front of the map, if anything (smw.front_layer), over a w x h picture of it from (x0, y0): still
+  let frontShown = true;                                     // (the This map panel's box)
+  const frontOf = () => (on() && A.S.smw && A.S.smw.front) || null;
+  function putFront(cx, z, x0, y0, w, h, p) {
+    cx.save();
+    cx.imageSmoothingEnabled = false;
+    cx.beginPath(); cx.rect(0, 0, w * z, h * z); cx.clip();
+    if (frontOf().adds) cx.globalCompositeOperation = "lighter";
+    for (let oy = -mod(y0, p.height); oy < h; oy += p.height) for (let ox = -mod(x0, p.width); ox < w; ox += p.width) cx.drawImage(p, ox * z, oy * z, p.width * z, p.height * z);
+    cx.restore();
+  }
+  function drawFront(cx, z, img) {
+    const f = frontOf();
+    if (!f || !frontShown) return;
+    const key = "front|" + f.id, p = tvPanels.get(key);
+    if (p) return putFront(cx, z, 0, 0, img.width, img.height, p);
+    panelFor(f.id, null).then((q) => { if (q) { tvPanels.set(key, q); if (A) redraw(); } });
+  }
+
   const panelFor = (id, sky) => {
     const k = id + "|" + sky;
     if (!panels.has(k)) panels.set(k, bgPanel(id, sky).then((p) => { if (!p) panels.delete(k); return p; }));
@@ -279,8 +255,9 @@
   // map row cy (kept inside the span), the panel row that top shows, and the panel row a scene at `top` starts on (as smw.window())
   const TV = [256, 224];
   const camTop = ([y0, sh], cy) => Math.max(y0, Math.min(y0 + sh - TV[1], Math.round(cy - TV[1] / 2)));
-  const camRow = ([y0, sh], cam, bh) => Math.max(0, Math.min(bh - TV[1], Math.floor((2 * (cam - y0) * (bh - TV[1]) + (sh - TV[1])) / (2 * (sh - TV[1])))));
-  const spanRow = (span, top, bh) => { const cam = camTop(span, top + 16); return camRow(span, cam, bh) + top - cam; };
+  const camRow = ([y0, sh], cam, bh, row) => row ?? Math.max(0, Math.min(bh - TV[1], Math.floor((2 * (cam - y0) * (bh - TV[1]) + (sh - TV[1])) / (2 * (sh - TV[1])))));
+  const bgRow = (id) => (A.S.smw.backgrounds[id] || {}).row;   // (one that stays put on the screen)
+  const spanRow = (span, top, bh, row) => { const cam = camTop(span, top + 16); return camRow(span, cam, bh, row) + top - cam; };
 
   // the background as it lies on a W x H map (as smw.window(): pixel for pixel, repeating, from bg_y down, plus the
   // nudge); in a tall span only the sky (the background is drawn in a TV window: drawTV); null (and a redraw when
@@ -352,7 +329,7 @@
     if (!tvPanels.has(key)) { panel.then((p) => { if (p) { tvPanels.set(key, p); if (A) redraw(); } }); return; }
     const p = tvPanels.get(key), [W, H] = [img.width, img.height], [y0, sh] = info.span;
     const left = Math.max(0, Math.min(W - TV[0], Math.round(at[0] - TV[0] / 2))), top = camTop(info.span, at[1]);
-    const bx = mod(left + (info.shift[0] || 0), p.width), row = mod(camRow(info.span, top, p.height) + (info.shift[1] || 0), p.height);
+    const bx = mod(left + (info.shift[0] || 0), p.width), row = mod(camRow(info.span, top, p.height, bgRow(info.id)) + (info.shift[1] || 0), p.height);
     cx.save();
     cx.imageSmoothingEnabled = false;
     cx.beginPath(); cx.rect(left * z, top * z, TV[0] * z, TV[1] * z); cx.clip();
@@ -459,7 +436,7 @@
     const hit = ev.shiftKey ? null : markHit(ev);          // (a mark's body and edges first; Shift goes past them)
     if (hit) {
       if (!sameMark(hit, A.mark)) selectMark(hit);
-      drag = { kind: "mark", mk: { kind: hit.kind, i: hit.i }, part: hit.part, from: [fx, fy], orig: markOf(hit).slice(), moved: false };
+      if (!hit.known) drag = { kind: "mark", mk: { kind: hit.kind, i: hit.i, known: false }, part: hit.part, from: [fx, fy], orig: markOf(hit).slice(), moved: false };
       ev.preventDefault();
       return;
     }
@@ -546,8 +523,8 @@
   window.addEventListener("keydown", (ev) => {
     if (!on() || location.hash !== "#sheets" || /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) return;
     if (A.mark && marksShown()) {
-      if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); return removeMark(A.mark); }
-      if (ev.key.startsWith("Arrow") && nudgeMark(ev)) return ev.preventDefault();
+      if ((ev.key === "Delete" || ev.key === "Backspace") && !A.mark.known) { ev.preventDefault(); return removeMark(A.mark); }
+      if (!A.mark.known && ev.key.startsWith("Arrow") && nudgeMark(ev)) return ev.preventDefault();
     }
     if ((ev.key === "Delete" || ev.key === "Backspace") && A.sel >= 0) { ev.preventDefault(); remove(); }
     if (ev.key === "Escape") { if (A.mark) { A.mark = null; renderMarks(); redraw(); } select(-1); }
@@ -679,42 +656,43 @@
     if (S.smw) preview();
   }
 
-  const MARK_NAMES = { exits: "Door or pipe exit", pipes: "Pipe", nets: "Net", grinder_line: "Grinder line" };
-
   // "Doors, pipes and nets": the map's marks (its level's, in mario.json), a list, and the selected one's numbers
   function renderMarks() {
     const box = $("ar-marks");
     if (!box) return;
-    if (!A.marks) {
-      box.innerHTML = `<strong class="small">Doors, pipes and nets</strong>
-        <p class="small muted">Pick scenes for this map first, in the Scenes tab: its doors, pipes and nets are kept with its level.</p>`;
-      return;
-    }
-    const rows = marksList().map((k) => {
+    const all = marksList(), known = all.filter((k) => k.known), unused = known.filter((k) => !usedBy(k).length);
+    // (the known ones no scene uses are only counted, but for one selected on the map)
+    const count = (ks) => {
+      const n = (kind, one, many) => { const c = ks.filter((k) => k.kind === kind).length; return c ? [`${c} ${c === 1 ? one : many}`] : []; };
+      const pipes = ks.filter((k) => k.kind === "exits" && isPipe(markOf(k)[0])).length, doors = ks.filter((k) => k.kind === "exits").length - pipes;
+      const said = [...(doors ? [`${doors} door${doors === 1 ? "" : "s"}`] : []), ...(pipes ? [`${pipes} pipe${pipes === 1 ? "" : "s"}`] : []),
+        ...(ks.some((k) => k.kind === "nets") ? ["nets"] : []), ...n("net_doors", "net door", "net doors"), ...n("lines", "line", "lines")];
+      return said.length ? `This map has ${said.join(", ")}.` : "Nothing like that on this map.";
+    };
+    const rows = all.filter((k) => !unused.includes(k) || sameMark(k, A.mark)).map((k) => {
       const m = markOf(k), [l, r] = spanOf(k.kind, m);
-      return `<div class="mk-row ${sameMark(k, A.mark) ? "on" : ""}" data-mk="${k.kind}:${k.i}">
-        <span class="mk-chip" style="background:${KINDS[k.kind].color}"></span><span>${esc(markName(k.kind, m))}</span>
-        <span class="small muted">${l} to ${r}${hasY(k.kind) ? `, at ${m[2]}` : ""}</span></div>`;
+      return `<div class="mk-row ${sameMark(k, A.mark) ? "on" : ""}" data-mk="${k.kind}:${k.i}:${k.known ? "map" : "added"}">
+        <span class="mk-chip" style="background:${COLOR[k.kind]}"></span><span>${esc(markName(k.kind, m))}${k.known ? "" : " (added)"}</span>
+        <span class="small muted">${resizable(k.kind) ? `${l} to ${r}` : l}, at ${m[yAt(k.kind)]}${usedBy(k).length ? "" : " (unused)"}</span></div>`;
     });
     const on = marksShown();
     box.innerHTML = `<strong class="small">Doors, pipes and nets</strong>
-      <p class="small muted">${A.marks.exits.length} exit${A.marks.exits.length === 1 ? "" : "s"}, ${A.marks.pipes.length} pipe${A.marks.pipes.length === 1 ? "" : "s"},
-        ${A.marks.nets.length} net${A.marks.nets.length === 1 ? "" : "s"}${A.marks.grinder_line ? ", a Grinder line" : ""}. Saved with this map's level, with the Save button below.</p>
+      <p class="small muted">${count(known)} ${unused.length < known.length ? "The ones in its scenes:" : known.length ? "None is in a scene." : ""}</p>
       <label class="check small"><input type="checkbox" id="mk-show" ${on ? "checked" : ""}> Show them on the map</label>
-      <div class="row" id="mk-add">
-        <button type="button" data-add="door" title="A door he can leave by: its mouth is at the floor of the scene it's in">Add door</button>
-        <button type="button" data-add="pipe-exit" title="A pipe he can leave by: he sinks down it">Add pipe exit</button>
-        <button type="button" data-add="pipe" title="A pipe Wendy or Lemmy comes up out of">Add pipe</button>
+      ${!A.S.add_marks ? "" : !A.marks ? `<p class="small muted">Pick scenes for this map in the Scenes tab before adding any.</p>` : `<div class="row" id="mk-add">
+        <button type="button" data-add="door" title="A door he can leave by">Add door</button>
+        <button type="button" data-add="pipe" title="A pipe he can leave by, sinking down it">Add pipe</button>
         <button type="button" data-add="net" title="A fence a net Koopa climbs: from its left edge to its right, and the row of its bottom">Add net</button>
-        <button type="button" data-add="grinder" ${A.marks.grinder_line ? "disabled" : ""} title="${A.marks.grinder_line ? "This map has its Grinder line already" : "The line a Grinder rides: from its left end to its right, at a height"}">Add Grinder line</button>
-      </div>
-      <div>${rows.join("") || `<p class="small muted">None yet.</p>`}</div>
+        <button type="button" data-add="net-door" title="A swivel door in a net">Add net door</button>
+        <button type="button" data-add="line" title="The line a Grinder or Fuzzy rides: from its left end to its right, at a height">Add line</button>
+      </div>`}
+      <div>${rows.join("")}</div>
       <div id="mk-form"></div>
-      <p class="small muted">Click one on the map to select it. Drag its middle to move it; drag its left or right edge (a net's bottom edge too) to resize it.
-        It snaps to 8 px; hold Alt to place it freely. The arrow keys nudge the selected one (Shift: 8 px; Alt moves its right edge) and Delete removes it.
-        A mark takes the mouse before an area does where they overlap: hold Shift to reach the area under it instead.
-        Numbers are pixels on the map, from its left and top edges. Green: doors and pipe exits; teal: pipes; orange: nets; violet: the Grinder line.
-        A door or pipe stands at the floor of the scene it's nearest, so only its left edge and width are set.</p>`;
+      <p class="small muted">The map's own stay where they are; a scene can turn one off, in the Scenes tab. He uses a door or pipe in a
+        scene whose floor is at the door's foot or the pipe's mouth; a Grinder rides a line going right across one, just over the floor.
+        Where a net fills a scene, or goes right across low behind its floor, he climbs it himself. He swings round on a net door where it fills the scene.</p>
+      ${!A.marks || !KINDS.some((kind) => A.marks[kind].length) ? "" : `<p class="small muted">Drag one you added to move it, or a net's or line's edges to resize it: it snaps to 8 px (Alt: freely).
+        The arrow keys nudge it (Shift: 8 px; Alt moves its right edge) and Delete removes it. Hold Shift to reach an area under it.</p>`}`;
     renderMarkForm();
   }
 
@@ -726,24 +704,34 @@
     const m = markOf(k), [l, r] = spanOf(k.kind, m);
     const num = (id, label, tip, v, extra = "") => `<label for="${id}" title="${esc(tip)}">${label}</label>
       <input type="number" id="${id}" value="${v}" ${extra} title="${esc(tip)}">`;
-    const px = "From the map's left edge, in pixels";
+    const px = "From the map's left edge, in pixels", fixed = !resizable(k.kind), used = usedBy(k), pipe = isPipe(m[0]);
+    const why = { exits: `with its floor at the ${pipe ? "pipe's mouth" : "door's foot"}`, nets: "with its bottom in view, or filled by it", lines: "right across, just over its floor", net_doors: "in reach, with nothing but net around it" }[k.kind];
+    const where = `<p class="small ${used.length ? "muted" : "warn"}">${used.length ? `In scene ${used.map((s) => `x=${s.x}`).join(", ")}. The Scenes tab can turn it off there.`
+      : `Not used: no scene has it ${why}.`}</p>`;
+    if (k.known) { box.innerHTML = where; return; }
     box.innerHTML = `<div class="sp-grid">
       ${k.kind === "exits" ? `<label for="mk-kind" title="A door he walks through, or a pipe he sinks down">Kind</label>
-        <select id="mk-kind"><option value="door" ${m[0] === "door" ? "selected" : ""}>Door</option><option value="pipe" ${m[0] === "pipe" ? "selected" : ""}>Pipe exit</option></select>` : ""}
+        <select id="mk-kind">${Object.entries(EXITS).filter(([e]) => e === "door" || e === "pipe" || A.S.smw || m[0] === e)
+          .map(([e, [name]]) => `<option value="${e}" ${m[0] === e ? "selected" : ""}>${name}</option>`).join("")}</select>` : ""}
       ${num("mk-l", "Left edge", px, l, 'min="0"')}
-      ${num("mk-w", "Width", "How wide it is, in pixels (at least 8)", r - l, `min="${MIN_W}"`)}
-      ${num("mk-r", "Right edge", px, r)}
-      ${k.kind === "nets" ? num("mk-y", "Bottom", "The row of the mesh's bottom, from the map's top edge, in pixels", m[2], 'min="0"') : ""}
-      ${k.kind === "grinder_line" ? num("mk-y", "Height of the line", "How far down the map the line runs, from the map's top edge, in pixels", m[2], 'min="0"') : ""}
+      ${fixed ? num("mk-y", k.kind === "net_doors" ? "Top" : pipe ? "Mouth" : "Foot", k.kind === "net_doors" ? "Its top, from the map's top edge, in pixels" : pipe ? "The row of its mouth, where he stands, from the map's top edge, in pixels" : "The row of the floor it stands on, from the map's top edge, in pixels", m[yAt(k.kind)], 'min="0"')
+        : num("mk-w", "Width", "How wide it is, in pixels (at least 8)", r - l, `min="${MIN_W}"`) + num("mk-r", "Right edge", px, r)}
+      ${k.kind === "nets" ? num("mk-y", "Bottom", "The row of the mesh's bottom, from the map's top edge, in pixels", m[2], 'min="0"')
+        + num("mk-h", "Height", "How tall the mesh is, up from its bottom, in pixels (at least 8)", m[3], `min="${MIN_W}"`) : ""}
+      ${k.kind === "lines" ? num("mk-y", "Height of the line", "How far down the map the line runs, from the map's top edge, in pixels", m[2], 'min="0"') : ""}
     </div>
+    ${where}
     <div class="row"><button type="button" id="mk-del">Delete this ${esc(markName(k.kind, m).toLowerCase())}</button></div>`;
   }
 
   function fillMarkValues() {       // (while dragging: just the numbers)
     if (!A.mark || !$("mk-l")) return;
     const m = markOf(A.mark), [l, r] = spanOf(A.mark.kind, m);
-    $("mk-l").value = l; $("mk-w").value = r - l; $("mk-r").value = r;
-    if ($("mk-y")) $("mk-y").value = m[2];
+    $("mk-l").value = l;
+    if ($("mk-w")) { $("mk-w").value = r - l; $("mk-r").value = r; }
+    if ($("mk-y")) $("mk-y").value = m[yAt(A.mark.kind)];
+    if ($("mk-h")) $("mk-h").value = m[3];
+    if ($("mk-kind")) $("mk-kind").value = m[0];
   }
 
   function renderList() {
@@ -790,7 +778,7 @@
 
   const loadImage = (url) => images[url] ||= new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; });
 
-  // one frame of a background, its placeholder sky filled with `sky` (and what's under it, if it has an under panel)
+  // one frame of a background, its placeholder sky filled with `sky` (null: left clear) (and what's under it, if it has an under panel)
   async function bgPanel(id, sky) {
     const bg = A.S.smw.backgrounds[id], im = await loadImage(sheetUrl(bg.sheet));
     if (!im) return null;
@@ -808,9 +796,10 @@
     for (let i = 0; i < d.data.length; i += 4) {
       if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) {
         const from = under && !(under[i] === ph[0] && under[i + 1] === ph[1] && under[i + 2] === ph[2]) ? under : null;
+        if (!from && !sky) { d.data[i + 3] = 0; continue; }
         const c3 = from ? [from[i], from[i + 1], from[i + 2]] : sky;
         d.data[i] = c3[0]; d.data[i + 1] = c3[1]; d.data[i + 2] = c3[2]; d.data[i + 3] = 255;
-      }
+      } else if (bg.half) for (let j = i; j < i + 3; j++) d.data[j] >>= 1;
     }
     cx.putImageData(d, 0, 0);
     return c;
@@ -834,9 +823,11 @@
     cx.fillStyle = `rgb(${sky})`; cx.fillRect(0, 0, 64, 32);
     const mod = (v, m) => ((v % m) + m) % m;
     const bx = mod(spot.x + (shift[0] || 0), w);
-    const by = span ? mod(spanRow(span, spot.top, h) + (shift[1] || 0), h) : mod(spot.top - (smw.bg_y || 0) + (shift[1] || 0), h);
+    const by = span ? mod(spanRow(span, spot.top, h, bgRow(id)) + (shift[1] || 0), h) : mod(spot.top - (smw.bg_y || 0) + (shift[1] || 0), h);
     for (let oy = -by; oy < 32; oy += h) for (let ox = -bx; ox < 64; ox += w) cx.drawImage(panel, ox, oy);
     cx.drawImage(stage, spot.x, spot.top, 64, 32, 0, 0, 64, 32);
+    const f = frontOf(), over = f && frontShown && await panelFor(f.id, null);
+    if (over && still() && c.isConnected) putFront(cx, 1, spot.x, spot.top, 64, 32, over);
     const out = c.getContext("2d");
     out.imageSmoothingEnabled = false;
     out.clearRect(0, 0, c.width, c.height);
@@ -891,6 +882,8 @@
           <label>down <input type="number" id="mp-dy" step="4" value="${sh[1]}"></label></div>
         ${tallSpan(m.background || "S00", mapSize()[0], 0, mapSize()[1], false) ? `<span></span>
         <label class="small"><input type="checkbox" id="mp-rep" ${m.bg_repeat ? "checked" : ""}> Background repeats down</label>` : ""}
+        ${frontOf() ? `<label>In front</label>
+        <label class="small" title="It drifts left over everything. It's still here; Live shows it moving, and each scene can say where it starts (Scenes tab)"><input type="checkbox" id="mp-front" ${frontShown ? "checked" : ""}> Show the ${frontOf().adds ? "mist" : "fish"}</label>` : ""}
       </div>
       <canvas id="mp-prev" class="ar-prev" width="256" height="128" title="a scene on this map: the sky, the background, the stage"></canvas>`;
     previewMap();
@@ -938,7 +931,7 @@
     const sel = A.sel, was = A.areas.length, areasSaved = A.dirty, mark = A.mark;
     await open(A.id);
     A.sel = Math.min(sel, A.areas.length - 1);
-    if (mark && A.marks && (mark.kind === "grinder_line" ? A.marks.grinder_line : A.marks[mark.kind][mark.i])) { A.mark = mark; A.sel = -1; }
+    if (mark && (mark.known || (A.marks && A.marks[mark.kind][mark.i]))) { A.mark = mark; A.sel = -1; }
     build = !!(out.rebuild || (mapOut && mapOut.rebuild));
     const parts = [];
     if (marksOut) parts.push("its doors, pipes and nets to mario.json");
@@ -976,7 +969,7 @@
       return;
     }
     const mrow = t.closest(".mk-row"), add = t.closest("[data-add]");
-    if (mrow) { const [kind, i] = mrow.dataset.mk.split(":"); selectMark({ kind, i: +i }); return redraw(); }
+    if (mrow) { const [kind, i, own] = mrow.dataset.mk.split(":"); selectMark({ kind, i: +i, known: own === "map" }); return redraw(); }
     if (add) return addMark(add.dataset.add);
     if (t.id === "mk-del") return removeMark(A.mark);
     if (row) return select(+row.dataset.i);
@@ -1030,6 +1023,7 @@
     if (!on()) return;
     const t = ev.target;
     if (t.id === "ar-to") { localStorage.setItem("levelsSaveTo", t.value); return; }
+    if (t.id === "mp-front") { frontShown = t.checked; preview(); previewMap(); return redraw(); }
     if (t.id === "mp-bg") { A.map.background = t.value; return mapEdited(); }
     if (t.id === "mp-rep") { if (t.checked) A.map.bg_repeat = true; else delete A.map.bg_repeat; return mapEdited(); }
     if (t.id === "mp-dx" || t.id === "mp-dy") {
@@ -1066,12 +1060,13 @@
     if (!k) return;
     const m = markOf(k), v = Math.round(+t.value) || 0;
     let [l, r] = spanOf(k.kind, m);
-    if (t.id === "mk-kind") m[0] = t.value === "pipe" ? "pipe" : "door";
+    if (t.id === "mk-kind") m[0] = t.value;
     else if (t.id === "mk-l") { r = Math.max(0, v) + (r - l); l = Math.max(0, v); }
     else if (t.id === "mk-w") r = l + Math.max(MIN_W, v);
     else if (t.id === "mk-r") r = Math.max(l + MIN_W, v);
-    else if (t.id === "mk-y") m[2] = Math.max(0, v);
-    if (t.id !== "mk-kind" && t.id !== "mk-y") setSpan(k.kind, m, l, r);
+    else if (t.id === "mk-y") m[yAt(k.kind)] = Math.max(0, v);
+    else if (t.id === "mk-h") m[3] = Math.max(MIN_W, v);
+    if (["mk-l", "mk-w", "mk-r"].includes(t.id)) setSpan(k.kind, m, l, r);
     marksEdited();
   }
 
@@ -1089,7 +1084,7 @@
   const focus = () => { const s = A && scenes()[0]; return s ? [s.x, s.top] : null; };
 
   window.sheetAreas = {
-    open, close, html, render, draw, drawBackground, focus,
+    open, close, html, render, draw, drawBackground, drawFront, focus,
     get active() { return on(); },
     get dirty() { return anyDirty(); },
     get live() { return A ? A.live : false; },

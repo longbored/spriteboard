@@ -32,6 +32,8 @@ BOOM_FRAME = frames(2)  # a Bob-omb's explosion, per frame (SMW: its stars move 
 BOOM_TIME = frames(64)
 PUFF_FRAME = frames(8)  # a spin jump's puff of smoke (SMW: 8)
 
+BELT_GAP = 3  # px off him what's lying on a conveyor belt stops
+
 SKIP = "skip"  # arrive_on_time: it can't be timed to the minute here
 
 THROWING = (
@@ -118,6 +120,8 @@ class Enemy:
     )
     # states the hero stands and watches (hopping anything it throws along the ground)
     WATCHED = ()
+    # ...and those it stays put in on the floor, unless that's a conveyor belt
+    LIES = ("shell", "squished", "crumble", "aim", "throw")
     rolls_on = False
     # it bounces clean over him (a Paratroopa): he doesn't duck or turn, just looks up
     hops_over = False
@@ -134,6 +138,9 @@ class Enemy:
     hover = None
     # the stretch of the panel with floor (the scene keeps it up to date)
     floor = (-math.inf, math.inf)
+    shake = 0  # px down everything on the panel is, but the clock (a Thwomp landing)
+    carried = 0.0  # px that moved it this frame, lying on it
+    belt = 0.0  # px/s the floor moves (negative: left), where it's a conveyor belt
     dropping = False  # gone over the edge of the floor, falling (walkers.Walker.mind_the_edge)
     turns_in = math.inf
     # the scene's about to want it gone (the minute change's quiet spell, or the hero leaving):
@@ -256,10 +263,10 @@ class Enemy:
         if self.state == "fly" and self.speed:
             return self.speed * self.dir
         if self.state == "walk" and self.speed:
-            return self.speed * self.pace * self.dir
+            return self.on_belt(self.speed * self.pace * self.dir)
         if self.state == "fly":
             return self.tune.BULLET_SPEED * self.dir
-        return (
+        v = (
             {
                 "walk": self.tune.ENEMY_SPEED,
                 "rebuilt": self.tune.ENEMY_SPEED,
@@ -269,10 +276,32 @@ class Enemy:
             * self.pace
             * self.dir
         )
+        return self.on_belt(v) if self.state in ("walk", "rebuilt") else v
+
+    def on_belt(self, v):
+        """Its walk at v px/s on a conveyor belt: carried along with it, and as fast as ever against
+        it, its feet going twice as fast (SMB3's Dry Bones; nothing else there minds a belt)."""
+        return v + self.belt if v * self.belt > 0 and self.lift == 0 else v
+
+    @property
+    def against_belt(self):
+        return self.belt * self.dir < 0 and self.state in ("walk", "rebuilt")
+
+    def _lie_on_belt(self, dt):
+        """Carried along by it, till it's up against him."""
+        self.carried = 0.0
+        if not self.belt or self.state not in self.LIES or self.lift != 0:
+            return
+        x = self.x + self.belt * dt
+        if self.hero_x is not None and self.hero_lift < 1:
+            near = edge_gap(self.hero_x, x, self.frame.w)
+            if near < BELT_GAP and near < edge_gap(self.hero_x, self.x, self.frame.w):
+                return
+        self.x, self.carried = x, x - self.x
 
     @property
     def step_time(self):
-        return frames(self.setting("anim"))
+        return frames(self.setting("anim") * (0.5 if self.against_belt else 1))
 
     def setting(self, key):
         return value(type(self), self.spec, self.tune, key)
@@ -335,6 +364,7 @@ class Enemy:
     # --- what the hero asks of it --------------------------------------------
     # it walks (with the star, the scene sends only these)
     ON_FOOT = False
+    on_net = False  # it climbs nets: all that comes where a scene is net and no floor
     # it never comes in: it's there already as he walks on, or not at all (Director.start_stage)
     IN_PLACE = False
     LONG = False
@@ -404,6 +434,7 @@ class Enemy:
         self.x += self.v * dt
         if self.state in ("walk", "fly"):
             self.walked += abs(self.v) * dt
+        self._lie_on_belt(dt)
         self.act(dt)
         self.mind_the_edge()
         if self.dropping:
@@ -513,7 +544,10 @@ class Enemy:
         if self.state == "shell" and hero.away is None:
             # (the game bounces him off at 3 px a frame, as off anything) down beside it, the
             # side he came from
+            # (on a conveyor belt, where it's carried away from him)
             side = 1 if hero.ground_x > self.x else -1
+            if self.belt:
+                side = -1 if self.belt > 0 else 1
             hero.away = self.x + self.frame.w + KICK_GAP if side > 0 else self.x - 16 - KICK_GAP
         elif self.state == "fall" and hero.away is None:
             hero.away = hero.x

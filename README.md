@@ -14,7 +14,7 @@ It's two programs in one repo:
 - **The studio** is how you change it: a web app on your computer to watch the board, pick scenes, place
   sprites, tune how things move, and send it all to the Pi.
 
-It has 12 kinds of enemy from SMB1, 33 from SMB3 and 65 from SMW, moving the way they do in each. You don't
+It has 12 kinds of enemy from SMB1, 34 from SMB3 and 65 from SMW, moving the way they do in each. You don't
 need a panel to try it. [How it fits together](docs/ARCHITECTURE.md) has the whole picture.
 
 ## Quick start
@@ -52,8 +52,9 @@ walking through Super Mario Bros., stomping Goombas and Koopas to change the tim
 <http://localhost:8890>.
 
 **Add more of the games.** Each image you add brings more levels or enemies. The studio's **Sheets** tab shows what's
-missing and what each one adds, and lets you pick a file that has another name. SMB3 takes three more images; SMW
-takes its level maps too ([which images to get](docs/SHEETS.md)).
+missing and what each one adds, and lets you pick a file that has another name. SMB3 takes three more images, and
+its level maps are [one zip](https://longboredsurfer.com/blog/super-mario-bros-3-level-maps) if you want to change its
+scenes; SMW takes its level maps too ([which images to get](docs/SHEETS.md)).
 
 **Build the scenes** if you add SMW, or change a scene: **Build scenes** in the **Scenes** tab, before you put it on a Pi.
 

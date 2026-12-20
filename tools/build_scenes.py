@@ -626,9 +626,9 @@ def build_smw(theme):
             a[shown] = behind[shown]
         return Image.fromarray(a)
 
-    def fish_band(top):
-        x, y, w, h = bgs[smw.FISH]["frames"][0]
-        panel = sheet(bgs[smw.FISH]["sheet"]).crop((x, y, x + w, y + h))
+    def band_of(bg, top):
+        x, y, w, h = bgs[bg]["frames"][0]
+        panel = sheet(bgs[bg]["sheet"]).crop((x, y, x + w, y + h))
         band = Image.new("RGBA", (w, ABOVE + H))
         for oy in range(-((top - ABOVE) % h), ABOVE + H, h):
             band.paste(panel, (0, oy))
@@ -807,14 +807,19 @@ def build_smw(theme):
                     "drift": part["drift"],
                     **({"tide": tide} if tide else {}),
                 }
-            if smw.fish_layer(level["sheet"]):
-                band = fish_band(top)
+            front = smw.front_layer(level["sheet"])
+            if smw.see_through(level["sheet"]):
+                scenes[-1]["see_through"] = True
+            if front:
+                band = band_of(front["id"], top)
                 if band is not None:
                     refs = []
                     for c in range(0, band.width, WIDE):
                         refs.append(spot_of(len(cells)))
                         cells.append(band.crop((c, 0, c + WIDE, ABOVE + H)))
                     scenes[-1].update(drift=refs, drift_speed=-smw.FISH_DRIFT)
+                    if front["adds"]:
+                        scenes[-1]["drift_adds"] = True
             if anims:
                 scenes[-1].update(anims=anims, fg_fps=smw.TILE_FPS)
     if cells:

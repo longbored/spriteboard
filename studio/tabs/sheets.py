@@ -6,7 +6,7 @@ image is which is picked in the image browser (games.py), not guessed from names
 import json
 
 import stages  # tools/stages.py
-from sheets import Uses, pages, unlocks
+from sheets import Uses, maps_pages, pages, unlocks
 
 from spriteboard.catalog import GAMES, game_of
 from spriteboard.mario.levels import LevelCatalog
@@ -99,6 +99,7 @@ def state():
         "kinds": KINDS,
         "games": list(GAMES),
         "pages": pages(),
+        "maps_pages": maps_pages(),
         "have": have,
         "worlds": worlds,
         "dir": str(sprites_dir()),
@@ -152,7 +153,9 @@ def boxes(sid):
 
 
 def detail(sid):
-    return {"id": sid, "boxes": boxes(sid), "page": pages().get(game_of(sid))}
+    game = game_of(sid)
+    maps = maps_pages().get(game) if sid.split("/")[1] == "stages" else None
+    return {"id": sid, "boxes": boxes(sid), "page": maps or pages().get(game), "maps": bool(maps)}
 
 
 def file_path(rel):

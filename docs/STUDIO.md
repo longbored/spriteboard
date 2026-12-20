@@ -52,6 +52,8 @@ on the right is the selected one as the panel draws it, with Mario on the red li
   instead, set in the Sheets tab.
 - **Moving part** shows on the few SMW maps that have one (a sliding slab, a tide): where it stands in this scene. On one
   that's a tide, **Rises and falls** sets its limits. SMB3's 3-8 has the same for its water.
+- **Mist in front** (or fish) shows on the few SMW maps that have it: where it is, left to right, as the scene comes on.
+  It drifts left from there.
 
 Save, then **Build scenes** ([BUILDING.md](BUILDING.md)). "All scenes" shows every built scene at once.
 
@@ -87,10 +89,11 @@ A level's map also has:
 - **Areas:** drag a rectangle over part of the map that's another kind of place: a bonus room, a flooded stretch. Scenes in it
   get its level, group and facts.
 - **Background, sky and nudge** (SMW): what's behind the map, for all of it or an area.
-- **Doors, pipes and nets:** what he can leave by, what things come up out of, and where net Koopas climb. Add one, then drag
-  its middle to move it or an edge to resize it. They stick to 8 pixels (hold Alt not to). They take the mouse before an
-  area does; hold Shift to reach the area. They're always saved to the repo's `mario.json`, whatever Save to says. A
-  map needs a scene before it can have any.
+- **Doors, pipes and nets:** what he can leave by, the nets Koopas climb, and the lines a Grinder rides. The maps' own are
+  known already, and a scene uses the ones it can, unless the Scenes tab turns one off there. For a map of your own, tick
+  *Adding to the maps* in Settings, and Add buttons appear here. Drag one you add, or a net's or line's edges: it sticks
+  to 8 pixels (hold Alt not to). It takes the mouse before an area does; hold Shift to reach the area. What you add is
+  always saved to the repo's `mario.json`, whatever Save to says, and needs the map to have a scene.
 - **Motion** (for a moving part): where it goes and how far.
 
 After changing a background or water, build the scenes again.

@@ -85,6 +85,12 @@
     288,
     103
    ]
+  ],
+  "background": "S72",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/6-wendys-castle-2-3": {
@@ -143,6 +149,12 @@
     304,
     166
    ]
+  ],
+  "background": "S72",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/6-wendys-castle-3-3": {
@@ -735,6 +747,12 @@
     320,
     10
    ]
+  ],
+  "background": "S01",
+  "sky": [
+   152,
+   224,
+   224
   ]
  },
  "smw/stages/chocolate-island-2-1-4": {
@@ -793,17 +811,35 @@
     160,
     110
    ]
+  ],
+  "background": "S32",
+  "sky": [
+   0,
+   96,
+   184
   ]
  },
  "smw/stages/chocolate-island-2-2-4-variation-1-3": {
   "title": "Chocolate Island - Chocolate Island 2 (2_4) - Variation (1_3)",
   "level": "0CF",
-  "match": 0.2
+  "match": 0.2,
+  "background": "S31",
+  "sky": [
+   152,
+   224,
+   224
+  ]
  },
  "smw/stages/chocolate-island-2-2-4-variation-2-3": {
   "title": "Chocolate Island - Chocolate Island 2 (2_4) - Variation (2_3)",
   "level": "0CF",
-  "match": 0.24
+  "match": 0.24,
+  "background": "S31",
+  "sky": [
+   152,
+   224,
+   224
+  ]
  },
  "smw/stages/chocolate-island-2-2-4-variation-3-3": {
   "title": "Chocolate Island - Chocolate Island 2 (2_4) - Variation (3_3)",
@@ -874,6 +910,12 @@
     160,
     110
    ]
+  ],
+  "background": "S30",
+  "sky": [
+   0,
+   96,
+   184
   ]
  },
  "smw/stages/chocolate-island-2-3-4-variation-2-3": {
@@ -932,6 +974,12 @@
     160,
     110
    ]
+  ],
+  "background": "S30",
+  "sky": [
+   0,
+   96,
+   184
   ]
  },
  "smw/stages/chocolate-island-2-3-4-variation-3-3": {
@@ -1136,7 +1184,12 @@
   "match": 0.99,
   "background": "A1",
   "bg_match": 1.0,
-  "enemies_at": []
+  "enemies_at": [],
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/chocolate-island-4": {
   "title": "Chocolate Island - Chocolate Island 4",
@@ -1165,6 +1218,11 @@
     336,
     149
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/chocolate-island-5-sub-area": {
@@ -1336,6 +1394,12 @@
     368,
     149
    ]
+  ],
+  "background": "S22",
+  "sky": [
+   248,
+   224,
+   176
   ]
  },
  "smw/stages/chocolate-secret-1-4": {
@@ -1395,6 +1459,11 @@
     320,
     151
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/chocolate-secret-2-4": {
@@ -1484,6 +1553,11 @@
     2336,
     17
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/chocolate-secret-3-4": {
@@ -1582,6 +1656,12 @@
     240,
     145
    ]
+  ],
+  "background": "S70",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/chocolate-secret-4-4": {
@@ -1590,7 +1670,12 @@
   "match": 1.0,
   "background": "A1",
   "bg_match": 1.0,
-  "enemies_at": []
+  "enemies_at": [],
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/chocolate-secret-sub-area": {
   "title": "Chocolate Island - Chocolate Secret (Sub Area)",
@@ -1730,6 +1815,12 @@
     1392,
     50
    ]
+  ],
+  "background": "S72",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/donut-ghost-house-1-3": {
@@ -1737,7 +1828,13 @@
   "level": "004",
   "match": 0.99,
   "bg_match": 0.79,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "A6h",
+  "sky": [
+   248,
+   248,
+   248
+  ]
  },
  "smw/stages/donut-ghost-house-2-3": {
   "title": "Donut Plains - Donut Ghost House (2_3)",
@@ -1812,14 +1909,26 @@
   "level": "0C4",
   "match": 1.0,
   "bg_match": 0.72,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "none",
+  "sky": [
+   24,
+   48,
+   72
+  ]
  },
  "smw/stages/donut-plains-1-sub-area": {
   "title": "Donut Plains - Donut Plains 1 (Sub Area)",
   "level": "0E3",
   "match": 0.77,
   "bg_match": 0.7,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "S02",
+  "sky": [
+   0,
+   96,
+   184
+  ]
  },
  "smw/stages/donut-plains-1": {
   "title": "Donut Plains - Donut Plains 1",
@@ -1987,6 +2096,12 @@
     368,
     152
    ]
+  ],
+  "background": "S02",
+  "sky": [
+   248,
+   224,
+   176
   ]
  },
  "smw/stages/donut-plains-2-1-2": {
@@ -2125,6 +2240,12 @@
     272,
     17
    ]
+  ],
+  "background": "S70",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/donut-plains-2-2-2": {
@@ -2132,7 +2253,13 @@
   "level": "0FF",
   "match": 1.0,
   "bg_match": 0.7,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "S00",
+  "sky": [
+   152,
+   224,
+   224
+  ]
  },
  "smw/stages/donut-plains-2-sub-area": {
   "title": "Donut Plains - Donut Plains 2 (Sub Area)",
@@ -2151,6 +2278,11 @@
     368,
     220
    ]
+  ],
+  "sky": [
+   16,
+   72,
+   56
   ]
  },
  "smw/stages/donut-plains-3-switch-off": {
@@ -2357,6 +2489,12 @@
     304,
     10
    ]
+  ],
+  "background": "S00",
+  "sky": [
+   216,
+   248,
+   216
   ]
  },
  "smw/stages/donut-plains-4-sub-area-b": {
@@ -2411,6 +2549,11 @@
     352,
     10
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/donut-plains-4": {
@@ -2594,6 +2737,12 @@
     192,
     63
    ]
+  ],
+  "background": "S00",
+  "sky": [
+   216,
+   248,
+   216
   ]
  },
  "smw/stages/donut-secret-1-sub-area": {
@@ -2653,6 +2802,11 @@
     1168,
     11
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/donut-secret-1": {
@@ -2975,6 +3129,11 @@
     368,
     10
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/donut-secret-house-1-3": {
@@ -3121,6 +3280,11 @@
     368,
     5
    ]
+  ],
+  "sky": [
+   248,
+   224,
+   176
   ]
  },
  "smw/stages/green-switch-palace-2-2": {
@@ -3129,7 +3293,12 @@
   "match": 1.0,
   "background": "S61",
   "bg_match": 1.0,
-  "enemies_at": []
+  "enemies_at": [],
+  "sky": [
+   248,
+   224,
+   176
+  ]
  },
  "smw/stages/top-secret-area": {
   "title": "Donut Plains - Top Secret Area",
@@ -3240,6 +3409,11 @@
     224,
     19
    ]
+  ],
+  "sky": [
+   248,
+   224,
+   176
   ]
  },
  "smw/stages/blue-switch-palace-2-2": {
@@ -3248,7 +3422,12 @@
   "match": 1.0,
   "background": "S61",
   "bg_match": 1.0,
-  "enemies_at": []
+  "enemies_at": [],
+  "sky": [
+   248,
+   224,
+   176
+  ]
  },
  "smw/stages/forest-fortress-1-2": {
   "title": "Forest of Illusion - Forest Fortress (1_2)",
@@ -3291,6 +3470,12 @@
     288,
     103
    ]
+  ],
+  "background": "A14",
+  "sky": [
+   16,
+   72,
+   56
   ]
  },
  "smw/stages/forest-fortress-2-2": {
@@ -3618,6 +3803,12 @@
     288,
     57
    ]
+  ],
+  "background": "none",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/forest-ghost-house-2-2": {
@@ -3625,14 +3816,26 @@
   "level": "1FA",
   "match": 0.97,
   "bg_match": 0.74,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "A10h",
+  "sky": [
+   24,
+   48,
+   72
+  ]
  },
  "smw/stages/forest-ghost-house-alternative-exit": {
   "title": "Forest of Illusion - Forest Ghost House (Alternative Exit)",
   "level": "1E6",
   "match": 1.0,
   "bg_match": 0.72,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "none",
+  "sky": [
+   24,
+   48,
+   72
+  ]
  },
  "smw/stages/forest-secret-area": {
   "title": "Forest of Illusion - Forest Secret Area",
@@ -4198,6 +4401,12 @@
     368,
     61
    ]
+  ],
+  "background": "A0",
+  "sky": [
+   24,
+   48,
+   72
   ]
  },
  "smw/stages/forest-of-illusion-3-sub-area": {
@@ -4206,7 +4415,12 @@
   "match": 1.0,
   "background": "A1",
   "bg_match": 1.0,
-  "enemies_at": []
+  "enemies_at": [],
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/forest-of-illusion-3": {
   "title": "Forest of Illusion - Forest of Illusion 3",
@@ -4312,7 +4526,12 @@
   "match": 1.0,
   "background": "A1",
   "bg_match": 1.0,
-  "enemies_at": []
+  "enemies_at": [],
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/forest-of-illusion-4": {
   "title": "Forest of Illusion - Forest of Illusion 4",
@@ -4426,39 +4645,64 @@
  "smw/stages/bonus-game": {
   "title": "Miscellaneous - Bonus Game",
   "level": null,
-  "match": 0.0
+  "match": 0.0,
+  "background": "S61",
+  "sky": [
+   248,
+   224,
+   176
+  ]
  },
  "smw/stages/boss-test-room-unused": {
   "title": "Miscellaneous - Boss Test Room (Unused)",
   "level": "0DC",
   "match": 0.1
  },
- "smw/stages/castle-fortress-entrance-pal-revision-1": {
-  "title": "Miscellaneous - Castle & Fortress Entrance (PAL, Revision 1)",
-  "level": null,
-  "match": 0.0
- },
  "smw/stages/castle-fortress-entrance": {
   "title": "Miscellaneous - Castle & Fortress Entrance",
   "level": null,
-  "match": 0.0
+  "match": 0.0,
+  "background": "S42",
+  "sky": [
+   0,
+   96,
+   184
+  ]
  },
  "smw/stages/fortress-boss-room": {
   "title": "Miscellaneous - Fortress Boss Room",
   "level": null,
-  "match": 0.0
+  "match": 0.0,
+  "background": "none",
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/ghost-house-entrance": {
   "title": "Miscellaneous - Ghost House Entrance",
-  "level": "0E4",
-  "match": 0.14
+  "level": null,
+  "match": 0,
+  "background": "none",
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/ghost-house-exit": {
   "title": "Miscellaneous - Ghost House Exit",
   "level": "0EB",
   "match": 1.0,
   "bg_match": 0.72,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "none",
+  "sky": [
+   24,
+   48,
+   72
+  ]
  },
  "smw/stages/goal-bonus-game": {
   "title": "Miscellaneous - Goal Bonus Game",
@@ -4468,7 +4712,13 @@
  "smw/stages/iggys-larrys-castle-boss-room": {
   "title": "Miscellaneous - Iggy's & Larry's Castle - Boss Room",
   "level": null,
-  "match": 0.0
+  "match": 0.0,
+  "background": "none",
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/ludwigs-castle-boss-room": {
   "title": "Miscellaneous - Ludwig's Castle - Boss Room",
@@ -4478,7 +4728,13 @@
  "smw/stages/mortons-roys-castle-boss-room-assembled": {
   "title": "Miscellaneous - Morton's & Roy's Castle - Boss Room (Assembled)",
   "level": null,
-  "match": 0.0
+  "match": 0.0,
+  "background": "none",
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/title-screen-stage": {
   "title": "Miscellaneous - Title Screen Stage",
@@ -4897,6 +5153,12 @@
     272,
     152
    ]
+  ],
+  "background": "S03",
+  "sky": [
+   24,
+   48,
+   72
   ]
  },
  "smw/stages/gnarly-1-2": {
@@ -5308,6 +5570,12 @@
     240,
     155
    ]
+  ],
+  "background": "S20",
+  "sky": [
+   216,
+   248,
+   216
   ]
  },
  "smw/stages/mondo-2-2": {
@@ -5315,7 +5583,13 @@
   "level": "1E1",
   "match": 1.0,
   "bg_match": 0.7,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "S20",
+  "sky": [
+   216,
+   248,
+   216
+  ]
  },
  "smw/stages/mondo-sub-area": {
   "title": "Special World - Mondo (Sub Area)",
@@ -6084,6 +6358,11 @@
     2496,
     7
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/star-world-1-2-2": {
@@ -6290,6 +6569,12 @@
     240,
     61
    ]
+  ],
+  "background": "A0",
+  "sky": [
+   0,
+   96,
+   184
   ]
  },
  "smw/stages/star-world-2-2-2": {
@@ -6316,6 +6601,12 @@
     224,
     30
    ]
+  ],
+  "background": "A3",
+  "sky": [
+   24,
+   48,
+   72
   ]
  },
  "smw/stages/star-world-4": {
@@ -6484,6 +6775,12 @@
     144,
     6
    ]
+  ],
+  "background": "A3",
+  "sky": [
+   24,
+   48,
+   72
   ]
  },
  "smw/stages/star-world-5": {
@@ -6647,6 +6944,12 @@
     304,
     19
    ]
+  ],
+  "background": "A3",
+  "sky": [
+   24,
+   48,
+   72
   ]
  },
  "smw/stages/4-ludwigs-castle-1-3": {
@@ -6695,6 +6998,12 @@
     272,
     158
    ]
+  ],
+  "background": "none",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/4-ludwigs-castle-2-3": {
@@ -6743,6 +7052,12 @@
     272,
     51
    ]
+  ],
+  "background": "S72",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/4-ludwigs-castle-3-3": {
@@ -7359,6 +7674,12 @@
     288,
     165
    ]
+  ],
+  "background": "A3",
+  "sky": [
+   24,
+   48,
+   72
   ]
  },
  "smw/stages/cheese-bridge-area-sub-area-b": {
@@ -8237,12 +8558,24 @@
     368,
     81
    ]
+  ],
+  "background": "S51",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/bowser-boss-room": {
   "title": "Valley of Bowser - Bowser Boss Room",
   "level": null,
-  "match": 0.0
+  "match": 0.0,
+  "background": "none",
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/front-door-door-1": {
   "title": "Valley of Bowser - Front Door (Door 1)",
@@ -8295,6 +8628,12 @@
     304,
     51
    ]
+  ],
+  "background": "A14",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/front-door-door-2": {
@@ -8515,6 +8854,12 @@
     224,
     38
    ]
+  ],
+  "background": "S72",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/front-door-door-6": {
@@ -8593,6 +8938,12 @@
     1152,
     50
    ]
+  ],
+  "background": "S72",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/front-door-door-7": {
@@ -8699,7 +9050,13 @@
   "level": "018",
   "match": 0.77,
   "bg_match": 0.81,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "A0",
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/sunken-ghost-ship-2-3": {
   "title": "Valley of Bowser - Sunken Ghost Ship (2_3)",
@@ -8747,13 +9104,19 @@
     224,
     55
    ]
+  ],
+  "background": "S53h",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/sunken-ghost-ship-3-3": {
   "title": "Valley of Bowser - Sunken Ghost Ship (3_3)",
   "level": "0F7",
   "match": 0.85,
-  "background": "A4",
+  "background": "none",
   "sky": [
    0,
    0,
@@ -9115,6 +9478,12 @@
     240,
     51
    ]
+  ],
+  "background": "S72",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/valley-ghost-house-1-3": {
@@ -9122,7 +9491,13 @@
   "level": "114",
   "match": 0.99,
   "bg_match": 0.8,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "A8h",
+  "sky": [
+   248,
+   248,
+   248
+  ]
  },
  "smw/stages/valley-ghost-house-2-3": {
   "title": "Valley of Bowser - Valley Ghost House (2_3)",
@@ -9389,6 +9764,11 @@
     224,
     191
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/valley-of-bowser-1-2-2": {
@@ -9397,7 +9777,12 @@
   "match": 1.0,
   "background": "A1",
   "bg_match": 1.0,
-  "enemies_at": []
+  "enemies_at": [],
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/valley-of-bowser-2-1-3": {
   "title": "Valley of Bowser - Valley of Bowser 2 (1_3)",
@@ -9485,6 +9870,12 @@
     112,
     190
    ]
+  ],
+  "background": "S71",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/valley-of-bowser-2-2-3": {
@@ -9492,7 +9883,13 @@
   "level": "1E3",
   "match": 1.0,
   "bg_match": 0.78,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "S71",
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/valley-of-bowser-2-3-3": {
   "title": "Valley of Bowser - Valley of Bowser 2 (3_3)",
@@ -9515,6 +9912,12 @@
     256,
     191
    ]
+  ],
+  "background": "S71",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/valley-of-bowser-3": {
@@ -9634,6 +10037,11 @@
     304,
     159
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/valley-of-bowser-4-sub-area": {
@@ -9688,6 +10096,11 @@
     400,
     21
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/valley-of-bowser-4": {
@@ -9772,6 +10185,11 @@
     224,
     70
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/3-lemmys-castle-1-4": {
@@ -9907,6 +10325,12 @@
     336,
     50
    ]
+  ],
+  "background": "S72",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/3-lemmys-castle-4-4": {
@@ -9985,6 +10409,11 @@
     368,
     5
    ]
+  ],
+  "sky": [
+   248,
+   224,
+   176
   ]
  },
  "smw/stages/red-switch-palace-2-2": {
@@ -9993,7 +10422,12 @@
   "match": 1.0,
   "background": "S61",
   "bg_match": 1.0,
-  "enemies_at": []
+  "enemies_at": [],
+  "sky": [
+   248,
+   224,
+   176
+  ]
  },
  "smw/stages/vanilla-dome-1-sub-area": {
   "title": "Vanilla Dome - Vanilla Dome 1 (Sub Area)",
@@ -10061,6 +10495,12 @@
     288,
     9
    ]
+  ],
+  "background": "S70",
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/vanilla-dome-1": {
@@ -10245,6 +10685,11 @@
     368,
     151
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/vanilla-dome-2-sub-area": {
@@ -10289,6 +10734,11 @@
     400,
     21
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/vanilla-dome-2": {
@@ -10523,6 +10973,11 @@
     320,
     46
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/vanilla-dome-3-sub-area": {
@@ -10572,6 +11027,11 @@
     352,
     17
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/vanilla-dome-3": {
@@ -10801,6 +11261,11 @@
     304,
     42
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/vanilla-dome-4-sub-area": {
@@ -10815,6 +11280,11 @@
     384,
     97
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/vanilla-dome-4": {
@@ -10893,6 +11363,12 @@
     336,
     10
    ]
+  ],
+  "background": "A4",
+  "sky": [
+   16,
+   72,
+   56
   ]
  },
  "smw/stages/vanilla-fortress-1-2": {
@@ -11292,7 +11768,13 @@
   "level": "1EA",
   "match": 0.94,
   "bg_match": 0.77,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "A10h",
+  "sky": [
+   24,
+   48,
+   72
+  ]
  },
  "smw/stages/vanilla-secret-1-1-3": {
   "title": "Vanilla Dome - Vanilla Secret 1 (1_3)",
@@ -11356,6 +11838,11 @@
     1568,
     9
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/vanilla-secret-1-2-3": {
@@ -11370,6 +11857,11 @@
     240,
     151
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/vanilla-secret-1-3-3": {
@@ -11384,6 +11876,11 @@
     256,
     151
    ]
+  ],
+  "sky": [
+   0,
+   0,
+   0
   ]
  },
  "smw/stages/vanilla-secret-2-sub-area": {
@@ -11392,7 +11889,12 @@
   "match": 0.97,
   "background": "A1",
   "bg_match": 1.0,
-  "enemies_at": []
+  "enemies_at": [],
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/vanilla-secret-2": {
   "title": "Vanilla Dome - Vanilla Secret 2",
@@ -11859,7 +12361,13 @@
   "level": "1FC",
   "match": 0.98,
   "bg_match": 0.9,
-  "enemies_at": []
+  "enemies_at": [],
+  "background": "A12",
+  "sky": [
+   0,
+   0,
+   0
+  ]
  },
  "smw/stages/yellow-switch-palace-2-2": {
   "title": "Yoshi's Island - Yellow Switch Palace (2_2)",
@@ -11867,7 +12375,12 @@
   "match": 1.0,
   "background": "S61",
   "bg_match": 1.0,
-  "enemies_at": []
+  "enemies_at": [],
+  "sky": [
+   248,
+   224,
+   176
+  ]
  },
  "smw/stages/yoshis-house": {
   "title": "Yoshi's Island - Yoshi's House",

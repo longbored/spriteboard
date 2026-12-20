@@ -39,7 +39,9 @@ def test_the_floor_ends_where_his_walk_stops_short():
 
 
 def test_the_maps_pipes_are_found_on_the_panel():
-    s = stage(pipes=[[90, 16], [130, 32], [400, 32]])  # off the left edge, in view, far away
+    s = stage(
+        pipes=[[80, 224], [130, 224], [140, 208], [400, 224]]
+    )  # off the left edge, in view, higher up, far
     assert s.pipes_in_view() == [(30, 32)]
     assert s.free_pipes(hero_x=30) == []
     assert s.free_pipes(hero_x=0) == [(30, 32)]
@@ -47,6 +49,17 @@ def test_the_maps_pipes_are_found_on_the_panel():
 
 
 def test_a_net_right_across_comes_first():
-    s = stage(nets=[[90, 130, 220], [90, 170, 220]])
-    assert s.net() == (-10, 70, 4)
-    assert stage(nets=[[110, 130, 220]]).net() is None, "none reaches a side"
+    s = stage(nets=[[90, 130, 220, 40], [90, 170, 220, 40]])
+    assert s.net() == (-10, 70, 4, 44)
+    assert stage(nets=[[110, 130, 220, 40]]).net() is None, "none reaches a side"
+
+
+def test_a_grinder_rides_the_lowest_line_going_right_across():
+    lines = [[90, 170, 205], [90, 170, 208], [90, 170, 215], [120, 170, 209]]  # in the floor, short
+    assert stage(lines=lines).grinder_lift() == 1
+    assert stage(lines=lines[2:]).grinder_lift() is None
+
+
+def test_he_leaves_only_by_what_is_at_his_floor():
+    s = stage(exits=[["door", 110, 224], ["boss_door", 120, 224], ["pipe", 130, 160]])
+    assert s.exits_in_view() == [("door", 10, 16), ("door", 20, 32)]

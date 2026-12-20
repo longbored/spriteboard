@@ -43,10 +43,10 @@
   #all figcaption { color:var(--dim); font-size:11px; margin-top:2px; }
   #all figure.off { cursor:default; opacity:.8; }
   #all figure.off:hover img { border-color:transparent; }
-  #movingRow, #waterRow { margin:4px 0; padding:8px 10px; background:var(--nest); border-left:2px solid var(--guide); border-radius:0 6px 6px 0; }
-  #movingRow .row, #waterRow .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:4px 0; }
-  #movingRow input[type=number], #waterRow input[type=number] { width:70px; }
-  #movingRow input[type=range] { flex:1; min-width:120px; }
+  #movingRow, #waterRow, #frontRow { margin:4px 0; padding:8px 10px; background:var(--nest); border-left:2px solid var(--guide); border-radius:0 6px 6px 0; }
+  #movingRow .row, #waterRow .row, #frontRow .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:4px 0; }
+  #movingRow input[type=number], #waterRow input[type=number], #frontRow input[type=number] { width:70px; }
+  #movingRow input[type=range], #frontRow input[type=range] { flex:1; min-width:120px; }
   #mvTicks { position:relative; height:26px; margin:0 56px 0 56px; font-size:10px; color:var(--dim); }
   #mvTicks i { position:absolute; top:0; width:1px; height:6px; background:var(--dim); }
   #mvTicks span { position:absolute; top:7px; transform:translateX(-50%); white-space:nowrap; }
@@ -68,6 +68,7 @@
     <label><input type="checkbox" id="snap" checked> Snap to surface</label>
     <label><input type="checkbox" id="others" checked> Show other scenes</label>
     <label id="movingOnLbl" hidden title="Draw this map's moving part over it (the selected scene's, else where the game starts it)"><input type="checkbox" id="movingOn" checked> Moving part</label>
+    <label id="frontOnLbl" hidden title="Draw what drifts in front of this map over it, where the selected scene starts it"><input type="checkbox" id="frontOn" checked> <span></span></label>
     <span id="dirty"></span>
     <button class="primary" id="save" disabled>Save</button>
     <button id="discard" disabled title="Go back to this level as last saved">Discard</button>
@@ -151,6 +152,12 @@
         <button id="mvPath" title="Where the game has it when its camera is here (its path: the offset by the camera's x)">The game's, here</button></div>
       <p class="help" id="mvAbout"></p>
     </div>
+    <div id="frontRow" hidden>
+      <div class="row"><strong id="frName"></strong></div>
+      <div class="row"><label>across</label><input type="range" id="frSlider" min="0"><input type="number" id="frNum" title="How far right it starts, px (it repeats)"></div>
+      <div class="row"><button id="frAny">Wherever it has drifted to</button></div>
+      <p class="help" id="frAbout"></p>
+    </div>
     <div id="waterRow" hidden>
       <div class="row"><strong>Water</strong><label title="Every rise and fall goes between these two map rows, at the game's speeds; without it each goes to his feet, over his head, or over everything, at random"><input type="checkbox" id="wtTide"> Rises and falls</label>
         <label>upper</label><input type="number" id="wtUp" title="The map row (y) of the water's surface at its highest"><label>lower</label><input type="number" id="wtLow" title="The map row of its surface at its lowest"></div>
@@ -166,16 +173,22 @@
   <h4>Doors, pipes and nets</h4>
   <div id="marksBox">
     <div class="row"><label><input type="checkbox" id="marksOn" checked> Show them on the map</label></div>
+    <div id="exitRow" hidden>
+      <div class="row"><strong>Used in this scene</strong></div>
+      <div id="exitList"></div>
+    </div>
+    <p class="help" id="exitInfo"></p>
     <p class="help" id="donutInfo"></p>
-    <p class="help">Drawn here to see them against the scenes, read only. Edit this map's doors, pipes and nets in the
-      <a href="../#sheets" id="marksToSheets">Sheets tab</a>: select the map there, and drag them on it. Green: doors and pipe exits; teal: pipes;
-      orange: nets; violet: the Grinder's line; blue dashed: SMB3's donut lifts.</p>
+    <p class="help">Untick one to keep it out of this scene: he won't leave by it, and nothing will climb or ride it. Green: doors and pipes;
+      orange: nets; yellow: the swivel doors in them; violet: lines; gray: one turned off here; blue dashed: SMB3's donut lifts.
+      The <a href="../#sheets" id="marksToSheets">Sheets tab</a> has all of a map's.</p>
   </div>
   <div id="status"></div>
 </aside>
 
 <script src="../requests.js"></script>
 <script src="../scene-list.js"></script>
+<script src="../marks.js"></script>
 <script>
 const W = 64, H = 32, GROUND = 25;
 // the game picked: the studio's one choice (its other pages share it), or this page's own when run alone
@@ -192,7 +205,7 @@ const bgImages = {};       // SMW background sheets, by path
 let anim = null;           // timer for animated backgrounds in the preview
 let stageTiles = [];       // SMW: [[x, y, name]] of the open stage's animated tiles
 let part = null, partImg = null;   // SMW: the open map's moving part (its motion: games.example.json) and its image
-let marksData = { exits: [], pipes: [], nets: [], grinder_line: null };   // the level's doors, pipes, nets and Grinder line (map px; read only here: the Sheets tab edits them)
+let marksData = { exits: [], nets: [], net_doors: [], lines: [] };   // the map's marks, and any the level adds (map px; read only here: the Sheets tab edits them)
 let donuts = [];                   // SMB3: [[x0, x1, y]] where the last build found donut lifts (read only)
 let partSurface = 0;               // ...and the first row of its image with any water, where its surface is at rest
 
@@ -299,6 +312,42 @@ function movingTag(p) {
   const o = partOffset(p);
   return [o === (part.start ?? 0) || part.kind === "still" ? "" : `moving ${o > 0 ? "+" : ""}${o}`, tide].filter(Boolean).join(", ");
 }
+// ---- SMW: the fish or mist drifting in front of the map (cur.front); a scene's "drift": px right of where its picture has it
+// as the scene comes on, or nothing = wherever it has drifted to ----
+let frontImg = null;                 // its panel, clear where nothing is
+async function loadFront(f) {
+  const bg = S.smw.backgrounds[f.id], [x, y, w, h] = bg.frames[0], ph = S.smw.placeholder;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const cc = c.getContext("2d"); cc.drawImage(await bgSheet(bg.sheet), x, y, w, h, 0, 0, w, h);
+  const d = cc.getImageData(0, 0, w, h);
+  for (let i = 0; i < d.data.length; i += 4)
+    if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) d.data[i + 3] = 0;
+  cc.putImageData(d, 0, 0);
+  return c;
+}
+// drawn on a canvas context over a w x h picture of the map from (x, y), as scene p starts it
+function drawFront(c, p, x, y, w, h, z = 1) {
+  if (!frontImg) return;
+  c.save();
+  if (cur.front.adds) c.globalCompositeOperation = "lighter";   // (the mist's colors are added to what's under it)
+  tileAt(c, frontImg, mod(x - ((p && p.drift) || 0), frontImg.width), mod(y, frontImg.height), 0, 0, w, h, z);
+  c.restore();
+}
+function frontForm(p) {
+  $("frontRow").hidden = !frontImg;
+  if (!frontImg) return;
+  const n = cur.front.name;
+  $("frName").textContent = n + " in front";
+  $("frSlider").max = $("frNum").max = frontImg.width - 1;
+  $("frSlider").value = p.drift ?? 0;
+  $("frNum").value = p.drift ?? "";
+  $("frNum").placeholder = "any";
+  $("frAny").disabled = p.drift === undefined;
+  $("frAbout").textContent = p.drift === undefined
+    ? "No set place: as the scene comes on, it's wherever it has drifted to. Move the slider to choose one."
+    : "It starts here each time the scene comes on, then drifts left.";
+}
+
 // ---- a tide: a scene's "tide": [upper, lower], its water rising and falling between them ----
 // On an SMW tide part the limits are offsets of the part's image (within its range: the part's own check); on
 // a floating level (SMB3 3-8) they're the map's y of the water's surface (the game's own range is 305 to 399).
@@ -446,7 +495,8 @@ function renderMaps() {
   if (!S || !$("mapList")) return;
   // (in the words the Live list uses; it also says what the board works out, like night and indoor)
   const tag = p => [p.water !== "none" && p.water, p.ice === true ? "ice" : Array.isArray(p.ice) && p.ice.length ? "ice " + p.ice.map(([a, b]) => `${a}-${b}`).join(" ") : null,
-                    p.outlines === "teal" && "teal outlines", movingTag(p)].filter(Boolean).join(", ");
+                    p.outlines === "teal" && "teal outlines", movingTag(p), p.drift !== undefined && cur.front && `${cur.front.name.toLowerCase()} at ${p.drift}`,
+                    ...new Set(usedHere(p).filter(u => isOff(p, u)).map(u => mapMarks.name(u.kind, u.m).toLowerCase() + " off"))].filter(Boolean).join(", ");
   const levels = listLevels(), mine = cur && levels.find(l => l.maps.includes(cur));
   const several = mine && mine.maps.length > 1;
   sceneList.render($("mapList"), {
@@ -468,22 +518,24 @@ async function open(m) {
   if (!partImg) part = null;
   partSurface = part ? firstRow(partImg) : 0;
   $("movingOnLbl").hidden = !part;
+  frontImg = isSMW() && m.front ? await loadFront(m.front).catch(() => null) : null;
+  $("frontOnLbl").hidden = !frontImg;
+  if (frontImg) $("frontOnLbl").querySelector("span").textContent = m.front.name;
   stageTiles = isSMW() ? await (await fetch("api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
   const cc = c.getContext("2d"); cc.drawImage(img, 0, 0);
   px = cc.getImageData(0, 0, img.width, img.height).data;
   const L = m.level;
-  marksData = { exits: (L?.exits || []).map(e => [...e]), pipes: (L?.pipes || []).map(e => [...e]),
-                nets: (L?.nets || []).map(e => [...e]), grinder_line: L?.grinder_line ? [...L.grinder_line] : null };
+  marksData = Object.fromEntries(mapMarks.KINDS.map(k => [k, [...m.marks[k], ...(L?.[k] || [])]]));
   donuts = [];
   if (L && GAME === "SMB3") fetch("api/donuts?name=" + encodeURIComponent(L.name)).then(r => r.json()).then(d => { if (cur === m) { donuts = d; draw(); markInfo(); } }).catch(() => {});
   // a scene's own settings (after its top), else the level's
   pieces = L ? L.pieces.map(([x, lo, hi, top, o = {}]) => {
-    const { underwater: _u, surface: _s, waterfall: _w, ice: _i, outlines: _o, moving: _m, tide: _t, ...rest } = o;   // (what this page has no controls for goes back as it was)
+    const { underwater: _u, surface: _s, waterfall: _w, ice: _i, outlines: _o, moving: _m, tide: _t, drift: _d, off: _f, ...rest } = o;   // (what this page has no controls for goes back as it was)
     const surface = o.surface ?? L.surface, fall = o.waterfall ?? L.waterfall;
     const water = fall ? "waterfall" : surface != null ? "wading" : (o.underwater ?? L.underwater) ? "underwater" : "none";
     return { x, lo, hi, top: top ?? L.top, water, surface: surface ?? 8, ice: o.ice ?? L.ice ?? (L.slippery ? true : null),
-             outlines: o.outlines ?? L.outlines ?? "black", moving: movingOf(o.moving), tide: tideOf(o.tide), rest };   // (its own enemies, held back and group: kept as they are)
+             outlines: o.outlines ?? L.outlines ?? "black", moving: movingOf(o.moving), tide: tideOf(o.tide), drift: typeof o.drift === "number" ? o.drift : undefined, off: o.off || {}, rest };   // (its own enemies, held back and group: kept as they are)
   }) : [];
   // (an SMW map's sky, background and nudge are its image's, as the server resolved them: m)
   sky = isSMW() ? (m.sky || S.smw.skies[2]).slice() : L ? L.sky.slice() : guessSky();
@@ -537,6 +589,7 @@ function draw() {
   if (!front) drawPart(ctx, mv, 0, 0, z);                  // (behind the stage, over the background)
   ctx.drawImage(img, 0, 0, img.width * z, img.height * z);
   if (front) drawPart(ctx, mv, 0, 0, z);
+  if ($("frontOn").checked) drawFront(ctx, pieces[sel], 0, 0, img.width, img.height, z);
   drawTideLines(z);
   // other levels' scenes on the same map don't exist; "others" means the rest of this level's
   pieces.forEach((p, i) => {
@@ -562,62 +615,47 @@ function draw() {
   preview();
 }
 
-// --- the level's doors, pipes, nets and Grinder line, in map px ---
-const MARK_COLOR = { exits: "#4ade80", pipes: "#2dd4bf", nets: "#fb923c", grinder_line: "#a78bfa", donuts: "#38bdf8" };
-const MARK_H = 32;       // how tall a door or pipe is drawn above its mouth
-const NET_H = 16;        // ...a net's mesh, up from its bottom row
-function floorFor(x, w) {          // the floor (map y) of the scene a door or pipe at x is in: the nearest scene's
-  let best = null, gap = Infinity;
-  for (const p of pieces) {
-    const d = Math.max(p.x - (x + w), x - (p.x + W), 0) + Math.abs(p.x + W / 2 - (x + w / 2)) / 1000;
-    if (d < gap) { gap = d; best = p; }
-  }
-  return best ? best.top + GROUND : img.height / 2;
-}
-function markRect(kind, i) {         // [x, y, w, h] on the map
-  if (kind === "exits" || kind === "pipes") {
-    const m = marksData[kind][i], x = kind === "exits" ? m[1] : m[0], w = kind === "exits" ? m[2] : m[1];
-    return [x, floorFor(x, w) - MARK_H, w, MARK_H];
-  }
-  if (kind === "nets") { const [a, b, y] = marksData.nets[i]; return [a, y - NET_H, b - a, NET_H]; }
-  const [a, b, y] = marksData.grinder_line; return [a, y - 4, b - a, 8];
-}
-function allMarks() {
-  const out = [];
-  for (const kind of ["exits", "pipes", "nets"]) marksData[kind].forEach((_, i) => out.push([kind, i]));
-  if (marksData.grinder_line) out.push(["grinder_line", 0]);
-  return out;
-}
+// --- the map's doors, pipes, nets and lines (marks.js), and those the level adds ---
+const usedHere = p => mapMarks.KINDS
+  .flatMap(kind => marksData[kind].filter(m => mapMarks.usedIn(kind, m, p, marksData.nets)).map(m => ({ kind, m })));
+const isOff = (p, { kind, m }) => (p.off[kind] || []).some(o => String(o) === String(m));
 function drawMarks(z) {
   if (!$("marksOn").checked) return;
   ctx.save();
   for (const [x0, x1, y] of donuts) {            // (found by the build: not editable)
-    ctx.strokeStyle = MARK_COLOR.donuts; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
     ctx.strokeRect(x0 * z + 0.5, y * z + 0.5, (x1 - x0) * z - 1, 16 * z - 1);
   }
-  ctx.setLineDash([]);
-  for (const [kind, i] of allMarks()) {
-    const [x, y, w, h] = markRect(kind, i), c = MARK_COLOR[kind];
-    ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.fillStyle = c + "44";
-    const m = kind === "grinder_line" ? marksData.grinder_line : marksData[kind][i];
-    let ty = y * z - 17;
-    if (kind === "grinder_line") {
-      const yy = m[2] * z;
-      ctx.beginPath(); ctx.moveTo(x * z, yy); ctx.lineTo((x + w) * z, yy); ctx.stroke();
-      ctx.fillStyle = c; ctx.fillRect(x * z - 3, yy - 3, 6, 6); ctx.fillRect((x + w) * z - 3, yy - 3, 6, 6);
-      ty = yy - 22;
-    } else {
-      ctx.fillRect(x * z, y * z, w * z, h * z); ctx.strokeRect(x * z, y * z, w * z, h * z);
-      if (kind === "nets") { ctx.fillStyle = c; ctx.fillRect(x * z, (y + h - 1) * z, w * z, Math.max(2, z)); }
-    }
-    ctx.font = "bold 11px sans-serif";            // (its label, above it, as the Sheets tab draws them)
-    const t = markName(kind, m);
-    ctx.fillStyle = "#000b"; ctx.fillRect(x * z, ty, ctx.measureText(t).width + 6, 16);
-    ctx.fillStyle = c; ctx.fillText(t, x * z + 3, ty + 12);
-  }
   ctx.restore();
+  const p = pieces[sel];
+  mapMarks.draw(ctx, z, mapMarks.KINDS.flatMap(kind => marksData[kind].map(m => (
+    { kind, m, known: true, off: !!p && mapMarks.usedIn(kind, m, p, marksData.nets) && isOff(p, { kind, m }) }))));
 }
-function markName(kind, m) { return kind === "exits" ? (m[0] === "door" ? "Door" : "Pipe exit") : { pipes: "Pipe", nets: "Net", grinder_line: "Grinder line" }[kind]; }
+// what the selected scene uses, each with a box to turn it off (a net's boxes are one: it's one net)
+function exitForm(p) {
+  const here = p ? usedHere(p) : [], nets = here.filter(u => u.kind === "nets");
+  const groups = [...here.filter(u => u.kind !== "nets").map(u => [u]), ...(nets.length ? [nets] : [])];
+  $("exitRow").hidden = !here.length;
+  $("exitInfo").textContent = p && !here.length && mapMarks.KINDS.some(k => marksData[k].length) ? "This scene uses none of them." : "";
+  $("exitList").replaceChildren(...groups.map(group => {
+    const label = document.createElement("label"), box = document.createElement("input"), [{ kind, m }] = group;
+    box.type = "checkbox"; box.checked = !isOff(p, group[0]);
+    box.onchange = () => {
+      const keep = (p.off[kind] || []).filter(o => !group.some(u => String(u.m) === String(o)));
+      p.off = { ...p.off, [kind]: box.checked ? keep : [...keep, ...group.map(u => u.m)] };
+      setDirty(true); draw(); list();
+    };
+    label.append(box, ` ${mapMarks.name(kind, m)}${kind === "exits" ? ` at ${m[1]}` : ""}`);
+    const row = document.createElement("div"); row.className = "row"; row.append(label);
+    return row;
+  }));
+}
+// what a scene has turned off, of what it uses (one moved away from it isn't kept)
+function offOf(p) {
+  const off = {};
+  for (const u of usedHere(p)) if (isOff(p, u)) (off[u.kind] ||= []).push(u.m);
+  return off;
+}
 function markInfo() {
   $("donutInfo").textContent = donuts.length ? `Blue dashed boxes: ${donuts.length} donut lifts the build found here, from the tiles (read only; Games > donut tiles).` : "";
 }
@@ -723,6 +761,7 @@ function smwPreview(p) {
     if (part && part.layer === "front") drawPart(pctx, mv, -p.x, -p.top);      // (in front of the stage, as built; the hero is over it)
     const hx = Math.max(p.lo, Math.min(p.hi, +$("heroX").value));
     if (hero) pctx.drawImage(hero, hx, GROUND - hero.height);
+    drawFront(pctx, p, p.x, p.top, W, H);                    // (over him too)
     marks(p);
   };
   paint();
@@ -759,6 +798,7 @@ function list() {
 // the selected scene's own settings, in the checkboxes
 function flags() {
   const p = pieces[sel];
+  exitForm(p);
   $("sceneFlags").style.display = p ? "" : "none";
   if (!p) return;
   $("selNo").textContent = sel + 1;
@@ -771,6 +811,7 @@ function flags() {
   $("outlineRow").style.display = GAME === "SMB3" ? "" : "none";
   $("outlines").value = p.outlines || "black";
   movingForm(p);
+  frontForm(p);
   $("waterRow").hidden = !floatingLevel();
   if (floatingLevel()) tideForm(["wtTide", "wtUp", "wtLow"], p);
 }
@@ -876,7 +917,7 @@ function addAt(mx, my, free) {
   const p = { x: tileX(mx - W / 2), top: Math.max(0, Math.min(img.height - H, Math.round(my - GROUND))), lo: 0, hi: 48,
               water: like.water || "none", surface: like.surface ?? 8,
               ice: pieces.length ? like.ice ?? null : (cur.slippery ? true : null),
-              outlines: like.outlines || "black", moving: like.moving, tide: like.tide && [...like.tide] };
+              outlines: like.outlines || "black", moving: like.moving, tide: like.tide && [...like.tide], drift: like.drift, off: {} };
   if ($("snap").checked && !free) snap(p);
   pieces.push(p); sel = pieces.length - 1; setDirty(true); draw(); list();
 }
@@ -931,7 +972,11 @@ $("iceSpans").onchange = () => {
   p.ice = spans.length ? spans : null; sceneChanged();
 };
 $("outlines").onchange = () => { if (!pieces[sel]) return; pieces[sel].outlines = $("outlines").value; sceneChanged(); };
-$("movingOn").onchange = draw;
+$("movingOn").onchange = $("frontOn").onchange = draw;
+const driftTo = v => { const p = pieces[sel]; if (!p || !frontImg) return; p.drift = v === undefined ? undefined : mod(Math.round(+v), frontImg.width); setDirty(true); draw(); list(); };
+$("frSlider").oninput = () => driftTo($("frSlider").value);
+$("frNum").onchange = () => driftTo($("frNum").value === "" ? undefined : $("frNum").value);
+$("frAny").onclick = () => driftTo(undefined);
 $("mvShow").onchange = () => {
   const p = pieces[sel]; if (!p || !part) return;
   if ($("mvShow").checked) { p.moving = p.kept; delete p.kept; } else { p.kept = p.moving; p.moving = false; }
@@ -963,7 +1008,7 @@ async function save() {
   if (!cur) return;
   if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
   const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky,
-                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, moving: p.moving, tide: p.tide, ...p.rest }]) };
+                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, moving: p.moving, tide: p.tide, drift: p.drift, off: offOf(p), ...p.rest }]) };
   const r = await (await fetch("api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }
   setDirty(false);

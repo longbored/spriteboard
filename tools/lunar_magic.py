@@ -16,8 +16,9 @@ The exports are whole levels as the game draws them, stage over background,
 without sprites. Their colors are the SNES's 5-bit ones stretched to 0-255
 (206 where the ripped sheets have 200), so both are compared on their top 5 bits.
 A stage whose background isn't one of the sheet's panels (some castles and
-sub-areas draw theirs on the stage's own layer) gets no "background" here and
-keeps smw.py's guess.
+sub-areas draw theirs on the stage's own layer) gets no "background" here.
+Those in smw_levels.json now were filled in from the level headers in SMWDisX, so running this
+again loses them.
 """
 
 import json

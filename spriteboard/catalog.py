@@ -24,6 +24,7 @@ from .sheets import (
 from .sprites import Sprite
 
 GAMES = ("SMB1", "SMB3", "SMW")
+SIDES = ("away", "towards")  # of a net: ours, his back to us; and behind it, facing us
 VARIANTS = ("underground", "castle")  # an enemy's frames again in those levels' colors
 
 
@@ -173,6 +174,11 @@ class Catalog:
             run=many("run"),
             swim=many("swim"),
             pipe=one("pipe"),
+            climb={s: many(f"climbing_{s}") for s in SIDES if f.get(f"climbing_{s}")},
+            climb_punch={
+                s: one(f"climbing_punch_{s}") for s in SIDES if f.get(f"climbing_punch_{s}")
+            },
+            climb_turn=many("climbing_door_turn"),
             walk_frame_time=spec.get("walk_frame_time", 0.1),
             speed=spec.get("speed", 7.0),
         )

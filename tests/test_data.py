@@ -63,7 +63,7 @@ def test_every_level_is_in_the_catalog_with_its_map():
     for level in THEME["levels"]:
         game = level.get("game", "SMB1")
         assert level["sheet"] in SHEETS, level["name"]
-        assert CATALOG.levels[level["level"]][0] == game, level["name"]
+        assert CATALOG.levels[CATALOG.level_id(level)][0] == game, level["name"]
 
 
 def test_every_scene_has_been_built():

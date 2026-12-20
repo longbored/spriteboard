@@ -65,10 +65,10 @@ _STILL_NAMES = [
         "Rocks and clouds (green)",
     ],
     ["Mountains (green)", "Mountains (tan)", "Hills (rounded)", "Cloud banks"],
-    ["Castle wall (blue)", "Castle wall (gray)", "Castle wall (olive)", "Castle windows (dark)"],
+    ["Castle wall (blue)", "Castle wall (gray)", "Castle wall (olive)", "Ship's planks"],
     ["Mesh (light)", "Mesh (blue)", "Floating bricks", None],
-    ["Silhouettes (dark)", "Silhouettes (red)", "Rubble", "Cloud strips (dark)"],
-    ["Cloud strips (purple)", "Water", "Stars (layer 3 fish)", None],
+    ["Cave rocks (gray)", "Cave rocks (brown)", "Castle windows", "Mist (dark)"],
+    ["Mist (purple)", "Water", "Fish", None],
 ]
 _ANIM_NAMES = [
     "Crystals (purple)",
@@ -92,10 +92,26 @@ _ANIM_NAMES = [
 ]
 
 
+# The game draws these at half brightness in five rooms (level mode $0C, whose color math averages
+# layer 2 with black: LevCGADSUBtable), though not the sky through their windows.
+HALF_BRIGHT = ["A6", "A8", "A10", "S53"]
+# These stay put on the screen as it goes up a tall room, with this row at the top of it.
+SCREEN_ROWS = {"S70": 192, "S71": 192, "S72": 192}
+
+
 def backgrounds():
-    """{id: {"name", "sheet", "frames": [[x, y, w, h], ...], "fps"}}, and "under": [x, y, w, h]
-    for one whose frames are drawn over another panel (panel() puts them together)."""
-    return _backgrounds()
+    """{id: {"name", "sheet", "frames": [[x, y, w, h], ...], "fps"}}. Some have "under": [x, y, w, h],
+    another panel its frames are drawn over; "half": drawn at half brightness (panel() does both);
+    or "row": the row at the top of the screen in a tall place, wherever that is (window())."""
+    out = _backgrounds()
+    for i in HALF_BRIGHT:
+        out[i + "h"] = {**out[i], "name": out[i]["name"] + ", half bright", "half": True}
+    for i, row in SCREEN_ROWS.items():
+        out[i]["row"] = row
+    # a bit of a panel with nothing on it
+    x, y = _COLS[0], _STILL_ROWS[0]
+    out["none"] = {"name": "None", "sheet": STILL, "frames": [[x, y, 16, 16]], "fps": 0}
+    return out
 
 
 def _backgrounds():
@@ -137,6 +153,9 @@ def panel(img, bg, frame):
         ux, uy, _uw, _uh = bg["under"]
         a, under = np.asarray(out), np.asarray(img.crop((ux, uy, ux + w, uy + h)).convert("RGB"))
         out = Image.fromarray(np.where((a == PLACEHOLDER).all(2, keepdims=True), under, a))
+    if bg.get("half"):
+        a = np.asarray(out)
+        out = Image.fromarray(np.where((a == PLACEHOLDER).all(2, keepdims=True), a, a // 2))
     return out
 
 
@@ -251,7 +270,8 @@ def window(level, x, top, bg, span=None):
         y0, tall = span
         cam = max(y0, min(y0 + tall - TV_H, top + 16 - TV_H // 2))
         off = (2 * (cam - y0) * (h - TV_H) + (tall - TV_H)) // (2 * (tall - TV_H))
-        return [(x + dx) % w, (max(0, min(h - TV_H, off)) + top - cam + dy) % h]
+        off = bg.get("row", max(0, min(h - TV_H, off)))
+        return [(x + dx) % w, (off + top - cam + dy) % h]
     y0 = LEVELS.get(level.get("sheet"), {}).get("bg_y", 0)
     return [(x + dx) % w, (top - y0 + dy) % h]
 
@@ -493,6 +513,33 @@ FISH_DRIFT = 15.0
 
 def fish_layer(sheet):
     return (LEVELS.get(sheet, {}).get("level") or "").upper() in FISH_LEVELS
+
+
+# The Sunken Ghost Ship's deck has mist drifting over everything, as the fish do. It's added to the
+# colors under it (level mode $0E), so they show through.
+MIST_LEVELS = {"018"}
+MIST = "S80"
+
+
+def mist_layer(sheet):
+    return (LEVELS.get(sheet, {}).get("level") or "").upper() in MIST_LEVELS
+
+
+def front_layer(sheet):
+    """What drifts in front of everything on a map: {"id": its panel, "adds": whether its colors are
+    added to what's under it}, or None."""
+    if mist_layer(sheet):
+        return {"id": MIST, "adds": True}
+    return {"id": FISH, "adds": False} if fish_layer(sheet) else None
+
+
+# The half-bright rooms (level mode $0C): the first of Donut, Valley, the second of Vanilla and Forest
+# Ghost House, and the Sunken Ghost Ship's hold. Their ghosts are see-through too.
+SEE_THROUGH_LEVELS = {"004", "114", "1EA", "1FA", "0F8"}
+
+
+def see_through(sheet):
+    return (LEVELS.get(sheet, {}).get("level") or "").upper() in SEE_THROUGH_LEVELS
 
 
 REX_LEVELS = (

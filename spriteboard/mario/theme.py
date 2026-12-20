@@ -4,6 +4,7 @@ left)."""
 
 import json
 import logging
+from collections import Counter
 from typing import NamedTuple
 
 from PIL import Image
@@ -12,12 +13,12 @@ from .. import font
 from ..catalog import VARIANTS, Catalog, game_of
 from ..panel import LEAST_H, LEAST_W
 from ..scene import ABOVE, WIDER, H, W
-from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme
+from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme, recolor
 from ..sprites import Sprite
 from .common import FEET, HERO_W
 from .enemies import enemy_class
 from .games import local_overrides, repo_overrides, tuning, use_overrides
-from .levels import FILLER, LevelCatalog, rows_above
+from .levels import FILLER, LevelCatalog, known_marks, rows_above
 from .stage import Level, Stage
 from .tiles import scene_art, water_band
 
@@ -75,6 +76,19 @@ def recolored(frames, old, new):
     return {k: [one(s) for s in v] if isinstance(v, list) else one(v) for k, v in frames.items()}
 
 
+def in_colors_of(scene, x, y, steps):
+    """Pictures of something a scene shows the first of at (x, y), in the scene's colors (a
+    swivel door's frame is its castle's)."""
+    first, seen = steps[0].image, {}
+    for px in range(max(x, 0), min(x + first.width, scene.width)):
+        for py in range(max(y, 0), min(y + first.height, scene.height)):
+            was, now = first.getpixel((px - x, py - y)), scene.getpixel((px, py))
+            if was[3] and now[3] and any(was[:3]):
+                seen.setdefault(was[:3], Counter())[now[:3]] += 1
+    pairs = [(was, now.most_common(1)[0][0]) for was, now in seen.items()]
+    return [Sprite.from_image(recolor(s.image, pairs)) for s in steps]
+
+
 def upside_down(sprites):
     return [Sprite.from_image(s.image.transpose(Image.FLIP_TOP_BOTTOM)) for s in sprites]
 
@@ -93,8 +107,8 @@ class Theme:
 
         self._load_extras(data)
         self._load_enemies()
-        self._load_levels(data, theme_file.parent / SCENES_FILE, games)
         self._load_casts(cast, theme_file.parent / "characters.json")
+        self._load_levels(data, theme_file.parent / SCENES_FILE, games)
 
         self.shuffle = data.get("order", "shuffle") == "shuffle"
         self.piece_seconds = data.get("piece_minutes", 3) * 60
@@ -174,6 +188,8 @@ class Theme:
         self.splashes = self._by_game("splash", self._steps)
         self.sprays = self._by_game("spray", self._steps)
         self.puffs = self._by_game("puff", self._steps)
+        self.ghost_doors = self._by_game("ghost_door", self._cells)
+        self.net_doors = self._by_game("net_door", self._cells)
         self.water_bands = self._by_game(
             "floating_water", lambda spec: water_band(spec, self.catalog.source(spec))
         )
@@ -190,6 +206,9 @@ class Theme:
 
     def _one_frame(self, spec):
         return self._cell(spec, spec["frame"])
+
+    def _cells(self, spec):
+        return [self._cell(spec, f) for f in spec["frames"]]
 
     def _steps(self, spec):
         return [
@@ -281,6 +300,7 @@ class Theme:
         if games:
             levels = [lv for lv in levels if lv.get("game", "SMB1") in games] or levels
         art = self._built_scenes(scenes_file)
+        self.known_marks = known_marks()
         self.levels = []
         for level in levels:
             stages = [self._stage(level, piece, art) for piece in level["pieces"]]
@@ -326,6 +346,11 @@ class Theme:
             indoor_colors=level.get("indoor", "underground"),
         )
 
+    def _marks(self, level, opts, kind):
+        """The map's, and any the level adds, less those the scene turns off."""
+        marks = [*self.known_marks.get(level["sheet"], {}).get(kind, ()), *level.get(kind, ())]
+        return [m for m in marks if m not in opts.get("off", {}).get(kind, ())]
+
     def _stage(self, level, piece, built):
         """piece: [x, walk from, walk to, (top, (its own settings))]."""
         x, lo, hi, *row = piece
@@ -358,6 +383,7 @@ class Theme:
             ice = True
         floating, tide = bool(level.get("floating")), opts.get("tide")
         hi, floor_end = self._floor(lo, hi, art.get("floor"))
+        exits, nets, lines = (self._marks(level, opts, kind) for kind in ("exits", "nets", "lines"))
         stage = Stage(
             level_name=level.get("name", ""),
             x=x,
@@ -371,6 +397,9 @@ class Theme:
             steps=art.get("steps"),
             overlay=art.get("overlay"),
             drift=art.get("drift"),
+            drift_adds=art.get("drift_adds", False),
+            drift_start=opts.get("drift"),
+            see_through=art.get("see_through", False),
             indoor=indoor,
             night=night,
             dark=art.get("dark", False),
@@ -387,10 +416,18 @@ class Theme:
             ice=ice if ice is True else [tuple(s) for s in ice] if ice else None,
             belt=around["belt"] or 0,
             donuts=art.get("donuts", []),
-            pipes=level.get("pipes", []),
-            exits=level.get("exits", []),
-            nets=level.get("nets", []),
-            grinder_line=level.get("grinder_line"),
+            pipes=[[x, y] for kind, x, y in exits if kind == "boss_pipe"],
+            exits=[e for e in exits if e[0] != "boss_pipe"],
+            # (its picture stays when a scene has it turned off)
+            ghost_doors=[
+                [x, y] for k, x, y in self._marks(level, {}, "exits") if k == "ghost_door"
+            ],
+            nets=nets,
+            net_doors=[
+                (door_x + 4 - x, door_y + 4 - top + ABOVE)
+                for door_x, door_y in self._marks(level, opts, "net_doors")
+            ],
+            lines=lines,
             group=facts["group"],
             adds={**level.get("enemies", {}), **opts.get("enemies", {})},
             held=[*level.get("no_enemies", ()), *opts.get("no_enemies", ())],
@@ -404,6 +441,25 @@ class Theme:
             None if floating else stage.seabed,
             wading=stage.wading,
         )
+        return self._all_net(stage, level.get("game", "SMB1")) if stage.climb else stage
+
+    def _all_net(self, stage, game):
+        """A scene with no floor, only net: what climbs comes there, and only whoever has the
+        frames for it. None if nobody does."""
+        if not any(look.climb for look in self.cast_of(game)):
+            self.missing["scenes"].append(f"{stage.level_name} at {stage.x}, {stage.top}")
+            return None
+        climbers = {k for k, e in self.enemy_kinds.items() if e.cls.on_net}
+        own = {k: w for k, w in stage.enemies.items() if k in climbers}
+        stage.enemies = own or dict.fromkeys(
+            [k for k in climbers if self.catalog[k].game == game], 1
+        )
+        steps = self.net_doors.get(game)
+        stage.net_doors = [
+            (x, y, in_colors_of(stage.image.image, x, y, steps))
+            for x, y in stage.net_doors
+            if steps
+        ]
         return stage
 
     def _off_the_map(self, level, x, top, sky):
@@ -475,17 +531,23 @@ class Theme:
             wanted.pop(kind, None)
         if not wanted and not group and "enemies" not in level:
             wanted = {"smb1_goomba": 1}
-        return self._here(wanted, game)
+        return self._here(wanted, game, sea)
 
-    def _here(self, wanted, game):
-        """This mix less what isn't here; if none is, whoever's on foot from the same game, else any
-        game, else whatever's here."""
+    def _here(self, wanted, game, sea=None):
+        """This mix less what isn't here; if none is, what swims in the same game under water (sea),
+        else whoever's on foot from it, else from any game, else whatever's here."""
         here = {k: w for k, w in wanted.items() if k in self.enemy_kinds}
         if here or not self.enemy_kinds:
             return here
         same = [k for k in self.enemy_kinds if self.catalog[k].game == game]
+        swimmers = [k for k in same if self._swims(k)] if sea else []
         return dict.fromkeys(
-            self._on_foot(same) or self._on_foot(self.enemy_kinds) or same or self.enemy_kinds, 1
+            swimmers
+            or self._on_foot(same)
+            or self._on_foot(self.enemy_kinds)
+            or same
+            or self.enemy_kinds,
+            1,
         )
 
     def _on_foot(self, kinds):

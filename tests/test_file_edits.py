@@ -245,3 +245,30 @@ def test_a_sprite_needs_a_name_after_its_game():
     spec = {"sheet": "smw/enemies/rex-blargg-dino-rhino", "size": [16, 16], "frames": {}}
     with pytest.raises(ValueError, match="after smw_"):
         sprites._check("enemy", "smw_", spec)
+
+
+def test_a_scenes_mist_is_placed_and_let_go(repo):
+    def ship():
+        theme = json.loads(scenes.THEME.read_text())
+        return next(lv for lv in theme["levels"] if lv["name"] == "SMW Sunken Ghost Ship (1/3)")
+
+    def save(drift):
+        page = as_the_page_sends_it(ship())
+        page["pieces"][0][4]["drift"] = drift
+        assert scenes.save(page)["ok"]
+        return ship()["pieces"][0]
+
+    assert save(600)[-1] == {"drift": 88}  # (it repeats every 512 px)
+    assert save(0)[-1] == {"drift": 0}
+    assert not isinstance(save(None)[-1], dict)
+
+
+def test_only_a_map_with_something_in_front_keeps_its_place(repo):
+    theme = json.loads(scenes.THEME.read_text())
+    level = next(lv for lv in theme["levels"] if lv["name"] == "SMW Donut Plains 1")
+    page = as_the_page_sends_it(level)
+    page["pieces"][0][4]["drift"] = 40
+    scenes.save(page)
+    after = json.loads(scenes.THEME.read_text())["levels"]
+    level = next(lv for lv in after if lv["name"] == "SMW Donut Plains 1")
+    assert '"drift"' not in json.dumps(level)

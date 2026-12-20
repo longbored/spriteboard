@@ -20,7 +20,9 @@ says which tiles each is made of. SMB1's are in the [quick start](../README.md#q
 - [Enemies](https://www.spriters-resource.com/nes/supermariobros3/asset/25685/)
 - [Stage Tiles](https://www.spriters-resource.com/nes/supermariobros3/asset/81122/)
 
-Their level maps are only for changing the scenes, and for the few with a tile that isn't on the tileset.
+Their level maps are only for changing the scenes, and for the few with a tile that isn't on the tileset. Get SMB3's
+from [Super Mario Bros 3 Level Maps](https://longboredsurfer.com/blog/super-mario-bros-3-level-maps), not The Spriters Resource:
+it's one zip with every map the scenes were picked on. Unzip it into `spriteboard/sprites/`, and they're all found.
 
 **SMW** takes its level maps too, as its scenes are put together on your computer. The least is a level's map, Mario's sheet, and the
 Goomba and Bob-omb sheet.
@@ -52,13 +54,13 @@ The board knows each sheet by an ID, like `smw/characters/mario`. There are two 
 
 Then, if you added level maps, [build the scenes](BUILDING.md).
 
-## If the site has a new version of a map
+## If a map is another version
 
-It has redrawn SMB3's Worlds 1 and 2, and 3-1, with other sizes and colors than the ones these scenes were
-picked on. The board tells by the size and the sky's color. It keeps the scenes the repo has, and doesn't cut or build any
-from that map.
+Some of SMB3's maps on The Spriters Resource, like those of Worlds 1 and 2, have other sizes or colors than the ones
+these scenes were picked on. The board tells by the size and the sky's color. It keeps the scenes the repo has, and
+doesn't cut or build any from that map. With the zip's maps there too, it uses those.
 
-The gray on the rest of SMB3's maps is where there's no room. A taller panel shows the sky there.
+The gray on SMB3's maps is where there's no room. A taller panel shows the sky there.
 
 ## A sheet laid out another way
 

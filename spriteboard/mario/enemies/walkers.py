@@ -113,10 +113,14 @@ class Walker(Enemy):
         speed = cls.setting_in(frames, scene.tune, "speed") * (
             scene.tune.WATER_PACE if scene.enemies_wet else 1
         )
-        gap = hero.takeoff_gap(h, ew, speed)
+        belt = hero.belt
+
+        def pace(side):
+            """(a conveyor belt carries it on from one side)"""
+            return speed + abs(belt) if side * belt < 0 else speed
 
         def takeoff(side):
-            return gap + (ew if side < 0 else 16)
+            return hero.takeoff_gap(h, ew, pace(side)) + (ew if side < 0 else 16)
 
         sides = [(-1, hx + ew), (1, W - hx)]  # (side, left edges apart at spawn)
         # only from a side with floor: the other's a drop
@@ -163,7 +167,7 @@ class Walker(Enemy):
             if hero.state == "idle":
                 hero.timer = max(hero.timer, 0.5)  # he waits for it, not wandering off
             side, dist = (1, W - hx) if edge < 0 else (-1, hx + ew)
-        lead = hero.contact_time(h) + (dist - takeoff(side)) / speed
+        lead = hero.contact_time(h) + (dist - takeoff(side)) / pace(side)
         if left > lead:
             return None
         x, d = (-float(ew), 1) if side < 0 else (float(W), -1)  # all of it off the side

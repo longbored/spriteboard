@@ -23,7 +23,9 @@ from spriteboard.mario.levels import (
     SMW_SKY,
     LevelCatalog,
     image_size,
+    known_marks,
 )
+from spriteboard.mario.stage import EXITS
 from studio.tabs.files import (
     THEME,
     dump,
@@ -164,6 +166,7 @@ def areas_state(sheet):
         "mismatch": bool(size and have.get("size") and tuple(have["size"]) != size),
         "levels": mario_levels(sheet, cat),
         "catalog": catalog_state(game, cat),
+        "known": {**level_marks({}), **known_marks().get(sheet, {})},
     }
     if game == "SMW":
         info = smw.LEVELS.get(sheet, {})
@@ -172,6 +175,7 @@ def areas_state(sheet):
             "skies": smw.SKIES,
             "placeholder": smw.PLACEHOLDER,
             "bg_y": info.get("bg_y", 0),
+            "front": smw.front_layer(sheet),
         }
         out["map"] = map_facts(sheet, cat)
     return out
@@ -489,48 +493,35 @@ def sheet_levels(cat=None):
 
 
 # A level's marks on its map (the whole level's, in map px; the scene's x is taken off in Stage):
-#   exits        [[kind, x, width], ...]  kind "door" or "pipe"; x the left of its mouth; at the floor
-#   pipes        [[x, width], ...]        Wendy's and Lemmy's pipes
-#   nets         [[x0, x1, y], ...]       fences to climb; y the mesh's bottom row
-#   grinder_line [x0, x1, y]              the line a Grinder rides
-EXIT_KINDS = ("door", "pipe")
+# added to the map's own (marks.json):
+#   exits     [[kind, x, y], ...]      doors and pipes: kind one of EXITS; its left, and the floor
+#                                      he leaves from
+#   nets      [[x0, x1, y, tall], ...] fences to climb; y the mesh's bottom row
+#   net_doors [[x, y], ...]            the swivel doors in them, each one's top left
+#   lines     [[x0, x1, y], ...]       guides a Grinder or Fuzzy rides
+MARK_KEYS = ("exits", "nets", "net_doors", "lines")
 
 
 def clean_marks(marks):
-    """The page's marks as mario.json keeps them: {"exits": [...], "pipes": [...], "nets": [...],
-    "grinder_line": [x0, x1, y] or None}, whole numbers, a key only for the ones that were sent."""
-    out = {}
-    if "exits" in marks:
-        out["exits"] = []
-        for kind, x, w in marks["exits"]:
-            if kind not in EXIT_KINDS:
-                raise ValueError(f"an exit is a door or a pipe, not {kind!r}")
-            out["exits"].append([kind, int(x), max(1, int(w))])
-    if "pipes" in marks:
-        out["pipes"] = [[int(x), max(1, int(w))] for x, w in marks["pipes"]]
-    if "nets" in marks:
-        out["nets"] = [
-            [min(int(a), int(b)), max(int(a), int(b)), int(y)] for a, b, y in marks["nets"]
-        ]
-    if "grinder_line" in marks:
-        line = marks["grinder_line"]
-        out["grinder_line"] = None
-        if line:
-            a, b, y = (int(v) for v in line)
-            out["grinder_line"] = [min(a, b), max(a, b), y]
+    """The page's marks as mario.json keeps them, whole numbers, a key only for the ones that were
+    sent."""
+    out = {key: [] for key in MARK_KEYS if key in marks}
+    for kind, x, y in marks.get("exits", ()):
+        if kind not in EXITS:
+            raise ValueError(f"an exit is a door or a pipe, not {kind!r}")
+        out["exits"].append([kind, int(x), int(y)])
+    for a, b, y, tall in marks.get("nets", ()):
+        a, b = sorted((int(a), int(b)))
+        out["nets"].append([a, b, int(y), max(1, int(tall))])
+    for x, y in marks.get("net_doors", ()):
+        out["net_doors"].append([int(x), int(y)])
+    for a, b, y in marks.get("lines", ()):
+        out["lines"].append([*sorted((int(a), int(b))), int(y)])
     return out
 
 
-MARK_KEYS = ("exits", "pipes", "nets", "grinder_line")
-
-
 def level_marks(level):
-    return {
-        "exits": level.get("exits", []),
-        "pipes": level.get("pipes", []),
-        "nets": level.get("nets", []),
-        "grinder_line": level.get("grinder_line"),
-    }
+    return {key: level.get(key, []) for key in MARK_KEYS}
 
 
 def _member_text(key, value):

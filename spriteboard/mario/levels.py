@@ -14,6 +14,8 @@ log = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "games.example.json"
 LOCAL = ROOT / "games.json"
+# every door, pipe, net and line on the maps: tools/find_marks.py writes it
+KNOWN_MARKS = ROOT / "spriteboard" / "sprites" / "marks.json"
 
 DETAILS = ("name", "images", "page")
 
@@ -30,6 +32,15 @@ FILLER = (52, 52, 52)
 SMW_SKY = [0, 96, 184]
 
 
+def known_marks():
+    """{map: {"exits", "nets", "net_doors", "lines": [...]}}, as docs/DATA.md has them; a map
+    has the ones it has any of."""
+    if not KNOWN_MARKS.exists():
+        return {}
+    data = json.loads(KNOWN_MARKS.read_text())
+    return {sheet: found for sheet, found in data.items() if sheet != "_comment"}
+
+
 def _merge(example, local):
     """The two files' "games" as one: {game: {"name", "images", "page", "groups": {id: group},
     "worlds": [world], "sheets"}}. Yours over the example's: a game's name, images and page; a
@@ -39,7 +50,7 @@ def _merge(example, local):
     for source, data in (("repo", example), ("mine", local)):
         for game, spec in data.get("games", {}).items():
             have = games.setdefault(game, {"groups": {}, "worlds": [], "sheets": {}})
-            have.update({k: spec[k] for k in DETAILS if spec.get(k)})
+            have.update({k: spec[k] for k in (*DETAILS, "maps_page") if spec.get(k)})
             # a sheet's keys one by one: yours replace the example's areas
             for sid, sheet in spec.get("sheets", {}).items():
                 old = have["sheets"].get(sid, {})
@@ -181,7 +192,7 @@ class LevelCatalog:
 
     def redrawn(self, level):
         """Whether the map here isn't the one its scenes were picked on: The Spriters Resource
-        gets new versions of some, of other sizes and colors. Nothing's cut or built from it."""
+        has some in other sizes and colors. Nothing's cut or built from it."""
         sheet = level["sheet"]
         if sheet not in self._redrawn:
             size, now = (self.sheets.get(sheet) or {}).get("size"), self.size_of(sheet)

@@ -26,9 +26,38 @@ SMB3. The panel is a quarter as wide as the game's screen, so everything is slow
 - **Across:** 7/30 of the game's speed. Mario walks at 17.5 px/s in SMW, where the game has 75.
 - **Up and down:** 0.695 of it, with gravity to match. Slowed as much as across, jumps would hang in the air.
 - **Heights:** the game's if they fit. If not, as high as keeps half of the thing on the panel.
+- **Thwomps:** the game's full speed, both ways, and its 24 frames of the screen shaking.
 - **Animation:** the game's rate, but no quicker than the panel's 20 frames a second.
 
 [DEVELOPING.md](DEVELOPING.md#tuning-a-game) has how to convert a number.
+
+## On a net
+
+Where a scene is net from edge to edge there's no floor: he climbs, and only net Koopas come.
+
+- He's on our side of it or behind it, and only what's on his own side can touch him.
+- He stomps a Koopa on his own side by having his feet at its head: 3 to 15 px below its top and up to 12 px off to either
+  side, as long as he isn't climbing up. He needn't jump, he doesn't bounce, and it drops straight off.
+- His punch goes through the net and knocks off a Koopa on the other side. It reaches up to 24 px one way and 8 px the other,
+  going by his side of the net, and the Koopa can be 15 px lower than him or 22 px higher.
+- Any punch within 12 px of the middle of a swivel door swings it, whether or not it hits a Koopa, and he goes round with it
+  to the other side (half a second, as in the game). He may do it to get behind a Koopa on his own side, or for no reason.
+- He comes and goes by any side the net goes on past.
+
+Where a net goes right across behind a floor, low enough to reach from it (Iggy's Castle x=1424), he gets on it now and then,
+or as a net Koopa comes. He punches those behind it and, where the display is tall enough to be at its head, stomps one in
+front. Only net Koopas come while he's up there: he gets down for anything else, and for the minute.
+
+## On a conveyor belt
+
+SMB3's belt adds 1 px a frame to Mario's own walk. Here it carries enemies too, which it mostly doesn't in the game:
+
+| On it | In the game | Here |
+|---|---|---|
+| Walking with the belt | Dry Bones go 25% faster, nothing else does | All go faster by the belt's speed |
+| Walking against it | As fast as ever. Dry Bones' feet step twice as fast | The same, and all their feet do |
+| Lying on it (a shell, a heap of bones) | Stays put | Carried along, till it's up against him |
+| A kicked shell | The belt makes no difference | The same |
 
 ## Bigger displays
 

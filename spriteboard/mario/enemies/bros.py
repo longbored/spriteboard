@@ -928,7 +928,6 @@ class BusterBeetle(Thrower):
         self.state, self.vy, self.flips, self.still, self.speed = "fall", 0.0, True, False, None
 
 
-HEAD_OVER = 3  # px a Ptooie's head comes down over its leaves (over the tip in their middle)
 # its ball's height over its head, drawn this much of the game's (up to 120 px)
 BALL_SHOWN = 0.3
 
@@ -945,8 +944,8 @@ class Ptooie(Thrower):
         Frames("ball", "the spike ball it blows, spinning", need=True, many=True),
     )
     DIFFERS = (
-        "Its head is drawn 3 px down over its leaves, and its ball goes up 0.3 as high as the "
-        "game's (so a short blow shows, and a big one goes off the top).",
+        "Its ball goes up 0.3 as high as the game's. A 64x32 panel ends just over its head, so only a "
+        "taller one shows it.",
         "Its pacing is kept to its own bit of the panel (from its side to `roam` px past where it "
         "stopped, and clear of him): it turns back there too, as the game's does at a wall.",
     )
@@ -974,7 +973,7 @@ class Ptooie(Thrower):
         self.entropy = random.randrange(256)  # (the game's Entropy_BySlot)
         leaves = self.frame.image.getbbox() or (0, 0, 0, self.frame.h)
         self.below = self.frame.h - leaves[3]
-        self.height = leaves[3] - leaves[1] + self.frames["head"][0].h - HEAD_OVER
+        self.height = leaves[3] - leaves[1] + self.frames["head"][0].h
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):

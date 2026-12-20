@@ -61,6 +61,15 @@ def pages():
     return {**FALLBACK_PAGES, **found}
 
 
+def maps_pages():
+    """{game: where its level maps are}, for a game whose maps aren't got from its page."""
+    try:
+        games = LevelCatalog().games
+    except (OSError, ValueError):
+        return {}
+    return {g: spec["maps_page"] for g, spec in games.items() if spec.get("maps_page")}
+
+
 def sheets_in(obj):
     """Every sheet ID named anywhere in this bit of JSON."""
     if isinstance(obj, dict):
@@ -139,7 +148,7 @@ def unlocks(uses):
 
 
 def status(u, show_all):
-    page = pages()
+    page, maps = pages(), maps_pages()
     have = {"level": False, "hero": False, "enemy": False}
     for game in GAMES:
         heroes = [n for n, s in u.heroes.items() if game_of(s) == game]
@@ -157,6 +166,8 @@ def status(u, show_all):
         )
         present = [s for s in sheets if find_sheet(s)]
         print(f"{game}  {page.get(game, '')}")
+        if game in maps:
+            print(f"  its level maps: {maps[game]}")
         print(
             f"  {len(present)} of {len(sheets)} sheets: {h}/{len(heroes)} heroes, {e}/{len(enemies)} enemies, "
             f"{lv}/{len(levels)} levels"

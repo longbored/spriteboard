@@ -31,11 +31,8 @@ Each is a level's map with the scenes picked from it:
 | `underwater`, `night`, `slippery` | Facts about every scene in it |
 | `indoor` | Which colors its indoor scenes' enemies come in: `"castle"`, else underground |
 | `outlines` | `"teal"` for SMB3's dark areas, where a black outline wouldn't show |
-| `exits` | Doors and pipes he can leave by: `[kind, x, width]` |
-| `pipes` | Pipes something comes up out of: `[x, width]` |
-| `nets` | Fences net Koopas climb: `[x0, x1, y of the bottom row]` |
+| `exits`, `nets`, `net_doors`, `lines` | Any added to the map's own, as [marks.json](#marksjson-doors-pipes-nets-and-lines) has them |
 | `floating` | `true` for SMB3's 3-8, where the water rises and falls |
-| `grinder_line` | What a Grinder or Fuzzy runs along: `[x0, x1, y]` |
 | `erase` | Map boxes, `[x0, y0, x1, y1]`, whose black pixels become sky, for things a 32-row window cuts in half (a palm's trunk) |
 
 A scene in `pieces` is `[x, walk_from, walk_to]`, then optionally its own `top`, then optionally its own settings:
@@ -53,9 +50,11 @@ drop. The settings are the ones that differ from the level's:
 | `surface` | The panel row the water starts at: he wades |
 | `waterfall` | `true`: in the falls |
 | `ice` | `true`, or the slippery stretches of the panel: `[[32, 64]]` |
-| `belt` | A conveyor belt: `-1` left, `1` right |
+| `belt` | A conveyor belt: `-1` left, `1` right. It [carries what's on it](BEHAVIOR.md#on-a-conveyor-belt) |
 | `moving` | Where a [moving part](#moving-parts) is (a number), or `false` to leave it out |
 | `tide` | `[upper, lower]`: limits its water rises and falls between |
+| `drift` | Where the fish or mist drifting in front is as the scene comes on: px right of where the Sheets tab draws it. Without it, wherever it has drifted to |
+| `off` | What on its map isn't used here: `{"exits": [...], "nets": [...], "net_doors": [...], "lines": [...]}`, written as `marks.json` has them |
 | `group`, `enemies`, `no_enemies`, `outlines` | As a level's |
 | `props` | Things the game draws as sprites, which the map leaves out: `[name, x, y]` |
 
@@ -82,6 +81,19 @@ lists them all for the enemy you pick, with their defaults and the game's own va
 Each game's `cast`, its own items and effects (`oneup`, `star`, `bubble`, `splash`, `spray`, `puff`), its clock
 `digits`, and its `tuning` if the repo changes any from the code's.
 
+## marks.json: doors, pipes, nets and lines
+
+What's on each map, in pixels on it: `{map: {"exits": [...], "nets": [...], "net_doors": [...], "lines": [...]}}`.
+
+| Key | What's in it | Who uses it |
+|---|---|---|
+| `exits` | `[kind, x, y]`: a `door`, `boss_door` (SMW's red ones), `ghost_door` (a ghost house's front doors: they open for him), `pipe`, or `boss_pipe` (one a boss comes up out of). `x` is its left edge, `y` the door's foot or the pipe's mouth | He leaves by one in a scene with its floor there |
+| `nets` | `[x0, x1, y of the bottom row, how tall]`. A net that isn't a plain box is several, overlapping | Net Koopas climb one with its bottom in view. Where one fills a scene, or goes right across low behind a floor, so does he |
+| `net_doors` | `[x, y]`, a swivel door's top left | He swings round on one where he climbs the net it's in |
+| `lines` | `[x0, x1, y]`, the level stretches of line guides, 64 px or longer | A Grinder or Fuzzy rides one going right across a scene, just over its floor |
+
+`tools/find_marks.py` finds them from the maps; run it again if you add or redraw one.
+
 ## characters.json
 
 In `spriteboard/sprites/`. The heroes, in the same form as an enemy: `sheet`, `size`, `transparent`, `frames`,
@@ -91,6 +103,7 @@ In `spriteboard/sprites/`. The heroes, in the same form as an enemy: `sheet`, `s
 ## games.example.json: the game catalog
 
 For each game: its `name`; its `images` folder, inside your sprites folder; its `page` on The Spriters Resource;
+its `maps_page`, if its level maps are somewhere else;
 its `worlds` and their levels in order, each with an `id` that `mario.json` points to (so a level can be renamed); its
 `groups`; and its `sheets`, which say what's on each level map.
 

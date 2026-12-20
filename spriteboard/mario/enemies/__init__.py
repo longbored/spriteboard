@@ -35,6 +35,7 @@ from .passers import (
 )
 from .risers import Koopaling, RockyWrench
 from .shells import BobOmb, Galoomba, Koopa, ParaBobOmb, ParaGaloomba, Rex, Shelled
+from .stretch import Stretch
 from .throwers import Chuck, Magikoopa
 from .troopas import FlyingTroopa, HoppingTroopa, SweepingTroopa
 from .walkers import BonyBeetle, DryBones, LilSparky, MontyMole, Ninji, Walker
@@ -95,6 +96,7 @@ CLASSES = (
     DinoTorch,
     MegaMole,
     Porcupuffer,
+    Stretch,
 )
 BY_BEHAVIOR = {b: cls for cls in CLASSES for b in cls.BEHAVIORS}
 

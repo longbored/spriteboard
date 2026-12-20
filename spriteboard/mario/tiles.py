@@ -60,6 +60,7 @@ def _art(sc, data, sheet, donut_tiles):
             "image": steps[0] if steps else fg,
             "underwater": sc["underwater"],
             "dark": sc["background"] == "black",
+            "see_through": sc.get("see_through", False),
             "backdrop": ([Sprite.from_image(cut(b)) for b in sc["bg"]], sc.get("fps", 0)),
         }
         if steps:
@@ -69,6 +70,7 @@ def _art(sc, data, sheet, donut_tiles):
             for i, xy in enumerate(sc["drift"]):
                 band.paste(cut(xy, cw), (i * cw, 0))
             art["drift"] = (Sprite.from_image(band), sc["drift_speed"] * DRIFT_SCALE)
+            art["drift_adds"] = sc.get("drift_adds", False)
         if "water" in sc:
             w = sc["water"]
             col = sheet(w["image"]).crop((w["x"], 0, w["x"] + 16, w["rows"]))

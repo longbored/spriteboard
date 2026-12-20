@@ -6,7 +6,7 @@ over its map (its page: web/scenes.html). It also runs on its own:
 It reads and writes spriteboard/sprites/mario.json (only the "pieces", "top", "sky" (not SMW's),
 "underwater" and "slippery" of the level being saved, adding the level if it's new) and can run
 tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps. The level's marks (doors, pipes, nets,
-the Grinder's line) are drawn read only, with SMB3's donut lifts; the Sheets tab edits them, and
+lines) are drawn, with SMB3's donut lifts, and a scene can turn one off; the Sheets tab edits them, and
 a save here leaves them as they are. An SMW map's background, sky and nudge belong to its image
 (Sheets tab), so a save here never writes them. Per-scene settings (water, ice, "moving",
 "tide", "outlines"...) are in docs/DATA.md; where all of a level's scenes agree the level says
@@ -28,7 +28,7 @@ import site_settings  # tools/
 import smw
 import stages
 
-from spriteboard.mario.levels import SMW_SKY, LevelCatalog
+from spriteboard.mario.levels import SMW_SKY, LevelCatalog, known_marks
 from spriteboard.sheets import find_sheet, open_sheet
 from studio.tabs import areas
 from studio.tabs.files import ROOT, SPRITES, THEME, dump
@@ -44,7 +44,18 @@ DEFAULT_ENEMIES = {
 }
 
 # what the page has controls for, of a scene's own settings; the rest goes back as it came
-EDITED = ("water", "underwater", "surface", "waterfall", "ice", "outlines", "moving", "tide")
+EDITED = (
+    "water",
+    "underwater",
+    "surface",
+    "waterfall",
+    "ice",
+    "outlines",
+    "moving",
+    "tide",
+    "drift",
+    "off",
+)
 
 
 def state():
@@ -52,7 +63,7 @@ def state():
     out = {"games": {}, "characters": {}}
     chars = json.loads((SPRITES / "characters.json").read_text())
     cat = LevelCatalog()
-    level_of = areas.sheet_levels(cat)
+    level_of, known = areas.sheet_levels(cat), known_marks()
     for game in GAMES:
         levels = {lv["sheet"]: lv for lv in theme["levels"] if lv.get("game", "SMB1") == game}
         maps = []
@@ -65,6 +76,7 @@ def state():
                 "name": stages.level_name(game, title),
                 "world": worlds.get(level_of.get(sheet), "Other maps"),
                 "level": levels.get(sheet),
+                "marks": {**areas.level_marks({}), **known.get(sheet, {})},
             }
             # its maps are foreground only: a background and sky go behind
             if game == "SMW":
@@ -87,6 +99,10 @@ def state():
                         "slippery": smw.slippery(sheet),
                     }
                 )
+                # the fish or mist drifting in front of it, if any
+                front = smw.front_layer(sheet)
+                if front:
+                    m["front"] = {**front, "name": "Mist" if front["adds"] else "Fish"}
                 # its moving part, if the map has one
                 part = cat.moving_part(sheet)
                 if part:
@@ -187,6 +203,7 @@ def save(req):
     top = max(set(tops), key=tops.count)
     rows = []
     part = LevelCatalog().moving_part(sheet) if game == "SMW" else None
+    front = smw.front_layer(sheet) if game == "SMW" else None
     floating = bool(i is not None and levels[i].get("floating"))
     all_ice = all(v is True for v in ice)
     for p, o, w, sk, v, tl in zip(pieces, opts_in, water, sunk, ice, teal, strict=False):
@@ -220,6 +237,13 @@ def save(req):
             if tide[0] < tide[1]:
                 # a tide part's offsets, or a floating level's map y
                 opts["tide"] = tide
+        drift = o.get("drift")
+        if isinstance(drift, (int, float)) and not isinstance(drift, bool) and front:
+            opts["drift"] = round(drift) % smw.backgrounds()[front["id"]]["frames"][0][2]
+        # the doors, pipes, nets and lines he and they don't use here
+        off = {k: marks for k, marks in areas.clean_marks(o.get("off") or {}).items() if marks}
+        if off:
+            opts["off"] = off
         for key, value in o.items():
             if key not in EDITED and value:
                 # group, enemies, no_enemies, props, belt... are set in mario.json: kept
@@ -339,6 +363,7 @@ class Handler(SimpleHTTPRequestHandler):
         elif path in (
             "/base.css",
             "/scene-list.js",
+            "/marks.js",
             "/requests.js",
         ):
             body = (PAGE.parent / path[1:]).read_bytes()

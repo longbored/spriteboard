@@ -112,7 +112,15 @@ def test_what_is_saved_is_what_the_page_shows_next(tmp_path):
     f = tmp_path / "config.json"
     new = {**BOARD, "clock_hours": 24, "brightness": 35}
     st.save_board(f, new)
-    assert st.board_settings(f) == {**st.SIZE, **new}
+    assert st.board_settings(f) == {**st.SIZE, "add_marks": False, **new}
+
+
+def test_adding_doors_is_turned_on_and_off(tmp_path):
+    f = tmp_path / "config.json"
+    st.save_board(f, {**BOARD, "add_marks": True})
+    assert st.board_settings(f)["add_marks"]
+    st.save_board(f, {**BOARD, "add_marks": False})
+    assert "studio" not in json.loads(f.read_text())
 
 
 @pytest.mark.parametrize(

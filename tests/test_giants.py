@@ -1,7 +1,6 @@
 """The enemies he doesn't stomp: he runs from a Mega Mole or rides it off, a Porcupuffer chases
 him and swims off, and a Super Koopa with a prize always gets away. Their frames are blank."""
 
-import math
 import random
 from types import SimpleNamespace
 
@@ -13,6 +12,7 @@ from spriteboard.mario.enemies.fliers import SuperKoopa
 from spriteboard.mario.enemies.giants import Porcupuffer
 from spriteboard.mario.games import tuning
 from spriteboard.mario.hero import Hero
+from spriteboard.scene import GROUND_Y
 from spriteboard.sheets import Look
 from spriteboard.sprites import Sprite
 
@@ -133,7 +133,7 @@ def test_a_super_koopa_with_a_prize_gets_away():
     assert ways <= {"run", "path", None} and {"run", "path"} <= ways
 
 
-def test_a_thwomp_has_a_face_for_each_part():
+def test_a_thwomp_slams_down_and_goes_back_up():
     faces = {"walk": [block(24, 32)], "look": block(24, 32), "fall": block(24, 32), "_spec": {}}
     hero = him(0)
     cls = type(make_enemy("thwomp", faces, True, 0, 1, "thwomp", tuning("SMW")))
@@ -141,11 +141,15 @@ def test_a_thwomp_has_a_face_for_each_part():
     path, seconds, way = cls.plan(scene, faces, "thwomp")
     e = cls("thwomp", faces, True, 0, way, "thwomp", tune=tuning("SMW"))
     e.follow(path, seconds)
-    seen = []
+    seen, falling, shakes = [], 0, set()
     while not e.gone:
         e.update(DT)
+        falling += 0 < e.lift < GROUND_Y and e.path_frame == "fall"
+        shakes.add(e.shake)
+        assert not e.shake or e.lift == 0
         name = next(k for k, f in faces.items() if e.frame is f or f == [e.frame])
         if seen[-1:] != [name]:
             seen.append(name)
-    assert seen == ["walk", "look", "fall", "walk"]
-    assert math.isfinite(seconds)
+    assert seen == ["fall", "walk"]
+    assert 0 < falling * DT < 0.25 and seconds < 2.5
+    assert shakes == {-2, 0, 2}
