@@ -33,6 +33,8 @@ python3 -m venv .venv
 
 Open <http://localhost:8888>. You have a clock, and nothing else yet: the games' art **isn't included**.
 
+While it runs, anyone on the same network can watch it too, at your computer's address and port 8888.
+
 **2. Add Mario.** Download these three images from The Spriters Resource and put them in `spriteboard/sprites/`:
 
 | Image | Its file name |
@@ -81,7 +83,20 @@ a 5 V power supply for it. [Putting it on a panel](docs/SETUP.md) has the parts 
 - [What's next](docs/ROADMAP.md): what it doesn't do yet
 - [Contributing](CONTRIBUTING.md): reporting a bug, sending a change
 
+## Thanks to
+
+- [The Spriters Resource](https://www.spriters-resource.com/) and the people who ripped the sheets there
+- The disassemblies the speeds, heights and timings come from: doppelganger's
+  [smbdis](https://gist.github.com/1wErt3r/4048722) (SMB1), [captainsouthbird's](https://github.com/captainsouthbird/smb3)
+  and [segaloco's](https://gitlab.com/segaloco/smb3) (SMB3), and [SMWDisX](https://github.com/IsoFrieze/SMWDisX) (SMW)
+- Michael Nix's [SMB3-Foundry](https://github.com/mchlnix/SMB3-Foundry), which the SMB3 level maps were made with
+- [rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix), which drives the panel, and
+  [RGBMatrixEmulator](https://github.com/ty-porter/RGBMatrixEmulator), which shows it in a browser
+
 ---
+
+This is a hobby project, shared as it is. Bug reports and changes are welcome, but replies may be slow, and not
+everything will be fixed or added.
 
 The code is under the [MIT license](LICENSE). That covers this project's own code only,
 not the games, their characters, art or levels.

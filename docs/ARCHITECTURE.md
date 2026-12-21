@@ -10,23 +10,29 @@ This repo is two programs that share a set of files:
 You can run the board and never open the studio. The studio can't do without the board: its Live tab, and its
 previews and checks, run the board's own code.
 
-```
-        YOUR COMPUTER                                             THE RASPBERRY PI
+```mermaid
+flowchart TB
+    subgraph computer["Your computer"]
+        images["Sprite sheets<br>and level maps<br>(you download them)"]
+        studio["<b>Studio</b><br>studio.py, studio/, tools/"]
+        files[("Files<br>JSON and sheets")]
+        live["<b>Board</b><br>in the Live tab<br>or an emulator"]
+    end
 
-  sprite sheets and level maps
-  (you download them)
-          │
-          ▼
-  ┌────────────────┐  saves   ┌──────────────────┐   deploy    ┌──────────────────┐
-  │     studio     │ ───────▶ │      files       │ ──────────▶ │ the same files,  │
-  │ studio.py      │ ◀─────── │ JSON and sheets  │   (rsync)   │ less the maps    │
-  │ studio/ tools/ │  reads   └──────────────────┘             └──────────────────┘
-  └────────────────┘                   │                                │
-          │ runs the board's code      │ reads                          │ reads, as it starts
-          ▼                            ▼                                ▼
-  ┌──────────────────────────────────────────┐              ┌──────────────────┐
-  │ board, in the Live tab or an emulator    │              │ board: main.py   │──▶ LED panel
-  └──────────────────────────────────────────┘              └──────────────────┘
+    subgraph pi["The Raspberry Pi"]
+        copies[("The same files,<br>less the maps")]
+        board["<b>Board</b><br>main.py"]
+    end
+
+    panel["LED panel"]
+
+    images --> studio
+    studio <-->|"saves and reads"| files
+    studio -->|"runs the board's code"| live
+    files -->|"reads"| live
+    files -->|"deploy (rsync)"| copies
+    copies -->|"reads, as it starts"| board
+    board --> panel
 ```
 
 The Live tab is a board of its own, not a view of the panel. Nothing you do in the studio shows on the panel
