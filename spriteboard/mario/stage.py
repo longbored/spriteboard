@@ -71,6 +71,7 @@ class Stage:
     # --- who comes in ---
     group: str | None = None
     enemies: dict = field(default_factory=dict)  # {kind: how often}, all told
+    chaos_enemies: dict = field(default_factory=dict)  # with chaos on: from every game alike
     adds: dict = field(default_factory=dict)  # what the level and it add to the group's pool
     held: list = field(default_factory=list)
 

@@ -44,11 +44,20 @@ BUBBLE_RISE = 14.0  # px/s for an air bubble rising underwater
 
 class MarioScene(Scene):
     def __init__(
-        self, cast, theme_file=THEME_FILE, playlist_file=None, games=None, level_files=None, **kw
+        self,
+        cast,
+        theme_file=THEME_FILE,
+        playlist_file=None,
+        games=None,
+        level_files=None,
+        chaos=False,
+        **kw,
     ):
-        """playlist_file: where to keep the run through the scenes. The rest: what to load
-        (theme.Theme). NotEnough if the sheets don't make up a scene."""
+        """playlist_file: where to keep the run through the scenes. chaos: each scene's hero, and
+        each enemy, from any of the games. The rest: what to load (theme.Theme). NotEnough if the
+        sheets don't make up a scene."""
         super().__init__(**kw)
+        self.chaos = chaos
         self.theme = Theme(cast, theme_file, games, level_files)
         self.levels = self.theme.levels
         self.piece_seconds = self.theme.piece_seconds
@@ -60,6 +69,7 @@ class MarioScene(Scene):
         self.bubbles = []
         self.bubble_timer = 1.0
         self.playlist = Playlist(self.levels, self.theme.shuffle, playlist_file)
+        self.hero_from = None  # chaos: the game the hero comes from, if not the scene's
         self.auto = True  # False (the demo): no enemies arrive and he never leaves
         self.level_i, self.stage_i = self.playlist.first()
         self.heading = 1
@@ -79,14 +89,25 @@ class MarioScene(Scene):
 
     @property
     def tune(self):
+        """The scene's game's tuning: its water, belts, lifts and star."""
         return tuning(self.level.game)
+
+    @property
+    def hero_game(self):
+        """The game the hero comes from: the scene's, unless chaos picked another (hero_from)."""
+        return self.hero_from or self.level.game
 
     def _start_stage(self):
         self.on_piece = 0.0
-        stage, game = self.stage, self.level.game
+        if self.chaos:
+            self.hero_from = random.choice(self.theme.games_here)
+        stage, game = self.stage, self.hero_game
         looks = self.theme.cast_of(game)
         if stage.climb:
             looks = [look for look in looks if look.climb]
+            if not looks:  # no one from his game climbs: the scene's own game's hero
+                game = self.level.game
+                looks = [look for look in self.theme.cast_of(game) if look.climb]
         weights = [
             self.theme.cast_weights[i] if i < len(self.theme.cast_weights) else 1
             for i in range(len(looks))
@@ -96,12 +117,14 @@ class MarioScene(Scene):
             # a wide panel has room for a pit or pipe he'd have to cross: on from the clear side
             self.heading = 1 if stage.lo <= 0 else -1
         look = random.choices(looks, weights)[0]
+        own = tuning(game)
         if stage.climb:
-            self.hero = NetHero(look, stage, self.heading, self.tune)
+            self.hero = NetHero(look, stage, self.heading, own)
         elif stage.fence and look.climb:
-            self.hero = FenceHero(look, stage, self.heading, self.tune)
+            self.hero = FenceHero(look, stage, self.heading, own)
         else:
-            self.hero = Hero(look, stage.lo, stage.hi, self.heading, self.tune)
+            self.hero = Hero(look, stage.lo, stage.hi, self.heading, own)
+        self.hero.game = game
         self.hero.floor_end = stage.ground[1] if stage.ground[1] < W else None
         self.hero.star = star
         if stage.floating:
@@ -115,7 +138,7 @@ class MarioScene(Scene):
         self.hero.waterfall = stage.waterfall
         self.hero.ice = stage.ice
         self.hero.belt = stage.belt * self.tune.BELT_SPEED
-        self.hero.donuts = DonutLifts(self.hero, stage.donuts)
+        self.hero.donuts = DonutLifts(self.hero, stage.donuts, self.tune)
         self.enemy = None
         self.walking_off = []
         game_digits = self.level.game.lower()
@@ -237,7 +260,7 @@ class MarioScene(Scene):
     def goto(self, level_i, stage_i):
         self.level_i, self.stage_i = level_i, stage_i
         self._start_stage()
-        first = self.theme.cast_of(self.level.game)[0]
+        first = self.theme.cast_of(self.hero.game)[0]
         if first.climb or not self.hero.on_net:
             self.hero.look = first
         self.hero.settle()

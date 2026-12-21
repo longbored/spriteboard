@@ -11,6 +11,7 @@ from ..common import (
     FPS,
     SAFE_GAP,
     SLOWDOWN,
+    art_height,
     edge_gap,
     frames,
     game_rise,
@@ -20,7 +21,7 @@ from ..common import (
 )
 from ..dodge import GAME_FRAME, Body
 from ..settings import PANEL, Frames, Setting
-from .base import Enemy
+from .base import Enemy, own_tune
 
 
 def gf(n):
@@ -281,8 +282,9 @@ class Bomber(WingedMixin, Enemy):
         scene.director.pending = None
         d = 1 if scene.stage.from_left(hero.x) else -1
         x = -16.0 if d > 0 else float(W)
-        e = cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
+        e = cls(kind, frames, faces_left, x, d, behavior, tune=own_tune(scene, frames))
         e.hero = hero
+        e.lift = max(e.lift, art_height(hero.look.stand) + 1)  # over a taller hero (SMW's)
         return e
 
     def response(self, hero):

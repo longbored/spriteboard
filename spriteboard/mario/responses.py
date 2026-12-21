@@ -306,12 +306,14 @@ class Responses:
     def bounce_disco(self, dt, shell):
         """A flashing shell chasing him (SMW: a yellow Koopa back in its shell): a stomp only
         bounces him off it, so each time it comes at him he times one onto it; after a couple,
-        with it going away from him, he runs off the other way, to the next scene."""
+        once a run would get him off the panel before it could catch him, he runs off the other
+        way, to the next scene."""
         h = self.hero
         side = 1 if shell.x > h.x else -1
-        if (shell.x + 8 - (h.x + 8)) * shell.v < 0:
-            return self.stop_shell(dt, shell)
-        if shell.bounced >= shell.setting("disco_bounces"):
+        run = h.run_from(shell)
+        if shell.bounced >= shell.setting("disco_bounces") and not shell.catches(
+            lambda t: h.x - side * run(t)
+        ):
             h.state, h.exit_dir = "exit", -side
             h.face(-side)
             h.note(
@@ -321,6 +323,8 @@ class Responses:
                 ("tune", "RUN_SPEED"),
             )
             return None
+        if (shell.x + 8 - (h.x + 8)) * shell.v < 0:
+            return self.stop_shell(dt, shell)
         h.state = "watch"
         h.face(side, skid=False)
         return None
@@ -908,10 +912,13 @@ class Responses:
         if enemy.state != "path" or enemy.hops_over or not enemy.ducked_under:
             return False
         if enemy.spec.get("followers"):
-            lifts = [
-                enemy.path(enemy.t - k * enemy.spec["lag"])[:2]
-                for k in range(enemy.spec["followers"] + 1)
-            ]
+            if hasattr(enemy, "kids"):  # a Blooper's babies, along its trail
+                lifts = [(enemy.x, enemy.lift), *((x, lift) for x, lift, _ in enemy.kids())]
+            else:
+                lifts = [
+                    enemy.path(enemy.t - k * enemy.setting("lag"))[:2]
+                    for k in range(enemy.setting("followers") + 1)
+                ]
             return any(
                 edge_gap(h.x, x, enemy.frame.w) < 4 and low <= lift < high for x, lift in lifts
             )

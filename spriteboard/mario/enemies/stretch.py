@@ -3,7 +3,7 @@
 from ...scene import W
 from ..common import FPS, edge_gap, slowed
 from ..settings import PANEL, Frames, Setting
-from .base import Enemy, arrive_a_way_off
+from .base import Enemy, arrive_a_way_off, own_tune
 
 # s each part takes (prg002 Stretch_TimerByIntState), one after the other and round again
 PARTS = {"rise": 32 / FPS, "glide": 128 / FPS, "sink": 24 / FPS, "under": 32 / FPS}
@@ -45,7 +45,7 @@ class Stretch(Enemy):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        gap = cls.setting_in(frames, scene.tune, "gap")
+        gap = cls.setting_in(frames, own_tune(scene, frames), "gap")
         return arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap)
 
     @classmethod

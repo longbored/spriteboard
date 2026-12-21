@@ -236,6 +236,7 @@ def board_settings(config_path):
         "sprites_dir": cfg.get("sprites_dir", ""),
         "games": cfg.get("games") or list(GAMES),
         "cast": cfg.get("cast") or [],
+        "chaos": bool(cfg.get("chaos")),
         "clock_hours": cfg.get("clock", {}).get("hours", 12),
         "dark": cfg.get("dark") or [],
         "add_marks": bool(cfg.get("studio", {}).get("add_marks")),
@@ -303,6 +304,10 @@ def save_board(config_path, new, characters=()):
             cfg[k] = v
         else:
             cfg.pop(k, None)
+    if new.get("chaos"):
+        cfg["chaos"] = True
+    else:
+        cfg.pop("chaos", None)
     if new.get("add_marks"):
         cfg["studio"] = {**cfg.get("studio", {}), "add_marks": True}
     elif "add_marks" in cfg.get("studio", {}):

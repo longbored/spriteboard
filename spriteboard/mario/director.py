@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from ..scene import WIDER, W, clamp
 from .enemies import SKIP, enemy_class, make_enemy
+from .enemies.base import own_tune
 
 # The clock only turns over when the hero lands on something right as the minute changes: before
 # each minute no new enemies come for a while, then one is sent in to land on on time.
@@ -91,13 +92,15 @@ class Director:
 
     def _takes(self, kind):
         enemy = self.theme.enemy_kinds[kind]
-        return enemy.cls.takes(enemy.spec, self.scene.tune)
+        return enemy.cls.takes(enemy.spec, own_tune(self.scene, enemy.frames))
 
     # --- who -----------------------------------------------------------------------------
 
     @property
     def weights(self):
-        return {k: w for k, w in self.scene.stage.enemies.items() if k not in self.left_out}
+        stage = self.scene.stage
+        mix = stage.chaos_enemies if getattr(self.scene, "chaos", False) else stage.enemies
+        return {k: w for k, w in mix.items() if k not in self.left_out}
 
     def send(self, kind=None):
         """Send in this kind, or one picked from the scene's mix (or a 1-up, or the star)."""

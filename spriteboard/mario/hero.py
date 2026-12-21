@@ -19,6 +19,7 @@ from .common import (
     edge_gap,
     flight,
 )
+from .dodge import run_distance
 from .donuts import DonutLifts
 from .games import tuning
 from .jumps import Jump, SwimJump, WadingJump, WaterfallJump
@@ -59,6 +60,7 @@ class Hero:
         """heading: which way he's walking as he comes on (1: in from the left). tune: his game's
         tuning (games.py)."""
         self.tune = tune or tuning("SMW")
+        self.game = None  # the game he comes from (the scene says)
         self.look, self.lo, self.hi = look, lo, hi
         self.floor_end = (
             None  # on a wider panel: where a drop is, right of his walk (Stage.floor_end)
@@ -308,7 +310,16 @@ class Hero:
         )
 
     def approach(self, e):
-        return -e.v * (1 if e.x > self.x else -1)
+        """How fast it's coming at him, on average while he'd be up jumping onto it."""
+        top = e.lift + e.height
+        t = self.jump_of(top + self.clearance).land_time(top)
+        return -e.v_over(t) * (1 if e.x > self.x else -1)
+
+    def run_from(self, e):
+        """How far (px) he's got t s from now running from something: setting off at his walk
+        and picking up speed to his run (if he runs)."""
+        walk = self.tune.WALK_SPEED
+        return run_distance(self, walk) if self.can("run") else (lambda t: walk * t)
 
     @staticmethod
     def behind(e):
@@ -762,7 +773,7 @@ class Hero:
 
     def _steer_onto(self, target, dt, t_left):
         top = self.top_speed
-        aim = target.x + (target.frame.w - HERO_W) / 2 + target.v * t_left
+        aim = target.x + (target.frame.w - HERO_W) / 2 + target.v_over(t_left) * t_left
         vx = clamp((aim - self.x) / t_left, -top, top)
         if self.lift < target.lift + target.height and (target.x - self.x) * vx > 0:
             room = edge_gap(self.x, target.x + target.v * dt, target.frame.w)

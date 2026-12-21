@@ -4,6 +4,7 @@ left)."""
 
 import json
 import logging
+import math
 from collections import Counter
 from typing import NamedTuple
 
@@ -109,6 +110,9 @@ class Theme:
         self._load_enemies()
         self._load_casts(cast, theme_file.parent / "characters.json")
         self._load_levels(data, theme_file.parent / SCENES_FILE, games)
+        # chaos: the games a hero or an enemy can come from
+        self.games_here = sorted({level.game for level in self.levels})
+        self._mix_games()
 
         self.shuffle = data.get("order", "shuffle") == "shuffle"
         self.piece_seconds = data.get("piece_minutes", 3) * 60
@@ -269,6 +273,8 @@ class Theme:
             variants["teal"] = self._finished(
                 recolored(catalog.frames(kind), OUTLINE_BLACK, OUTLINE_TEAL), spec
             )
+        for f in (frames, *variants.values()):
+            f["_game"] = catalog[kind].game  # it keeps its own game's speeds, wherever it is
         return EnemyKind(
             frames, variants, spec.get("faces") == "left", spec.get("behavior", "walk")
         )
@@ -532,6 +538,54 @@ class Theme:
         if not wanted and not group and "enemies" not in level:
             wanted = {"smb1_goomba": 1}
         return self._here(wanted, game, sea)
+
+    def _mix_games(self):
+        """Each scene's chaos_enemies: an enemy from each of the games alike, its own game's as
+        the scene has them, the others' from all their groups; what swims only on a seabed, what
+        climbs only on a net, and nothing spiky where he wades (his game may have no spin jump)."""
+        every = {
+            game: {
+                k: w
+                for gid in self.level_catalog.games.get(game, {}).get("groups", {})
+                for k, w in self.level_catalog.pool(game, gid).items()
+                if k in self.enemy_kinds and self.catalog[k].game == game
+            }
+            for game in self.games_here
+        }
+        for level in self.levels:
+            for stage in level.stages:
+                mixes = []
+                for game in self.games_here:
+                    mix = stage.enemies if game == level.game else every[game]
+                    mix = {k: w for k, w in mix.items() if self._fits(k, stage, game == level.game)}
+                    if game != level.game and stage.climb and not mix:
+                        mix = {k: 1 for k in self.enemy_kinds if self._climbs(k, game)}
+                    if mix:
+                        mixes.append(mix)
+                stage.chaos_enemies = {}
+                for mix in mixes:  # each game alike
+                    total = sum(mix.values())
+                    for k, w in mix.items():
+                        stage.chaos_enemies[k] = stage.chaos_enemies.get(k, 0) + w / total
+                stage.chaos_enemies = stage.chaos_enemies or dict(stage.enemies)
+
+    def _climbs(self, kind, game):
+        return self.catalog[kind].game == game and self.enemy_kinds[kind].cls.on_net
+
+    def _fits(self, kind, stage, own):
+        """Whether an enemy can come to this scene with chaos on (own: of the scene's own mix)."""
+        enemy = self.enemy_kinds[kind]
+        if stage.wading and enemy.spec.get("spiky"):
+            return False
+        if own:
+            return True
+        if stage.donuts and enemy.behavior == "overhead":
+            return False  # (he'd duck it, but on donut lifts he has to keep hopping off them)
+        if enemy.cls.runs_from and stage.ground != (-math.inf, math.inf):
+            return False  # he has to be able to run off either side
+        if bool(stage.climb) != bool(self.enemy_kinds[kind].cls.on_net):
+            return False
+        return stage.floating or self._swims(kind) == stage.seabed
 
     def _here(self, wanted, game, sea=None):
         """This mix less what isn't here; if none is, what swims in the same game under water (sea),

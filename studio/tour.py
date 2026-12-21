@@ -144,7 +144,7 @@ class Tour:
             if game not in self.board.games or kind in ("oneup", "star"):
                 continue
             k, name = next(
-                ((k, name) for k, name, stage in scenes if kind in stage.enemies), (None, None)
+                ((k, name) for k, name, stage in self._hosts(scenes, kind, game)), (None, None)
             )
             if k is None:
                 item = Item(f"{kind} in no scene's mix", None, None, kind)
@@ -152,6 +152,15 @@ class Tour:
                 item = Item(f"{kind} in {name}", k, self._scene_label(k), kind)
             items.append((GAMES.index(game), kind, item))
         return [item for *_, item in sorted(items, key=lambda it: it[:2])]
+
+    def _hosts(self, scenes, kind, game):
+        """The scenes it comes to; with chaos on, other games' (in any order) if any."""
+        if not self.board.scene.chaos:
+            return [sc for sc in scenes if kind in sc[2].enemies]
+        here = [sc for sc in scenes if kind in sc[2].chaos_enemies]
+        levels = self.board.scene.levels
+        theirs = [sc for sc in here if levels[self.board.scene_list[sc[0]][0]].game != game]
+        return random.sample(theirs, len(theirs)) or here
 
     # --- from one item to the next ----------------------------------------------------------
 

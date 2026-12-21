@@ -70,6 +70,7 @@
       n.replace(/^smb1_/, "")[0].toUpperCase() + n.replace(/^smb1_/, "").slice(1)])) : [el("span", { className: "small", textContent: "no characters.json" })]));
     $("st-sprites").value = b.sprites_dir;
     $("st-add-marks").checked = b.add_marks;
+    $("st-chaos").checked = b.chaos;
     $("st-cols").value = b.cols; $("st-rows").value = b.rows;
     $("st-chain").value = b.chain_length; $("st-parallel").value = b.parallel;
     $("st-mapper").value = b.pixel_mapper; $("st-scale").value = b.scale;
@@ -162,7 +163,7 @@
     const checked = (id) => [...$(id).querySelectorAll("input:checked")].map((i) => i.value);
     const board = {
       timezone: $("st-tz").value.trim(), sprites_dir: $("st-sprites").value.trim(),
-      games: checked("st-games"), cast: checked("st-cast"),
+      games: checked("st-games"), cast: checked("st-cast"), chaos: $("st-chaos").checked,
       clock_hours: +$("st-clock-hours").value, add_marks: $("st-add-marks").checked,
       dark: $("st-dark-on").checked ? [$("st-dark-from").value, $("st-dark-to").value] : [],
       gpio_mapping: $("st-gpio").value, gpio_slowdown: +$("st-slow").value, brightness: +$("st-bright").value,

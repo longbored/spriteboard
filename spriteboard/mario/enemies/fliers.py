@@ -8,7 +8,7 @@ from .. import dice
 from ..common import HERO_W, frames, slowed
 from ..planners import plan_overhead
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import Enemy
+from .base import Enemy, own_tune
 from .shells import Koopa
 
 # s later than the minute a Bullet Bill aims to land (he times that jump himself)
@@ -37,12 +37,13 @@ class Bullet(Enemy):
         side = -1 if hx > W / 2 else 1
         dist = hx + 16 if side < 0 else W - hx
         if (
-            left + BULLET_SYNC_LATE > dist / cls.setting_in(frames, scene.tune, "speed")
+            left + BULLET_SYNC_LATE
+            > dist / cls.setting_in(frames, own_tune(scene, frames), "speed")
             or scene.hero.state != "idle"
         ):
             return None
         x, d = (-16, 1) if side < 0 else (W, -1)
-        e = cls(kind, frames, faces_left, x, d, "bullet", tune=scene.tune)
+        e = cls(kind, frames, faces_left, x, d, "bullet", tune=own_tune(scene, frames))
         e.plan = "stomp"
         return e
 
@@ -80,7 +81,7 @@ class Grinder(Enemy):
         scene.director.pending = None
         w = frames["walk"][0].w
         d = random.choice((1, -1))
-        lead = cls.setting_in(frames, scene.tune, "speed") * 0.8
+        lead = cls.setting_in(frames, own_tune(scene, frames), "speed") * 0.8
         e = cls(
             kind,
             frames,
@@ -88,7 +89,7 @@ class Grinder(Enemy):
             -w - lead if d > 0 else W + lead,
             d,
             "grinder",
-            tune=scene.tune,
+            tune=own_tune(scene, frames),
         )
         e.lift = scene.stage.grinder_lift()
         return e
@@ -115,6 +116,11 @@ class Fuzzy(Grinder):
 
 
 TAKE_OFF = 30  # px off him a running Super Koopa takes off at
+
+
+LEVEL_ROOM = (
+    24  # px of ground a Super Koopa flying in level with him needs between him and the edge
+)
 
 
 class SuperKoopa(Enemy):
@@ -163,11 +169,11 @@ class SuperKoopa(Enemy):
             scene.director.hold(kind)
             return None
         scene.director.pending = None
-        w, speed = frames["walk"][0].w, cls.setting_in(frames, scene.tune, "speed")
+        w, speed = frames["walk"][0].w, cls.setting_in(frames, own_tune(scene, frames), "speed")
         d = 1 if hero.x > W / 2 else -1  # running in from the side away from him
         room = hero.x if d > 0 else W - (hero.x + 16)  # ground to run on
-        runs = cls.setting_in(frames, scene.tune, "runs")
-        prize = cls.setting_in(frames, scene.tune, "prize")
+        runs = cls.setting_in(frames, own_tune(scene, frames), "runs")
+        prize = cls.setting_in(frames, own_tune(scene, frames), "prize")
         if "take_off" in frames and room >= TAKE_OFF + 12 and dice.chance("runs in", runs):
             e = cls(
                 kind,
@@ -176,9 +182,9 @@ class SuperKoopa(Enemy):
                 -float(w) if d > 0 else float(W),
                 d,
                 "superkoopa",
-                tune=scene.tune,
+                tune=own_tune(scene, frames),
             )
-            e.speed = cls.setting_in(frames, scene.tune, "run")
+            e.speed = cls.setting_in(frames, own_tune(scene, frames), "run")
             e.flips = True
             if prize or dice.chance("takes off before him", 0.5):
                 e.state = "run"  # takes off before it reaches him
@@ -190,18 +196,20 @@ class SuperKoopa(Enemy):
                 w,
                 hero.low,
                 speed,
-                cls.setting_in(frames, scene.tune, "bob"),
+                cls.setting_in(frames, own_tune(scene, frames), "bob"),
             )
             if plan:
                 path, seconds, d = plan
-                e = cls(kind, frames, faces_left, 0, d, "superkoopa", tune=scene.tune)
+                e = cls(kind, frames, faces_left, 0, d, "superkoopa", tune=own_tune(scene, frames))
                 e.follow(path, seconds)
                 return e
         if prize:
             scene.director.try_later()
             return None
-        # level with him, slow enough for him to hop up and come down on it
-        d = random.choice((1, -1))
+        # level with him, slow enough for him to hop up and come down on it; from a side with room
+        # to see it coming
+        sides = [d for d in (1, -1) if (hero.x if d > 0 else W - (hero.x + 16)) >= LEVEL_ROOM]
+        d = random.choice(sides or [1 if hero.x > W / 2 else -1])
         e = cls(
             kind,
             frames,
@@ -209,7 +217,7 @@ class SuperKoopa(Enemy):
             -float(w) if d > 0 else float(W),
             d,
             "superkoopa",
-            tune=scene.tune,
+            tune=own_tune(scene, frames),
         )
         e.speed, e.lift, e.flips = speed, 3.0, True
         return e
@@ -298,16 +306,16 @@ class Swooper(Enemy):
             scene.director.hold(kind)
             return None
         scene.director.pending = None
-        near, far = cls.setting_in(frames, scene.tune, "gap")
+        near, far = cls.setting_in(frames, own_tune(scene, frames), "gap")
         w = frames["walk"][0].w
         room = {1: hero.x - w, -1: W - hero.x - HERO_W - w}  # {way it's going: px beside him}
         way = random.choice([d for d, r in room.items() if r >= near - w / 2] or [1])
         gap = random.uniform(near, max(near, min(far, room[way])))
         level = hero.x - gap - w if way > 0 else hero.x + HERO_W + gap
         # (up to its speed in the first half of its dive)
-        across = cls.setting_in(frames, scene.tune, "speed") * 0.75
-        x = level - way * across * cls.setting_in(frames, scene.tune, "swoop_time")
-        return cls(kind, frames, faces_left, x, way, behavior, tune=scene.tune)
+        across = cls.setting_in(frames, own_tune(scene, frames), "speed") * 0.75
+        x = level - way * across * cls.setting_in(frames, own_tune(scene, frames), "swoop_time")
+        return cls(kind, frames, faces_left, x, way, behavior, tune=own_tune(scene, frames))
 
     def act(self, dt):
         if self.state == "swoop":
@@ -376,9 +384,15 @@ class Paratroopa(Koopa):
     def flying_in(cls, scene, kind, frames, faces_left, d, stop):
         w = frames["walk"][0].w
         e = cls(
-            kind, frames, faces_left, -float(w) if d > 0 else float(W), d, "hover", tune=scene.tune
+            kind,
+            frames,
+            faces_left,
+            -float(w) if d > 0 else float(W),
+            d,
+            "hover",
+            tune=own_tune(scene, frames),
         )
-        e.state, e.speed = "walk", cls.setting_in(frames, scene.tune, "fly_speed")
+        e.state, e.speed = "walk", cls.setting_in(frames, own_tune(scene, frames), "fly_speed")
         e.hover = [stop, random.uniform(3, 5), 0.0]
         e.lift = e.hover[1]
         wf, wl, _ = scene.director.frames_of(frames["_spec"]["wingless"])
@@ -415,7 +429,10 @@ class Paratroopa(Koopa):
             return None
         d, stop = plan
         x0 = -float(frames["walk"][0].w) if d > 0 else float(W)
-        if left > abs(stop - x0) / cls.setting_in(frames, scene.tune, "fly_speed") + 1.5:
+        if (
+            left
+            > abs(stop - x0) / cls.setting_in(frames, own_tune(scene, frames), "fly_speed") + 1.5
+        ):
             return None
         return cls.flying_in(scene, kind, frames, faces_left, d, stop)
 

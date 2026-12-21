@@ -76,6 +76,9 @@ class Lift:
                 self.gone = None
 
 
+BACKS_OFF = ("let_back_in", "step_back")  # responses that back him off it
+
+
 def clear_of(enemy, x):
     """Whether a spot at x is clear of what's coming (SAFE_GAP from an enemy on the panel)."""
     return (
@@ -97,14 +100,20 @@ def keep_from(enemy, gap):
 class DonutLifts:
     """The donut lifts in the floor he's on (often none), and what he does about them."""
 
-    def __init__(self, hero, places=()):
-        """places: [(x0, x1, y of its top), ...] on the panel, as Stage.donuts has them."""
+    def __init__(self, hero, places=(), tune=None):
+        """places: [(x0, x1, y of its top), ...] on the panel, as Stage.donuts has them. tune: the
+        scene's game's (the lifts are its), else his."""
         self.hero = hero
+        self._tune = tune
         self.lifts = [Lift(*place) for place in places]
         self.quiet = False
         self.to = None
         self.hops = 0
         self.hop_next = False
+
+    @property
+    def tune(self):
+        return self._tune or self.hero.tune
 
     # --- what's where ----------------------------------------------------------------
 
@@ -134,7 +143,7 @@ class DonutLifts:
 
     def _worn(self, x):
         """Whether, standing at x, he'd be on one he's been on for long."""
-        return any(d.on >= FRESH * self.hero.tune.DONUT_TIME for d in self.at(x))
+        return any(d.on >= FRESH * self.tune.DONUT_TIME for d in self.at(x))
 
     @property
     def _longest(self):
@@ -163,7 +172,7 @@ class DonutLifts:
         h = self.hero
         on = self.at(h.x) if not h.airborne and h.lift <= 0 else []
         for d in self.lifts:
-            d.fall(dt, h.tune, h.x)
+            d.fall(dt, self.tune, h.x)
             if not d.under(h.x) or not on:
                 d.on, d.let_go = 0.0, False
                 continue
@@ -174,7 +183,7 @@ class DonutLifts:
             for d in self.lifts:
                 d.let_go = False
         # one falls once he's been on it DONUT_TIME, as the game's do, whatever's about
-        ripe = next((d for d in on if d.on >= h.tune.DONUT_TIME), None)
+        ripe = next((d for d in on if d.on >= self.tune.DONUT_TIME), None)
         if ripe:
             self._drop_from(ripe, enemy)
 
@@ -248,6 +257,8 @@ class DonutLifts:
             lo, hi = h.walk_span()
             if not lo <= self.to <= hi or self.over_hole(self.to):
                 self.to = None
+            elif h.state != "kick" and not clear_of(enemy, self.to):
+                self.to = None  # picked before it came in: not into it
         if self.to is None:
             if self._walking_off():
                 return
@@ -271,13 +282,13 @@ class DonutLifts:
         if h.state != "walk":
             return False
         ahead = [abs(x - h.x) for x in self._floor_spots() if (x - h.x) * h.dir > 0]
-        return bool(ahead) and min(ahead) / self.speed < h.tune.DONUT_TIME - self._longest - 0.05
+        return bool(ahead) and min(ahead) / self.speed < self.tune.DONUT_TIME - self._longest - 0.05
 
     def _pick(self, enemy, before):
         """Where to step to (self.to), if it's time he did; or he hops, where he is or over a gone
         one."""
         h = self.hero
-        left = h.tune.DONUT_TIME - SPARE - self._longest
+        left = self.tune.DONUT_TIME - SPARE - self._longest
         if timed(enemy) and enemy.t_off is not None and 0 < enemy.t_off < left + SPARE / 2:
             return  # he'll have taken off for its stomp before it drops
         ahead = self._ahead(enemy, left)
@@ -299,10 +310,29 @@ class DonutLifts:
                 )
                 return
         self.to = self._nearest_fresh(enemy, left * self.speed)
+        if (
+            self.to is not None
+            and enemy is not None
+            and enemy.response(h) in BACKS_OFF  # (one he's going for, he goes on towards)
+            and self._into(enemy, self.to)
+        ):
+            self._hop_here(
+                before,
+                "On donut lifts, and the fresh ones are past what's in his way: a little hop where "
+                "he is, so this one's count starts again",
+            )
+            return
         if self.to is None:
             spot = self._across(enemy)
             if spot is not None:
                 self._hop(spot)
+
+    def _into(self, enemy, x):
+        """Whether stepping over to x takes him into it (not clear of it there, and nearer)."""
+        if clear_of(enemy, x):
+            return False
+        h = self.hero
+        return edge_gap(x, enemy.x, enemy.frame.w) < edge_gap(h.x, enemy.x, enemy.frame.w)
 
     def _lifts_only(self, enemy, before):
         """Only lifts in his walk, no floor. He picks as he gets on; a hop waits PAUSE first."""
@@ -353,7 +383,7 @@ class DonutLifts:
         if not timed(enemy) or enemy.t_off is None or h.state not in ("watch", "hunt"):
             return False
         hop = h.jump_of(HOP_UP).time
-        last = h.tune.DONUT_TIME - SPARE / 2
+        last = self.tune.DONUT_TIME - SPARE / 2
         if not hop + 0.05 < enemy.t_off < hop + last:
             return False
         if self._longest + enemy.t_off < last:
@@ -372,7 +402,7 @@ class DonutLifts:
 
     def _run_ok(self, x):
         """Whether a run over to x gets him off each lift on the way before it falls."""
-        here, time = self.hero.x, self.hero.tune.DONUT_TIME
+        here, time = self.hero.x, self.tune.DONUT_TIME
         v, d = self.speed, 1 if x > here else -1
         for lift in self.lifts:
             a, b = lift.span
@@ -414,8 +444,11 @@ class DonutLifts:
             spots = floor or spots
         if h.state in ("hunt", "kick") and enemy is not None:
             # hunting across lifts with no floor, or going to kick a shell: on towards it, not back,
-            # or he steps to and fro between two lifts, never getting there
+            # or he steps to and fro between two lifts, never getting there (or, backing off it so
+            # it can get back in its shell or up again, on away from it)
             toward = 1 if enemy.x > h.x else -1
+            if enemy.response(h) in BACKS_OFF:
+                toward = -toward
             spots = [x for x in spots if (x - h.x) * toward > 0] or spots
         if enemy is not None and enemy.on_screen and not enemy.done and h.state != "kick":
             # clear of it, but not of a shell he's going to kick: backing off that, he never gets to

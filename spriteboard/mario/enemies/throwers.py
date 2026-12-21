@@ -7,7 +7,7 @@ from .. import dice
 from ..common import SAFE_GAP, arc, edge_gap, fit_height, frames, game_rise, slowed
 from ..planners import plan_football
 from ..settings import PANEL, Frames, Setting
-from .base import PUFF_FRAME, THROWING, Enemy
+from .base import PUFF_FRAME, THROWING, Enemy, own_tune
 
 # Magikoopa's magic (SMW): a circle, a diamond and a triangle circling a middle (16 steps to
 # a turn, a step every 2 frames), one color at a time, a color every 4 frames. The sheet
@@ -96,7 +96,13 @@ class Magikoopa(Enemy):
         far = float(W - w) if hx + 8 < W / 2 else 0.0
         if edge_gap(hx, far, w) >= MAGIC_FAR and dice.chance("from the far end", 0.5):
             e = cls(
-                kind, frames, faces_left, far, 1 if hx > far else -1, "magikoopa", tune=scene.tune
+                kind,
+                frames,
+                faces_left,
+                far,
+                1 if hx > far else -1,
+                "magikoopa",
+                tune=own_tune(scene, frames),
             )
             e.low = True
             return e
@@ -112,7 +118,15 @@ class Magikoopa(Enemy):
             scene.director.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
             return None
         x = random.choice(spots)
-        return cls(kind, frames, faces_left, x, 1 if hx > x else -1, "magikoopa", tune=scene.tune)
+        return cls(
+            kind,
+            frames,
+            faces_left,
+            x,
+            1 if hx > x else -1,
+            "magikoopa",
+            tune=own_tune(scene, frames),
+        )
 
     def act(self, dt):
         self.timer += dt
@@ -250,7 +264,7 @@ class Chuck(Enemy):
             scene.director.step_aside(kind, W - 16 if left else 0)
             return None
         x, d = (-float(w), 1) if left else (float(W), -1)
-        e = cls(kind, frames, False, x, d, "chuck", tune=scene.tune)
+        e = cls(kind, frames, False, x, d, "chuck", tune=own_tune(scene, frames))
         e.target_x = 0.0 if left else float(W - w)
         # punting only with the hero over at the far edge, for the ball to clear him
         e.plan = scene.director.chuck_plan or dice.pick(

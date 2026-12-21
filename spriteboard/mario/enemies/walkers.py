@@ -19,7 +19,7 @@ from ..common import (
 )
 from ..dodge import GAME_FRAME, Body
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import SKIP, THROWING, Enemy, arrive_a_way_off
+from .base import SKIP, THROWING, Enemy, arrive_a_way_off, own_tune
 
 MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: upper pair, lower pair
 
@@ -111,8 +111,8 @@ class Walker(Enemy):
         # short of it (left edge to left edge: that plus its width, or his).
         hero = scene.hero
         hx, h, ew = hero.x, frames["walk"][0].h, frames["walk"][0].w
-        speed = cls.setting_in(frames, scene.tune, "speed") * (
-            scene.tune.WATER_PACE if scene.enemies_wet else 1
+        speed = cls.setting_in(frames, own_tune(scene, frames), "speed") * (
+            own_tune(scene, frames).WATER_PACE if scene.enemies_wet else 1
         )
         belt = hero.belt
 
@@ -172,7 +172,7 @@ class Walker(Enemy):
         if left > lead:
             return None
         x, d = (-float(ew), 1) if side < 0 else (float(W), -1)  # all of it off the side
-        return cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
+        return cls(kind, frames, faces_left, x, d, behavior, tune=own_tune(scene, frames))
 
 
 class DryBones(Walker):
@@ -393,7 +393,7 @@ class MontyMole(Enemy):
             frames,
             faces_left,
             behavior,
-            cls.setting_in(frames, scene.tune, "gap"),
+            cls.setting_in(frames, own_tune(scene, frames), "gap"),
         )
 
     def act(self, dt):
@@ -501,7 +501,13 @@ class LilSparky(Enemy):
         w = frames["walk"][0].w
         d = 1 if hero.x + 8 > W / 2 else -1  # from the side away from him
         return cls(
-            kind, frames, faces_left, -float(w) if d > 0 else float(W), d, behavior, tune=scene.tune
+            kind,
+            frames,
+            faces_left,
+            -float(w) if d > 0 else float(W),
+            d,
+            behavior,
+            tune=own_tune(scene, frames),
         )
 
     def start(self):
@@ -564,7 +570,7 @@ class Ninji(Enemy):
             return None
         w = frames["walk"][0].w
         x0, x1 = scene.stage.ground
-        gap = random.uniform(*cls.setting_in(frames, scene.tune, "gap"))
+        gap = random.uniform(*cls.setting_in(frames, own_tune(scene, frames), "gap"))
         # on the floor, all on the panel, with room for him on the side he comes from
         if hero.dir > 0:
             lo, hi = max(hero.lo + HERO_W + gap, x0), min(W - w, x1 - w)
@@ -578,7 +584,7 @@ class Ninji(Enemy):
             hero.walk_on()  # sent in by hand: he walks on again, to find it there
         hero.enter_to = x - gap - HERO_W if hero.dir > 0 else x + w + gap
         scene.director.pending = None
-        return cls(kind, frames, faces_left, x, -hero.dir, behavior, tune=scene.tune)
+        return cls(kind, frames, faces_left, x, -hero.dir, behavior, tune=own_tune(scene, frames))
 
     def start(self):
         self.state, self.still = "hop", True

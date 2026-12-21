@@ -7,7 +7,7 @@ from ...scene import GROUND_Y, W
 from .. import dice
 from ..common import HERO_W, KICK_GAP, SAFE_GAP, frames, slowed
 from ..settings import PANEL, Frames, Setting
-from .base import SKIP, Enemy
+from .base import SKIP, Enemy, own_tune
 
 HIT_FRAME = 4  # frames each of a Koopaling's hit frames shows (SMWDisX CODE_03CE2F)
 WRENCH_LIFT = 2  # px of the wrench cell's bottom above the ground (its art sits 4 px up)
@@ -117,7 +117,9 @@ class RockyWrench(RisesUp):
             scene.director.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
             return None
         x = random.choice(spots)
-        return cls(kind, frames, faces_left, x, 1 if hx > x else -1, "wrench", tune=scene.tune)
+        return cls(
+            kind, frames, faces_left, x, 1 if hx > x else -1, "wrench", tune=own_tune(scene, frames)
+        )
 
     def act(self, dt):
         self.timer += dt
@@ -302,7 +304,7 @@ class Koopaling(RisesUp):
             x + w / 2 - frames["walk"][0].w / 2,
             cls._toward(scene, x + w / 2),
             "pipe",
-            tune=scene.tune,
+            tune=own_tune(scene, frames),
         )
 
     @classmethod
@@ -324,7 +326,7 @@ class Koopaling(RisesUp):
             return None
         if (
             left
-            > cls.setting_in(frames, scene.tune, "pop")
+            > cls.setting_in(frames, own_tune(scene, frames), "pop")
             + hero.contact_time(frames["walk"][0].h)
             + 0.6
             or hero.state != "idle"
@@ -338,7 +340,7 @@ class Koopaling(RisesUp):
             x + w / 2 - frames["walk"][0].w / 2,
             cls._toward(scene, x + w / 2),
             "pipe",
-            tune=scene.tune,
+            tune=own_tune(scene, frames),
         )
         e.plan = "stomp"
         return e

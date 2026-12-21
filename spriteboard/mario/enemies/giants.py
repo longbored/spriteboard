@@ -7,7 +7,7 @@ from ...scene import GROUND_Y, H, W
 from .. import dice
 from ..common import SLOWDOWN, art_height, edge_gap, slowed
 from ..settings import PANEL, Setting
-from .base import Enemy
+from .base import Enemy, own_tune
 
 
 class MegaMole(Enemy):
@@ -16,6 +16,7 @@ class MegaMole(Enemy):
 
     BEHAVIORS = ("megamole",)
     ON_FOOT = True  # with the star, he runs into it
+    runs_from = True  # (unless he rides it)
     SETTINGS = (
         Setting("speed", slowed(60), "px/s", "across, walking"),
         Setting("anim", 4, "frames", "a step of its walk"),
@@ -76,7 +77,7 @@ class MegaMole(Enemy):
         w, h = frames["walk"][0].w, frames["walk"][0].h
         d = 1 if scene.stage.from_left(hero.x) else -1  # from the side away from him
         x = -float(w) if d > 0 else float(W)
-        e = cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
+        e = cls(kind, frames, faces_left, x, d, behavior, tune=own_tune(scene, frames))
         room = GROUND_Y - h >= art_height(hero.look.stand) + 2
         e.rideable = room and dice.chance("rides it", e.setting("rides"))
         e.walked_over = e.rideable and dice.chance("walks over it", e.setting("over"))
@@ -181,7 +182,7 @@ class Porcupuffer(Enemy):
         scene.director.pending = None
         d = random.choice((-1, 1))
         x = -float(frames["walk"][0].w) if d > 0 else float(W)
-        e = cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
+        e = cls(kind, frames, faces_left, x, d, behavior, tune=own_tune(scene, frames))
         e.lift = min(cls.top_here(scene), -e.setting("under")) - e.height
         return e
 

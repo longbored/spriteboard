@@ -26,7 +26,7 @@ from ..common import (
     slowed,
 )
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import arrive_a_way_off
+from .base import arrive_a_way_off, own_tune
 from .walkers import Walker
 
 
@@ -154,7 +154,8 @@ class Shelled(Walker):
 DISCO_TOP = slowed(2 * FPS)
 DISCO_ACCEL = slowed(2 / 16 * FPS * FPS)
 DISCO_TURN = 32 / FPS
-DISCO_HUES = (0, 90, 180, 270)  # (the game goes through all its sprite palettes)
+DISCO_HUES = (0, 90, 180, 270)
+DISCO_ROOM = 30  # px (left edge to left edge) he needs from it as he lands, to time his next stomp  # (the game goes through all its sprite palettes)
 
 
 def _hue_turned(im, degrees):
@@ -273,6 +274,10 @@ class Koopa(Shelled):
     def steer_onto(self):
         return self.state == "disco" or super().steer_onto
 
+    @property
+    def rebound_on(self):
+        return self.state == "disco"
+
     def stomp(self):
         if self.state != "disco":  # (it only bounces him off)
             super().stomp()
@@ -306,11 +311,50 @@ class Koopa(Shelled):
             return
         super()._stomped()
 
+    def _chasing(self, path):
+        """Flashing: (t, its x, his x) every game frame from now, him going by path(t) (his x t s
+        from now), it turning for him when it next would, every DISCO_TURN s."""
+        x, v, t, dt = self.x, self.disco_v, 0.0, 1 / FPS
+        age, d = self.disco_t, self.dir
+        while True:
+            t += dt
+            hx = path(t)
+            if int((age + t) / DISCO_TURN) != int((age + t - dt) / DISCO_TURN):
+                d = 1 if hx > x else -1
+            to = d * DISCO_TOP
+            v = min(v + DISCO_ACCEL * dt, to) if v < to else max(v - DISCO_ACCEL * dt, to)
+            x += v * dt
+            yield t, x, hx
+
+    def catches(self, path):
+        """Whether, flashing, it would catch him going by path(t) before he's off the panel."""
+        for t, x, hx in self._chasing(path):
+            if not -17 < hx < W + 1:
+                return False
+            if abs(hx - x) < 16 or t > 5:
+                return True
+
+    def disco_x(self, when, hx):
+        """Where it'll be `when` s from now, flashing, him at hx."""
+        for t, x, _ in self._chasing(lambda t: hx):
+            if t >= when:
+                return x
+
     def _bounce_off(self, hero):
         if self.state == "disco":
-            # it's gone on under him: he comes down behind it
+            # it's gone on under him: he comes down behind it; or, if it'd be back at him by then
+            # (it turns for him as he bounces), on it again
             hero.away = hero.behind(self)
             self.bounced += 1
+            land = min(max(hero.away, hero.stand_min), hero.stand_max)
+            dur = max(hero._bounce_flight()[2], abs(land - hero.x) / hero.top_speed)
+            if self.bounced >= self.setting("disco_bounces"):
+                # he'll land and run on, away from it: if it can't catch him, that's that
+                side, run = 1 if land > self.x else -1, hero.run_from(self)
+                if not self.catches(lambda t: land if t < dur else land + side * run(t - dur)):
+                    return
+            if abs(self.disco_x(dur, land) - land) < DISCO_ROOM:
+                hero.away, hero.rebound = None, True
             return
         n = self.naked
         if n and n["state"] == "slide":
@@ -647,7 +691,7 @@ class Parachuting:
             frames,
             faces_left,
             behavior,
-            cls.setting_in(frames, scene.tune, "gap"),
+            cls.setting_in(frames, own_tune(scene, frames), "gap"),
         )
         if e is not None:
             e.state, e.lift, e.swing_t = "float", float(GROUND_Y), 0.0

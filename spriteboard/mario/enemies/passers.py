@@ -45,7 +45,7 @@ from ..planners import (
     plan_zigzag,
 )
 from ..settings import PANEL, Frames, Setting, Tune, value
-from .base import SKIP, Enemy
+from .base import SKIP, Enemy, own_tune
 
 
 class Passer(Enemy):
@@ -61,7 +61,7 @@ class Passer(Enemy):
 
     @classmethod
     def set(cls, frames, scene, key):
-        return cls.setting_in(frames, scene.tune, key)
+        return cls.setting_in(frames, own_tune(scene, frames), key)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -80,7 +80,7 @@ class Passer(Enemy):
             scene.director.try_later()
             return None
         path, seconds, d = plan
-        e = cls(kind, frames, faces_left, 0, d, behavior, tune=scene.tune)
+        e = cls(kind, frames, faces_left, 0, d, behavior, tune=own_tune(scene, frames))
         e.follow(path, seconds)
         return e
 
@@ -165,7 +165,7 @@ class Swimmer(Passer):
         def path(t, x0=x0 + d * speed * (lead - start), d=d):
             return x0 + d * speed * t, lift
 
-        e = cls(kind, frames, faces_left, 0, d, behavior, tune=scene.tune)
+        e = cls(kind, frames, faces_left, 0, d, behavior, tune=own_tune(scene, frames))
         e.follow(path, (W + 32) / speed)
         return e
 
@@ -933,7 +933,7 @@ class Climber(Passer):
             lift = random.randint(min(lowest, high - 2), high)
         lift = float(lift)
         speed = cls.set(frames, scene, "speed")
-        e = cls(kind, frames, faces_left, x0, d, behavior, tune=scene.tune)
+        e = cls(kind, frames, faces_left, x0, d, behavior, tune=own_tune(scene, frames))
         e.by_the_door = same and not timed and hero.can_swing and dice.chance("by the door", 0.5)
         e.start_behind = hero.far_side if same else not hero.far_side
         e.follow(lambda t: (x0 + d * speed * t, lift), (W + w) / speed)
@@ -1139,7 +1139,7 @@ class Boo(Passer):
         if plan is None:
             return SKIP
         path, seconds, d = plan
-        e = cls(kind, frames, faces_left, 0, d, behavior, tune=scene.tune)
+        e = cls(kind, frames, faces_left, 0, d, behavior, tune=own_tune(scene, frames))
         e.follow(path, seconds)
         return e
 
@@ -1229,6 +1229,7 @@ class Bubble(Passer):
             cls.set(frames, scene, "bob"),
             cls.set(frames, scene, "life") / 60,
             scene.stage.ground,
+            art_height(scene.hero.look.stand),
         )
 
     @classmethod
@@ -1372,7 +1373,7 @@ class Leaper(Enemy):
             scene.hero.x,
             random.choice((-1, 1)),
             behavior,
-            tune=scene.tune,
+            tune=own_tune(scene, frames),
         )
 
     @classmethod
@@ -1386,7 +1387,13 @@ class Leaper(Enemy):
         if left > 0.5 or scene.hero.state != "idle":
             return None
         e = cls(
-            kind, frames, faces_left, scene.hero.x, random.choice((-1, 1)), "leap", tune=scene.tune
+            kind,
+            frames,
+            faces_left,
+            scene.hero.x,
+            random.choice((-1, 1)),
+            "leap",
+            tune=own_tune(scene, frames),
         )
         e.t = e.reach_time(H - GROUND_Y) - left
         return e

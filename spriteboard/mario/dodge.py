@@ -77,12 +77,14 @@ class Body:
     """Something that hurts him where it stands (the thrower itself), moving at vx px/s for
     BODY_AHEAD s."""
 
-    def __init__(self, x, lift, w, h, vx=0.0, pad=0.0):
+    def __init__(self, x, lift, w, h, vx=0.0, pad=0.0, ahead=BODY_AHEAD):
+        """ahead: s it keeps on as it is (one coming for him for good: HORIZON)."""
         self.x, self.lift, self.w, self.h, self.vx, self.pad = x, lift, w, h, vx, pad
+        self.ahead = ahead
 
     def box(self, t=0.0):
         return (
-            self.x + self.vx * min(t, BODY_AHEAD) - self.pad,
+            self.x + self.vx * min(t, self.ahead) - self.pad,
             self.lift,
             self.w + 2 * self.pad,
             self.h,

@@ -5,10 +5,10 @@ Koopa's body (the giant green one's is in its body's sprite)."""
 import math
 import random
 
-from ...scene import ABOVE, REACH
+from ...scene import ABOVE, REACH, W
 from ..common import SLOWDOWN, UP_SLOWDOWN, frames, game_rise, hop_height, pull
 from ..settings import PANEL, Frames, Setting
-from .base import arrive_a_way_off
+from .base import arrive_a_way_off, own_tune
 from .goombas import WingedMixin
 from .shells import Shelled
 
@@ -98,7 +98,7 @@ class FlyingTroopa(OneWing, Shelled):
             frames,
             faces_left,
             behavior,
-            cls.setting_in(frames, scene.tune, "gap"),
+            cls.setting_in(frames, own_tune(scene, frames), "gap"),
         )
 
     @classmethod
@@ -257,15 +257,21 @@ class SweepingTroopa(OneWing, Shelled):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        return arrive_a_way_off(
+        e = arrive_a_way_off(
             cls,
             scene,
             kind,
             frames,
             faces_left,
             behavior,
-            cls.setting_in(frames, scene.tune, "gap"),
+            cls.setting_in(frames, own_tune(scene, frames), "gap"),
         )
+        if e is not None:  # all of its sweep where he can get over it
+            h, half = scene.hero, e.setting("sweep") / 2
+            lo, hi = max(h.stand_min, 0) + half, min(h.stand_max, W - e.frame.w) - half
+            e.cx = min(max(e.cx, lo), hi) if lo <= hi else (lo + hi) / 2
+            e._place()
+        return e
 
     @classmethod
     def sync_rank(cls, behavior):
@@ -274,6 +280,23 @@ class SweepingTroopa(OneWing, Shelled):
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
         return cls.arrive(scene, kind, frames, faces_left, behavior)
+
+    @property
+    def top_max(self):
+        """Its top at the top of its bob: what a jump onto it has to clear."""
+        if self.state == "walk" and self.wings:
+            return self.height + self.setting("bob")
+        return self.lift + self.height
+
+    def v_over(self, t):
+        if self.state != "walk" or not self.wings or t <= 0:
+            return super().v_over(t)
+        return (self._x_at(self.t + t) - self._x_at(self.t)) / t
+
+    def _x_at(self, t):
+        return self.cx + self.setting("sweep") / 2 * math.sin(
+            2 * math.pi * t / self.setting("period")
+        )
 
     def _place(self):
         ph = 2 * math.pi * self.t / self.setting("period")

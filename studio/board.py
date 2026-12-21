@@ -86,6 +86,7 @@ class Board:
     def _scene(self, **more):
         return MarioScene(
             playlist_file=None,
+            chaos=bool(self.cfg.get("chaos")),
             **clock_options(self.cfg),
             **more,
         )

@@ -23,9 +23,19 @@ from ..common import (
     hop_height,
     slowed,
 )
-from ..dodge import ACROSS, GAME_FRAME, Body, Missile, dodgeable, simulate, to_panel
+from ..dodge import (
+    ACROSS,
+    BODY_AHEAD,
+    GAME_FRAME,
+    HOPS,
+    Body,
+    Missile,
+    dodgeable,
+    simulate,
+    to_panel,
+)
 from ..settings import PANEL, Frames, Setting
-from .base import PUFF_FRAME, Enemy
+from .base import PUFF_FRAME, Enemy, own_tune
 
 LEAST_LEDGE = 48  # px of floor he must have for one of them to come on, with a drop beside it
 
@@ -222,7 +232,7 @@ class Thrower(Enemy):
             return None
         scene.director.pending = None
         x, d = (-float(w), 1) if left else (float(W), -1)
-        e = cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
+        e = cls(kind, frames, faces_left, x, d, behavior, tune=own_tune(scene, frames))
         e.home = x
         e.hero = hero
         return e
@@ -348,7 +358,7 @@ class Bro(Thrower):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        room = 16 + min(cls.setting_in(frames, scene.tune, "in")) + 18
+        room = 16 + min(cls.setting_in(frames, own_tune(scene, frames), "in")) + 18
         e = cls.from_far_side(scene, kind, frames, faces_left, behavior, room)
         if e is not None:
             e.stand = (
@@ -671,8 +681,8 @@ class Spike(Thrower):
         *Thrower.DIFFERS,
         "He stays stopped between his throws; in the game he walks on between them "
         "(after his last he does here too).",
-        "His ball flies 2 px higher than the game's, to clear small Mario's head (a "
-        "bigger hero ducks it).",
+        "His ball flies just over small Mario's head: 2 px higher than the game's (3 over "
+        "SMB1's Mario, a px taller); a bigger hero ducks it.",
     )
 
     def start(self):
@@ -723,7 +733,10 @@ class Spike(Thrower):
         f = self.frames["ball"][0]
         x = self.x + (self.frame.w / 2) - f.w / 2
         speed = self.setting("ball_speed") * self.dir
-        pts = [(x + speed / 16 * ACROSS * n, BALL_LIFT) for n in range(400)]
+        # just over a small hero's head (SMB1's is a px taller than SMB3's); a big one ducks it
+        stand = art_height(self.hero.look.stand) if self.hero else BALL_LIFT - 1
+        lift = stand + 1 if stand < BALL_LIFT + 2 else BALL_LIFT
+        pts = [(x + speed / 16 * ACROSS * n, lift) for n in range(400)]
         return Missile(pts, f.w - 2, f.h - 2, "ball", frames(4))
 
     def _timer(self):
@@ -743,6 +756,15 @@ class Spike(Thrower):
         if self.state == "throw":
             return self.frames["walk"][0]
         return super().frame
+
+    def _body(self):
+        if self.state != "walk":
+            return super()._body()
+        # done throwing, it walks at him for good: as far as it gets while he's up in his highest
+        # hop (a floaty one, SMB1's, is up longer)
+        h = self.hero
+        up = h.jump_of(max(HOPS) + h.clearance).time if h else BODY_AHEAD
+        return Body(self.x, self.lift, self.frame.w, self.height, self.v, 1, max(up, BODY_AHEAD))
 
     def _draw_behind(self, img):
         super()._draw_behind(img)

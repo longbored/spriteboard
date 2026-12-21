@@ -389,15 +389,16 @@ def plan_wave(hx, h, w, low, speed, wavelength, clear=1):
     return (path, end, d) if end else None
 
 
-def plan_bubble(hx, w, speed, bob, seconds, floor=(-math.inf, math.inf)):
+def plan_bubble(hx, w, speed, bob, seconds, floor=(-math.inf, math.inf), top=20):
     """Pops against him, what's in it landing beside him, in view and over the floor (or by itself
-    after `seconds`)."""
+    after `seconds`). top: how tall he is (it floats at his head: a shorter hero than the game's,
+    and it'd go over him)."""
     for d in random.sample((1, -1), 2):
         x0 = -float(w) if d > 0 else float(W)
         fish = hx - w + (w - 16) / 2 if d > 0 else hx + 16 + (w - 16) / 2
         if not 0 <= fish <= W - 16 or (WIDER and not floor[0] <= fish <= floor[1] - 16):
             continue
-        lift0, phase = 14 + bob, random.uniform(0, 6.3)
+        lift0, phase = min(14, top - 6) + bob, random.uniform(0, 6.3)
 
         def path(t, x0=x0, d=d, lift0=lift0, phase=phase):
             return x0 + d * speed * t, lift0 + bob * math.sin(phase + t * 2.2)

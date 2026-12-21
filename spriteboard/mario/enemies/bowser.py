@@ -5,7 +5,7 @@ import random
 from ...scene import GROUND_Y, W
 from ..common import frames
 from ..settings import Frames, Setting
-from .base import Enemy
+from .base import Enemy, own_tune
 
 FLAME_STEP = 32  # px from one to the next, wrapping round the room (SMW: X + $20)
 FLAME_ROOM = 256  # px wide: one screen
@@ -57,7 +57,7 @@ class BowserFlames(Enemy):
             scene.director.step_aside(kind, float(spot))
             return None
         scene.director.pending = None
-        e = cls(kind, frames, False, room_x, 1, "flames", tune=scene.tune)
+        e = cls(kind, frames, False, room_x, 1, "flames", tune=own_tune(scene, frames))
         e.drop_flames(room_x, scene.director.flame_start)
         scene.director.flame_start = None
         return e

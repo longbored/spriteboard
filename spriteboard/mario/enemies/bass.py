@@ -29,7 +29,7 @@ from .. import dice
 from ..common import HERO_W, edge_gap, frames, pull, rising
 from ..dodge import GAME_FRAME, HORIZON, STEP
 from ..settings import PANEL, Frames, Setting
-from .base import Enemy
+from .base import Enemy, own_tune
 
 # the water's surface, as a lift: the panel's bottom edge (the game's is 32+ px under him)
 SURFACE = -(H - GROUND_Y)
@@ -215,8 +215,8 @@ class BossBass(Enemy):
             return None
         scene.director.pending = None
         d = random.choice((-1, 1))
-        x = hero.x + d * cls.setting_in(frames_, scene.tune, "start")
-        return cls(kind, frames_, faces_left, x, -d, behavior, tune=scene.tune)
+        x = hero.x + d * cls.setting_in(frames_, own_tune(scene, frames_), "start")
+        return cls(kind, frames_, faces_left, x, -d, behavior, tune=own_tune(scene, frames_))
 
     # --- its motion, the game's (also worked out ahead for the hero: threats) ---------------
     @property

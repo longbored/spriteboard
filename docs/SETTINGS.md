@@ -12,11 +12,14 @@ Copy `config.example.json` to start. Every key is optional.
 | `timezone` | The clock's, e.g. `"Europe/London"`. Without it, the machine's own |
 | `games` | Which games' scenes to show: `["SMB1", "SMB3", "SMW"]`. All of them if not given |
 | `cast` | Who walks in SMB1's scenes: `["smb1_mario", "smb1_luigi"]` |
+| `chaos` | `true` to mix the games: each scene's hero, and each enemy, can come from any of them. Each keeps his own game's moves and speeds\* |
 | `clock` | `{"hours": 24}` for 15:09; 12-hour (3:09) if not given |
 | `dark` | Hours to turn the panel off: `["23:00", "06:30"]` |
 | `sprites_dir` | The folder your sheets are in, if not `spriteboard/sprites/`, e.g. `"~/sprite-sheets"`. Deploying doesn't copy a folder outside the repo: see [SETUP.md](SETUP.md#deploying) |
 | `panel` | The display and its wiring (below) |
 | `studio` | `{"add_marks": true}` to add doors, pipes, nets and lines of your own in the Sheets tab; the maps' own are known already |
+
+\* May have some accidental touches.
 
 `panel` has the options of the driver, [rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix):
 

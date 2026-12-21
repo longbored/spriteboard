@@ -43,13 +43,26 @@ def test_it_turns_back_for_him_and_speeds_up():
     assert e.dir == -1 and e.v < DISCO_TOP  # every 32 frames it faces him
 
 
-def test_a_stomp_only_bounces_him_off_it():
-    e = disco(30.0, 1)
+def bounced_off(e):
     hero = Hero(Look(stand=block(), walk=[block()], jump=block()), 0, 48, tune=SMW)
-    hero.x = 30.0
+    hero.x = e.x
     assert e.stomped_by(hero) == "now"
     assert e.state == "disco" and e.bounced == 1
-    assert hero.away < e.x  # he comes down behind it
+    return hero
+
+
+def test_a_stomp_only_bounces_him_off_it():
+    e = disco(30.0, 1)
+    e.disco_v = DISCO_TOP  # speeding on, its next turn a while off
+    hero = bounced_off(e)
+    assert hero.away < e.x and not hero.rebound  # he comes down behind it
+
+
+def test_if_it_would_be_back_at_him_he_bounces_on_it_again():
+    e = disco(30.0, 1)
+    e.disco_v, e.disco_t = DISCO_TOP, DISCO_TURN - 0.01  # about to turn back
+    hero = bounced_off(e)
+    assert hero.away is None and hero.rebound and e.rebound_on
 
 
 def test_he_bounces_off_it_twice_then_runs_from_it():

@@ -137,6 +137,7 @@ def main():
             cast=[looks[n] for n in names],
             playlist_file=HERE / ".playlist.json",
             games=cfg.get("games"),
+            chaos=bool(cfg.get("chaos")),
             **clock_kw,
         )
         log.info("%d level(s), %d enemies", len(scene.levels), len(scene.theme.enemy_kinds))

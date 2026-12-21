@@ -57,6 +57,12 @@ def spots_a_way_off(hx, w, lo, hi):
     return spots
 
 
+def own_tune(scene, frames):
+    """Its own game's tuning (frames: its, with "_game"), wherever it is; else the scene's."""
+    game = frames.get("_game")
+    return tuning(game) if game else scene.tune
+
+
 def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
     """One appearing gap (lo, hi) px from the hero, facing him; with no room either side,
     he steps over first."""
@@ -72,7 +78,9 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
         return None
     scene.director.pending = None
     x = random.choice(spots)
-    return cls(kind, frames, faces_left, x, 1 if hx > x else -1, behavior, tune=scene.tune)
+    return cls(
+        kind, frames, faces_left, x, 1 if hx > x else -1, behavior, tune=own_tune(scene, frames)
+    )
 
 
 class Enemy:
@@ -232,7 +240,7 @@ class Enemy:
                 return None
         scene.director.pending = None
         x, d = (-16, 1) if left else (W, -1)
-        return cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
+        return cls(kind, frames, faces_left, x, d, behavior, tune=own_tune(scene, frames))
 
     @classmethod
     def sync_rank(cls, behavior):
@@ -269,6 +277,10 @@ class Enemy:
         """Multiplier on its speeds across: 3/4 in water (SMW: anything that moves under
         gravity, so a walker or a shell, not a Bullet Bill)."""
         return self.tune.WATER_PACE if self.water else 1.0
+
+    def v_over(self, t):
+        """Its speed across, on average over the next t s (one that sweeps: SweepingTroopa)."""
+        return self.v
 
     @property
     def v(self):
@@ -381,6 +393,7 @@ class Enemy:
     # it walks (with the star, the scene sends only these)
     ON_FOOT = False
     on_net = False  # it climbs nets: all that comes where a scene is net and no floor
+    runs_from = False  # there's no beating it: he runs off a side away from it
     # it never comes in: it's there already as he walks on, or not at all (Director.start_stage)
     IN_PLACE = False
     LONG = False

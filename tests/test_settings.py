@@ -13,6 +13,7 @@ BOARD = {
     "sprites_dir": "",
     "games": ["SMW"],
     "cast": [],
+    "chaos": False,
     "clock_hours": 12,
     "dark": ["23:00", "06:30"],
     "gpio_mapping": "adafruit-hat",
@@ -52,6 +53,14 @@ def test_a_dry_run_never_runs_your_command():
     assert "touch here" in st.commands("deploy", env)[-1][-1]
     for argv in st.commands("deploy", env, dry_run=True):
         assert "--dry-run" in argv and "touch here" not in shlex.join(argv)
+
+
+def test_chaos_is_turned_on_and_off(tmp_path):
+    f = tmp_path / "config.json"
+    st.save_board(f, {**BOARD, "chaos": True})
+    assert json.loads(f.read_text())["chaos"] is True and st.board_settings(f)["chaos"]
+    st.save_board(f, BOARD)
+    assert "chaos" not in json.loads(f.read_text())
 
 
 @pytest.mark.parametrize(
