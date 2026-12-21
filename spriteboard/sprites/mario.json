@@ -2130,6 +2130,7 @@
     "enemies": {
         "smw_bony_beetle": {
             "_comment": "SMW Bony Beetle (Ludwig's Castle, Vanilla Fortress): walks like a Dry Bones, and every so often stops and puts its spikes up (it can't be stomped then); stomped, it falls into a heap and gets up again",
+            "star_proof": true,
             "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [16, 16],
             "faces": "left",
@@ -2766,7 +2767,7 @@
             }
         },
         "smw_koopa": {
-            "_comment": "SMW green Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it",
+            "_comment": "SMW green Koopa: a stomp leaves its shell, which he kicks away; stomped, it slides out of its shell (naked_slide), then mostly walks back and hops in (naked_walk), or walks off, or is knocked out by the shell the hero kicks at it; back in, its shell flashes and chases him (disco)",
             "family": "koopa",
             "sheet": "smw/enemies/koopas-masked-koopas",
             "size": [16, 27],
@@ -2911,7 +2912,8 @@
                 "turn": [224, 181]
             },
             "spin": true,
-            "speed": 10.5
+            "speed": 10.5,
+            "disco": true
         },
         "smw_paratroopa": {
             "_comment": "SMW green Paratroopa: hops in, over the hero in one long hop, and off the other side",
@@ -3101,6 +3103,7 @@
         },
         "smw_drybones": {
             "_comment": "SMW Dry Bones: now and then stops to throw a spinning bone over the hero's head (he ducks); a stomp knocks it into a heap of bones; it gets up and walks off",
+            "star_proof": true,
             "family": "drybones",
             "sheet": "smw/enemies/dry-bones-boo-variants",
             "size": [24, 32],
@@ -3598,6 +3601,7 @@
         },
         "smw_grinder": {
             "_comment": "SMW Grinder rolling along a line guide (the map's lines, in marks.json); the hero jumps clean over it or spin-bounces off it",
+            "star_proof": true,
             "sheet": "smw/enemies/object-enemies-hazards",
             "size": [32, 32],
             "transparent": [
@@ -3739,6 +3743,7 @@
         },
         "smw_magikoopa": {
             "_comment": "SMW Magikoopa: fades in a little way from the hero, casts his magic over the hero's head (he ducks), then the hero stomps him or he fades away. The magic is a circle, a diamond and a triangle circling each other, all one color, changing through red, green, yellow and blue. Cast from the far end of the panel, it's aimed at the floor just short of the hero instead, and bursts in smoke there (the game's vanishes on anything solid)",
+            "star_proof": true,
             "sheet": "smw/enemies/magikoopa",
             "size": [24, 32],
             "transparent": [
@@ -4875,6 +4880,7 @@
         },
         "smw_fuzzy": {
             "_comment": "SMW Fuzzy (sprite 68): runs along a line guide, where a level has one (its lines, in marks.json); it hurts even a spin jump, so the hero jumps clean over it (fliers.py)",
+            "star_proof": true,
             "sheet": "smw/enemies/various-enemies",
             "size": [16, 16],
             "behavior": "fuzzy",
@@ -4893,6 +4899,7 @@
         },
         "smw_mega_mole": {
             "_comment": "SMW Mega Mole (sprite BF): walks at 1 px a frame; a stomp does nothing, he stands on its back and it carries him off to the next scene, or he walks along it and drops off behind (a star beats it). Where there's no room over it (a 32 px panel), he runs away from it, to the next scene, setting off sooner on ice (giants.py)",
+            "star_proof": true,
             "sheet": "smw/enemies/various-enemies",
             "size": [32, 32],
             "behavior": "megamole",

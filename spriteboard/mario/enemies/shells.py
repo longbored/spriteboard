@@ -5,9 +5,10 @@ theme entry: "shell" frames, "naked_walk" frames, "stomped": "flip" or "shrink".
 import math
 import random
 
-from PIL import ImageOps
+from PIL import Image, ImageOps
 
 from ...scene import GROUND_Y, H, W
+from .. import dice
 from ..common import (
     FPS,
     KICK_GAP,
@@ -146,9 +147,29 @@ class Shelled(Walker):
         return super().frame
 
 
+# A disco shell (SMW: a yellow Koopa back in a shell; bank_01 CODE_01965C, CODE_0198A9): it turns
+# to face him every 32 frames, speeding up by 2/16 px a frame each frame to 2 px a frame, its
+# palette changing every other frame. A stomp only bounces him off it (CODE_01A947), and fire
+# and the cape can't hurt it; the star can.
+DISCO_TOP = slowed(2 * FPS)
+DISCO_ACCEL = slowed(2 / 16 * FPS * FPS)
+DISCO_TURN = 32 / FPS
+DISCO_HUES = (0, 90, 180, 270)  # (the game goes through all its sprite palettes)
+
+
+def _hue_turned(im, degrees):
+    """im with every color's hue turned `degrees` round the color wheel."""
+    h, s, v = im.convert("RGB").convert("HSV").split()
+    h = h.point(lambda x: (x + round(degrees * 256 / 360)) % 256)
+    out = Image.merge("HSV", (h, s, v)).convert("RGBA")
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
 class Koopa(Shelled):
     """A Koopa (SMW): stomped, it slides out of its shell, sits dazed, then walks back and hops
-    in or walks off; a kicked shell knocks it out. A blue one catches a shell and kicks it back."""
+    in or walks off; a kicked shell knocks it out. A blue one catches a shell and kicks it back;
+    a yellow one makes its shell a flashing one that chases him."""
 
     FRAMES = (
         Frames(
@@ -188,9 +209,25 @@ class Koopa(Shelled):
         ),
         Setting("catch_hold", frames(32), "s", "it holds a shell it's caught"),
         Setting("kick_back", 0.35, "s", "it shows its kick as it sends a shell back", game=PANEL),
+        Setting(
+            "disco",
+            False,
+            "flag",
+            "back in, it makes its shell a flashing one that chases him, which a stomp only "
+            "bounces him off (SMW's yellow one)",
+        ),
+        Setting(
+            "disco_bounces",
+            2,
+            "bounces",
+            "he bounces off a flashing shell this many times, then runs from it, off the panel",
+            game=PANEL,
+        ),
     )
 
     def response(self, hero):
+        if self.state == "disco":
+            return "bounce_disco"
         n = self.naked
         if self.state == "shell" and n:
             if n["state"] in ("catch", "kick"):
@@ -224,6 +261,34 @@ class Koopa(Shelled):
         self.naked = None  # the Koopa out of its shell: a dict of where it is and what it's doing
         self.reentered = False  # it's been back in once
         self.kick_plan = True  # whether the hero kicks its shell at it
+        self.disco_v = self.disco_t = 0.0  # a flashing shell's speed (px/s, right), and age
+        self.bounced = 0  # times he's bounced off it, flashing
+        self._hued = {}
+
+    @property
+    def v(self):
+        return self.disco_v if self.state == "disco" else super().v
+
+    @property
+    def steer_onto(self):
+        return self.state == "disco" or super().steer_onto
+
+    def stomp(self):
+        if self.state != "disco":  # (it only bounces him off)
+            super().stomp()
+
+    def act(self, dt):
+        if self.state != "disco":
+            super().act(dt)
+            return
+        before, self.disco_t = self.disco_t, self.disco_t + dt
+        if int(self.disco_t / DISCO_TURN) != int(before / DISCO_TURN):
+            self._face_hero()
+        to = self.dir * DISCO_TOP
+        step = DISCO_ACCEL * dt
+        self.disco_v = (
+            min(self.disco_v + step, to) if self.disco_v < to else max(self.disco_v - step, to)
+        )
 
     def _stomped(self):
         if "naked_walk" in self.frames and self.state == "walk":
@@ -237,11 +302,16 @@ class Koopa(Shelled):
                 "lift": 0.0,
                 "vy": 0.0,
             }
-            self.kick_plan = self.always_kick or random.random() < 0.5
+            self.kick_plan = self.always_kick or dice.chance("kicks the shell at it", 0.5)
             return
         super()._stomped()
 
     def _bounce_off(self, hero):
+        if self.state == "disco":
+            # it's gone on under him: he comes down behind it
+            hero.away = hero.behind(self)
+            self.bounced += 1
+            return
         n = self.naked
         if n and n["state"] == "slide":
             # it slides on away from him; he lands just beside the shell, the way he came
@@ -261,8 +331,9 @@ class Koopa(Shelled):
             super().kicked_by(hero)
 
     def star_hit(self, direction):
+        disco = self.state == "disco"
         super().star_hit(direction)
-        self.naked = None
+        self.naked, self.star_shell = None, self.star_shell or disco
 
     def update(self, dt):
         super().update(dt)
@@ -288,7 +359,8 @@ class Koopa(Shelled):
             if n["t"] >= self.setting("daze"):
                 n["state"] = (
                     "back"
-                    if not self.reentered and random.random() < self.setting("go_back")
+                    if not self.reentered
+                    and dice.chance("back in its shell", self.setting("go_back"))
                     else "away"
                 )
                 # a blue one doesn't hop
@@ -312,6 +384,8 @@ class Koopa(Shelled):
                 # as in the game, it walks off facing him
                 toward = n["dir"] if self.hero_x is None else (1 if self.hero_x > self.x else -1)
                 self.state, self.dir, self.naked, self.reentered = "walk", toward, None, True
+                if self.setting("disco"):
+                    self.state, self.disco_v, self.disco_t = "disco", 0.0, 0.0
                 return
         elif n["state"] == "away":
             n["x"] += n["dir"] * speed * dt
@@ -365,6 +439,25 @@ class Koopa(Shelled):
     @property
     def gone(self):
         return not self.naked and super().gone
+
+    @property
+    def frame(self):
+        if self.state == "disco":
+            spin = self.frames.get("spin") or [self.frames["shell"]]
+            return spin[int(self.anim / self.tune.SHELL_FRAME) % len(spin)]
+        return super().frame
+
+    def _shown(self, im):
+        im = super()._shown(im)
+        if im is None or self.state != "disco":
+            return im
+        hue = DISCO_HUES[int(self.disco_t / frames(2)) % len(DISCO_HUES)]
+        if not hue:
+            return im
+        key = (id(im), hue)
+        if key not in self._hued:
+            self._hued[key] = _hue_turned(im, hue)
+        return self._hued[key]
 
     def _draw_behind(self, img):
         super()._draw_behind(img)

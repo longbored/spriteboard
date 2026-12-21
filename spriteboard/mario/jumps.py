@@ -7,7 +7,7 @@ from .common import arc, contact_f, flight
 
 
 class Jump:
-    """Dry, or under water from top to bottom: one parabola, `peak` px up."""
+    """Dry: one parabola, `peak` px up."""
 
     def __init__(self, peak, tune):
         self.peak, self.tune = peak, tune
@@ -116,10 +116,14 @@ class WaterfallJump(Jump):
     def _to_the_top(self):
         return self.top_time
 
+    def _kick(self):
+        """How fast a stroke sends him up (SMB3: -$20)."""
+        return self.tune.WADE_RISE
+
     def _climb(self):
-        """His strokes, [(when, from how high, speed up)] (SMB3: -$20), the last only as hard
-        as gets him to the top; and when he's there."""
-        v, g = self.tune.WADE_RISE, self.drag
+        """His strokes, [(when, from how high, speed up)], the last only as hard as gets him to
+        the top; and when he's there."""
+        v, g = self._kick(), self.drag
         step = v * v / (2 * g)  # how high a stroke gets him
         strokes, t, lift = [], 0.0, 0.0
         while lift < self.peak - 1e-6:
@@ -153,6 +157,19 @@ class WaterfallJump(Jump):
 
     def stroke_age(self, t):
         return t - self._stroke_at(t)[0] if t < self.top_time else t
+
+
+class SwimJump(WaterfallJump):
+    """Under water from top to bottom: no jump, a swim up, a stroke at a time (each as long as
+    a stroke's frames, the water slowing him), then sinking back to the floor."""
+
+    def __init__(self, peak, tune):
+        self.drag = tune.WADE_DRAG
+        self.pour = (tune.WADE_SINK, tune.WADE_SINK_CAP)
+        Jump.__init__(self, peak, tune)
+
+    def _kick(self):
+        return self.drag * 3 * self.tune.SWIM_FRAME
 
 
 def _fall_time(depth, g, cap):

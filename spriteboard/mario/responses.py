@@ -5,6 +5,7 @@ import math
 import random
 
 from ..scene import W, clamp
+from . import dice
 from .bass_jump import BassJump
 from .common import (
     HERO_W,
@@ -38,6 +39,8 @@ WAYS = {
     "go_for": "It's on foot: he lets it come in a way, then heads for it and jumps on it",
     "time_jump": "It's flying at him: he stands and times a jump onto it, or clean over it",
     "stop_shell": "Its shell's coming back at him: he times a stomp onto it, to stop it",
+    "bounce_disco": "A flashing shell's chasing him: a stomp only bounces him off it, so he times one "
+    "onto it each time it comes at him, and after a couple he runs from it, to the next scene",
     "kick_shell": "A shell: he goes and kicks it",
     "carry": "He carries it a way, then lets go of it, which kicks it",
     "watch_it": "He stands and watches it",
@@ -61,6 +64,13 @@ def speed_ref(e):
     """The enemy's own setting for its speed, if it has one (for a note)."""
     keys = settings_of(type(e))
     return next((("setting", k) for k in ("speed", "fly_speed", "walk_speed") if k in keys), None)
+
+
+class _Box:
+    """Something to meet, for dodge.first_hit: box(t) as it'll be t s from now."""
+
+    def __init__(self, box):
+        self.box = box
 
 
 class Responses:
@@ -95,12 +105,31 @@ class Responses:
             h.note(text)
 
     def _find_prey(self, enemy):
-        """With the star: the nearest thing about on foot for him to run into."""
+        """With the star: the nearest thing about on foot for him to run into; or, failing that,
+        the enemy wherever it is, to leap or run into (Enemy.star_target)."""
         h = self.hero
         cands = [o for o in h.others if o.star_prey(current=False)]
         if enemy and enemy.star_prey():
             cands.append(enemy)
-        return min(cands, key=lambda e: abs(e.x + e.frame.w / 2 - h.x - 8), default=None)
+        near = min(cands, key=lambda e: abs(e.x + e.frame.w / 2 - h.x - 8), default=None)
+        if near is None and enemy and enemy.star_target():
+            return enemy
+        return near
+
+    def star_touch(self, enemy, airborne=False):
+        """With the star: whether he's touching it now (and it's done for). airborne: only if he's
+        in the air."""
+        h = self.hero
+        if h.star <= 0 or enemy is None or (airborne and not h.airborne):
+            return False
+        if not (enemy.star_target() or enemy.star_prey()):
+            return False
+        # as dodge.first_hit has him touch it (a stomp's come down on its top: as touching)
+        here = (h.x, h.lift, art_height(h.look.stand))
+        if first_hit(lambda t: here, [_Box(enemy.star_box)], 0.0) == 0.0:
+            self.prey = enemy
+            return True
+        return False
 
     def _shots_coming(self, e):
         """Something e threw (a bone, magic) is still to pass over him (or just has)."""
@@ -174,6 +203,8 @@ class Responses:
         """With the star: run straight into it, and it's done for."""
         h = self.hero
         prey = self._find_prey(enemy)
+        if not prey.star_prey(current=prey is enemy):
+            return self.leap_into(dt, prey)
         h.face(1 if prey.x + prey.frame.w / 2 > h.mid else -1, skid=False)
         if edge_gap(h.x, prey.x, prey.frame.w) < -2:
             if not prey.star_touchable:
@@ -183,6 +214,37 @@ class Responses:
             return "starkill"
         h.state = "hunt"
         h.walk(dt, h.tune.STAR_RUN)
+
+    def leap_into(self, dt, prey):
+        """With the star, something in the air or passing by: of standing, ducking, stepping,
+        running or hopping (dodge.plans), the way that meets it soonest; it's done for as he
+        touches it (star_touch). Out of reach, he watches it."""
+        h = self.hero
+        h.face(1 if prey.x + prey.frame.w / 2 > h.mid else -1, skid=False)
+        if self.star_touch(prey):
+            h.state = "hunt"
+            return "starkill"
+        target = _Box(prey.star_box)
+        ways = [(first_hit(how, [target]), n, name) for n, (name, how) in enumerate(plans(h))]
+        # on his feet if that meets it at all (it comes to him, or he runs to it); else a hop
+        on_foot = [w for w in ways if w[2] in ("stand", "duck") or w[2][0] in ("step", "run")]
+        t, _, name = min(
+            [w for w in on_foot if w[0] < math.inf] or ways, default=(math.inf, 0, None)
+        )
+        if t == math.inf or name in ("stand", "duck"):
+            h.state = "watch"
+            return None
+        if name[0] in ("step", "run"):
+            h.state, h.dir = "hunt", 1 if name[1] > h.x else -1
+            h.walk(dt, h.tune.STAR_RUN)
+            return None
+        h.jump_over(name[1], h.drift(name[1], name[2]))
+        h.note(
+            f"Has the star: hops {name[1]:.0f} px to meet it {t:.2f} s from now, of standing, "
+            f"stepping, running or hopping, the way that reaches it soonest",
+            ("tune", "JUMP_GRAVITY"),
+        )
+        return None
 
     def _side_clear(self, top, w, speed, extra=0):
         """How far off (middle to middle) something w wide, its top `top` px up, coming at him at
@@ -240,6 +302,28 @@ class Responses:
             self._note_onto(
                 gap, speed, contact, side, enemy.height, enemy.frame.w, 0, enemy, slack=10
             )
+
+    def bounce_disco(self, dt, shell):
+        """A flashing shell chasing him (SMW: a yellow Koopa back in its shell): a stomp only
+        bounces him off it, so each time it comes at him he times one onto it; after a couple,
+        with it going away from him, he runs off the other way, to the next scene."""
+        h = self.hero
+        side = 1 if shell.x > h.x else -1
+        if (shell.x + 8 - (h.x + 8)) * shell.v < 0:
+            return self.stop_shell(dt, shell)
+        if shell.bounced >= shell.setting("disco_bounces"):
+            h.state, h.exit_dir = "exit", -side
+            h.face(-side)
+            h.note(
+                f"Runs from it, off the other side to the next scene: he's bounced off it "
+                f"{shell.bounced} times, and nothing but the star stops it",
+                ("setting", "disco_bounces"),
+                ("tune", "RUN_SPEED"),
+            )
+            return None
+        h.state = "watch"
+        h.face(side, skid=False)
+        return None
 
     def time_jump(self, dt, bullet):
         """A Bullet Bill: stand and time a jump onto it, or clean over it. (Or a Grinder rolling
@@ -722,7 +806,7 @@ class Responses:
         if not (shell.can_hold and h.can("carry")):
             return False
         if self.picks_up is None or self.picks_up[0] is not shell:
-            self.picks_up = [shell, random.random() < h.tune.CARRY_CHANCE]
+            self.picks_up = [shell, dice.chance("carries it", h.tune.CARRY_CHANCE)]
         if not self.picks_up[1]:
             return False
         self.picks_up[1] = (

@@ -4,6 +4,7 @@ import math
 import random
 
 from ..scene import GROUND_Y, WIDER, W, clamp
+from . import dice
 from .common import (
     HERO_MID,
     HERO_W,
@@ -20,7 +21,7 @@ from .common import (
 )
 from .donuts import DonutLifts
 from .games import tuning
-from .jumps import Jump, WadingJump, WaterfallJump
+from .jumps import Jump, SwimJump, WadingJump, WaterfallJump
 from .responses import Responses
 from .riding import Ride
 
@@ -141,7 +142,7 @@ class Hero:
         how = enemy.spin_jump
         self.spin = (
             self.can("spin")
-            and (how == "always" or (how == "maybe" and random.random() < SPIN_CHANCE))
+            and (how == "always" or (how == "maybe" and dice.chance("spin jump", SPIN_CHANCE)))
             and not self.swimming
         )
 
@@ -252,6 +253,8 @@ class Hero:
             return WadingJump(peak, self.tune, self.in_at)
         if self.waterfall:
             return WaterfallJump(peak, self.tune)
+        if self.water_top == math.inf and self.can("swim"):
+            return SwimJump(peak, self.tune)
         return Jump(peak, self.tune)
 
     @property
@@ -627,6 +630,8 @@ class Hero:
         if self.state not in ("enter", "exit") and not riding_off:
             self.x = clamp(self.x, self.stand_min, self.stand_max)
         self._look_about(enemy)
+        if event in (None, "stomp") and self.responses.star_touch(enemy, airborne=event is None):
+            event = "starkill"  # (leap_into; or come down on it, which the star kills first)
         if not self.airborne:
             self.spin = False
         return event

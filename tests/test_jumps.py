@@ -1,4 +1,4 @@
-"""How his jumps go: in the air, up out of a wade, and against a waterfall."""
+"""How his jumps go: in the air, up out of a wade, against a waterfall, and swimming up."""
 
 import math
 from itertools import pairwise
@@ -8,7 +8,7 @@ from PIL import Image
 
 from spriteboard.mario.games import tuning
 from spriteboard.mario.hero import Hero
-from spriteboard.mario.jumps import Jump, WadingJump, WaterfallJump
+from spriteboard.mario.jumps import Jump, SwimJump, WadingJump, WaterfallJump
 from spriteboard.sheets import Look
 from spriteboard.sprites import Sprite
 
@@ -18,8 +18,11 @@ JUMPS = [
     WadingJump(30, SMB3, surface=9),
     WadingJump(60, SMB3, surface=9),  # (higher than it can jump out of the water)
     WaterfallJump(30, SMB3),
+    SwimJump(30, tuning("SMW")),
 ]
-every_kind = pytest.mark.parametrize("jump", JUMPS, ids=["dry", "wading", "capped", "waterfall"])
+every_kind = pytest.mark.parametrize(
+    "jump", JUMPS, ids=["dry", "wading", "capped", "waterfall", "swim"]
+)
 
 
 def at(jump, steps=200):
@@ -70,11 +73,21 @@ def test_a_waterfall_is_climbed_a_stroke_at_a_time():
         assert jump.stroke_age(when + 0.01) == pytest.approx(0.01)
 
 
+def test_under_water_he_swims_up_a_stroke_at_a_time():
+    """No jump: strokes as long as a stroke's frames, slower up than a jump, and he sinks back."""
+    smw = tuning("SMW")
+    swim = SwimJump(30, smw)
+    assert len(swim.strokes) > 2
+    for (t0, _, _), (t1, _, _) in pairwise(swim.strokes[:-1]):
+        assert t1 - t0 == pytest.approx(3 * smw.SWIM_FRAME)
+    assert swim.peak_time > 2 * Jump(30, smw).peak_time
+
+
 @pytest.mark.parametrize(
     ("water", "waterfall", "peak", "kind"),
     [
         (None, False, 30, Jump),
-        (math.inf, False, 30, Jump),
+        (math.inf, False, 30, SwimJump),
         (math.inf, True, 30, WaterfallJump),
         (24.0, False, 30, WadingJump),
         (24.0, False, 6, Jump),  # never out of the water

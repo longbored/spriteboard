@@ -489,12 +489,13 @@
     const scenes = $("tour-mode").value === "scenes";
     $("tour-dwell").disabled = !scenes;
     $("tour-enemy").disabled = !scenes;
+    $("tour-ways").disabled = scenes;
   };
   $("tour-mode").onchange();
   $("tour-start").onclick = () => {
     const scenes = $("tour-mode").value === "scenes";
     control({ action: "tour", mode: $("tour-mode").value, dwell: +$("tour-dwell").value,
-      with_enemy: scenes && $("tour-enemy").checked, audit: $("tour-audit").checked, notes: $("tour-notes").checked });
+      with_enemy: scenes && $("tour-enemy").checked, ways: !scenes && $("tour-ways").checked, audit: $("tour-audit").checked, notes: $("tour-notes").checked });
   };
   $("tour-stop").onclick = () => control({ action: "tour_stop" });
   $("tour-back").onclick = () => control({ action: "tour_step", by: -1 });

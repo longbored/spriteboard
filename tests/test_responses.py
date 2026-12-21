@@ -144,11 +144,43 @@ def test_ducking_is_what_keeps_him_clear():
 def test_with_the_star_he_runs_into_it_once_its_there():
     hero, enemy = standing(), walker(22)
     hero.star = 5.0
-    there = SimpleNamespace(x=22, frame=block(), star_touchable=False, star_prey=lambda: True)
+    there = SimpleNamespace(
+        x=22, frame=block(), star_touchable=False, star_prey=lambda current=True: True
+    )
     assert hero.responses.run_into(DT, there) is None
     assert hero.state == "watch"
     assert hero.responses.run_into(DT, enemy) == "starkill"
     assert hero.responses.prey is enemy
+
+
+def passing_over(lift):
+    """One flying by from the right, `lift` px up, the way a Cheep or Boo passes (a path)."""
+    e = walker(70.0)
+    e.follow(lambda t: (70.0 - 40 * t, lift), 3.0)
+    return e
+
+
+@pytest.mark.parametrize("lift", (0, 12, 24))
+def test_with_the_star_he_meets_one_passing_by_in_the_air(lift):
+    hero, e = standing(), passing_over(lift)
+    hero.star = 5.0
+    for _ in range(round(3 / DT)):
+        e.hero_x = hero.x
+        e.update(DT)
+        if hero.update(DT, e, False) == "starkill":
+            assert hero.responses.prey is e
+            return
+    raise AssertionError(f"never got it, {lift} px up")
+
+
+def test_with_the_star_he_lets_be_what_it_cant_hurt():
+    hero, e = standing(), passing_over(12)
+    e.spec["star_proof"] = True
+    hero.star = 5.0
+    assert not e.star_target()
+    for _ in range(round(3 / DT)):
+        e.update(DT)
+        assert hero.update(DT, e, False) != "starkill"
 
 
 def beetle(**facts):

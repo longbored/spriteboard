@@ -13,6 +13,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import ABOVE, GROUND_Y, WIDER, W
+from .. import dice
 from ..common import (
     SAFE_GAP,
     art_height,
@@ -41,7 +42,8 @@ class Thrower(Enemy):
     BEHAVIORS = ()
     FRAMES = (Frames("poof", "the puff it leaves, gone (else the game's own puff)", many=True),)
     LONG = True
-    star_hits = True
+    STAR_HITS = True
+    PLANS = ("stomp", "leave")  # done, it waits to be stomped, or walks off
     ON_FOOT = True
     SETTINGS = (
         Setting(
@@ -57,7 +59,7 @@ class Thrower(Enemy):
         self.missiles = []
         # what it threw that's puffed away: [x, lift (its middle), age]
         self.puffs = []
-        self.plan = random.choice(("stomp", "leave"))
+        self.plan = dice.pick("plan", self.PLANS)
         self.state, self.timer, self.clock = "enter", 0.0, 0.0
         self.home = self.x
         self.hero = None
@@ -950,7 +952,7 @@ class Ptooie(Thrower):
         "stopped, and clear of him): it turns back there too, as the game's does at a wall.",
     )
     LONG = False
-    star_hits = True
+    STAR_HITS = True
     SETTINGS = (
         *Thrower.SETTINGS,
         Setting("speed", slowed(30), "px/s", "walking (SMB3: 1/2 px a frame)"),

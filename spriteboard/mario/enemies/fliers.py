@@ -4,6 +4,7 @@ import math
 import random
 
 from ...scene import WIDER, H, W
+from .. import dice
 from ..common import HERO_W, frames, slowed
 from ..planners import plan_overhead
 from ..settings import PANEL, Frames, Setting, Tune
@@ -23,7 +24,7 @@ class Bullet(Enemy):
     def start(self):
         self.speed = self.setting("speed")
         self.state = "fly"
-        self.plan = random.choice(("stomp", "over"))
+        self.plan = dice.pick("plan", ("stomp", "over"))
 
     @classmethod
     def sync_rank(cls, behavior):
@@ -64,7 +65,7 @@ class Grinder(Enemy):
 
     def start(self):
         self.state, self.speed = "fly", self.setting("speed")
-        self.plan = random.choice(("stomp", "over"))
+        self.plan = dice.pick("plan", ("stomp", "over"))
 
     @classmethod
     def available(cls, scene):
@@ -167,7 +168,7 @@ class SuperKoopa(Enemy):
         room = hero.x if d > 0 else W - (hero.x + 16)  # ground to run on
         runs = cls.setting_in(frames, scene.tune, "runs")
         prize = cls.setting_in(frames, scene.tune, "prize")
-        if "take_off" in frames and room >= TAKE_OFF + 12 and random.random() < runs:
+        if "take_off" in frames and room >= TAKE_OFF + 12 and dice.chance("runs in", runs):
             e = cls(
                 kind,
                 frames,
@@ -179,10 +180,10 @@ class SuperKoopa(Enemy):
             )
             e.speed = cls.setting_in(frames, scene.tune, "run")
             e.flips = True
-            if prize or random.random() < 0.5:
+            if prize or dice.chance("takes off before him", 0.5):
                 e.state = "run"  # takes off before it reaches him
             return e
-        if prize or random.random() < 0.5:
+        if prize or dice.chance("over his head", 0.5):
             plan = plan_overhead(
                 hero.x,
                 frames["walk"][0].h,
@@ -317,7 +318,7 @@ class Swooper(Enemy):
             self.x += self.dir * self.setting("speed") * min(f / 0.5, 1.0) * dt
             if f >= 1:
                 self.state, self.speed = "fly", self.setting("speed")
-                self.plan = random.choice(("stomp", "over"))
+                self.plan = dice.pick("plan", ("stomp", "over"))
 
     @property
     def gone(self):

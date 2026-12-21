@@ -5,6 +5,7 @@ import math
 import random
 
 from ...scene import GROUND_Y, W
+from .. import dice
 from ..common import (
     HERO_W,
     SAFE_GAP,
@@ -86,7 +87,7 @@ class Walker(Enemy):
             self.dropping
             or self.still
             or self.lift != 0
-            or self.state not in ("walk", "slide", "rebuilt")
+            or self.state not in ("walk", "slide", "disco", "rebuilt")
         ):
             return
         x0, x1 = self.floor
@@ -235,7 +236,7 @@ class DryBones(Walker):
             and edge_gap(self.hero_x, self.x, self.frames["walk"][0].w) > SAFE_GAP + 8
         ):
             self.thrown_shot = True
-            if random.random() < self.spec["shot"].get("chance", 1):
+            if dice.chance("shoots", self.spec["shot"].get("chance", 1)):
                 self._face_hero()
                 self.state, self.timer = "aim", 0.0
         elif self.state == "aim":
@@ -378,7 +379,7 @@ class MontyMole(Enemy):
     def start(self):
         self.state, self.timer = "emerge", self.setting("dirt_time")
         self.chunks = []  # bits of dirt: [x, lift, vx, vy]
-        self.wall = "wall" in self.frames and random.random() < self.setting("wall")
+        self.wall = "wall" in self.frames and dice.chance("out of the wall", self.setting("wall"))
         if self.wall:
             lo, hi = self.setting("wall_lift")
             self.lift = float(random.randint(int(lo), int(hi)))

@@ -3,6 +3,7 @@
 import random
 
 from ...scene import GROUND_Y, WIDER, W, clamp
+from .. import dice
 from ..common import SAFE_GAP, arc, edge_gap, fit_height, frames, game_rise, slowed
 from ..planners import plan_football
 from ..settings import PANEL, Frames, Setting
@@ -58,7 +59,7 @@ class Magikoopa(Enemy):
 
     def start(self):
         self.state, self.timer = "appear", 0.0
-        self.plan = random.choice(("stomp", "vanish"))
+        self.plan = dice.pick("plan", ("stomp", "vanish"))
         self.low = False  # casting at the floor short of him, from far off
         self.drop = 0.0  # px down per px across, to hit it there
         self.bursts = []  # puffs of smoke where it hit the floor: [x, age]
@@ -93,7 +94,7 @@ class Magikoopa(Enemy):
         hx, w = hero.x, frames["walk"][0].w
         # now and then from the far end, casting at his feet, if he's at the other
         far = float(W - w) if hx + 8 < W / 2 else 0.0
-        if edge_gap(hx, far, w) >= MAGIC_FAR and random.random() < 0.5:
+        if edge_gap(hx, far, w) >= MAGIC_FAR and dice.chance("from the far end", 0.5):
             e = cls(
                 kind, frames, faces_left, far, 1 if hx > far else -1, "magikoopa", tune=scene.tune
             )
@@ -150,7 +151,9 @@ class Magikoopa(Enemy):
     def star_prey(self, current=True):
         if not current:
             return False
-        return self.on_screen and self.state in ("appear", "aim", "throw", "walk")
+        return (
+            self.star_hits and self.on_screen and self.state in ("appear", "aim", "throw", "walk")
+        )
 
     @property
     def star_touchable(self):
@@ -229,7 +232,7 @@ class Chuck(Enemy):
 
     def start(self):
         self.state, self.timer = "appear", 0.0
-        self.plan = random.choice(("stomp", "vanish"))  # the scene may pick his plan
+        self.plan = None  # arrive picks it
         self.balls = []  # footballs: [age, path]
         self.clapping = False
 
@@ -250,7 +253,9 @@ class Chuck(Enemy):
         e = cls(kind, frames, False, x, d, "chuck", tune=scene.tune)
         e.target_x = 0.0 if left else float(W - w)
         # punting only with the hero over at the far edge, for the ball to clear him
-        e.plan = scene.director.chuck_plan or random.choice(("pitch", "clap", "pass", "lookout"))
+        e.plan = scene.director.chuck_plan or dice.pick(
+            "plan", ("pitch", "clap", "pass", "lookout")
+        )
         scene.director.chuck_plan = None
         far = W - 16 if left else 0
         if WIDER:  # or as near it as he can get
@@ -335,6 +340,8 @@ class Chuck(Enemy):
     def gone(self):
         if self.shots or self.balls:
             return False
+        if self.state == "fall":  # (the star)
+            return super().gone
         return self.state == "leave" and (self.x < -self.frame.w - 1 or self.x > W + 1)
 
     @property

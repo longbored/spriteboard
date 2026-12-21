@@ -4,6 +4,7 @@ import math
 import random
 
 from ...scene import GROUND_Y, H, W
+from .. import dice
 from ..common import SLOWDOWN, art_height, edge_gap, slowed
 from ..settings import PANEL, Setting
 from .base import Enemy
@@ -77,8 +78,8 @@ class MegaMole(Enemy):
         x = -float(w) if d > 0 else float(W)
         e = cls(kind, frames, faces_left, x, d, behavior, tune=scene.tune)
         room = GROUND_Y - h >= art_height(hero.look.stand) + 2
-        e.rideable = room and random.random() < e.setting("rides")
-        e.walked_over = e.rideable and random.random() < e.setting("over")
+        e.rideable = room and dice.chance("rides it", e.setting("rides"))
+        e.walked_over = e.rideable and dice.chance("walks over it", e.setting("over"))
         return e
 
     def response(self, hero):
@@ -135,7 +136,7 @@ class Porcupuffer(Enemy):
 
     BEHAVIORS = ("porcupuffer",)
     WATCHED = ("chase",)
-    star_hits = False
+    STAR_HITS = False  # down in the water, under his ledge
     SETTINGS = (
         Setting("speed", slowed(PUFF_TOP), "px/s", "its top speed across"),
         Setting("anim", 4, "frames", "a wag of its tail"),

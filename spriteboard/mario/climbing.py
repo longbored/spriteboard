@@ -11,6 +11,7 @@ import math
 import random
 
 from ..scene import GROUND_Y, H, W, clamp
+from . import dice
 from .common import FPS, HERO_W, art_height
 from .hero import Hero
 
@@ -62,7 +63,7 @@ class NetHero(Hero):
             if there
         ]
         self.door = self._door_in_reach(stage)
-        self.far_side = random.random() < 0.5
+        self.far_side = dice.chance("the net's far side", 0.5)
         self.aims = None  # (the Koopa he's after, px across and down from it he goes for it at)
         self.gap = math.inf  # px he was last off where he means to punch it from
         self.until = None  # s till the minute's Koopa should be knocked off (the scene says)
@@ -191,7 +192,7 @@ class NetHero(Hero):
                     self._rest(1, 3)
         elif self.timer <= 0:
             self.state, self.to_swing, self.to = "walk", False, self._somewhere()
-            if self.door and not self.hurry and random.random() < SWING_CHANCE:
+            if self.door and not self.hurry and dice.chance("swings the door", SWING_CHANCE):
                 self.to_swing, self.to = True, self._by_the_door()
         return None
 
@@ -379,7 +380,7 @@ class FenceHero(NetHero):
             self.may_climb
             and self.state == "idle"
             and self.timer <= dt
-            and random.random() < GET_ON_CHANCE
+            and dice.chance("gets on the fence", GET_ON_CHANCE)
         ):
             self.climb_on()
             return None

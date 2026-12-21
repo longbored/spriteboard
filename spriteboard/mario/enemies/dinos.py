@@ -13,6 +13,7 @@ can't reach the hero; otherwise it breathes up. He dodges it as a dodge.Missile.
 import random
 
 from ...scene import GROUND_Y, W
+from .. import dice
 from ..common import edge_gap, slowed
 from ..dodge import GAME_FRAME, Missile
 from ..settings import PANEL, Frames, Setting
@@ -59,6 +60,7 @@ class DinoTorch(Thrower):
     stomped. It's always walking or breathing, never standing idle."""
 
     BEHAVIORS = ("dinotorch",)
+    PLANS = ("stomp",)
     FRAMES = (
         Frames("fire_breathe_side", "breathing fire ahead", need=True, many=False),
         Frames("fire_breathe_up", "breathing fire up", need=True, many=False),
@@ -94,7 +96,7 @@ class DinoTorch(Thrower):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        ahead = random.random() < cls.setting_in(frames, scene.tune, "ahead")
+        ahead = dice.chance("breathes ahead", cls.setting_in(frames, scene.tune, "ahead"))
         # ahead: it comes from the far edge, so he must be at the other (his left at W - 16)
         e = cls.from_far_side(scene, kind, frames, faces_left, behavior, W - 16 if ahead else 40)
         if e is not None and ahead:

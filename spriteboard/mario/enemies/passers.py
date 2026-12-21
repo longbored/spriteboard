@@ -7,6 +7,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import GROUND_Y, WIDER, H, W
+from .. import dice
 from ..climbing import KOOPA_CHANCE
 from ..common import (
     FPS,
@@ -197,7 +198,7 @@ class Beetle(Swimmer):
 
     @classmethod
     def plan(cls, scene, frames, behavior):
-        if random.random() < cls.RIDE_SHARE:
+        if dice.chance("rides it", cls.RIDE_SHARE):
             lo, hi = scene.hero.walk_span()
             hx = scene.hero.x
             # across him from the side he has room behind him on (he hops off the way it came)
@@ -894,11 +895,11 @@ class Climber(Passer):
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         if scene.hero.on_net:
             return cls._on_his_net(scene, kind, frames, faces_left, behavior)
-        if scene.hero.may_climb and random.random() < KOOPA_CHANCE:
+        if scene.hero.may_climb and dice.chance("climbs on to meet it", KOOPA_CHANCE):
             scene.hero.climb_on()
             scene.director.hold(kind)
             return None
-        behind = random.random() < 0.5
+        behind = dice.chance("behind the fence", 0.5)
         e = super().arrive(scene, kind, frames, faces_left, "climb_behind" if behind else behavior)
         if e is not None:
             e.start_behind, e.turn_at = behind, getattr(e.path, "turn_at", None)
@@ -924,7 +925,7 @@ class Climber(Passer):
         ways = [d for d, there in ((1, left <= 0), (-1, right >= W - 1)) if there]
         d = max(ways, key=lambda d: hero.mid if d > 0 else W - hero.mid)
         x0, lift = (-float(w) if d > 0 else float(W)), random.randint(lowest, highest)
-        same = random.random() < 0.5
+        same = dice.chance("his side of the net", 0.5)
         high = hero.up_down[1] + 13 - h
         if not stage.climb and high < lowest:
             same = False  # (no room over the floor to be at its head)
@@ -933,7 +934,7 @@ class Climber(Passer):
         lift = float(lift)
         speed = cls.set(frames, scene, "speed")
         e = cls(kind, frames, faces_left, x0, d, behavior, tune=scene.tune)
-        e.by_the_door = same and not timed and hero.can_swing and random.random() < 0.5
+        e.by_the_door = same and not timed and hero.can_swing and dice.chance("by the door", 0.5)
         e.start_behind = hero.far_side if same else not hero.far_side
         e.follow(lambda t: (x0 + d * speed * t, lift), (W + w) / speed)
         scene.director.pending = None

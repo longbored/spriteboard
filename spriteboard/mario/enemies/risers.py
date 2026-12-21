@@ -4,6 +4,7 @@ hatch in an airship's deck, and a Koopaling (or its puppet) out of a pipe."""
 import random
 
 from ...scene import GROUND_Y, W
+from .. import dice
 from ..common import HERO_W, KICK_GAP, SAFE_GAP, frames, slowed
 from ..settings import PANEL, Frames, Setting
 from .base import SKIP, Enemy
@@ -26,7 +27,7 @@ class Thrown:
 class RisesUp(Enemy):
     """Up out of the floor (only what's above it shows), and back down once stomped."""
 
-    star_hits = False  # the star doesn't reach it down there
+    STAR_HITS = False  # the star doesn't reach it down there
     SETTINGS = (
         Setting(
             "pop", 0.4, "s", "it takes to come up out of the floor (not checked against the game)"
@@ -51,7 +52,7 @@ class RisesUp(Enemy):
     def gone(self):
         if self.state == "hide":
             return self.timer >= self.pop_time
-        if self.state != "walk":
+        if self.state not in ("walk", "fall"):  # (fall: the star)
             return False
         return super().gone
 
@@ -61,6 +62,7 @@ class RockyWrench(RisesUp):
     ground (the hero hops it), then ducks down and goes once the wrench is gone."""
 
     BEHAVIORS = ("wrench",)
+    STAR_HITS = True  # up out of its hatch
     FRAMES = (
         Frames("duck", "ducking into its hatch", need=True, many=False),
         Frames("aim", "aiming", need=True, many=False),
@@ -275,7 +277,7 @@ class Koopaling(RisesUp):
     def start(self):
         self.taunt = None  # while it's up
         super().start()
-        self.plan = random.choice(("stomp", "wait"))  # what the hero does about it
+        self.plan = dice.pick("plan", ("stomp", "wait"))  # what the hero does about it
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -347,7 +349,7 @@ class Koopaling(RisesUp):
             self.lift = min(-self.height + self.height * self.timer / self.pop_time, 0.0)
             if self.timer >= self.pop_time:
                 taunts = [k for k in self.frames if k.startswith("taunt_")]
-                self.taunt = random.choice(taunts) if taunts else None
+                self.taunt = dice.pick("taunt", taunts) if taunts else None
                 self.timer = 0.0
                 if self.plan == "stomp":
                     self.state, self.still, self.walked = "walk", True, 999.0
@@ -404,6 +406,17 @@ class Koopaling(RisesUp):
 
     @property
     def frame(self):
+        """Its body, for his jumps and stomps: its walk frame, whatever width its taunt's frames
+        are (the game's is the same box throughout); once hit, its hit frame."""
+        if self.hit:
+            return self._body_frame()
+        return self.frames["walk"][0]
+
+    @property
+    def top_y(self):
+        return GROUND_Y - self.lift - self._body_frame().h  # (drawn: the frame it shows)
+
+    def _body_frame(self):
         if self.hit and "hit" in self.frames:
             hit = self.frames["hit"]
             if self.state != "hit":

@@ -25,6 +25,7 @@ it's there the whole level), then swims off.
 import random
 
 from ...scene import GROUND_Y, H, W
+from .. import dice
 from ..common import HERO_W, edge_gap, frames, pull, rising
 from ..dodge import GAME_FRAME, HORIZON, STEP
 from ..settings import PANEL, Frames, Setting
@@ -185,7 +186,7 @@ class BossBass(Enemy):
             game=PANEL,
         ),
     )
-    star_hits = False  # under the water, the star doesn't reach it
+    STAR_HITS = False  # under the water, the star doesn't reach it
     ducked_under = False
     keep_away = 0
 
@@ -203,7 +204,7 @@ class BossBass(Enemy):
         self.aim_x = None  # where he was when it set on leaping at him
 
     def _roll(self):
-        return "stomp" if random.random() < self.setting("stomp_share") else "dodge"
+        return dice.either("plan", self.setting("stomp_share"), "stomp", "dodge")
 
     @classmethod
     def arrive(cls, scene, kind, frames_, faces_left, behavior):

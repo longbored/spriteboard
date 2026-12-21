@@ -1,15 +1,20 @@
 """The Live tab's tour: every scene of the games in the mix in turn ("scenes"), or every enemy in
 the first scene whose mix has it ("enemies"), each audited the way tools/check_scenes.py does.
 
+With "every way", each enemy comes in again for each way he can meet it: every option of each
+roll (spriteboard.mario.dice) made on its runs, the rolls each new way leads to as well, and once
+with the star.
+
 It goes on the steps the board makes, so it runs at the page's pace and waits when the page does.
 Its scene changes don't bump the board's gen: the page keeps its picture.
 """
 
 import logging
 import random
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 from spriteboard.catalog import GAMES
+from spriteboard.mario import dice
 from spriteboard.mario.common import _visible
 from spriteboard.mario.touch import touching
 
@@ -21,6 +26,8 @@ RUN = 40.0  # longest an enemy stays on before it's a timeout
 AFTER = 1.0
 STUCK = 90  # frames of him in hunt, kick or shift at one spot
 NOTES_KEPT, NOTES_SHOWN = 50, 6
+MOST_WAYS = 16  # runs of one enemy at most, its first included
+TRIES = 3  # runs of a way at most, till it comes about (the dice and his place must allow it)
 COMPLETE = ("gone", "timeout", "dwell", "no entry")  # item endings that ran their course
 log = logging.getLogger("studio")
 
@@ -31,12 +38,26 @@ def in_view(e):
     return bool(e.in_view)
 
 
+def say(roll, option):
+    """A roll's option in words: "carries it: no", "plan: over"."""
+    return f"{roll}: {'yes' if option is True else 'no' if option is False else option}"
+
+
+def way_of(item):
+    """The way an item's run is set to go, in words ("" if left to the dice)."""
+    ways = [say(roll, option) for roll, option in item.force.items()]
+    return ", ".join(["with the star"] * item.star + ways)
+
+
 @dataclass
 class Item:
     label: str
     scene: int | None  # in the board's scene_list; None: an enemy in no scene's mix
     scene_label: str | None
     kind: str | None = None
+    force: dict = field(default_factory=dict)  # {roll: option}, as dice.forced
+    star: bool = False  # he has the star as it comes in
+    tries: int = 0  # runs so far that didn't come to its way
 
 
 @dataclass
@@ -45,6 +66,7 @@ class Result:
     item: str
     scene: str | None
     kind: str | None
+    way: str = ""
     came_in: bool | None = None
     seen: bool = False
     touched: int = 0  # frames
@@ -86,6 +108,8 @@ class Tour:
             raise ValueError(f"no {self.mode} of the games in the mix")
         self.dwell = max(1.0, min(float(how.get("dwell", 10)), 600.0))
         self.with_enemy = self.mode == "scenes" and bool(how.get("with_enemy"))
+        self.ways = self.mode == "enemies" and bool(how.get("ways"))
+        self.tried = {}  # {kind: {(roll, option), ...}}: its ways that have come up or are coming
         self.audit, self.notes = bool(how.get("audit")), bool(how.get("notes"))
         self.i, self.label = 0, ""
         self.visit, self.auto_before = None, None
@@ -159,12 +183,13 @@ class Tour:
             self.i, self.label = n, item.label
             self.visit = Visit(
                 item,
-                Result(n + 1, item.label, item.scene_label, item.kind),
+                Result(n + 1, item.label, item.scene_label, item.kind, way_of(item)),
                 phase="dwell" if self.mode == "scenes" else "settle",
             )
             if item.scene is None:
                 self._record("skipped")
                 continue
+            dice.clear(item.force)
             try:
                 self.board.scene.goto(*self.board.scene_list[item.scene][:2])
             except Exception as ex:
@@ -176,10 +201,49 @@ class Tour:
         self._finish()
 
     def _advance(self, ended, by=1):
+        visit = self.visit
+        if ended in COMPLETE and visit is not None and self._missed(visit.item):
+            visit.item.tries += 1
+            if visit.item.tries < TRIES:
+                self._begin(self.i)  # again, from the start
+                return
         self._record(ended)
+        if self.ways and visit is not None and visit.sent is not None:
+            self._more_ways(visit.item)
         self._begin(max(self.i + by, 0))
 
+    def _more_ways(self, item):
+        """After a run of an enemy: a run each for the ways it could have gone and didn't, of the
+        rolls made (one way set at a time, on top of those this run had set), and with the star."""
+        kind = item.kind
+        tried = self.tried.setdefault(kind, set())
+        tried.update(dice.came.items())
+        tried.update(item.force.items())
+        new = []
+        if ("star", True) not in tried:
+            tried.add(("star", True))
+            new.append(replace(item, force={}, star=True))
+        for roll, options in dice.asked.items():
+            for option in options:
+                if (roll, option) not in tried:
+                    tried.add((roll, option))
+                    new.append(replace(item, force={**item.force, roll: option}, star=False))
+        runs = [n for n, it in enumerate(self.items) if it.kind == kind]
+        new = new[: max(MOST_WAYS - len(runs), 0)]
+        at = runs[-1] + 1
+        base = item.label.split(" · ")[0]
+        self.items[at:at] = [replace(it, label=f"{base} · {way_of(it)}") for it in new]
+        for r in self.results:  # results are numbered by item
+            if r.n > at:
+                r.n += len(new)
+
+    @staticmethod
+    def _missed(item):
+        """The ways set for this run that didn't come about."""
+        return [(roll, opt) for roll, opt in item.force.items() if dice.came.get(roll) != opt]
+
     def _finish(self):
+        dice.clear()
         scene = self.board.scene
         scene.auto = self.auto_before
         if self.notes:
@@ -221,6 +285,8 @@ class Tour:
             flags.append(f"stuck: {result.stuck}")
         if result.ended == "timeout":
             flags.append(f"still going after {RUN:.0f} s")
+        for roll, option in self._missed(visit.item):
+            flags.append(f"never came to {say(roll, option)} in {TRIES} runs")
         if visit.near:
             flags.append("the minute change is too near for its run (the clock's, not the scene's)")
         return flags
@@ -301,6 +367,8 @@ class Tour:
         visit.sent, visit.t_sent, visit.phase = kind, visit.t, "come"
         visit.result.kind = kind
         scene.director.pending = None
+        if self.ways:  # (none left over from the run before)
+            scene.hero.star = scene.tune.STAR_TIME if visit.item.star else 0.0
         if scene.enemy is None:
             scene.director.send(kind)
 

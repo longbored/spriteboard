@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 from blank import blank_theme
 
+from spriteboard.mario import dice
 from spriteboard.mario import scene as scenes
 from studio.tour import COME, STUCK, Tour
 
@@ -135,3 +136,42 @@ def test_the_board_is_as_it_was_once_its_done(board):
     tour.stop()
     assert (board.scene.auto, board.scene.hero.notes) == (False, None)
     assert tour.done and not tour.running
+
+
+def test_every_way_it_could_have_gone_comes_next(board):
+    tour = Tour(board, {"mode": "enemies", "audit": True, "ways": True})
+    tour.start()
+    assert tour.visit.item.kind == "smw_a"
+    tour._send("smw_a")
+    plan, carries = dice.pick("plan", ("stomp", "over")), dice.chance("carries it", 0.5)
+    tour._advance("gone")
+    runs = [it for it in tour.items if it.kind == "smw_a"]
+    ways = [it.label.split(" · ")[1] for it in runs[1:]]
+    other = {"plan: over" if plan == "stomp" else "plan: stomp"}
+    other.add("carries it: no" if carries else "carries it: yes")
+    assert ways[0] == "with the star" and set(ways[1:]) == other
+    assert tour.items[tour.i].star and tour.visit.result.way == "with the star"
+
+
+def test_a_way_it_never_came_to_is_flagged(board):
+    tour = Tour(board, {"mode": "enemies", "audit": True, "ways": True})
+    tour.start()
+    tour.items[tour.i].force = {"rides it": True}
+    tour._begin(tour.i)
+    assert dice.forced == {"rides it": True}
+    for n in range(3):
+        assert tour.visit.item.tries == n
+        tour._send("smw_a")
+        if n < 2:
+            tour._advance("gone")  # tried again
+    assert "never came to rides it: yes in 3 runs" in flags(tour)
+
+
+def test_a_set_roll_goes_that_way_and_one_it_cant_come_up_with_doesnt():
+    dice.clear({"plan": "over", "rides it": False, "never": "this"})
+    assert {dice.pick("plan", ("stomp", "over")) for _ in range(20)} == {"over"}
+    assert not any(dice.chance("rides it", 0.9) for _ in range(20))
+    assert dice.pick("never", ("a", "b")) in ("a", "b")
+    assert dice.chance("always", 1) and dice.asked["always"] == (True,)
+    dice.clear()
+    assert dice.forced == {} and dice.asked == {}

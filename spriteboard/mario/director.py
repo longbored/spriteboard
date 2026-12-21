@@ -141,14 +141,18 @@ class Director:
     def _for_now(self, weights):
         """The mix, less what would still be about in the quiet spell before the minute (a red
         Paratroopa's three stomps, a slow swimmer's way across; if all would, the quickest),
-        and with the star only things on foot."""
+        and with the star only what it kills."""
         fits = {k: w for k, w in weights.items() if not self.too_long(k)}
         if weights and not fits:
             quickest = min(self._takes(k) for k in weights)
             fits = {k: w for k, w in weights.items() if self._takes(k) == quickest}
         if self.scene.hero.star > 0:
-            return {k: w for k, w in fits.items() if self._cls(k).ON_FOOT} or fits
+            return {k: w for k, w in fits.items() if self._star_kills(k)} or fits
         return fits
+
+    def _star_kills(self, kind):
+        enemy = self.theme.enemy_kinds[kind]
+        return enemy.cls.STAR_HITS and not enemy.spec.get("star_proof")
 
     def _cls(self, kind):
         return self.theme.enemy_kinds[kind].cls
@@ -197,7 +201,7 @@ class Director:
             and scene.hero.star <= 0
             and random.random() < star["chance"]
             and scene.to_change > SYNC_QUIET + scene.tune.STAR_TIME + 10
-            and any(self._cls(k).ON_FOOT and not self._cls(k).LONG for k in weights)
+            and any(self._star_kills(k) and not self._cls(k).LONG for k in weights)
         )
 
     def _send_star(self):

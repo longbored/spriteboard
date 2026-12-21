@@ -260,7 +260,6 @@ class Bomber(WingedMixin, Enemy):
             game=PANEL,
         ),
     )
-    star_hits = False
     ducked_under = False
 
     def start(self):

@@ -15,7 +15,11 @@ are with that enemy, in the studio's Sprites tab.
 
 - Nothing ever touches him. What flies by is on a path worked out to miss him, and nothing is thrown that he has no way out of.
 - Only what swims comes under water, and only there.
+- Under water he never jumps: to get up to something he swims, a stroke at a time, and sinks back.
 - The star comes at most once a scene, and only with time for all of it before the minute.
+- With the star, he goes after whatever it kills: runs into what's on the floor, and hops into what flies, swims or drops
+  by, whichever meets it soonest. What it can't hurt he lets be: in SMW, Dry Bones, Bony Beetles, Mega Moles, Magikoopas,
+  Wendy and Lemmy, Grinders and Fuzzies (each enemy's "star proof" setting); Dry Bones still fall apart under a stomp.
 - Each scene plays once before any repeats.
 
 ## Speeds and heights
@@ -74,6 +78,8 @@ the floor goes on clear. With a drop in view, what's on foot comes from the side
 ## Where it differs on purpose
 
 - His swimming strokes are twice as long, to match his slowed swim.
+- A yellow Koopa back in its shell makes it a flashing shell that chases him (SMW). A stomp only bounces him off it, as
+  in the game, so after a couple of bounces he runs from it to the next scene; the star kills it.
 - His jumps start only as fast as gets him the height he needs. The game starts them all alike, and cuts them short when you
   let go.
 - He hops higher over things on the floor than the game would need, as they take longer to pass under him.

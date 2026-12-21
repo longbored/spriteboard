@@ -32,7 +32,9 @@ make him walk off, set the time, and choose which games are in. Space plays and 
 go to the next and previous scene.
 
 - **Tour** goes through every scene, or every enemy, in turn and lists anything odd: an enemy that touches him, or
-  never shows. "Show his reasoning" says what he decided and why.
+  never shows. With "Every way he can meet each", each enemy comes in again for each way it can go (stomped or
+  jumped over, its shell kicked or carried, ridden...), the ways those lead to, and once with the star; a way that
+  never came about is flagged. "Show his reasoning" says what he decided and why.
 - **Export** saves a frame or a GIF.
 
 It picks up what the other tabs save when you come back to it.

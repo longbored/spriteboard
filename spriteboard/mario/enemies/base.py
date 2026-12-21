@@ -110,6 +110,13 @@ class Enemy:
             options=("fall",),
         ),
         Setting(
+            "star_proof",
+            False,
+            "flag",
+            "the star can't hurt it: he lets it be (SMW's Dry Bones, Mega Mole, Magikoopa, "
+            "Koopa Kids, Grinder and Fuzzy)",
+        ),
+        Setting(
             "swims",
             False,
             "flag",
@@ -128,7 +135,8 @@ class Enemy:
     rolls_on = False
     # it bounces clean over him (a Paratroopa): he doesn't duck or turn, just looks up
     hops_over = False
-    star_hits = True
+    STAR_HITS = True  # the star could reach it (not down a pipe, or under water)
+    DEAD = ("fall", "squished", "puff", "boom", "thrown", "held")  # states it's done for in
     handled = False  # he's stepping up to it to pick it up, or has
     over_hero = False  # drawn in front of him (held, as he turns round)
     can_hold = False  # stomped, he can pick it up and carry it (shells.py)...
@@ -389,6 +397,33 @@ class Enemy:
         if self.spec.get("spiky"):
             return "always"
         return "maybe" if "puff" in self.frames else None
+
+    @property
+    def star_hits(self):
+        """Whether the star kills it."""
+        return self.STAR_HITS and not self.setting("star_proof")
+
+    def star_target(self):
+        """With the star, whether he'd leap or run into it wherever it is (in the air, passing
+        by): it's in view and not done for (star_prey: on the ground, he just runs into it)."""
+        return (
+            self.star_hits
+            and not self.dropping
+            and self.state not in self.DEAD
+            and bool(self.in_view)
+            and self.star_box(0.0) is not None
+        )
+
+    def star_box(self, t):
+        """Where it'll be t s from now, (x, lift, w, h), for him to meet it with the star; None if
+        it's not to be touched then (gone, down a pipe)."""
+        f = self.frame
+        if self.state == "path":
+            if self.t + t > self.path_end:
+                return None
+            x, lift = self.path(self.t + t)[:2]
+            return x, lift, f.w, f.h
+        return self.x + self.v * t, self.lift, f.w, self.height
 
     def star_prey(self, current=True):
         """With the star, whether he'd run into it now (`current`: the one he's dealing with;
