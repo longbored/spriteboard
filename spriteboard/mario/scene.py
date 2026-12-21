@@ -70,6 +70,7 @@ class MarioScene(Scene):
         self.bubble_timer = 1.0
         self.playlist = Playlist(self.levels, self.theme.shuffle, playlist_file)
         self.hero_from = None  # chaos: the game the hero comes from, if not the scene's
+        self.hero_pin = None  # chaos: the game the next scene's hero comes from (the tour's)
         self.auto = True  # False (the demo): no enemies arrive and he never leaves
         self.level_i, self.stage_i = self.playlist.first()
         self.heading = 1
@@ -100,7 +101,7 @@ class MarioScene(Scene):
     def _start_stage(self):
         self.on_piece = 0.0
         if self.chaos:
-            self.hero_from = random.choice(self.theme.games_here)
+            self.hero_from = self.hero_pin or random.choice(self.theme.games_here)
         stage, game = self.stage, self.hero_game
         looks = self.theme.cast_of(game)
         if stage.climb:

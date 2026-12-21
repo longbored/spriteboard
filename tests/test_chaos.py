@@ -145,3 +145,13 @@ def test_a_bubble_floats_at_his_head(tall):
     path, seconds, _ = plan_bubble(30.0, 32, 30.0, 2, 8.0, top=tall)
     lifts = [path(t / 10)[1] for t in range(int(seconds * 10))]
     assert max(lifts) < tall
+
+
+def test_the_tour_can_pin_the_heros_game(monkeypatch):
+    """A way that came up for one game's hero is tried again with his game's hero."""
+    random.seed(1)
+    board = chaos_board(monkeypatch, ["SMB1", "SMB3", "SMW"])
+    board.hero_pin = "SMB3"
+    for _ in range(10):
+        board.goto(0, 1)
+        assert board.hero.game == "SMB3"

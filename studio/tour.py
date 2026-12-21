@@ -46,7 +46,9 @@ def say(roll, option):
 def way_of(item):
     """The way an item's run is set to go, in words ("" if left to the dice)."""
     ways = [say(roll, option) for roll, option in item.force.items()]
-    return ", ".join(["with the star"] * item.star + ways)
+    return ", ".join(
+        [f"as {item.hero}'s hero"] * bool(item.hero) + ["with the star"] * item.star + ways
+    )
 
 
 @dataclass
@@ -58,6 +60,7 @@ class Item:
     force: dict = field(default_factory=dict)  # {roll: option}, as dice.forced
     star: bool = False  # he has the star as it comes in
     tries: int = 0  # runs so far that didn't come to its way
+    hero: str | None = None  # with chaos on, the game of the hero whose run its way came up in
 
 
 @dataclass
@@ -199,6 +202,7 @@ class Tour:
                 self._record("skipped")
                 continue
             dice.clear(item.force)
+            self.board.scene.hero_pin = item.hero
             try:
                 self.board.scene.goto(*self.board.scene_list[item.scene][:2])
             except Exception as ex:
@@ -229,14 +233,18 @@ class Tour:
         tried.update(dice.came.items())
         tried.update(item.force.items())
         new = []
+        scene = self.board.scene
+        hero = scene.hero.game if scene.chaos else None  # (another's may never come to its ways)
         if ("star", True) not in tried:
             tried.add(("star", True))
-            new.append(replace(item, force={}, star=True))
+            new.append(replace(item, force={}, star=True, hero=hero))
         for roll, options in dice.asked.items():
             for option in options:
                 if (roll, option) not in tried:
                     tried.add((roll, option))
-                    new.append(replace(item, force={**item.force, roll: option}, star=False))
+                    new.append(
+                        replace(item, force={**item.force, roll: option}, star=False, hero=hero)
+                    )
         runs = [n for n, it in enumerate(self.items) if it.kind == kind]
         new = new[: max(MOST_WAYS - len(runs), 0)]
         at = runs[-1] + 1
@@ -255,6 +263,7 @@ class Tour:
         dice.clear()
         scene = self.board.scene
         scene.auto = self.auto_before
+        scene.hero_pin = None
         if self.notes:
             scene.hero.notes = None
         self.running, self.done = False, True
