@@ -34,7 +34,11 @@ def overlap(a, b):
 
 def meant(hero, e):
     """Whether a touch is fine: harmless, he has the star, or he's coming down on its head."""
-    if e.touch_ok(hero) or hero.star > 0 or hero.state == "bounce":
+    if e.touch_ok(hero) or hero.star > 0:
+        return True
+    # off a stomp it's fine too, but not off a flashing shell: that goes on moving, and can
+    # catch him on the way down
+    if hero.state == "bounce" and getattr(e, "state", None) != "disco":
         return True
     return hero.airborne and hero.lift >= e.lift + e.height - LAND_ON - 1
 

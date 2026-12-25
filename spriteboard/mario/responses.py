@@ -295,12 +295,14 @@ class Responses:
         h.face(1 if enemy.x > h.x else -1, skid=False)
         h.state = "watch"
         speed = abs(enemy.v)
-        contact = h.contact_time(enemy.height)
-        side = self._side_clear(enemy.height, enemy.frame.w, speed)
+        # px higher or lower than his usual jump over a head
+        extra = enemy.jump_over_top - h.clearance if enemy.jump_over_top is not None else 0
+        contact = h.contact_time(enemy.height, h.clearance + extra)
+        side = self._side_clear(enemy.height, enemy.frame.w, speed, extra)
         if gap <= max(speed * contact + 10, side):
-            h.jump_onto(enemy.height)
+            h.jump_onto(enemy.height, extra)
             self._note_onto(
-                gap, speed, contact, side, enemy.height, enemy.frame.w, 0, enemy, slack=10
+                gap, speed, contact, side, enemy.height, enemy.frame.w, extra, enemy, slack=10
             )
 
     def bounce_disco(self, dt, shell):

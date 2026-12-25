@@ -111,7 +111,9 @@ class Hero:
         self.rebound = False
         self.kick_t = 0.0  # s left of his kick pose
         self.away = None  # where he bounces back to, off a Dry Bones' heap
+        self.leap = None  # ...or an x off the panel, his bounce taking him to the next scene
         self.away_time = None  # how long that bounce takes
+        self.low_rise = None  # px: a bounce kept this low, so he stays on the panel
         self.ducking = False
         self.looking = False
         self.high_bounce = False  # bouncing off a Grinder
@@ -319,6 +321,17 @@ class Hero:
         """How far (px) he's got t s from now running from something: setting off at his walk
         and picking up speed to his run (if he runs)."""
         walk = self.tune.WALK_SPEED
+        if self.swimming:
+            # in water walk() slows him, the most on the floor
+            slow = min(self.tune.SEABED_SLOW, self.tune.SWIM_SLOW)
+            v = (self.tune.RUN_SPEED if self.can("run") else walk) * slow
+            return lambda t: v * t
+        if self.slippery:
+            # on ice he gets going from a standstill, as walk() has it
+            top = (self.tune.RUN_SPEED if self.can("run") else walk) * self.tune.ICE_SLOW
+            a = self.tune.ICE_ACCEL
+            t1 = top / a
+            return lambda t: a * t * t / 2 if t < t1 else top * (t - t1 / 2)
         return run_distance(self, walk) if self.can("run") else (lambda t: walk * t)
 
     @staticmethod
@@ -638,7 +651,7 @@ class Hero:
             self.x += self.belt_drift(dt, walking=self.moved)
         self.donuts.keep_off_holes(x_was)
         riding_off = self.state == "ride" and self.ride.off_panel
-        if self.state not in ("enter", "exit") and not riding_off:
+        if self.state not in ("enter", "exit") and not riding_off and self.leap is None:
             self.x = clamp(self.x, self.stand_min, self.stand_max)
         self._look_about(enemy)
         if event in (None, "stomp") and self.responses.star_touch(enemy, airborne=event is None):
@@ -790,6 +803,7 @@ class Hero:
 
     def bounce_from(self, h):
         self.state, self.air_t, self.lift, self.jump_h = "bounce", 0.0, h, h
+        self.low_rise = None
         self.extra_clear = 0
 
     def _bounce(self, dt, enemy):
@@ -839,9 +853,13 @@ class Hero:
         if self.away is not None:
             # off to one side: as long as getting there at his top speed takes (he never goes faster
             # than his run)
-            to = clamp(self.away, self.stand_min, self.stand_max)
+            to = self.away
+            if self.leap is None:
+                to = clamp(to, self.stand_min, self.stand_max)
             if self.away_time is None:
-                self.away_time = max(dur, abs(to - self.x) / self.top_speed)
+                # (off the panel, one bounce however far: any slower and a shell catches him up)
+                far = 0.0 if self.leap is not None else abs(to - self.x) / self.top_speed
+                self.away_time = max(dur, far)
             dur = self.away_time
         f = min(self.air_t / dur, 1.0)
         if self.high_bounce:
@@ -853,15 +871,20 @@ class Hero:
             )
         else:
             self.lift = self.jump_h + flight(f * natural, rise, pull)
-        if self.away is not None:
+        if self.leap is not None:
+            self.x += (to - self.x) * min(dt / max(dur - self.air_t + dt, dt), 1.0)
+        elif self.away is not None:
             self._steer(dt, to, max(dur - self.air_t, 0.05))
         else:
             self.walk(dt, 6)
         if self._dropped_in():
-            self.away_time, self.high_bounce = None, False
+            self.away_time, self.high_bounce, self.leap = None, False, None
         elif f >= 1:
+            leap, self.leap = self.leap, None
             self._land(random.uniform(0.8, 2))
             self.away = self.away_time = None
+            if leap is not None:  # down off the side of the panel: he's gone
+                self.state, self.exit_dir = "exit", 1 if leap > W / 2 else -1
             self.high_bounce = False
 
     def _bounce_flight(self):
@@ -873,6 +896,8 @@ class Hero:
             if self.away is not None
             else min(self.tune.BOUNCE_RISE, self.clearance + 1)
         )
+        if self.low_rise is not None:
+            rise = min(rise, self.low_rise)
         if self.poured_on:
             pull = self.tune.WADE_DRAG + self.tune.WATERFALL_PULL
             rise = min(rise, self.tune.WADE_RISE**2 / (2 * pull))

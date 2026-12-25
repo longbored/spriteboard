@@ -155,6 +155,8 @@ DISCO_TOP = slowed(2 * FPS)
 DISCO_ACCEL = slowed(2 / 16 * FPS * FPS)
 DISCO_TURN = 32 / FPS
 DISCO_HUES = (0, 90, 180, 270)
+# The panel is too short for his usual jump over it: px over its top he jumps, and bounces
+DISCO_OVER, DISCO_RISE = 2, 3
 DISCO_ROOM = 30  # px (left edge to left edge) he needs from it as he lands, to time his next stomp  # (the game goes through all its sprite palettes)
 
 
@@ -278,6 +280,10 @@ class Koopa(Shelled):
     def rebound_on(self):
         return self.state == "disco"
 
+    @property
+    def jump_over_top(self):
+        return DISCO_OVER if self.state == "disco" else None
+
     def stomp(self):
         if self.state != "disco":  # (it only bounces him off)
             super().stomp()
@@ -344,7 +350,7 @@ class Koopa(Shelled):
         if self.state == "disco":
             # it's gone on under him: he comes down behind it; or, if it'd be back at him by then
             # (it turns for him as he bounces), on it again
-            hero.away = hero.behind(self)
+            hero.away, hero.low_rise = hero.behind(self), DISCO_RISE
             self.bounced += 1
             land = min(max(hero.away, hero.stand_min), hero.stand_max)
             dur = max(hero._bounce_flight()[2], abs(land - hero.x) / hero.top_speed)
@@ -352,6 +358,13 @@ class Koopa(Shelled):
                 # he'll land and run on, away from it: if it can't catch him, that's that
                 side, run = 1 if land > self.x else -1, hero.run_from(self)
                 if not self.catches(lambda t: land if t < dur else land + side * run(t - dur)):
+                    return
+                # on ice or wading it may always outrun him: this bounce takes him off the panel
+                slow = hero.slippery or hero.wading
+                if slow and self.bounced > self.setting("disco_bounces"):
+                    # one quick hop off the side it's heading away from, to the next scene
+                    hero.away = hero.leap = -18.0 if self.disco_v > 0 else W + 2.0
+                    hero.rebound = None
                     return
             if abs(self.disco_x(dur, land) - land) < DISCO_ROOM:
                 hero.away, hero.rebound = None, True
@@ -430,6 +443,7 @@ class Koopa(Shelled):
                 self.state, self.dir, self.naked, self.reentered = "walk", toward, None, True
                 if self.setting("disco"):
                     self.state, self.disco_v, self.disco_t = "disco", 0.0, 0.0
+                    self.height = self.frames["shell"].h  # (no longer a standing Koopa)
                 return
         elif n["state"] == "away":
             n["x"] += n["dir"] * speed * dt

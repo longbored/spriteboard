@@ -463,6 +463,12 @@ class Enemy:
         return self.state in ("fly", "slide")
 
     @property
+    def jump_over_top(self):
+        """px over its top he jumps to stomp it, if not as far as over any head (a flashing
+        shell, kept low)."""
+        return None
+
+    @property
     def rebound_on(self):
         """Whether, stomped, he can come straight back down on it (a squashed Rex)."""
         return False
