@@ -13,6 +13,7 @@ import random
 from PIL import ImageOps
 
 from ...scene import ABOVE, GROUND_Y, WIDER, W
+from ...sprites import pixels
 from .. import dice
 from ..common import (
     SAFE_GAP,
@@ -917,7 +918,7 @@ class BusterBeetle(Thrower):
         if key not in cache:
             swap = BLOCK_PALETTES[k]
             im = f.get(m.flip).copy()
-            im.putdata([swap.get(p[:3], p[:3]) + p[3:] if p[3] else p for p in im.getdata()])
+            im.putdata([swap.get(p[:3], p[:3]) + p[3:] if p[3] else p for p in pixels(im)])
             cache[key] = im
         return cache[key]
 

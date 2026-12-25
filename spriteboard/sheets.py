@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from .sprites import Sprite
+from .sprites import Sprite, keyed_pixels
 
 SPRITES_DIR = Path(__file__).resolve().parent / "sprites"
 MANIFEST = SPRITES_DIR / "characters.json"
@@ -340,7 +340,7 @@ def _cut(sheet, origin, size, key):
     img = sheet.crop((x, y, x + w, y + h)).convert("RGBA")
     if key:  # one color or a list
         keys = {tuple(k) for k in key} if isinstance(key[0], (list, tuple)) else {tuple(key)}
-        img.putdata([(0, 0, 0, 0) if p[:3] in keys else p for p in img.getdata()])
+        img.putdata(keyed_pixels(img, keys))
     return Sprite.from_image(img)
 
 

@@ -8,7 +8,7 @@ from PIL import Image, ImageChops
 from ..panel import LEAST_H, LEAST_W
 from ..scene import ABOVE, GROUND_Y, H, W
 from ..sheets import _cut
-from ..sprites import Sprite
+from ..sprites import Sprite, keyed_pixels, pixels
 from .common import SLOWDOWN, frames
 
 TILE_CLEAR = (148, 148, 255)  # see-through pixels on the tileset
@@ -122,7 +122,7 @@ def from_tiles(tiles, sc, sheet, black=None, see_through=(TILE_CLEAR,), water_st
                 (0, 0, 0, 255 if black else 0)
                 if p[:3] in clear
                 else (*swap.get(p[:3], p[:3]), p[3])
-                for p in tile.getdata()
+                for p in pixels(tile)
             ]
         )
         for px, py, color in extra.get("fix", []):
@@ -203,7 +203,7 @@ def animate(img, anims, table, sheet):
         frames = []
         for fx, fy, w, h in table["frames"][name]:
             f = src.crop((fx, fy, fx + w, fy + h)).convert("RGBA")
-            f.putdata([(0, 0, 0, 0) if p[:3] == key else p for p in f.getdata()])
+            f.putdata(keyed_pixels(f, {key}))
             frames.append(f)
         ever = frames[0].getchannel("A")
         for f in frames[1:]:
@@ -247,7 +247,7 @@ def water_band(spec, src):
 def _falling_water(q):
     """Whether an 8x8 piece is SMB3's falling water (at any step: its two colors, in the tile's
     pattern rolled any way down)."""
-    px = list(q.getdata())
+    px = pixels(q)
     if len(set(px)) != 2:
         return False
     first = {}

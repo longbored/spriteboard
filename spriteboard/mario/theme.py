@@ -15,7 +15,7 @@ from ..catalog import VARIANTS, Catalog, game_of
 from ..panel import LEAST_H, LEAST_W
 from ..scene import ABOVE, WIDER, H, W
 from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme, recolor
-from ..sprites import Sprite
+from ..sprites import Sprite, keyed_pixels, pixels
 from .common import FEET, HERO_W
 from .enemies import enemy_class
 from .games import local_overrides, repo_overrides, tuning, use_overrides
@@ -71,7 +71,7 @@ def recolored(frames, old, new):
 
     def one(s):
         img = s.image.copy()
-        img.putdata([new + p[3:] if p[:3] == old and p[3] else p for p in img.getdata()])
+        img.putdata([new + p[3:] if p[:3] == old and p[3] else p for p in pixels(img)])
         return Sprite.from_image(img)
 
     return {k: [one(s) for s in v] if isinstance(v, list) else one(v) for k, v in frames.items()}
@@ -484,7 +484,7 @@ class Theme:
             above = rows_above(level_map.convert("RGB"), x, top, above)
             nothing.add(FILLER)
         img = level_map.crop((x, top - above, x + W, top + LEAST_H))
-        data = [(0, 0, 0, 0) if p[:3] in nothing else p for p in img.getdata()]
+        data = keyed_pixels(img, nothing)
         img.putdata(data)
         picked = [p for n, p in enumerate(data[above * W :]) if n % W < LEAST_W]
         full = all(p[3] for p in picked)
