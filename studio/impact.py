@@ -21,9 +21,7 @@ class Impact:
 
     def start(self, change):
         if "tune" in change:
-            t = change["tune"]
-            if t.get("value") is not None:
-                t["value"] = moves._checked(t["game"], t["name"], t["value"])
+            change["tune"] = moves.checked_change(change["tune"])
         elif "enemy" in change:
             sprites._check("enemy", change["enemy"]["name"], change["enemy"]["spec"])
         else:

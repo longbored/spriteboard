@@ -429,20 +429,25 @@
 
 <main id="moves" class="view layout games" hidden>
   <aside class="side">
-    <div class="side-games"><input id="gm-filter" type="search" placeholder="Filter, e.g. speed" class="grow"></div>
+    <div class="side-games"><input id="gm-filter" type="search" placeholder="Search moves or reasons" aria-label="Search moves or reasons" class="grow"></div>
+    <select id="gm-view" aria-label="Which moves to show">
+      <option value="group">Browse by group</option>
+      <option value="differences">Panel differences</option>
+      <option value="overrides">Saved overrides</option>
+    </select>
     <div id="gm-groups" class="side-list side-block"></div>
     <div class="gm-save small">
       <label for="gm-to">Save to</label>
       <select id="gm-to" title="tuning.json: yours, not committed, read over the repo's. mario.json: the repo's own, in its game's &quot;tuning&quot;.">
         <option value="mine">my tuning.json</option><option value="repo">the repo's mario.json</option></select>
     </div>
-    <div class="small muted gm-legend">How each game moves: the panel's numbers, from each game's own, slowed for the panel.
-      A value a game doesn't set is SMW's. Click a value's name for where each game's number comes from and which enemies read it.</div>
+    <div class="small muted gm-legend">Values use panel units. Expand a row for sources and reasons.
+      Panel differences are deliberate changes to the defaults. Saved overrides are edits in either file.</div>
   </aside>
   <section class="work">
     <div class="bar">
       <strong id="gm-title" class="bar-title">Moves</strong>
-      <span class="status" id="gm-status"></span>
+      <span class="status" id="gm-status" role="status"></span>
     </div>
     <div class="work-body gm-main" id="gm-main"></div>
   </section>

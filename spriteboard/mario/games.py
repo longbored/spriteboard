@@ -23,6 +23,20 @@ from .common import (
 from .settings import PANEL
 
 
+@dataclass(frozen=True)
+class Deviation:
+    """A reference in panel units, or PANEL for a choice with no game equivalent."""
+
+    reference: object
+    reason: str
+
+
+_BULLET = "Faster so the hero can jump clean over it."
+_THROW = "The game kicks a flipped Galoomba along the ground; here it arcs away."
+_STRIDE = "Hold each step for a whole number of panel frames to keep an even stride."
+_BOUNCE = "Lengthened to clear the hero in one bounce; the slowed hop would cover about 9 px."
+
+
 class Tuning:
     """Super Mario World (SMWDisX)."""
 
@@ -188,46 +202,43 @@ class Tuning:
     FALL_CAP = rising(0x40)    # 167 px/s: as fast as anything falls (SMW: 4 px a frame)
     WATER_FALL_CAP = rising(0x10)   # 42 px/s in water (SMW: 1 px a frame)
 
-    # Where following the game would give something else (in the same units), and why
-    # it doesn't here (settings.py: an enemy's setting can default to any of these).
-    # PANEL: the game has nothing like it.
-    GAME = {
-        "BULLET_SPEED": slowed(120),
-        "THROW_SPEED": PANEL,
-        "THROW_RISE": PANEL,
-        "HOP_BOUNCE": PANEL,
-        "CARRY_CHANCE": PANEL,
-        "CARRY_WAY": PANEL,
-    }
-    WHY = {
-        "BULLET_SPEED": "fast, so he can jump clean over it",
-        "THROW_SPEED": "the game kicks a flipped Galoomba along the ground like a shell; "
-                       "here it arcs away",
-        "THROW_RISE": "the game kicks a flipped Galoomba along the ground like a shell; "
-                      "here it arcs away",
-        "HOP_BOUNCE": "long enough to clear him in one bounce (at the game's speed, slowed, it'd hop about "
-                      "9 px), and mostly off the top of the panel",
+    # The board's deliberate choices, read by both Moves and Sprites. Never put a
+    # user's tuning here: it mustn't change the reference it is compared against.
+    DEVIATIONS = {
+        "BULLET_SPEED": Deviation(slowed(120), _BULLET),
+        "THROW_SPEED": Deviation(PANEL, _THROW),
+        "THROW_RISE": Deviation(PANEL, _THROW),
+        "HOP_BOUNCE": Deviation(PANEL, _BOUNCE),
+        "CARRY_CHANCE": Deviation(PANEL, "The board chooses when to pick up a shell instead of a player."),
+        "CARRY_WAY": Deviation(PANEL, "Keep the carry short enough to see the kick on this display."),
+        "HIGH_BOUNCE": Deviation(PANEL, "Give a rolling obstacle time to pass under the hero."),
+        "GHOST_DOOR_OPEN": Deviation(PANEL, "Pause before fading so the open doors are visible."),
+        "PUNCH_POSE": Deviation(8 / FPS, "Hold the punch longer so it can be seen."),
+        "SPIN_FRAME": Deviation(2 / FPS, "A quarter turn needs at least one panel frame."),
+        "SWIM_FRAME": Deviation(16 / FPS / 3, "Stretch the three frames of a stroke to match the slower swim."),
+        "SEABED_FRAME": Deviation(8 / FPS, _STRIDE),
+        "STAR_FLASH": Deviation(1 / FPS, "A new color can only show once per panel frame."),
     }
 
     # fmt: on
 
-    def game_value(self, name):
-        """What following the game gives for one of these values (settings.py)."""
+    def deviation(self, name):
+        """Inherit the note with the value, unless this game gives its own reference."""
         for c in type(self).__mro__:
-            if name in c.__dict__.get("GAME", {}):
-                return c.__dict__["GAME"][name]
+            if name in c.__dict__.get("DEVIATIONS", {}):
+                return c.DEVIATIONS[name]
             if name in c.__dict__:
-                return getattr(self, name)
-        return getattr(self, name)
+                break
+        return None
+
+    def game_value(self, name):
+        """Reference before any repo or local tuning (used by enemy settings too)."""
+        difference = self.deviation(name)
+        return difference.reference if difference else getattr(type(self), name)
 
     def why(self, name):
-        """Why one of these values isn't what following the game gives ("" if it is)."""
-        for c in type(self).__mro__:
-            if name in c.__dict__.get("WHY", {}):
-                return c.__dict__["WHY"][name]
-            if name in c.__dict__:
-                return ""
-        return ""
+        difference = self.deviation(name)
+        return difference.reason if difference else ""
 
     def jump_time(self, peak):
         """Seconds a jump that peaks `peak` px up takes, there and back. His jumps
@@ -287,8 +298,11 @@ class SMB1(Tuning):
     STAR_FLASH = frames(2)           # (SMB1: a palette every 2 frames, every 8 near the end)
     STAR_FLASH_TAIL = frames(8)
     STAR_TAIL = 2.8
-    GAME = {
-        "BULLET_SPEED": slowed(90),    # (SMB1: $18, 1.5 px a frame)
+    DEVIATIONS = {
+        "BULLET_SPEED": Deviation(slowed(90), _BULLET),  # SMB1: $18, 1.5 px a frame
+        "HOP_BOUNCE": Deviation(PANEL, _BOUNCE),
+        "WALK_STEP": Deviation(5 / FPS, _STRIDE),
+        "STAR_FLASH": Deviation(2 / FPS, "A new color can only show once per panel frame."),
     }
 
 
@@ -363,8 +377,11 @@ class SMB3(Tuning):
     # it, his rise is capped at -$0C (3/4 px a frame), and up with A takes him out: -$34 (3.25 px a frame up),
     # a splash, no longer in the water; then the air's pull. His top speed out, as SMW's.
     JUMP_OUT = rising(0x34)    # 136 px/s
-    GAME = {
-        "BULLET_SPEED": slowed(90),    # (SMB3: $18, 1.5 px a frame)
+    DEVIATIONS = {
+        "BULLET_SPEED": Deviation(slowed(90), _BULLET),  # SMB3: $18, 1.5 px a frame
+        "WALK_STEP": Deviation(4 / FPS, _STRIDE),
+        "RUN_STEP": Deviation(2 / FPS, _STRIDE),
+        "DONUT_BACK": Deviation(PANEL, "The game leaves a gap. Restore the lift so the scene can keep running."),
     }
 
 
@@ -533,6 +550,18 @@ def notes(game):
     return out
 
 
+def override(game, name, repo, mine, *, skip=None):
+    """Winning file value, or None for the code. Skip one layer to preview a reset."""
+    chain = [game] if game == "SMW" or own(game, name) else [game, "SMW"]
+    for source_game in chain:
+        for layer, source in (("mine", mine), ("repo", repo)):
+            if source_game == game and layer == skip:
+                continue
+            if name in source.get(source_game, {}):
+                return source[source_game][name]
+    return None
+
+
 def use_overrides(repo, mine):
     """Read the tuning over the code's: each game's {name: value} from the repo's
     (mario.json) and yours (tuning.json), yours first. A value a game's class doesn't
@@ -540,22 +569,14 @@ def use_overrides(repo, mine):
     for game, t in TUNINGS.items():
         for v in ABOUT:
             t.__dict__.pop(v.name, None)
-            chain = [game] + ([] if own(game, v.name) or game == "SMW" else ["SMW"])
-            for g in chain:
-                found = next(
-                    (src[g][v.name] for src in (mine, repo) if v.name in src.get(g, {})), None
-                )
-                if found is not None:
-                    setattr(
-                        t,
-                        v.name,
-                        frozenset(found)
-                        if v.unit == "moves"
-                        else tuple(found)
-                        if isinstance(found, list)
-                        else found,
-                    )
-                    break
+            found = override(game, v.name, repo, mine)
+            if found is None:
+                continue
+            if v.unit == "moves":
+                found = frozenset(found)
+            elif isinstance(found, list):
+                found = tuple(found)
+            setattr(t, v.name, found)
 
 
 TUNING_LOCAL = Path(__file__).resolve().parents[2] / "tuning.json"

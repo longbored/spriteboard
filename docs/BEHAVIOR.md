@@ -1,7 +1,8 @@
 # How it follows the games
 
-What isn't obvious from watching, the numbers from the games, and where the board differs on purpose. Notes on one enemy
-are with that enemy, in the studio's Sprites tab.
+For adjustable differences shared across a game, open [Moves → Panel differences](STUDIO.md#moves).
+For one enemy, use [Sprites → Behavior](STUDIO.md#sprites). The notes below cover the board's general rules
+and compromises, including ones that aren't settings.
 
 ## The clock
 
@@ -15,7 +16,8 @@ are with that enemy, in the studio's Sprites tab.
 
 ## Rules it keeps
 
-- Nothing ever touches him. What flies by is on a path worked out to miss him, and nothing is thrown that he has no way out of.
+- The board aims to avoid harmful contact. It plans paths for things flying by and checks for a way out before a throw.
+  [Chaos mode](SETTINGS.md#the-board-configjson) can still produce accidental touches.
 - Only what swims comes under water, and only there.
 - Under water he never jumps: to get up to something he swims, a stroke at a time, and sinks back.
 - The star comes at most once a scene, and only with time for all of it before the minute.

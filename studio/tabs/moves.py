@@ -7,10 +7,11 @@ SMW's, and follows SMW's override.
 """
 
 import json
+import math
 
 from spriteboard.mario import games as g
 from spriteboard.mario.enemies import enemy_class
-from spriteboard.mario.settings import PANEL, Tune, settings_of
+from spriteboard.mario.settings import Tune, settings_of
 from spriteboard.sheets import load_theme
 from studio.tabs.files import THEME, dump, write
 
@@ -47,7 +48,6 @@ def state():
     where the number comes from, and what reads it."""
     theme = load_theme(THEME)
     repo, mine = g.repo_overrides(theme), g.local_overrides()
-    g.use_overrides(repo, mine)
     notes = {game: g.notes(game) for game in GAMES}
     used = _used_by(theme)
     values = []
@@ -55,19 +55,25 @@ def state():
         per = {}
         for game in GAMES:
             t = g.tuning(game)
-            if not hasattr(t, v.name):
+            code = g.code_value(game, v.name)
+            if code is None:
                 continue
             own = g.own(game, v.name)
-            gv = t.game_value(v.name) if own else None
+            difference = t.deviation(v.name)
+            value = g.override(game, v.name, repo, mine)
+            layer = "mine" if v.name in mine.get(game, {}) else "repo"
+            reset = g.override(game, v.name, repo, mine, skip=layer)
             per[game] = {
-                "value": _plain(getattr(t, v.name)),
-                "code": _plain(g.code_value(game, v.name)),
+                "value": _plain(code if value is None else value),
+                "code": _plain(code),
+                "reset": _plain(code if reset is None else reset),
                 "own": own,
-                "note": notes[game].get(v.name, "") if own else "",
-                "game": None
-                if gv is None or gv == getattr(type(t), v.name, None)
-                else ("panel" if gv == PANEL else _plain(gv)),
-                "why": t.why(v.name) if own else "",
+                "note": notes[game].get(v.name, ""),
+                "game": _plain(difference.reference) if difference else None,
+                "reference_game": (game if v.name in type(t).DEVIATIONS else "SMW")
+                if difference
+                else None,
+                "why": difference.reason if difference else "",
                 "mine": _plain(mine.get(game, {}).get(v.name)),
                 "repo": _plain(repo.get(game, {}).get(v.name)),
             }
@@ -92,31 +98,70 @@ def state():
 
 def _checked(game, name, value):
     about = next((v for v in g.ABOUT if v.name == name), None)
-    if about is None or game not in GAMES:
+    if about is None or game not in GAMES or g.code_value(game, name) is None:
         raise ValueError(f"no {name} for {game}")
+    if value is None:
+        return None  # reset just this game's entry in the selected file
     code = g.code_value(game, name)
     if about.unit == "moves":
         if not isinstance(value, list) or any(m not in g.ALL_MOVES for m in value):
             raise ValueError(f"moves are some of {', '.join(g.ALL_MOVES)}")
         return sorted(set(value))
+
+    def number(x):
+        return type(x) in (int, float) and math.isfinite(x)
+
     if isinstance(code, tuple):
         if not (
-            isinstance(value, list)
-            and len(value) == len(code)
-            and all(isinstance(x, (int, float)) for x in value)
+            isinstance(value, list) and len(value) == len(code) and all(number(x) for x in value)
         ):
             raise ValueError(f"{name} is {len(code)} numbers")
+        if min(value) < 0 or (name != "CARRY_WAY" and min(value) == 0):
+            raise ValueError(f"{name} needs positive values")
+        if name in ("CARRY_WAY", "ARC_SPEED", "FLAME_SPEED") and value[0] > value[1]:
+            raise ValueError(f"{name} needs the smaller value first")
         return value
-    if not isinstance(value, (int, float)) or isinstance(value, bool):
-        raise ValueError(f"{name} is a number")
+    if not number(value):
+        raise ValueError(f"{name} needs a finite number")
+    if about.unit == "chance" and not 0 <= value <= 1:
+        raise ValueError(f"{name} is a chance from 0 to 1")
+    # Zero is valid for e.g. belt speed and probabilities, not for a divisor
+    # such as a frame duration or the gravity used to compute flight time.
+    if value < 0:
+        raise ValueError(f"{name} cannot be negative")
+    if value == 0 and (
+        name.endswith(("_FRAME", "_STEP", "_GRAVITY"))
+        or name
+        in (
+            "GRAVITY",
+            "LET_GO",
+            "ITEM_SPEED",
+            "ICE_ACCEL",
+            "WADE_DRAG",
+            "SWIM_TREAD",
+            "STAR_FLASH",
+            "STAR_FLASH_TAIL",
+            "BUMP_HEIGHT",
+            "WALK_SPEED",
+            "RUN_SPEED",
+        )
+    ):
+        raise ValueError(f"{name} must be greater than zero")
     return value
 
 
-def save(req):
-    """Set one value of a game's tuning ({"game", "name", "value"}; a null value goes
-    back to the code's), in yours ("to": "mine", tuning.json) or the repo's ("repo")."""
+def checked_change(req):
+    """A preview and a save must address the same game, value and file."""
     game, name, to = req["game"], req["name"], req.get("to", "mine")
-    value = None if req.get("value") is None else _checked(game, name, req["value"])
+    if to not in ("mine", "repo"):
+        raise ValueError("save to 'mine' or 'repo'")
+    return {"game": game, "name": name, "to": to, "value": _checked(game, name, req["value"])}
+
+
+def save(req):
+    """Set one value in tuning.json or mario.json. Null removes just that override."""
+    change = checked_change(req)
+    game, name, to, value = change["game"], change["name"], change["to"], change["value"]
     if to == "mine":
         f = g.TUNING_LOCAL
         data = (

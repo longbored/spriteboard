@@ -65,7 +65,14 @@ Give every number as the game has it, and let these convert it:
 **Mind the units.** SMW and SMB3 count in 1/16 px a frame. SMB1 counts speeds up and down in whole px a frame, and gravity in
 1/256.
 
-If a number has to differ from the game's, say so beside it, with the game's value.
+If a default differs deliberately, add `Deviation(reference, reason)` under that game's `DEVIATIONS`.
+Give the reference in the same units as the control, or use `PANEL` for a board-only choice. A subclass
+can inherit the panel default but supply its own reference. Replacing the default ends inheritance of
+the note too. [Moves](STUDIO.md#moves) lists these under **Panel differences**; Sprites uses the same
+references for settings that follow the game tuning. Don't put local or repo overrides in the reference.
+
+Keep per-enemy differences on the enemy (`Setting.game` and `why`, or `DIFFERS` for nonnumeric rules).
+Keep clock display policy in `clock.py`, separate from the arrival schedule in `mario/director.py`.
 
 ## Running it without a panel
 

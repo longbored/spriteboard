@@ -110,10 +110,19 @@ From **Images** you can give an image to a sheet, or make it the map of a level 
 
 ## Moves
 
-Each game's numbers side by side: speeds, gravity, the star. Click one to see where it comes from and which enemies go by
-it. SMB1 and SMB3 use SMW's where they don't have their own.
+Compare the three games side by side. Expand a row to see its code default, notes and which enemies use it.
+Search by name, description or reason, or choose:
 
-Before you save a change it's tried in every scene it reaches, and you're told what gets worse, better, or only moves.
+- **Panel differences** for deliberate departures recorded in the tuning. A reference uses the same units as
+  the input, including the [panel slowdown](BEHAVIOR.md#speeds-and-heights). **Panel choice** means there's
+  no single game number to compare. Inherited SMW references aren't measurements of the other two games.
+- **Saved overrides** for edits in `tuning.json` (yours) or `mario.json` (the repo's). For each game, yours
+  wins over the repo's. If neither file sets a value and the game inherits it, it follows SMW's tuning.
+
+Choose **Save to** before editing. The ↺ button removes the override in that file; preview the resulting value
+before saving. If your own value masks the repo's, reset yours first. **Cancel** leaves both files alone.
+
+When you edit a value, the studio starts checking the scenes it reaches. Wait for the report to see what gets worse, better, or only moves.
 Click an enemy in the report to watch that very run.
 
 ## Settings and deploying

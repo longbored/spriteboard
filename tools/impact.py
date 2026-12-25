@@ -4,9 +4,10 @@ change, side by side, and what differs.
     .venv/bin/python tools/impact.py < change.json
 
 The change is one of
-    {"tune": {"game": "SMW", "name": "CLEARANCE", "value": 9}}    a game's value (null: the code's)
+    {"tune": {"game": "SMW", "name": "CLEARANCE", "value": 9}}    a game's value (null: reset)
     {"enemy": {"name": "smw_swooper", "spec": {...}}}             an enemy's entry as edited
 
+For tuning, "to" selects the layer to change or reset ("mine" by default, or "repo").
 A game's value reaches every enemy in every scene of that game (and of SMB1 and SMB3, for an SMW
 value they don't set themselves); an enemy's entry, only its own scenes. Each is sent in (the
 same seed both times) and each level's first scene is run over a minute change. Runs go on all
@@ -61,11 +62,11 @@ def _layers(change, theme):
     t = change["tune"]
     repo2 = {g: dict(v) for g, v in repo.items()}
     mine2 = {g: dict(v) for g, v in mine.items()}
-    if t.get("value") is None:  # back to the code's
-        repo2.get(t["game"], {}).pop(t["name"], None)
-        mine2.get(t["game"], {}).pop(t["name"], None)
+    target = {"mine": mine2, "repo": repo2}[t.get("to", "mine")]
+    if t["value"] is None:
+        target.get(t["game"], {}).pop(t["name"], None)
     else:
-        mine2.setdefault(t["game"], {})[t["name"]] = t["value"]
+        target.setdefault(t["game"], {})[t["name"]] = t["value"]
     return (repo, mine), (repo2, mine2)
 
 
