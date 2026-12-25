@@ -1,7 +1,8 @@
 # Settings
 
-Set these on the studio's Settings page (the gear), or in the files themselves. The board and the studio read them as
-they start, so restart after a change.
+Set these on the studio's Settings page (the gear), or in the files themselves. Saving board settings reloads Live;
+restart the studio for a new display size or after editing the files by hand. To send `config.json` to the Pi,
+tick **Send the board's settings** when deploying. The board reads the file on restart.
 
 ## The board: `config.json`
 
@@ -13,13 +14,18 @@ Copy `config.example.json` to start. Every key is optional.
 | `games` | Which games' scenes to show: `["SMB1", "SMB3", "SMW"]`. All of them if not given |
 | `cast` | Who walks in SMB1's scenes: `["smb1_mario", "smb1_luigi"]` |
 | `chaos` | `true` to mix the games: each scene's hero, and each enemy, can come from any of them. Each keeps his own game's moves and speeds\* |
-| `clock` | `{"hours": 24}` for 15:09; 12-hour (3:09) if not given |
+| `clock.hours` | `24` for 15:09; `12` (3:09) if not given |
+| `clock.max_delay` | **Minute change**: how long the digits may wait for a stomp, in whole seconds (0–59; default 6). Set 0 for immediate changes |
 | `dark` | Hours to turn the panel off: `["23:00", "06:30"]` |
 | `sprites_dir` | The folder your sheets are in, if not `spriteboard/sprites/`, e.g. `"~/sprite-sheets"`. Deploying doesn't copy a folder outside the repo: see [SETUP.md](SETUP.md#deploying) |
 | `panel` | The display and its wiring (below) |
 | `studio` | `{"add_marks": true}` to add doors, pipes, nets and lines of your own in the Sheets tab; the maps' own are known already |
 
 \* May have some accidental touches.
+
+For example, `"clock": {"hours": 24, "max_delay": 0}` shows 15:10 as soon as the minute changes.
+This only affects the digits: the scene still aims for a [timed arrival](BEHAVIOR.md#the-clock).
+The plain clock shown without sheets always updates immediately.
 
 `panel` has the options of the driver, [rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix):
 

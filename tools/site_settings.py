@@ -42,6 +42,7 @@ from zoneinfo import available_timezones
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 from spriteboard import panel
+from spriteboard.clock import DEFAULT_HOURS, DEFAULT_MAX_DELAY, clock_options
 
 ENV_FILE = HERE / ".env"
 ENV_EXAMPLE = HERE / ".env.example"
@@ -77,7 +78,7 @@ EXCLUDES = (
 )
 
 DEFAULTS = {
-    "clock": {"hours": 12},
+    "clock": {"hours": DEFAULT_HOURS, "max_delay": DEFAULT_MAX_DELAY},
     "panel": {"gpio_mapping": "adafruit-hat", "gpio_slowdown": 4, "brightness": 60},
 }
 # the display's size (spriteboard/panel.py), in "panel" too, but written only where it isn't this
@@ -237,7 +238,7 @@ def board_settings(config_path):
         "games": cfg.get("games") or list(GAMES),
         "cast": cfg.get("cast") or [],
         "chaos": bool(cfg.get("chaos")),
-        "clock_hours": cfg.get("clock", {}).get("hours", 12),
+        **clock_options(cfg),
         "dark": cfg.get("dark") or [],
         "add_marks": bool(cfg.get("studio", {}).get("add_marks")),
         "gpio_mapping": have.get("gpio_mapping", "adafruit-hat"),
@@ -287,8 +288,13 @@ def save_board(config_path, new, characters=()):
     unknown = [c for c in cast if characters and c not in characters]
     if unknown:
         raise ValueError(f"cast: no character called {', '.join(unknown)}")
-    if new.get("clock_hours") not in (12, 24):
-        raise ValueError("clock: 12 or 24 hours")
+    clock = {
+        "hours": new.get("clock_hours"),
+        "max_delay": new.get(
+            "clock_max_delay", cfg.get("clock", {}).get("max_delay", DEFAULT_MAX_DELAY)
+        ),
+    }
+    clock_options({"clock": clock})
     dark = new.get("dark") or []
     if dark and (
         len(dark) != 2 or not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) for t in dark)
@@ -318,7 +324,7 @@ def save_board(config_path, new, characters=()):
         cfg["games"] = games
     # the clock and the panel: written when they're there already or differ from the default
     for k, values, default in (
-        ("clock", {"hours": new["clock_hours"]}, DEFAULTS["clock"]),
+        ("clock", clock, DEFAULTS["clock"]),
         (
             "panel",
             {

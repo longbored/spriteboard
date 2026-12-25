@@ -54,14 +54,24 @@ def test_he_stomps_one_as_the_minute_changes(board):
             turned.append(now.second + now.microsecond / 1e6)
         was = board.shown.minute
     assert len(turned) == 5
-    assert all(s < 0.5 for s in turned)  # (by a stomp: SYNC_LATE is when it would catch up)
+    assert all(s < 0.5 for s in turned)  # by a stomp, well before the fallback
 
 
-def test_with_nobody_to_stomp_the_clock_catches_up(board):
+@pytest.mark.parametrize("delay", [0, 2, 6])
+def test_with_nobody_to_stomp_the_clock_catches_up(board, delay):
     board = board()
+    board.clock_max_delay = delay
     for now in run(board, NOON + timedelta(seconds=50), 20):
-        late = now.minute == 1 and now.second >= scenes.SYNC_LATE
+        late = now.minute == 1 and now.second >= delay
         assert board.shown.minute == (1 if late else 0)
+
+
+def test_seeking_in_live_drops_the_old_deadline(board):
+    board = board()
+    board.director.synced = NOON
+    enemy = put(board, sync_at=NOON)
+    board.reset_clock()
+    assert board.director.synced is None and enemy.sync_at is None
 
 
 def test_he_stands_and_waits_for_the_minutes_enemy(board):

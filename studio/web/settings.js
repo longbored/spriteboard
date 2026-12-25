@@ -45,8 +45,7 @@
 
   // --- what's set ----------------------------------------------------------------------
 
-  function render() {
-    const b = S.board, c = S.choices;
+  function render(saved) {
     chip("st-where", `Studio ${MODES[S.mode]}` + (S.set_mode === "auto" ? " (found by itself)" : " (set in .env)") +
          (S.mock ? " · commands not run" : ""), S.mock ? "warn" : "");
     chip("st-access", S.can ? `You can change these: ${S.why}.` : `Read only: ${S.why}.`, S.can ? "ok" : "err");
@@ -55,7 +54,14 @@
     $("st-config-file").textContent = S.config_file + (S.config_exists ? "" : " (made when saved)");
     $("st-env-file").textContent = S.env_file + (S.env_exists ? "" : " (made when saved)");
 
-    // the board
+    // Saving one form must not throw away edits in the other.
+    if (saved !== "env") renderBoard();
+    if (saved !== "board") renderEnv();
+    renderRun();
+  }
+
+  function renderBoard() {
+    const b = S.board, c = S.choices;
     $("st-tzs").replaceChildren(...c.timezones.map((z) => el("option", { value: z })));
     $("st-tz").value = b.timezone;
     const dark = b.dark.length === 2;
@@ -63,6 +69,7 @@
     $("st-dark-from").value = dark ? b.dark[0] : "23:00";
     $("st-dark-to").value = dark ? b.dark[1] : "06:30";
     $("st-clock-hours").value = b.clock_hours;
+    $("st-clock-delay").value = b.clock_max_delay;
     $("st-games").replaceChildren(...c.games.map((g) => el("label", {}, [el("input", { type: "checkbox", value: g, checked: b.games.includes(g) }), g])));
     const cast = c.characters.length ? c.characters : b.cast;
     $("st-cast").replaceChildren(...(cast.length ? cast.map((n) => el("label", {}, [
@@ -80,8 +87,9 @@
     $("st-slow").value = b.gpio_slowdown;
     $("st-bright").value = b.brightness;
     $("st-bright-n").textContent = b.brightness + "%";
+  }
 
-    // where it runs
+  function renderEnv() {
     // (on the Pi, where the Pi is doesn't matter: those stay in the file as they are)
     const fields = S.env.filter((f) => f.known && !(S.mode === "pi" && /^(PI|DEPLOY)_/.test(f.key))).map((f) => {
       let input;
@@ -99,15 +107,17 @@
                               readOnly: f.key === "DEPLOY_AFTER" && S.where !== "local" });
       }
       return el("div", { className: "st-field", dataset: { key: f.key } }, [
-        el("label", { textContent: LABELS[f.key] || f.key, title: f.key }), input,
+        el("label", { textContent: LABELS[f.key] || f.key, title: f.key, htmlFor: `env-${f.key}` }), input,
         el("span", { className: "small", textContent: f.what })]);
     });
     $("st-env-fields").replaceChildren(...fields);
+    for (const input of $("st-env-fields").querySelectorAll("[name]")) input.id = `env-${input.name}`;
     const other = S.env.filter((f) => !f.known);
     $("st-env-other").replaceChildren(...(other.length ? [el("p", { className: "small", textContent:
       "Also in it, kept as they are: " + other.map((f) => f.key + (f.secret ? " (secret)" : "")).join(", ") })] : []));
+  }
 
-    // deploy or restart
+  function renderRun() {
     const env = Object.fromEntries(S.env.map((f) => [f.key, f.value]));
     const svc = env.SERVICE_NAME || "spriteboard";
     $("st-run-dev").hidden = S.mode !== "dev";
@@ -144,13 +154,15 @@
     const scale = +$("st-scale").value, sides = [32, 64, 96, 128], now = window.PANEL;
     const sized = w >= 64 && sides.includes(w) && sides.includes(h), fits = sized && w >= 64 * scale && h >= 32 * scale;
     const [sw, sh] = [w / scale, h / scale];
+    const resize = now.display[0] !== w || now.display[1] !== h || now.scale !== scale;
     $("st-fit").textContent = `${w} × ${h} LEDs in all` + (
       !sized ? (w === 32 && sides.includes(h) ? ": too narrow. A scene is at least 64 across." : ": each side has to be 32, 64, 96 or 128.")
       : !fits ? `: too small for pixels of ${scale} × ${scale} LEDs. That takes ${64 * scale} × ${32 * scale}.`
       : `. The scene is ${sw} × ${sh}, ${sw / 16} × ${sh / 16} blocks` + (scale > 1 ? `, each of its pixels ${scale} × ${scale} LEDs` : "") + "." +
-        (now.display[0] !== w || now.display[1] !== h || now.scale !== scale
+        (resize
           ? ` This studio is showing ${now.display[0]} × ${now.display[1]}${now.scale > 1 ? ` at ${now.scale} × ${now.scale}` : ""}: restart it after saving to see the change here.` : ""));
     $("st-fit").classList.toggle("dirty", !fits);
+    return resize;
   }
   for (const id of ["st-cols", "st-rows", "st-chain", "st-parallel", "st-mapper", "st-scale"]) $(id).addEventListener("input", showFit);
 
@@ -165,6 +177,7 @@
       timezone: $("st-tz").value.trim(), sprites_dir: $("st-sprites").value.trim(),
       games: checked("st-games"), cast: checked("st-cast"), chaos: $("st-chaos").checked,
       clock_hours: +$("st-clock-hours").value, add_marks: $("st-add-marks").checked,
+      clock_max_delay: +$("st-clock-delay").value,
       dark: $("st-dark-on").checked ? [$("st-dark-from").value, $("st-dark-to").value] : [],
       gpio_mapping: $("st-gpio").value, gpio_slowdown: +$("st-slow").value, brightness: +$("st-bright").value,
       cols: +$("st-cols").value, rows: +$("st-rows").value, chain_length: +$("st-chain").value,
@@ -178,8 +191,10 @@
     status("st-board-status", "Saving…");
     const out = await api("/api/settings/save", { board });
     if (!out.ok) return status("st-board-status", out.error, "err");
-    S = out; render();
-    status("st-board-status", S.mode === "pi" ? "Saved. Restart the service to use it." : "Saved. Live shows it now; deploy to send it to the Pi.", "ok");
+    S = out; render("board");
+    const resize = showFit();
+    status("st-board-status", (resize ? "Saved. Restart Studio for the new size. " : "Saved. ") +
+      (S.mode === "pi" ? "Restart the board service to use it." : "To update the Pi, tick “Send the board’s settings” when deploying."), "ok");
   });
 
   $("st-env").addEventListener("submit", async (e) => {
@@ -197,7 +212,7 @@
       $("st-env").querySelector(`.st-field[data-key="${CSS.escape(key)}"]`)?.classList.add("err");
       return status("st-env-status", out.error, "err");
     }
-    S = out; render();
+    S = out; render("env");
     status("st-env-status", "Saved.", "ok");
   });
 
@@ -218,7 +233,7 @@
 
   async function run(action, extra = {}, says) {
     if (busy) return;
-    busy = true; render();
+    busy = true; renderRun();
     status("st-run-status", says + "…");
     try {
       const out = await api("/api/settings/run", { action, ...extra });
@@ -233,7 +248,7 @@
     } catch (err) {
       status("st-run-status", err.message, "err");
     } finally {
-      busy = false; render();
+      busy = false; renderRun();
     }
   }
 

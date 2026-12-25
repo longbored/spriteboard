@@ -3,23 +3,16 @@
 import logging
 import math
 import random
-from datetime import timedelta
 
 from PIL import Image, ImageChops
 
 from .. import font
+from ..clock import advance, displayed_time, seconds_until
 from ..scene import GROUND_Y, WIDER, H, Scene, W, clamp
 from . import floating, pose, tide
 from .climbing import DOOR, FenceHero, NetHero
-from .common import (
-    FPS,
-    HERO_W,
-    PANEL_FRAME,
-    art_height,
-    frames,
-    minute_of,
-)
-from .director import CATCH, SYNC_QUIET, Director
+from .common import FPS, HERO_W, PANEL_FRAME, art_height, frames
+from .director import CATCH, CLIMB_CLEAR, MOVE_ON_CLEAR, SYNC_HOLD, SYNC_QUIET, Director
 from .donuts import DonutLifts
 from .games import tuning
 from .hero import Hero
@@ -33,10 +26,6 @@ CLOCK_RISE = 12.0  # px/s as the clock floats up out of a stomped enemy
 CLOCK_RISE_FAST = 45.0  # out of a fish under his feet, so it doesn't sit on him
 # s to black and back, leaving by a door or pipe (SMW: 15 steps, one every 2 frames)
 FADE_TIME = 0.5
-SYNC_HOLD = 7  # s before: he stops wandering and waits
-MOVE_ON_CLEAR = 30  # s before it at least, for him to move on
-CLIMB_CLEAR = 12  # s before the quiet spell at least, for him to get on a net
-SYNC_LATE = 6  # s after the minute: show it anyway if nothing was stomped
 RIDE_OFF = 1 / 3  # of a scene's time before he may ride a Para-Beetle off it
 LABEL_RISE = 12.0  # px/s for the "1UP" that floats up from a 1-up
 BUBBLE_RISE = 14.0  # px/s for an air bubble rising underwater
@@ -253,7 +242,8 @@ class MarioScene(Scene):
         """A run that goes the same way every time (the studio's replay, tools/impact.py)."""
         self.enemy, self.director.pending, self.walking_off = None, None, []
         self.t, self.popups, self.bubbles, self.bubble_timer = 0.0, [], [], 1.0
-        self.clock_pos = self.shown = None
+        self.clock_pos = None
+        self.reset_clock()
         self.on_piece = 0.0
         if self.stage.floating:
             self.float_t, self.float_rise = 0.0, "under"
@@ -281,7 +271,7 @@ class MarioScene(Scene):
     def _update_clock(self, dt, now):
         if not self.clock_pos:
             return
-        tw, _ = self._clock_size(self._clock_text(now))
+        tw, _ = self._clock_size(self._clock_text(self.shown or now))
         self.clock_pos[0] = clamp(self.clock_pos[0], 1, W - 1 - tw)
         self.clock_pos[1] = max(self.clock_pos[1] - self.clock_rise * dt, 1.0)
 
@@ -317,18 +307,17 @@ class MarioScene(Scene):
             self.float_t -= floating.duration(self._rise)
             self._next_rise()
 
+    def reset_clock(self):
+        """A preview seek invalidates both the digits and any timed arrival."""
+        self.shown = self.director.synced = None
+        if self.enemy is not None:
+            self.enemy.sync_at = None
+
     def _read_time(self, now):
-        """Sets to_change. The clock turns over when something is stomped on the minute; if not,
-        it catches up a few seconds late."""
-        change = now.replace(second=0, microsecond=0) + timedelta(minutes=1)
-        self.to_change = (change - now).total_seconds()
-        if (
-            self.shown is None
-            or not self.auto
-            or (minute_of(self.shown) != minute_of(now) and now.second >= SYNC_LATE)
-        ):
-            self.shown = now
-        return change
+        """The next minute's deadline, independent of the time still on display."""
+        self.to_change = 60 - now.second - now.microsecond / 1e6
+        self.shown = displayed_time(now, self.shown, self.clock_max_delay) if self.auto else now
+        return advance(now, self.to_change)
 
     def _up_for(self, seconds):
         """Whether this scene's been up that long, with the minute change well off: time he might be
@@ -420,7 +409,7 @@ class MarioScene(Scene):
         self.hero.until = None
         if not (e and e.sync_at and not e.popped):
             return
-        until = (e.sync_at - now).total_seconds()
+        until = seconds_until(now, e.sync_at)
         if self.hero.on_net:
             self.hero.until = until
             return

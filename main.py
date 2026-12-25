@@ -13,14 +13,13 @@ Preview examples:
 import argparse
 import json
 import logging
-import os
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from spriteboard import panel
+from spriteboard.clock import Clock, clock_options, local_zone
 
 HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":  # the display's size, before anything takes it
@@ -28,7 +27,7 @@ if __name__ == "__main__":  # the display's size, before anything takes it
 
 from spriteboard.mario import MarioScene
 from spriteboard.mario.theme import NotEnough
-from spriteboard.scene import ClockScene, clock_options
+from spriteboard.scene import ClockScene
 from spriteboard.sheets import cast_names, load_cast, sprites_dir, use_sheets
 
 log = logging.getLogger("spriteboard")
@@ -36,24 +35,6 @@ log = logging.getLogger("spriteboard")
 
 def load_config(path):
     return json.loads(path.read_text()) if path.exists() else {}
-
-
-def local_zone(name=None):
-    """The config's timezone, else this machine's own (TZ, then /etc/localtime), so the clock
-    keeps daylight saving time; a fixed offset only if neither names one."""
-    for zone in (name, os.environ.get("TZ", "").lstrip(":")):
-        if zone:
-            try:
-                return ZoneInfo(zone)
-            except (ValueError, OSError):
-                log.warning("timezone %r isn't one: using this machine's", zone)
-    link = os.path.realpath("/etc/localtime")
-    if "zoneinfo/" in link:
-        try:
-            return ZoneInfo(link.split("zoneinfo/", 1)[1])
-        except (ValueError, OSError):
-            pass
-    return datetime.now().astimezone().tzinfo
 
 
 def make_matrix(cfg):
@@ -76,27 +57,6 @@ def make_matrix(cfg):
     o.gpio_slowdown = have.get("gpio_slowdown", 4)
     o.brightness = have.get("brightness", 60)
     return RGBMatrix(options=o)
-
-
-class Clock:
-    """Real local time, or a simulated one starting at --time and running --speed x."""
-
-    def __init__(self, tz, start=None, date=None, speed=1.0):
-        self.tz, self.speed = tz, speed
-        real = datetime.now(tz)
-        if start or date:
-            d = datetime.strptime(date, "%Y-%m-%d").date() if date else real.date()
-            t = datetime.strptime(start, "%H:%M").time() if start else real.time()
-            self.origin = datetime.combine(d, t, tz)
-        else:
-            self.origin = real
-        self.live = not (start or date) and speed == 1.0
-        self.t0 = time.monotonic()
-
-    def now(self):
-        if self.live:  # follow the system clock: NTP may correct it after boot
-            return datetime.now(self.tz)
-        return self.origin + timedelta(seconds=(time.monotonic() - self.t0) * self.speed)
 
 
 def hhmm(s):

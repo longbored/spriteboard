@@ -5,11 +5,13 @@ are with that enemy, in the studio's Sprites tab.
 
 ## The clock
 
-- **The minute turns over on a stomp.** Nothing new comes for the last 15 seconds. Then one enemy is sent in, timed so he
-  lands on it just after the minute. If that fails, the clock catches up 6 seconds late.
+- **The minute normally turns over on a stomp.** The board reserves the last 15 seconds for a timed arrival.
+  It aims for 0.1 seconds after the minute so the digits don't change early. If the stomp doesn't come, the
+  digits change after 6 seconds by default. Set [the maximum delay](SETTINGS.md#the-board-configjson) to 0 for
+  an exact rollover. A backwards clock correction or a jump past a minute updates the digits immediately.
 - **Where nothing can be stomped**, something else does it: a Cheep-Cheep leaps into his feet, a fish passing over his
   head drops the new time, or a Boo does as he turns round.
-- **On the hour** it's a 1-up mushroom instead.
+- **On the hour** it's a 1-up mushroom instead, where the scene has one and it can appear.
 
 ## Rules it keeps
 

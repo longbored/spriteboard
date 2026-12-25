@@ -2,15 +2,18 @@
 timed to each minute change."""
 
 import random
-from datetime import timedelta
 
+from ..clock import advance, seconds_until
 from ..scene import WIDER, W, clamp
 from .enemies import SKIP, enemy_class, make_enemy
 from .enemies.base import own_tune
 
-# The clock only turns over when the hero lands on something right as the minute changes: before
-# each minute no new enemies come for a while, then one is sent in to land on on time.
+# The board's schedule, not game physics. Reserve the approach to each minute for
+# one timed arrival. The display's separate deadline is clock.max_delay.
+MOVE_ON_CLEAR = 30  # s before the minute: don't start leaving the scene after this
+CLIMB_CLEAR = 12  # s before the quiet spell needed to start climbing
 SYNC_QUIET = 15  # s before the minute: no more ordinary enemies
+SYNC_HOLD = 7  # s before the minute: stop wandering and wait
 SYNC_MARGIN = 0.1  # aim this far after the change, so it never lands early
 CATCH = 10  # px from a 1-up when the hero has it
 
@@ -221,14 +224,14 @@ class Director:
     def send_for_minute(self, now, change):
         """Send in the enemy for the minute change, once it's time to (asked every frame till then).
         On the hour it's a 1-up instead, caught right as the hour changes."""
-        left = (change - now).total_seconds() + SYNC_MARGIN
+        left = seconds_until(now, change) + SYNC_MARGIN
         on_the_hour = change.minute == 0 and self.oneup_here
         sent = self._oneup_on_time(left) if on_the_hour else self._enemy_on_time(left)
         if sent is None:
             return
         self.synced = change
         if sent is not SKIP:
-            self.scene.enemy.sync_at = change + timedelta(seconds=SYNC_MARGIN)
+            self.scene.enemy.sync_at = advance(change, SYNC_MARGIN)
 
     def _oneup_on_time(self, left):
         """The 1-up, for him to have `left` s from now; None if it's too soon to send it."""

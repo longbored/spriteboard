@@ -10,8 +10,9 @@ top what's in it; this is where to look, and what isn't obvious from the code.
 | To change | Look in |
 |---|---|
 | Finding and loading sheets and sprites | `sheets.py`, `catalog.py`, `mario/theme.py` |
+| Timezone, preview time, minute rollover and defaults | `clock.py`; `scene.py` formats and draws the digits |
 | What a scene is like, and drawing it | `mario/levels.py`, `mario/stage.py`, `mario/tiles.py` |
-| Which scene is next, who comes in, what's timed to the minute | `mario/playlist.py`, `mario/director.py` |
+| Which scene is next, who comes in, the schedule around each minute | `mario/playlist.py`, `mario/director.py` |
 | How Mario moves | `mario/hero.py`, with `jumps.py`, `riding.py`, `donuts.py`, `climbing.py` (on nets), `pose.py` |
 | What he does about an enemy, or something thrown | `mario/responses.py`, `mario/dodge.py` |
 | What an enemy does | `mario/enemies/` |

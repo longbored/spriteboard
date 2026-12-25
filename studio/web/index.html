@@ -88,6 +88,9 @@
           <div class="st-field"><label for="st-clock-hours">Clock</label>
             <select id="st-clock-hours"><option value="12">12-hour (3:09)</option><option value="24">24-hour (15:09)</option></select>
             <span class="small">12-hour if not set.</span></div>
+          <div class="st-field"><label for="st-clock-delay">Minute change</label>
+            <span class="st-controls">Wait up to <input id="st-clock-delay" type="number" min="0" max="59" step="1" required aria-describedby="st-delay-help"> s</span>
+            <span class="small" id="st-delay-help">Wait for a stomp before changing the digits. Set 0 to show the new minute immediately. The plain clock never waits.</span></div>
         </fieldset>
         <fieldset><legend>Scenes</legend>
           <div class="st-field"><label>Games</label>
@@ -132,7 +135,7 @@
             <span class="small">The panel's brightness, 1 to 100%. Lower is easier on the eyes in a dark room and draws less power.</span></div>
           <p class="small">The panel settings only matter on the Pi. Restart the board to use them.</p>
         </fieldset>
-        <div class="row"><button class="primary" type="submit">Save</button><span id="st-board-status" class="status"></span></div>
+        <div class="row"><button class="primary" type="submit">Save board settings</button><span id="st-board-status" class="status" role="status"></span></div>
       </form>
 
       <form id="st-env" class="card st-card" autocomplete="off">
@@ -141,7 +144,7 @@
           The token is never shown: type a new one to change it.</p>
         <div id="st-env-fields"></div>
         <div id="st-env-other"></div>
-        <div class="row"><button class="primary" type="submit">Save</button><span id="st-env-status" class="status"></span></div>
+        <div class="row"><button class="primary" type="submit">Save environment</button><span id="st-env-status" class="status" role="status"></span></div>
       </form>
 
       <section id="st-run" class="card st-card">
