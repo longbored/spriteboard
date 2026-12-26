@@ -2430,7 +2430,7 @@
             }
         },
         "smb1_cheep_flyby": {
-            "_comment": "a red Cheep-Cheep flying past, up and away or down and in; never touches the hero",
+            "_comment": "a red Cheep-Cheep flying past, up from below the panel and over him (InitFlyingCheepCheep, Y=$f8); never touches the hero",
             "family": "cheep",
             "sheet": "smb1/enemies/enemies-bosses",
             "size": [16, 16],
@@ -3960,13 +3960,14 @@
             }
         },
         "smw_mechakoopa": {
-            "_comment": "SMW Mechakoopa (Bowser's): walks at a walker's pace; stomped, it's knocked flat with its key turning (knocked) till the hero kicks it away in an arc; spin-jumped, it's gone in a puff. Walks a step every 4 frames, through its 4.",
+            "_comment": "SMW Mechakoopa (Bowser's, sprite $A2): Bowser throws it from the clown car (bank_03:6192-6236); it drops from above, lands, then walks at a walker's pace; stomped, it's knocked flat with its key turning (knocked) till the hero kicks it away in an arc; spin-jumped, it's gone in a puff. Walks a step every 4 frames, through its 4.",
             "sheet": "smw/enemies/mechakoopa",
             "size": [30, 24],
             "faces": "left",
             "transparent": [
                 [0, 158, 0]
             ],
+            "behavior": "mecha",
             "stomped": "flip",
             "spin": true,
             "frames": {
@@ -4659,7 +4660,7 @@
             }
         },
         "smb3_paratroopa_red": {
-            "_comment": "SMB3 red Paratroopa (OBJ_FLYINGREDPARATROOPA, $6F): hangs in the air, going up and down (prg004:3939-3985); stomped, its wing goes and it's a red shell, which drops and wakes as a red Koopa",
+            "_comment": "SMB3 red Paratroopa (OBJ_FLYINGREDPARATROOPA, $6F): flies on from a side, then hangs in the air, going up and down (prg004:3939-3985; in the game it stays put and the camera brings it on); stomped, its wing goes and it's a red shell, which drops and wakes as a red Koopa",
             "family": "koopa",
             "sheet": "smb3/enemies/enemies",
             "size": [16, 16],
@@ -4691,7 +4692,7 @@
             }
         },
         "smb3_paratroopa_green_fly": {
-            "_comment": "SMB3 green Paratroopa that flies (OBJ_FLYINGGREENPARATROOPA, $80): sweeps side to side (prg004:3865-3937); stomped, its wing goes and it's a green shell, which wakes as a Koopa",
+            "_comment": "SMB3 green Paratroopa that flies (OBJ_FLYINGGREENPARATROOPA, $80): flies on from a side, then sweeps side to side (prg004:3865-3937; in the game it is already sweeping and the camera brings it on); stomped, its wing goes and it's a green shell, which wakes as a Koopa",
             "family": "koopa",
             "sheet": "smb3/enemies/enemies",
             "size": [16, 16],

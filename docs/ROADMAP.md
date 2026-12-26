@@ -27,8 +27,6 @@ the hops, bounces and fliers use the height ([BEHAVIOR.md](BEHAVIOR.md#bigger-di
 - **Walls and pipes on a wide scene:** he and the enemies walk through what stands
   on the floor right of the scene's own 64 px. They should stop at it, or come from
   elsewhere.
-- **Timing on a wide scene:** enemies have further to come, so the stomps on the
-  minute need their lead worked out again and checked.
 - **Solid things:** ?-blocks and the like with a hard underside, sides and top, so
   he can bump one, stand on one, or be stopped by one.
 - **Uneven floors:** a block or a step to hop up on and, less often, a slope.

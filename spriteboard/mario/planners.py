@@ -23,26 +23,14 @@ def pass_at(lift, h):
 
 
 def plan_arc(hx, h, gravity, speed):
-    """speed: (lo, hi) across."""
+    """Up from below the panel, over him, and away. speed: (lo, hi) across.
+    SMB1 flying Cheep-Cheeps spawn below the screen (InitFlyingCheepCheep, Y=$f8)."""
     for _ in range(60):
         vx = random.uniform(*speed)
-        if random.random() < 0.5:  # up and away, peaking 1-36 px up
-            x0 = random.uniform(-8, W - 8)
-            d = 1 if x0 > hx else -1
-            lift0 = -(H - GROUND_Y) - h
-            vx, vy0 = d * vx, launch(random.uniform(1, 36 + ABOVE) - lift0, gravity)
-        elif random.random() < 0.5:  # down and in, from above
-            x0 = random.uniform(-8, W - 8)
-            vx *= random.choice((-1, 1))
-            lift0, vy0 = (
-                float(GROUND_Y),
-                random.choice((-1, 1)) * launch(random.uniform(0, 2), gravity),
-            )
-        else:  # down and in, from a side, peaking up to 5 px higher
-            d = random.choice((-1, 1))
-            x0 = -16.0 if d > 0 else float(W)
-            vx, lift0 = d * vx, random.uniform(12, 24 + ABOVE)
-            vy0 = launch(random.uniform(0.2, 5), gravity)
+        x0 = random.uniform(-8, W - 8)
+        d = 1 if x0 > hx else -1
+        lift0 = -(H - GROUND_Y) - h
+        vx, vy0 = d * vx, launch(random.uniform(1, 36 + ABOVE) - lift0, gravity)
 
         def path(t, x0=x0, vx=vx, lift0=lift0, vy0=vy0):
             return x0 + vx * t, lift0 + vy0 * t - gravity * t * t / 2

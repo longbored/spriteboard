@@ -12,10 +12,24 @@ from .enemies.base import own_tune
 # one timed arrival. The display's separate deadline is clock.max_delay.
 MOVE_ON_CLEAR = 30  # s before the minute: don't start leaving the scene after this
 CLIMB_CLEAR = 12  # s before the quiet spell needed to start climbing
-SYNC_QUIET = 15  # s before the minute: no more ordinary enemies
-SYNC_HOLD = 7  # s before the minute: stop wandering and wait
+SYNC_QUIET = 15  # s before the minute on a 64 px scene: no more ordinary enemies
+SYNC_HOLD = 7  # s before the minute on a 64 px scene: stop wandering and wait
 SYNC_MARGIN = 0.1  # aim this far after the change, so it never lands early
 CATCH = 10  # px from a 1-up when the hero has it
+
+
+def quiet_for(scene):
+    """Seconds reserved for the timed arrival. A wider panel needs the extra walk."""
+    speed = scene.tune.ENEMY_SPEED
+    if getattr(scene, "enemies_wet", False):
+        speed *= scene.tune.WATER_PACE
+    extra = WIDER / max(speed, 0.1) + WIDER / (2 * max(scene.hero.tune.WALK_SPEED, 0.1))
+    return SYNC_QUIET + extra
+
+
+def hold_for(scene):
+    """When he stops wandering. The same slack as on 64 px, after the longer quiet spell."""
+    return SYNC_HOLD + quiet_for(scene) - SYNC_QUIET
 
 
 class Director:
@@ -89,9 +103,13 @@ class Director:
             -o.frame.w < o.x < W for o in self.scene.walking_off
         )
 
+    @property
+    def quiet(self):
+        return quiet_for(self.scene)
+
     def too_long(self, kind):
         """Whether it would still be about when the quiet spell before the minute starts."""
-        return self._takes(kind) > self.scene.to_change - SYNC_QUIET
+        return self._takes(kind) > self.scene.to_change - quiet_for(self.scene)
 
     def _takes(self, kind):
         enemy = self.theme.enemy_kinds[kind]
@@ -206,7 +224,7 @@ class Director:
             and not self.star_given
             and scene.hero.star <= 0
             and random.random() < star["chance"]
-            and scene.to_change > SYNC_QUIET + scene.tune.STAR_TIME + 10
+            and scene.to_change > quiet_for(scene) + scene.tune.STAR_TIME + 10
             and any(self._star_kills(k) and not self._cls(k).LONG for k in weights)
         )
 

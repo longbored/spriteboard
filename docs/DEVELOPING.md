@@ -11,16 +11,17 @@ top what's in it; this is where to look, and what isn't obvious from the code.
 |---|---|
 | Finding and loading sheets and sprites | `sheets.py`, `catalog.py`, `mario/theme.py` |
 | Timezone, preview time, minute rollover and defaults | `clock.py`; `scene.py` formats and draws the digits |
-| What a scene is like, and drawing it | `mario/levels.py`, `mario/stage.py`, `mario/tiles.py` |
+| What a scene is like, and drawing it | `mario/levels.py`, `mario/stage.py`, `mario/tiles.py`, `mario/paint.py` |
 | Which scene is next, who comes in, the schedule around each minute | `mario/playlist.py`, `mario/director.py` |
+| A frame of who's on: enemies, the hero, the minute, moving on | `mario/cast.py` |
 | How Mario moves | `mario/hero.py`, with `jumps.py`, `riding.py`, `donuts.py`, `climbing.py` (on nets), `pose.py` |
 | What he does about an enemy, or something thrown | `mario/responses.py`, `mario/dodge.py` |
 | What an enemy does | `mario/enemies/` |
 | Speeds, gravity, timings | `mario/games.py` |
 
-`MarioScene.render` in `mario/scene.py` runs a frame: bring an enemy in, move it, move him, act on what he did, move on to the
-next scene. The hero never reads an enemy's state. He asks it (`response(hero)` and the like), so teach the enemy
-something new, not the hero.
+`MarioScene` in `mario/scene.py` loads the levels, keeps the water and the clock, and runs a frame: `cast.py` moves
+who's on, then `paint.py` draws it. The hero never reads an enemy's state. He asks it (`response(hero)` and the like),
+so teach the enemy something new, not the hero.
 
 ## The studio
 

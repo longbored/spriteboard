@@ -576,7 +576,7 @@ class Flipped(Walker):
 
 
 class Galoomba(Flipped):
-    """A Galoomba (SMW), Mechakoopa: stomped, it's flipped on its back and kicked away in an arc."""
+    """A Galoomba (SMW): stomped, it's flipped on its back and kicked away in an arc."""
 
     can_hold = True
     DIFFERS = ("Kicked, it arcs away rather than sliding along the ground like a shell.",)
@@ -587,6 +587,54 @@ class Galoomba(Flipped):
 
     def kick(self, direction):
         self.throw(direction)
+
+
+class MechaKoopa(Galoomba):
+    """A Mechakoopa (SMW): Bowser throws it from the clown car (sprite $A2, bank_03:6192-6236,
+    Y speed $C0). It drops from above a way off him, lands, then walks."""
+
+    BEHAVIORS = ("mecha",)
+    DIFFERS = (
+        "Kicked, it arcs away rather than sliding along the ground like a shell.",
+        "It drops from above, then walks: in the game Bowser throws it from the clown car.",
+    )
+
+    def start(self):
+        super().start()
+        self.still = True
+
+    def act(self, dt):
+        if self.dropping and self.lift <= 0:
+            self.lift, self.dropping, self.vy, self.still = 0.0, False, 0.0, False
+
+    @classmethod
+    def arrive(cls, scene, kind, frames, faces_left, behavior):
+        hero = scene.hero
+        if hero.state != "idle":
+            scene.director.hold(kind)
+            return None
+        hx, w = hero.x, frames["walk"][0].w
+        spots = [float(x) for x in range(0, int(W - w) + 1, 2) if edge_gap(hx, x, w) >= 4]
+        if not spots:
+            scene.director.step_aside(kind, 38.0 if hx + 8 > W / 2 else 10.0)
+            return None
+        scene.director.pending = None
+        x = random.choice(spots)
+        e = cls(
+            kind,
+            frames,
+            faces_left,
+            x,
+            1 if hx > x else -1,
+            behavior,
+            tune=own_tune(scene, frames),
+        )
+        e.lift, e.dropping, e.vy = float(GROUND_Y), True, 0.0
+        return e
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
+        return cls.arrive(scene, kind, frames, faces_left, behavior)
 
 
 # A Bob-omb (SMW): stomped, its fuse is lit (its stun timer, as in the game) and goes on

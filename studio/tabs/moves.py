@@ -129,21 +129,23 @@ def _checked(game, name, value):
     # such as a frame duration or the gravity used to compute flight time.
     if value < 0:
         raise ValueError(f"{name} cannot be negative")
-    if value == 0 and (
-        name.endswith(("_FRAME", "_STEP", "_GRAVITY"))
-        or name
-        in (
-            "GRAVITY",
-            "LET_GO",
-            "ITEM_SPEED",
-            "ICE_ACCEL",
-            "WADE_DRAG",
-            "SWIM_TREAD",
-            "STAR_FLASH",
-            "STAR_FLASH_TAIL",
-            "BUMP_HEIGHT",
-            "WALK_SPEED",
-            "RUN_SPEED",
+    if (
+        value == 0
+        and name not in ("BELT_SPEED", "CURRENT_SPEED")
+        and (
+            about.unit in ("px/s", "px/s up", "x")
+            or name.endswith(("_FRAME", "_STEP", "_GRAVITY"))
+            or name
+            in (
+                "GRAVITY",
+                "LET_GO",
+                "ICE_ACCEL",
+                "WADE_DRAG",
+                "SWIM_TREAD",
+                "STAR_FLASH",
+                "STAR_FLASH_TAIL",
+                "BUMP_HEIGHT",
+            )
         )
     ):
         raise ValueError(f"{name} must be greater than zero")

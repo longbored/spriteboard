@@ -86,7 +86,7 @@ class Passer(Enemy):
 
 
 class Arc(Passer):
-    """A Cheep-Cheep flying past, up out of the water in an arc, over him."""
+    """A Cheep-Cheep flying past, up from below the panel in an arc, over him."""
 
     BEHAVIORS = ("arc",)
     SETTINGS = (

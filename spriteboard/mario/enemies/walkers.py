@@ -4,7 +4,7 @@ Sparky, Ninji."""
 import math
 import random
 
-from ...scene import GROUND_Y, W
+from ...scene import GROUND_Y, WIDER, W
 from .. import dice
 from ..common import (
     HERO_W,
@@ -560,7 +560,9 @@ class Ninji(Enemy):
 
     @classmethod
     def takes(cls, spec, tune):
-        return 12.0  # his walk on, a hop or two, and the stomp
+        # his walk on, a hop or two, and the stomp; a wider panel is that much further
+        speed = spec.get("speed", tune.ENEMY_SPEED)
+        return 12.0 + WIDER / max(speed, 0.1)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):

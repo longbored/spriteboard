@@ -4,14 +4,14 @@ from types import SimpleNamespace
 
 from PIL import Image
 
-from spriteboard.mario.scene import MarioScene
+from spriteboard.mario import paint
 from tools import smw
 
 
 def test_a_see_through_ghost_is_half_its_colors_over_the_wall():
     img = Image.new("RGB", (2, 1), (40, 40, 40))
     ghost = SimpleNamespace(draw=lambda im: im.putpixel((0, 0), (200, 100, 0)))
-    MarioScene._draw_see_through(None, ghost, img)
+    paint.see_through(ghost, img)
     assert img.getpixel((0, 0)) == (140, 90, 40)
     assert img.getpixel((1, 0)) == (40, 40, 40)
 

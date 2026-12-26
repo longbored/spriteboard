@@ -152,6 +152,13 @@ def read_env(path=None):
     return out
 
 
+def replace_text(path, text):
+    """Write beside the file, then rename, so a crash leaves the old file intact."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
 def write_env(changes, path=None):
     """Sets each key in changes (None removes it), keeping every other line."""
     path = path or ENV_FILE
@@ -167,9 +174,11 @@ def write_env(changes, path=None):
     for k, v in changes.items():
         if k not in done and v is not None:
             lines.append(f"{k}={quote(v)}")
-    path.write_text("\n".join(lines) + "\n")
-    if any(is_secret(k) and v for k, v in read_env(path).items()):
-        os.chmod(path, 0o600)  # a token in it: this user's only
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text("\n".join(lines) + "\n")
+    if any(is_secret(k) and v for k, v in read_env(tmp).items()):
+        os.chmod(tmp, 0o600)  # a token in it: this user's only
+    tmp.replace(path)
 
 
 def quote(v):
@@ -338,7 +347,7 @@ def save_board(config_path, new, characters=()):
     ):
         if k in cfg or values != default:
             cfg[k] = {**cfg.get(k, {}), **values}
-    config_path.write_text(json.dumps(cfg, indent=4) + "\n")
+    replace_text(config_path, json.dumps(cfg, indent=4) + "\n")
     return cfg
 
 

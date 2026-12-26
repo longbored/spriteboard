@@ -6,7 +6,8 @@ and compromises, including ones that aren't settings.
 
 ## The clock
 
-- **The minute normally turns over on a stomp.** The board reserves the last 15 seconds for a timed arrival.
+- **The minute normally turns over on a stomp.** The board reserves the last 15 seconds for a timed arrival,
+  and longer on a wider panel so the enemy has time to walk in. He stops wandering in time to wait for it.
   It aims for 0.1 seconds after the minute so the digits don't change early. If the stomp doesn't come, the
   digits change after 6 seconds by default. Set [the maximum delay](SETTINGS.md#the-board-configjson) to 0 for
   an exact rollover. A backwards clock correction or a jump past a minute updates the digits immediately.
@@ -77,7 +78,9 @@ SMB3's belt adds 1 px a frame to Mario's own walk. Here it carries enemies too, 
 ## Bigger displays
 
 On a taller display, hops go as high as the game's, and fliers use the whole height. On a wider one he walks as far as
-the floor goes on clear. With a drop in view, what's on foot comes from the side with floor.
+the floor goes on clear. With a drop in view, what's on foot comes from the side with floor. Ordinary walkers
+leave sooner, and the minute's enemy is sent earlier, so he can wait for it and the stomp still lands on the
+minute.
 
 ## Where it differs on purpose
 
@@ -88,3 +91,4 @@ the floor goes on clear. With a drop in view, what's on foot comes from the side
   let go.
 - He hops higher over things on the floor than the game would need, as they take longer to pass under him.
 - SMB3's two grades of ice are one here, and its jump's two gravities are their average.
+- SMB3's flying Paratroopas fly on from a side. In the game they stay on their path, and the camera brings them into view.

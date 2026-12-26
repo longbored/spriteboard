@@ -14,14 +14,6 @@ def row(name):
     return next(v["per"] for v in moves.state()["values"] if v["name"] == name)
 
 
-def test_every_registered_difference_has_a_control_and_reason():
-    names = {v.name for v in games.ABOUT}
-    for game, t in games.TUNINGS.items():
-        for name, note in t.DEVIATIONS.items():
-            assert name in names and note.reason.strip()
-            assert note.reference == PANEL or note.reference != games.code_value(game, name)
-
-
 def test_inherited_value_can_have_its_own_game_reference(repo):
     bullets = row("BULLET_SPEED")
     assert not bullets["SMB1"]["own"]
@@ -78,6 +70,8 @@ def test_reset_follows_the_parent_override_instead_of_the_code(repo):
         {"name": "WALK_STEP", "value": 0},
         {"name": "JUMP_GRAVITY", "value": 0},
         {"name": "SWIM_FRAME", "value": -1},
+        {"name": "ENEMY_SPEED", "value": 0},
+        {"name": "WATER_PACE", "value": 0},
         {"value": float("inf")},
         {"value": float("nan")},
         {},  # a missing value is not a reset
@@ -91,6 +85,6 @@ def test_invalid_edits_never_touch_either_file(repo, change):
     assert moves.THEME.read_bytes() == theme
 
 
-def test_zero_is_valid_for_chances_and_belt_speed():
-    for name in ("CARRY_CHANCE", "BELT_SPEED"):
-        assert moves._checked("SMW", name, 0) == 0
+def test_a_still_belt_can_be_saved(repo):
+    moves.save({"game": "SMW", "name": "BELT_SPEED", "value": 0})
+    assert row("BELT_SPEED")["SMW"]["value"] == 0

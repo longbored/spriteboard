@@ -86,7 +86,7 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
 class Enemy:
     """What every enemy shares (and the 1-up and the star). Its subclasses are the kinds."""
 
-    # he's wading (Scene._keep_up), so jumps are lower: no higher than on a 32 px panel
+    # he's wading (cast.keep_up), so jumps are lower: no higher than on a 32 px panel
     shallow = False
     # the water's surface, px over the ground line, on a floating level (SMB3 3-8)
     surface = None
