@@ -64,6 +64,7 @@ class ParaGoomba(WingedMixin, Enemy):
     takes its wings, and it walks on as a Goomba."""
 
     BEHAVIORS = ("paragoomba",)
+    ON_FOOT = True
     LONG = True
     SETTINGS = (
         Setting("anim", 8, "frames", "a step of its walk"),
@@ -196,6 +197,15 @@ class ParaGoomba(WingedMixin, Enemy):
             self.wings, self.lift, self.hop_t = False, 0.0, None
             return
         super().stomp()
+
+    def mind_the_edge(self):
+        """Its middle over a drop: it falls, as a walker does."""
+        if self.dropping or self.lift != 0 or self.state != "walk":
+            return
+        x0, x1 = self.floor
+        mid = self.x + self.frames["walk"][0].w / 2
+        if not x0 <= mid <= x1:
+            self.dropping, self.vy = True, 0.0
 
     def stomped_by(self, hero):
         if not self.wings:

@@ -154,6 +154,18 @@ def test_come_down_over_a_gone_one_he_goes_to_its_nearer_side():
     assert hero.x == 36
 
 
+def test_shifting_across_lifts_he_keeps_every_one_up():
+    hero = standing(ALL, 8)
+    hero.step_to(48)
+    for _ in run(hero, 8):
+        assert not hero.donuts.out
+        if hero.state == "idle" and abs(hero.x - 48) <= 0.5:
+            break
+    else:
+        raise AssertionError(f"still in {hero.state} at {hero.x}")
+    assert not hero.donuts.out
+
+
 @pytest.mark.parametrize("seed", range(5))
 def test_with_no_floor_he_keeps_every_lift_up(seed):
     random.seed(seed)

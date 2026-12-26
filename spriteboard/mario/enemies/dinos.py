@@ -100,8 +100,9 @@ class DinoTorch(Thrower):
         ahead = dice.chance(
             "breathes ahead", cls.setting_in(frames, own_tune(scene, frames), "ahead")
         )
-        # ahead: it comes from the far edge, so he must be at the other (his left at W - 16)
-        e = cls.from_far_side(scene, kind, frames, faces_left, behavior, W - 16 if ahead else 40)
+        # ahead: it comes from the far edge, so he must be at the other end of where he can stand
+        room = scene.hero.stand_max - scene.hero.stand_min if ahead else 40
+        e = cls.from_far_side(scene, kind, frames, faces_left, behavior, room)
         if e is not None and ahead:
             e.way = "side"
         return e
@@ -240,7 +241,17 @@ class DinoTorch(Thrower):
         if self.state in ("breathe", "rest"):
             return "dodge"
         if self.state == "walk":
-            return "go_for" if self.on_screen and not self.missiles else "dodge"
+            coming = False
+            for m in self.missiles:
+                p, q = m.at(), m.at(GAME_FRAME)
+                if p is None:
+                    continue
+                going = 1 if (q[0] if q else p[0]) >= p[0] else -1
+                if going > 0 and p[0] <= hero.x + 14:
+                    coming = True
+                if going < 0 and p[0] + m.w >= hero.x + 2:
+                    coming = True
+            return "go_for" if self.on_screen and not coming else "dodge"
         return super().response(hero)
 
     @property

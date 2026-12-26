@@ -616,7 +616,7 @@ class MechaKoopa(Galoomba):
         hx, w = hero.x, frames["walk"][0].w
         spots = [float(x) for x in range(0, int(W - w) + 1, 2) if edge_gap(hx, x, w) >= 4]
         if not spots:
-            scene.director.step_aside(kind, 38.0 if hx + 8 > W / 2 else 10.0)
+            scene.director.step_aside(kind, hero.aside_spot())
             return None
         scene.director.pending = None
         x = random.choice(spots)

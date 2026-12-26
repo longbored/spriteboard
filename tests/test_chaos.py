@@ -147,6 +147,13 @@ def test_a_bubble_floats_at_his_head(tall):
     assert max(lifts) < tall
 
 
+def test_a_bubble_lands_the_fish_on_the_floor():
+    random.seed(1)
+    assert plan_bubble(16.0, 32, 30.0, 2, 8.0, floor=(-float("inf"), 40.0)) is None
+    plan = plan_bubble(8.0, 32, 30.0, 2, 8.0, floor=(-float("inf"), 48.0))
+    assert plan is not None
+
+
 def test_the_tour_can_pin_the_heros_game(monkeypatch):
     """A way that came up for one game's hero is tried again with his game's hero."""
     random.seed(1)

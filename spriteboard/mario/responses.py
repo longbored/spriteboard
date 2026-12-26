@@ -577,7 +577,15 @@ class Responses:
                 h.jump_onto(top)
                 h.pick_spin(walking)
                 self.note_takeoff(edge, walking)
+            elif walking.hover and not walking.still:
+                # still flying in to hang: wait, however wide the panel
+                h.state = "watch"
             elif walking.walked < walking.depth:
+                h.state = "watch"
+            elif (walking.x > h.x and h.x >= h.stand_max) or (
+                walking.x < h.x and h.x <= h.stand_min
+            ):
+                # as far as he can stand: wait for it to come on
                 h.state = "watch"
             else:
                 if h.state != "hunt":
@@ -803,8 +811,17 @@ class Responses:
             h.kick_t = h.tune.KICK_POSE
             h.note("Kicks it: it's up against him", ("tune", "KICK_POSE"))
             return "kick"
-        if abs(gap) > KICK_REACH or shell.lift <= 0:
-            h.walk(dt, h.tune.WALK_SPEED)
+        # a still shell he kicks from KICK_REACH, and walks the last of the way once it's on
+        # the floor. A flop is kicked only when their art touches: he closes in while it's
+        # still, or hopping in place, and waits out a hop that's moving so he doesn't walk into it
+        flop = getattr(shell, "flop", False)
+        parked = flop and getattr(shell, "hop_vx", 0.0) == 0.0
+        if abs(gap) > KICK_REACH or shell.lift <= 0 or parked:
+            toward = 1 if gap > 0 else -1
+            if (toward > 0 and h.x >= h.stand_max) or (toward < 0 and h.x <= h.stand_min):
+                h.state = "watch"
+            else:
+                h.walk(dt, h.tune.WALK_SPEED)
 
     def _will_carry(self, shell):
         """Whether he'll pick this one up rather than kick it: settled once, as he comes to it."""
@@ -818,7 +835,14 @@ class Responses:
         self.picks_up[1] = (
             shell.holds_for > CARRY_TIME
             and bool(self._carry_ways(shell))
-            and not (h.hurry or h.others or h.slippery or h.belt or h.in_water or h.donuts.lifts)
+            and not (
+                h.hurry
+                or h.others
+                or h.slippery
+                or h.belt
+                or h.water_top is not None
+                or h.donuts.lifts
+            )
         )
         shell.handled = self.picks_up[1]
         return shell.handled

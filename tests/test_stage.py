@@ -38,6 +38,12 @@ def test_the_floor_ends_where_his_walk_stops_short():
     assert short.ground[0] == -math.inf and short.ground[1] < 64
 
 
+def test_with_a_drop_on_one_side_it_comes_from_the_floor():
+    short = stage()
+    short.hi = 30
+    assert short.from_left(8) and short.from_left(40)
+
+
 def test_the_maps_pipes_are_found_on_the_panel():
     s = stage(
         pipes=[[80, 224], [130, 224], [140, 208], [400, 224]]
@@ -46,6 +52,7 @@ def test_the_maps_pipes_are_found_on_the_panel():
     assert s.free_pipes(hero_x=30) == []
     assert s.free_pipes(hero_x=0) == [(30, 32)]
     assert s.spot_by_a_pipe(hero_x=30, gap=5) == 9
+    assert s.spot_by_a_pipe(hero_x=30, gap=5, stand=(-4, 8)) is None
 
 
 def test_a_net_right_across_comes_first():

@@ -110,11 +110,11 @@ class RockyWrench(RisesUp):
         spots = [
             x
             for x in (hx - random.uniform(26, 38), hx + random.uniform(26, 38))
-            if 0 <= x <= W - 16
+            if 0 <= x <= W - 16 and scene.stage.ground[0] <= x + 8 <= scene.stage.ground[1]
         ]
         # mid-panel, no hatch far enough off: he steps to a side first
         if not spots:
-            scene.director.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
+            scene.director.step_aside(kind, hero.aside_spot())
             return None
         x = random.choice(spots)
         return cls(
@@ -290,7 +290,9 @@ class Koopaling(RisesUp):
         pipes = scene.stage.free_pipes(scene.hero.x)
         if not pipes:
             # he's on or by every pipe in view: he steps over to leave one clear
-            spot = scene.stage.spot_by_a_pipe(scene.hero.x, 5)
+            spot = scene.stage.spot_by_a_pipe(
+                scene.hero.x, 5, (scene.hero.stand_min, scene.hero.stand_max)
+            )
             if spot is None:
                 scene.director.try_later()
                 return None
@@ -318,7 +320,9 @@ class Koopaling(RisesUp):
         pipes = scene.stage.free_pipes(scene.hero.x, near=(4, SAFE_GAP + 6))
         if not pipes:
             # step to a jump away from a pipe first (with none, the clock catches up)
-            spot = scene.stage.spot_by_a_pipe(scene.hero.x, 10)
+            spot = scene.stage.spot_by_a_pipe(
+                scene.hero.x, 10, (scene.hero.stand_min, scene.hero.stand_max)
+            )
             if spot is None:
                 return SKIP
             if hero.state == "idle":

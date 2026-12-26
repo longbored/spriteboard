@@ -237,15 +237,18 @@ def test_a_background_cell_is_as_big_as_the_build_says(wide):
 
 
 @pytest.mark.parametrize(
-    ("hi", "floor", "walk"),
+    ("hi", "walk"),
     [
-        (48, [64, None], (112, None)),  # it goes on all the way
-        (48, [20, None], (72, None)),  # something on it: he stops short, it doesn't
-        (48, [20, 20], (72, 84)),  # a drop
-        (48, [0, 0], (52, 64)),
-        (30, [64, None], (30, None)),  # it ended in the scene already
-        (48, None, (48, None)),  # no floor info
+        (48, 112),  # it went across: the same floor goes on
+        (30, 30),  # it ended in the scene already
     ],
 )
-def test_how_far_he_walks_on_a_wider_panel(wide, hi, floor, walk):
-    assert theme.Theme._floor(None, 0, hi, floor) == walk
+def test_how_far_he_walks_on_a_wider_panel(wide, hi, walk):
+    assert theme.Theme._floor(None, hi) == walk
+
+
+def test_a_wider_panel_repeats_the_64_scene_donuts(wide):
+    row = [None, [7, 7], None, None, [7, 7], None, None, None]
+    sc = scene([[None] * 8, [None] * 8, [None] * 8, row], above=23, dy=23)
+    # the 64 px lift at 16, then that same lift again; the extra-map lift at 64 is left out
+    assert tiles.donut_lifts(sc, {(7, 7)}) == [(16, 32, 25), (80, 96, 25)]

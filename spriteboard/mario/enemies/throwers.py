@@ -2,12 +2,12 @@
 
 import random
 
-from ...scene import GROUND_Y, WIDER, W, clamp
+from ...scene import GROUND_Y, W
 from .. import dice
 from ..common import SAFE_GAP, arc, edge_gap, fit_height, frames, game_rise, slowed
 from ..planners import plan_football
 from ..settings import PANEL, Frames, Setting
-from .base import PUFF_FRAME, THROWING, Enemy, own_tune
+from .base import PUFF_FRAME, THROWING, Enemy, over_floor, own_tune
 
 # Magikoopa's magic (SMW): a circle, a diamond and a triangle circling a middle (16 steps to
 # a turn, a step every 2 frames), one color at a time, a color every 4 frames. The sheet
@@ -93,8 +93,17 @@ class Magikoopa(Enemy):
         scene.director.pending = None
         hx, w = hero.x, frames["walk"][0].w
         # now and then from the far end, casting at his feet, if he's at the other
-        far = float(W - w) if hx + 8 < W / 2 else 0.0
-        if edge_gap(hx, far, w) >= MAGIC_FAR and dice.chance("from the far end", 0.5):
+        x0, x1 = scene.stage.ground
+        far = (
+            (float(W - w) if x1 == float("inf") else min(float(W - w), x1 - w))
+            if hx + 8 < W / 2
+            else (0.0 if x0 == float("-inf") else max(0.0, x0))
+        )
+        if (
+            over_floor(scene, far, w)
+            and edge_gap(hx, far, w) >= MAGIC_FAR
+            and dice.chance("from the far end", 0.5)
+        ):
             e = cls(
                 kind,
                 frames,
@@ -112,10 +121,10 @@ class Magikoopa(Enemy):
                 hx - SAFE_GAP - w - random.uniform(0, 6),
                 hx + 16 + SAFE_GAP + random.uniform(0, 6),
             )
-            if 0 <= x <= W - w
+            if 0 <= x <= W - w and scene.stage.ground[0] <= x + w / 2 <= scene.stage.ground[1]
         ]
         if not spots:  # he steps to one side first
-            scene.director.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
+            scene.director.step_aside(kind, hero.aside_spot())
             return None
         x = random.choice(spots)
         return cls(
@@ -259,9 +268,11 @@ class Chuck(Enemy):
         scene.director.pending = None
         hx, w = hero.x, frames["walk"][0].w
         left = scene.stage.from_left(hx)
-        if (hx if left else W - 16 - hx) < w + SAFE_GAP:
+        far = hero.far_stand(left)
+        gap = hx - hero.stand_min if left else hero.stand_max - hx
+        if gap < w + SAFE_GAP:
             # he steps over towards the other side first
-            scene.director.step_aside(kind, W - 16 if left else 0)
+            scene.director.step_aside(kind, float(far))
             return None
         x, d = (-float(w), 1) if left else (float(W), -1)
         e = cls(kind, frames, False, x, d, "chuck", tune=own_tune(scene, frames))
@@ -271,9 +282,6 @@ class Chuck(Enemy):
             "plan", ("pitch", "clap", "pass", "lookout")
         )
         scene.director.chuck_plan = None
-        far = W - 16 if left else 0
-        if WIDER:  # or as near it as he can get
-            far = clamp(far, hero.stand_min, hero.stand_max)
         if e.plan == "pass" and abs(hx - far) > 1:
             scene.director.chuck_plan = "pass"
             scene.director.step_aside(kind, float(far))

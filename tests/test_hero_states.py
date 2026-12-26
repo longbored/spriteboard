@@ -99,6 +99,23 @@ def test_he_steps_over_to_make_room(to):
     assert hero.x == to
 
 
+def test_he_only_steps_as_far_as_he_can_stand():
+    hero = him("idle")
+    hero.step_to(hero.stand_max + 20)
+    play(hero)
+    assert hero.state == "idle"
+    assert hero.x == hero.stand_max
+
+
+def test_he_stands_just_past_his_clear_walk():
+    hero = him("idle")
+    hero.hi = 36
+    hero.floor_end = 48
+    assert hero.stand_max == 40
+    hero.floor_end = None
+    assert hero.stand_max == 40
+
+
 def test_a_bump_is_a_little_hop():
     hero = him("bump")
     assert play(hero)[1] == pytest.approx(hero.tune.BUMP_HEIGHT, abs=1)

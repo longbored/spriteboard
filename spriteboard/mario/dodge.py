@@ -239,7 +239,13 @@ def choose(hero, threats, away, close=False, still=False):
     stand = art_height(hero.look.stand)
     if first_hit(options[0][1], threats) == math.inf:
         return None
-    safe = [(name, how) for name, how in options[1:] if first_hit(how, threats) == math.inf]
+    # close to it, a hop towards it would come down on it: only away, or straight up
+    hops = [
+        o
+        for o in options[1:]
+        if not (close and o[0][0] == "hop" and o[0][2] and o[0][2] * away < 0)
+    ]
+    safe = [(name, how) for name, how in hops if first_hit(how, threats) == math.inf]
     runs = random.random() < RUN_SHARE
     walk = hero.tune.WALK_SPEED
 
@@ -258,16 +264,16 @@ def choose(hero, threats, away, close=False, still=False):
     if not safe and any(
         first_hit(delayed(how, wait, hero.x, stand), threats) == math.inf
         for wait in LATER
-        for _, how in options[1:]
+        for _, how in hops
     ):
         return None
     if not safe:
         # no way out of all of it: once it's close, the one that keeps him clear longest
         if first_hit(options[0][1], threats) > ACT_WITHIN:
             return None
-        return max(
-            options[1:], key=lambda o: (round(first_hit(o[1], threats), 3), [-v for v in rank(o)])
-        )[0]
+        return max(hops, key=lambda o: (round(first_hit(o[1], threats), 3), [-v for v in rank(o)]))[
+            0
+        ]
     if any(first_hit(delayed(how, WAIT, hero.x, stand), threats) == math.inf for _, how in safe):
         return None
     return min(safe, key=rank)[0]

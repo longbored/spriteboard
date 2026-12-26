@@ -12,7 +12,7 @@ import random
 
 from PIL import ImageOps
 
-from ...scene import ABOVE, GROUND_Y, WIDER, W
+from ...scene import ABOVE, GROUND_Y, W
 from ...sprites import pixels
 from .. import dice
 from ..common import (
@@ -37,8 +37,6 @@ from ..dodge import (
 )
 from ..settings import PANEL, Frames, Setting
 from .base import PUFF_FRAME, Enemy, own_tune
-
-LEAST_LEDGE = 48  # px of floor he must have for one of them to come on, with a drop beside it
 
 
 def gf(n):
@@ -102,8 +100,26 @@ class Thrower(Enemy):
         if self.state in ("enter", "pace", "throw", "aim", "leave", "juggle"):
             return "dodge"
         if self.state == "walk":
-            return "dodge" if self.missiles else ("go_for" if self.on_screen else "dodge")
+            # a shot still on this panel but already past him is no reason to wait: on a wider
+            # panel it takes longer to leave
+            return "dodge" if self.shots_coming(hero) else ("go_for" if self.on_screen else "dodge")
         return None
+
+    def shots_coming(self, hero):
+        """Whether something it threw is still to pass him (on a wider panel it can still be
+        on the panel after that)."""
+        for m in self.missiles:
+            if not m.hurts:
+                continue
+            p, q = m.at(), m.at(GAME_FRAME)
+            if p is None:
+                continue
+            going = 1 if (q[0] if q else p[0]) >= p[0] else -1
+            if going > 0 and p[0] <= hero.x + 14:
+                return True
+            if going < 0 and p[0] + m.w >= hero.x + 2:
+                return True
+        return False
 
     @property
     def in_view(self):
@@ -222,14 +238,11 @@ class Thrower(Enemy):
             return None
         w = frames["walk"][0].w
         left = scene.stage.from_left(hero.x)
-        if WIDER:
-            most = hero.stand_max if left else W - 16 - hero.stand_min
-            if most < LEAST_LEDGE:
-                scene.director.try_later()
-                return None
-            room = min(room, most)
-        if (hero.x if left else W - 16 - hero.x) < room:
-            scene.director.step_aside(kind, W - 16 if left else 0)
+        far = hero.far_stand(left)
+        gap = hero.x - hero.stand_min if left else hero.stand_max - hero.x
+        room = min(room, hero.stand_max - hero.stand_min)
+        if gap < room:
+            scene.director.step_aside(kind, float(far))
             return None
         scene.director.pending = None
         x, d = (-float(w), 1) if left else (float(W), -1)
@@ -362,10 +375,11 @@ class Bro(Thrower):
         room = 16 + min(cls.setting_in(frames, own_tune(scene, frames), "in")) + 18
         e = cls.from_far_side(scene, kind, frames, faces_left, behavior, room)
         if e is not None:
+            right = W if scene.stage.ground[1] == math.inf else scene.stage.ground[1]
             e.stand = (
                 random.uniform(*e.setting("in"))
                 if e.dir > 0
-                else W - e.frame.w - random.uniform(*e.setting("in"))
+                else right - e.frame.w - random.uniform(*e.setting("in"))
             )
         return e
 
@@ -467,7 +481,19 @@ class Bro(Thrower):
         if int(self.walk_t / span) != int(before / span):
             self.pace_dir = -self.pace_dir
         w = self.frame.w
-        if self.x < 0 or self.x > W - w:
+        x0, x1 = self.floor
+        lo = 0.0 if x0 == -math.inf else max(0.0, float(x0))
+        hi = float(W - w) if x1 == math.inf else min(float(W - w), x1 - w)
+        if self.hero_x is not None and self.state == "pace":
+            gap = self.keep_away
+            if self.pace_dir > 0:
+                hi = min(hi, self.hero_x - gap - w)
+            else:
+                lo = max(lo, self.hero_x + 16 + gap)
+        if lo <= hi and (self.x < lo or self.x > hi):
+            self.x = min(max(self.x, lo), hi)
+            self.pace_dir = 1 if self.x <= lo else -1
+        elif self.x < 0 or self.x > W - w:
             self.x = min(max(self.x, 0.0), float(W - w))
             self.pace_dir = 1 if self.x <= 0 else -1
 
@@ -1005,7 +1031,8 @@ class Ptooie(Thrower):
         e = cls.from_far_side(scene, kind, frames, faces_left, behavior, 44)
         if e is not None:
             inn = random.uniform(*e.setting("in"))
-            e.stop = inn if e.dir > 0 else W - e.frame.w - inn
+            right = W if scene.stage.ground[1] == math.inf else scene.stage.ground[1]
+            e.stop = inn if e.dir > 0 else right - e.frame.w - inn
         return e
 
     def response(self, hero):
@@ -1038,11 +1065,15 @@ class Ptooie(Thrower):
             hi = self.stop + self.setting("roam")
             if self.hero_x is not None:
                 hi = min(hi, self.hero_x - gap - w)
-            return 0.0, min(hi, W - w)
+            x0, x1 = self.floor
+            right = W if x1 == math.inf else x1
+            return (0.0 if x0 == -math.inf else max(0.0, x0)), min(hi, right - w)
         lo = self.stop - self.setting("roam")
         if self.hero_x is not None:
             lo = max(lo, self.hero_x + 16 + gap)
-        return max(lo, 0.0), W - w
+        x0, x1 = self.floor
+        right = W if x1 == math.inf else x1
+        return max(lo, 0.0 if x0 == -math.inf else x0), right - w
 
     def act(self, dt):
         if self.state == "puff":

@@ -44,3 +44,15 @@ def test_it_hangs_a_way_off_him_and_swings(board):  # noqa: F811
         lifts.add(round(e.lift, 2))
     assert e.x == hung
     assert max(lifts) - min(lifts) > 1
+
+
+def test_he_waits_while_it_flies_in_to_hang(board):  # noqa: F811
+    scene = send_one(board)
+    e = scene.enemy
+    for _ in range(400):
+        scene.hero.responses.act(DT, e, False)
+        e.update(DT)
+        if e.still:
+            break
+        assert scene.hero.state != "hunt"
+    assert e.still

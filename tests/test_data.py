@@ -84,7 +84,7 @@ def test_every_scene_has_the_rows_over_it():
         assert 0 <= s["above"] <= min(96, s["top"]), where
         assert 0 <= s["dy"] - s["above"] < 16, where
         assert len(s["grid"]) == -(-(s["dy"] + 32) // 16), where
-        clear, ends = s["floor"]  # (and how its floor goes on to the right, for a wider one)
+        clear, ends = s["floor"]  # how far the 64 px scene's floor goes on to the right
         assert 0 <= clear <= (64 if ends is None else ends) <= 64, where
 
 

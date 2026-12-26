@@ -5,7 +5,7 @@ returns (path, seconds, direction), or None if no path from here never touches h
 import math
 import random
 
-from ..scene import ABOVE, GROUND_Y, WIDER, H, W
+from ..scene import ABOVE, GROUND_Y, H, W
 from .common import CLEAR, SAFE_GAP, _check, air_time, fit_height, frames, launch, pull, slowed
 
 BALL_SPEED = slowed(90)  # 21: a Puntin' Chuck's football
@@ -181,15 +181,16 @@ def plan_boo(hx, hero_dir, speed, gap, freeze):
     return (path, end, d) if end else None
 
 
-def plan_blooper(hx, h):
+def plan_blooper(hx, h, d=None):
     """Pulses in, bobs in front of the hero a few times, then pulses up off the top. The path also
-    gives the frame (0 out, 1 bunched)."""
+    gives the frame (0 out, 1 bunched). d: from the left (1) or the right (-1); else either."""
     # SMB3, prg003 ObjNorm_Blooper: its speed up or down changes 2/16 px a frame each frame, to
     # 36/16 and back, so it's 36 frames rising, across as fast as up, then 36 sinking
     push = sink = 36 / 60
     cycle = push + sink
+    sides = (d,) if d is not None else (-1, 1)
     for _ in range(40):
-        d = random.choice((-1, 1))
+        d = random.choice(sides)
         x0 = -16.0 if d > 0 else float(W)
         stop = hx - d * (16 + 6)  # just in front of him
         if (stop - x0) * d < 8:
@@ -240,16 +241,21 @@ def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16, floor=(-math.inf, mat
         f_edge = (1 - math.sqrt(1 - need)) / 2
         length = max(length, span / (0.5 - f_edge))
     over = hx + 8 - w / 2 - d * length / 2  # the bounce centered on him starts here
+
+    def on_the_floor_in_view(x):
+        # on a wide panel the floor may end before the panel does
+        return -16 < x < W and floor[0] <= x + w / 2 <= floor[1]
+
     k = 0
-    while -16 < over - d * length * k < W:  # first bounce starts off-screen
+    while on_the_floor_in_view(over - d * length * k):  # first bounce starts off the floor
         k += 1
     x0 = over - d * length * k
     n = k + 1
-    while -16 < x0 + d * length * n < W:  # last one ends off-screen
+    while on_the_floor_in_view(x0 + d * length * n):  # last one ends off the floor
         n += 1
     lands = [x0 + d * length * i for i in range(n + 1)]
-    if any(-w < x < W and not floor[0] <= x + w / 2 <= floor[1] for x in lands):
-        return None  # one would come down over a drop
+    if any(-w < x < W and not floor[0] <= x + w / 2 <= floor[1] for x in lands[1:-1]):
+        return None  # a bounce in the middle would come down over a drop
 
     def path(t):
         i = min(int(t / dur), n - 1)
@@ -384,7 +390,7 @@ def plan_bubble(hx, w, speed, bob, seconds, floor=(-math.inf, math.inf), top=20)
     for d in random.sample((1, -1), 2):
         x0 = -float(w) if d > 0 else float(W)
         fish = hx - w + (w - 16) / 2 if d > 0 else hx + 16 + (w - 16) / 2
-        if not 0 <= fish <= W - 16 or (WIDER and not floor[0] <= fish <= floor[1] - 16):
+        if not 0 <= fish <= W - 16 or not floor[0] <= fish <= floor[1] - 16:
             continue
         lift0, phase = min(14, top - 6) + bob, random.uniform(0, 6.3)
 

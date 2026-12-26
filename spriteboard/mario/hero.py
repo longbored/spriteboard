@@ -62,9 +62,7 @@ class Hero:
         self.tune = tune or tuning("SMW")
         self.game = None  # the game he comes from (the scene says)
         self.look, self.lo, self.hi = look, lo, hi
-        self.floor_end = (
-            None  # on a wider panel: where a drop is, right of his walk (Stage.floor_end)
-        )
+        self.floor_end = None  # where the floor ends, if his walk stops short of the panel
         self.x, self.dir = (-16.0 if heading > 0 else float(W)), heading
         self.exit_dir = 1
         self.state, self.timer, self.anim = "enter", 0.0, 0.0
@@ -350,18 +348,33 @@ class Hero:
     @property
     def stand_min(self):
         """How far left he can be: some of him off the panel's side, or past his walk if it's
-        floor there; on a wider panel, not out over a drop."""
-        return STAND_MIN if not WIDER or self.lo <= 0 else self.lo + STAND_MIN
+        floor there; not out over a drop."""
+        return STAND_MIN if self.lo <= 0 else self.lo + STAND_MIN
 
     @property
     def stand_max(self):
-        return STAND_MAX if not WIDER or self.floor_end is None else self.floor_end - HERO_W + 8
+        """How far right he can be: just past his clear walk, some of him off this panel's side,
+        or short of a drop."""
+        most = min(STAND_MAX, self.hi - STAND_MIN)
+        if self.floor_end is None:
+            return most
+        return min(most, self.floor_end - HERO_W + 8)
 
     @property
     def stand_span(self):
         """The stretch of the floor he can stand on, (lo, hi): this scene's, short of the panel's
         sides."""
         return max(self.lo, self.stand_min), min(self.hi, self.stand_max)
+
+    def aside_spot(self):
+        """Where he steps to leave a side clear: 10 px in from the nearer end of where he can
+        stand. On a 64 px panel that's about 10 or 38."""
+        lo, hi = self.stand_min, self.stand_max
+        return hi - 10.0 if self.x + 8 > (lo + hi) / 2 else lo + 10.0
+
+    def far_stand(self, from_left):
+        """Where he stands to leave the coming side clear: the far end of where he can stand."""
+        return self.stand_max if from_left else self.stand_min
 
     def walk_span(self):
         """...and what of it he can walk to from where he is: short of any donut lift that's gone or
@@ -408,7 +421,8 @@ class Hero:
         self._take_off(0.0, True, dist / total, (self.stand_min, self.stand_max), extra)
 
     def step_to(self, spot):
-        self.state, self.shift_to = "shift", spot
+        """Walk to `spot`, kept to where he can stand on this scene and panel."""
+        self.state, self.shift_to = "shift", clamp(spot, self.stand_min, self.stand_max)
 
     @property
     def airborne(self):
@@ -639,9 +653,11 @@ class Hero:
             event = self._on_foot(dt, enemy, leaving)
         else:
             event = self._DOING[self.state](self, dt, enemy)
+            if self.state == "shift":
+                self.donuts.step_off(dt, enemy, (self.x, self.skid), event)
         if self.state == "sink":
             self.air_t += dt
-        if self.state not in ON_FOOT:
+        if self.state not in ON_FOOT and self.state != "shift":
             self.donuts.to = None
         self._slide(dt, enemy)
         self._swim(dt, enemy)
@@ -681,6 +697,8 @@ class Hero:
 
     def _land(self, rest):
         self.state, self.lift, self.timer = "idle", 0.0, rest
+        if self.shift_to is not None and abs(self.x - self.shift_to) > 0.5:
+            self.state = "shift"
 
     def _steer(self, dt, to, t_left):
         self.x += clamp((to - self.x) / t_left, -self.top_speed, self.top_speed) * dt
@@ -724,12 +742,17 @@ class Hero:
         self.exit_t += dt
 
     def _shift(self, dt, enemy):
+        self.shift_to = clamp(self.shift_to, self.stand_min, self.stand_max)
         gap = self.shift_to - self.x
         if abs(gap) <= 0.5:
-            self.state, self.timer, self.x = "idle", 0.6, self.shift_to
+            self.state, self.timer, self.x, self.shift_to = "idle", 0.6, self.shift_to, None
         else:
             self.face(1 if gap > 0 else -1)
-            self.x += clamp(gap, -self.tune.WALK_SPEED * dt, self.tune.WALK_SPEED * dt)
+            speed = self.tune.WALK_SPEED
+            if not self.airborne and self.donuts.at(self.x) and self.can("run"):
+                speed = max(speed, self.donuts.speed)
+                self.running = True
+            self.x += clamp(gap, -speed * dt, speed * dt)
 
     def _ride(self, dt, enemy):
         if self.ride.over and enemy is not None and enemy.carries:

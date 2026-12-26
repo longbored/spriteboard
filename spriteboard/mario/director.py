@@ -4,7 +4,7 @@ timed to each minute change."""
 import random
 
 from ..clock import advance, seconds_until
-from ..scene import WIDER, W, clamp
+from ..scene import WIDER, W
 from .enemies import SKIP, enemy_class, make_enemy
 from .enemies.base import own_tune
 
@@ -75,8 +75,6 @@ class Director:
 
     def step_aside(self, kind, spot):
         hero = self.scene.hero
-        if WIDER:
-            spot = clamp(spot, hero.stand_min, hero.stand_max)
         hero.step_to(spot)
         self.pending = kind
 

@@ -77,10 +77,15 @@ SMB3's belt adds 1 px a frame to Mario's own walk. Here it carries enemies too, 
 
 ## Bigger displays
 
-On a taller display, hops go as high as the game's, and fliers use the whole height. On a wider one he walks as far as
-the floor goes on clear. With a drop in view, what's on foot comes from the side with floor. Ordinary walkers
-leave sooner, and the minute's enemy is sent earlier, so he can wait for it and the stomp still lands on the
-minute.
+On a taller display, hops go as high as the game's, and fliers use the whole height. On a wider one the panel shows
+more of the map to the right, and the 64 px scene's floor goes on across it: if that floor went right across, it
+still does; if it ended in a drop, the drop stays where the 64 px scene had it. He walks as far as that floor is
+clear, and he is only sent to stand just past that walk, or short of a drop, on every size. Something that comes up
+a way off him waits until he stands where it has that room. With a drop in view, what's on foot comes from the side
+with floor, a hopping Paratroopa's bounces stay on that floor, and a Lil Sparky stays off unless the floor goes
+right across; it comes from the side he has room to hop towards. A wider panel takes longer to cross, so the quiet
+spell before the minute is longer, and he waits while a flier is still coming on to hang. The minute's enemy is
+sent from this panel's far side, early enough that its path still lasts past the minute.
 
 ## Where it differs on purpose
 

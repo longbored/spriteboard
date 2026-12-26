@@ -74,6 +74,14 @@ references for settings that follow the game tuning. Don't put local or repo ove
 
 Keep per-enemy differences on the enemy (`Setting.game` and `why`, or `DIFFERS` for nonnumeric rules).
 Keep clock display policy in `clock.py`, separate from the arrival schedule in `mario/director.py`.
+The panel's size is fixed for a run (`spriteboard/scene.py`: `W`, `H`, `WIDER`, `ABOVE`). A wider panel
+keeps the 64 px scene's bottom-left and shows more map to the right. Gameplay floor is the 64 px scene's,
+continued: if that walk went across, he walks as far as this panel allows; if it stopped short, the drop
+stays. Where he can stand is `hero.stand_min`/`stand_max`, from this panel's edges and this scene's floor,
+on every size; send him with `step_to`, `aside_spot` or `far_stand`, which stay inside it. Who can come,
+and from which side, follows `stage.ground` on this panel. His walk (`lo`, `hi`) is the clear floor; a hop
+stays on that walk. A wider panel takes longer to cross, so the quiet spell and a flier's fly-in have to
+use this panel's width, not the 64 px scene's.
 
 ## Running it without a panel
 

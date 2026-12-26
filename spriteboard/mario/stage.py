@@ -6,7 +6,7 @@ import math
 from dataclasses import dataclass, field
 
 from ..panel import LEAST_H, LEAST_W
-from ..scene import ABOVE, GROUND_Y, WIDER, W
+from ..scene import ABOVE, GROUND_Y, W
 from ..sprites import Sprite
 from .common import FEET, HERO_W, STAND_MAX, STAND_MIN, edge_gap
 
@@ -37,9 +37,6 @@ class Stage:
     drift_adds: bool = False  # its colors are added to what's under it (the mist)
     drift_start: int | None = None  # px right of where its picture has it, as the scene comes on
     see_through: bool = False  # its enemies are (SMW's ghosts, in some rooms)
-
-    # on a wider panel: where the floor ends, right of the scene's own 64 px (None: it doesn't)
-    floor_end: int | None = None
 
     # --- what it's like ---
     indoor: bool = False
@@ -110,13 +107,10 @@ class Stage:
     # --- the floor, and what's on it ---
     @property
     def ground(self):
-        """The stretch of the panel with floor underfoot, (x0, x1): where his walk stops short of a
-        panel edge (0..48) the floor ends under his front foot, with a drop past it; else it goes
-        on."""
-        if self.floor_end is not None:
-            end = self.floor_end
-        else:
-            end = self.hi + FEET[1] if self.hi < LEAST_W - HERO_W else math.inf
+        """The stretch of the panel with floor underfoot, (x0, x1): where the 64 px scene's walk
+        already stopped short, the floor ends under his front foot; else it goes on, including
+        across a wider panel."""
+        end = self.hi + FEET[1] if self.hi < LEAST_W - HERO_W else math.inf
         return (self.lo + FEET[0] if self.lo > 0 else -math.inf, end)
 
     def _on_floor(self, y):
@@ -135,10 +129,10 @@ class Stage:
         ]
 
     def from_left(self, hero_x):
-        """Whether what comes on from the far side comes from the left (on a wider panel, from the
-        side that has floor, if only one does)."""
+        """Whether what comes on from the far side comes from the left: from the side that has
+        floor, if only one does; else from the side further from him."""
         x0, x1 = self.ground
-        if WIDER and (x0 > -math.inf) != (x1 < math.inf):
+        if (x0 > -math.inf) != (x1 < math.inf):
             return x1 < math.inf
         return hero_x + 8 > W / 2
 
@@ -159,13 +153,15 @@ class Stage:
                 out.append((x, w))
         return out
 
-    def spot_by_a_pipe(self, hero_x, gap):
-        """Where he could stand, nearest him, `gap` px off a pipe in view; None if nowhere."""
+    def spot_by_a_pipe(self, hero_x, gap, stand=None):
+        """Where he could stand, nearest him, `gap` px off a pipe in view; None if nowhere.
+        stand: (lo, hi) he can stand on, else the panel's STAND_MIN..STAND_MAX."""
+        lo, hi = stand or (STAND_MIN, STAND_MAX)
         spots = [
             s
             for x, w in self.pipes_in_view()
             for s in (x - HERO_W - gap, x + w + gap)
-            if STAND_MIN <= s <= STAND_MAX
+            if lo <= s <= hi
         ]
         return min(spots, key=lambda s: abs(s - hero_x)) if spots else None
 

@@ -161,7 +161,7 @@ class DonutLifts:
         """At a run (32 frames of the game's is less than his walk takes to get off one), but at
         a walk lining up a kick (a run there throws the shell's timing out)."""
         h = self.hero
-        if h.can("run") and h.state in ("walk", "enter", "idle", "watch", "hunt"):
+        if h.can("run") and h.state in ("walk", "enter", "idle", "watch", "hunt", "shift"):
             return h.tune.RUN_SPEED
         return h.tune.WALK_SPEED
 
@@ -239,12 +239,33 @@ class DonutLifts:
             h.state, h.timer = "idle", max(h.timer, 0.3)
             h.x, h.skid = before
             return
+        if on and h.state == "shift":
+            # a shift has its own spot: keep the lift up, and don't walk him off it
+            hop = h.jump_of(HOP_UP).time
+            if self._longest + hop + 0.05 >= self.tune.DONUT_TIME:
+                self._hop_here(
+                    before,
+                    "Shifting over donut lifts: a little hop where he is, so this one's count "
+                    "starts again",
+                )
+            return
         if on and self._last_hop(enemy):
             self._hop_here(
                 before,
                 "Waiting on donut lifts: a little hop where he is, timed so this one's count "
                 "starts again late enough to last till he takes off for the minute",
             )
+            return
+        if on and h.state in ("hunt", "kick", "carry"):
+            # going for it: he already walks this frame; a hop keeps the lift up without
+            # undoing that walk, and without a second step that could take him into it
+            left = self.tune.DONUT_TIME - SPARE - self._longest
+            if left <= STEP / self.speed and self._hop_safe(enemy):
+                self._hop_here(
+                    (h.x, h.skid),
+                    "Going for it on donut lifts: a little hop where he is, so this one's count "
+                    "starts again",
+                )
             return
         if on and h.state == "idle" and self.to is None:
             floor = self._floor_spots()
@@ -299,7 +320,7 @@ class DonutLifts:
         if left > STEP / self.speed:
             return
         if not self._floor_spots():
-            if h.state in ("walk", "idle"):
+            if h.state in ("walk", "idle", "shift"):
                 self._lifts_only(enemy, before)
                 return
             if h.state in ("watch", "hunt") and random.random() < 0.5 and self._hop_safe(enemy):
