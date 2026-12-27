@@ -35,8 +35,9 @@ WATER_BLUE, WATER_GREEN = (66, 64, 255), (92, 228, 48)
 
 def scene_art(sc, data, sheet, donut_tiles):
     """{"image", "underwater", "dark"} and, if it has them, "steps", "backdrop", "drift", "overlay",
-    "donuts", as Stage has them. MissingSheet if a sheet it needs isn't here."""
-    return _art(sc, data, sheet, donut_tiles)
+    "donuts", as Stage has them (sc: from_foot's); "floor": how its floor goes on to the right (Theme._floor).
+    MissingSheet if a sheet it needs isn't here."""
+    return {**_art(sc, data, sheet, donut_tiles), "floor": sc.get("floor")}
 
 
 def _art(sc, data, sheet, donut_tiles):
@@ -180,14 +181,8 @@ def donut_lifts(sc, tiles):
                 and "sheet" not in (cell[2] if len(cell) > 2 else {})
             ):
                 x0 = c * 16 - sc["dx"]
-                # the 64 px scene's own lifts; a wider panel repeats that flooring
-                if not -16 < x0 < LEAST_W:
-                    continue
-                x = x0
-                while x < W:
-                    if x + 16 > 0:
-                        out.append((x, x + 16, y))
-                    x += LEAST_W
+                if -16 < x0 < W:
+                    out.append((x0, x0 + 16, y))
     return out
 
 

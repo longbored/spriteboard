@@ -4,11 +4,14 @@ The Scenes tab draws them read only, and its save leaves them as they are."""
 
 import difflib
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 
 from studio.tabs import areas, scenes
-from studio.tabs.files import level_object, set_member
+from studio.tabs.files import set_member
 from tests.test_file_edits import as_the_page_sends_it
 
 
@@ -77,7 +80,8 @@ def test_the_scenes_tab_leaves_the_marks_as_they_are(marked):
 def without_marks(text, sheet):
     """The file's text with the level's mark keys cut out of it: what a marks save mustn't change."""
     for key in areas.MARK_KEYS:
-        text = set_member(text, level_object(text, sheet), key, None)
+        for obj in reversed(areas.level_objects(text, sheet)):
+            text = set_member(text, obj, key, None)
     return text
 
 
@@ -127,13 +131,21 @@ def test_the_other_levels_and_keys_are_left_alone(repo):
     name = "SMW Donut Secret House (1/3)"
     save_with(name, {"exits": [["door", 1248, 256]]})
     after = json.loads(scenes.THEME.read_text())
-    assert {k: v for k, v in before.items() if k != "levels"} == {
-        k: v for k, v in after.items() if k != "levels"
+    skip = ("levels", "scenes_by_size")
+    assert {k: v for k, v in before.items() if k not in skip} == {
+        k: v for k, v in after.items() if k not in skip
     }
-    for a, b in zip(before["levels"], after["levels"], strict=True):
-        if a["name"] == name:
-            a = {**a, "exits": [["door", 1248, 256]]}
-        assert a == b
+    # the map's marks go to every size set that has it; nothing else in any set moves
+    sets = [("levels", before["levels"], after["levels"])]
+    sets += [
+        (key, before["scenes_by_size"][key], after["scenes_by_size"][key])
+        for key in before.get("scenes_by_size") or {}
+    ]
+    for key, old_levels, new_levels in sets:
+        for a, b in zip(old_levels, new_levels, strict=True):
+            if a["name"] == name:
+                a = {**a, "exits": [["door", 1248, 256]]}
+            assert a == b, key
 
 
 def test_a_bad_exit_kind_is_refused(repo):
@@ -172,6 +184,7 @@ def test_the_sheets_tab_is_given_each_levels_marks(marked):
     state = areas.areas_state(level["sheet"])
     assert state["levels"][0]["marks"] == marks_of(level)
     assert state["levels"][0]["marks"]["lines"] == level["lines"]
+    assert state["marks"] == marks_of(level)
 
 
 def test_the_sheets_tab_is_given_the_maps_own_marks(repo):
@@ -182,6 +195,13 @@ def test_the_sheets_tab_is_given_the_maps_own_marks(repo):
         "net_doors": [],
         "lines": [],
     }
+    doors = [e for e in areas.areas_state("smb3/stages/4-6")["known"]["exits"] if e[0] == "door"]
+    assert doors == [
+        ["door", 672, 416],
+        ["door", 672, 864],
+        ["door", 1664, 352],
+        ["door", 1664, 800],
+    ]
 
 
 def test_a_scene_keeps_what_is_turned_off_in_it(repo):
@@ -206,3 +226,50 @@ def test_the_donut_lifts_are_found_on_the_map(repo):
     scenes._DONUTS.clear()
     assert scenes.donut_marks("Made-up") == [[176, 192, 65]]
     assert scenes.donut_marks("Another") == []
+
+
+def test_marks_are_written_to_every_size_set_that_has_the_map(repo):
+    sheet = "smb3/stages/1-1"
+    before = json.loads(scenes.THEME.read_text())
+    assert any(lv.get("sheet") == sheet for lv in before["levels"])
+    assert any(lv.get("sheet") == sheet for lv in before["scenes_by_size"]["128x128"])
+    areas.save_marks({"sheet": sheet, "marks": {"exits": [["door", 100, 200]]}})
+    after = json.loads(scenes.THEME.read_text())
+    for levels in (after["levels"], after["scenes_by_size"]["128x128"]):
+        level = next(lv for lv in levels if lv.get("sheet") == sheet)
+        assert level["exits"] == [["door", 100, 200]]
+
+
+def test_a_larger_panel_can_mark_a_map_whose_scenes_are_only_64(repo):
+    # Size is read at import, so the 128 studio is its own process. 4-6 has 64 scenes only.
+    root = scenes.THEME.parents[2]
+    env = {
+        **os.environ,
+        "SPRITEBOARD_PANEL": "128x128",
+        "PYTHONPATH": os.pathsep.join([str(root), str(root / "tools")]),
+    }
+    script = """
+import json
+from studio.tabs import areas, scenes
+sheet = "smb3/stages/4-6"
+theme = json.loads(scenes.THEME.read_text())
+theme["scenes_by_size"]["128x128"] = [
+    lv for lv in theme["scenes_by_size"]["128x128"] if lv.get("sheet") != sheet
+]
+scenes.THEME.write_text(json.dumps(theme, indent=4) + "\\n")
+state = areas.areas_state(sheet)
+assert state["levels"] == []
+assert state["marks"]["exits"] == []
+assert ["door", 672, 416] in state["known"]["exits"]
+out = areas.save_marks({"sheet": sheet, "marks": {"exits": [["pipe", 608, 352]]}})
+assert out["ok"] and out["marks"]["exits"] == [["pipe", 608, 352]]
+theme = json.loads(scenes.THEME.read_text())
+level = next(lv for lv in theme["levels"] if lv["sheet"] == sheet)
+assert level["exits"] == [["pipe", 608, 352]]
+scenes.save({"game": "SMB3", "sheet": sheet, "sky": [179, 243, 204],
+             "pieces": [[656, 0, 112, 392]]})
+theme = json.loads(scenes.THEME.read_text())
+added = next(lv for lv in theme["scenes_by_size"]["128x128"] if lv["sheet"] == sheet)
+assert added["exits"] == [["pipe", 608, 352]]
+"""
+    subprocess.run([sys.executable, "-c", script], cwd=root, env=env, check=True)

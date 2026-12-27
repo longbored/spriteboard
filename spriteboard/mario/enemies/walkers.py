@@ -19,7 +19,7 @@ from ..common import (
 )
 from ..dodge import GAME_FRAME, Body
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import SKIP, THROWING, Enemy, arrive_a_way_off, own_tune
+from .base import SKIP, THROWING, Enemy, arrive_a_way_off, on_floor, own_tune
 
 MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: upper pair, lower pair
 
@@ -93,11 +93,14 @@ class Walker(Enemy):
         x0, x1 = self.floor
         w = self.frames["walk"][0].w
         mid = self.x + w / 2
-        if x0 <= mid <= x1:
+        if on_floor(self.floor, mid):
             return
         if self.state == "walk" and self.setting("edges") == "turn":
-            self.dir = 1 if mid < x0 else -1
-            self.x = (x0 if mid < x0 else x1) - w / 2
+            if x0 >= x1:
+                self.dir = -self.dir
+            else:
+                self.dir = 1 if mid < x0 else -1
+                self.x = (x0 if mid < x0 else x1) - w / 2
         else:
             self.dropping, self.vy = True, 0.0
 

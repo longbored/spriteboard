@@ -1,6 +1,8 @@
 """Setting off on a jump: onto something, over it, or across to a spot. Nothing of one is left
 over in the next."""
 
+import math
+
 import pytest
 from PIL import Image
 
@@ -81,3 +83,54 @@ def test_a_drift_keeps_him_on_the_floor(hero):
     hero.jump_over(20, hero.drift(20, 15))
     down(hero)
     assert hero.x == 24
+
+
+def test_he_jumps_a_gap_to_the_next_stretch(hero):
+    hero.stretches = [(0, 16), (48, 48)]
+    hero.lo, hero.hi = 0, 16
+    hero.x = 8.0
+    hero.step_to(48)
+    for _ in range(200):
+        hero.update(DT, None, False)
+        if (hero.lo, hero.hi) == (48, 48) and abs(hero.x - 48) < 1:
+            break
+    else:
+        raise AssertionError(f"still at {hero.x} in {hero.state}")
+    assert (hero.lo, hero.hi) == (48, 48)
+    assert hero.x == pytest.approx(48, abs=1)
+
+
+def test_under_water_he_stays_on_his_stretch(hero):
+    hero.stretches = [(0, 16), (48, 48)]
+    hero.lo, hero.hi = 0, 16
+    hero.x = 8.0
+    hero.water_top = math.inf
+    hero.step_to(48)
+    assert hero.shift_to <= hero.stand_max
+
+
+@pytest.mark.parametrize("way", [1, -1])
+def test_he_hops_the_gaps_on_his_way_out(hero, way):
+    hero.stretches = [(0, 0), (24, 24), (48, 48)]
+    hero.lo = hero.hi = 24
+    hero.x, hero.state, hero.exit_dir = 24.0, "exit", way
+    hops, was = 0, False
+    for _ in range(400):
+        hero.update(DT, None, True)
+        hops += hero.gap_hop and not was
+        was = hero.gap_hop
+        if hero.offstage:
+            break
+        if not hero.airborne and 0 < hero.x < 48:  # (off the panel's side is floor)
+            assert any(lo - 12 <= hero.x <= hi + 12 for lo, hi in hero.stretches), hero.x
+    assert hero.offstage and hero.exit_dir == way
+    assert hops == 1
+
+
+def test_he_leaves_by_a_side_he_can_get_to(hero):
+    # floor only at the left side, and a gap on the way there
+    hero.stretches = [(0, 0), (24, 24)]
+    hero.lo = hero.hi = 24
+    hero.x = 24.0
+    hero.update(DT, None, True)
+    assert (hero.state, hero.exit_dir) == ("exit", -1)

@@ -48,7 +48,7 @@ def up_for(scene, seconds):
 def keep_up(scene, e):
     """Tell an enemy whether it's in the water and on ice, where it is now, and where the floor
     ends."""
-    e.floor = scene.stage.ground
+    e.floor = scene.stage.floor_under(e.x + e.frame.w / 2)
     e.belt = scene.hero.belt
     e.shallow = scene.hero.wading
     row = scene.water_row
@@ -204,7 +204,9 @@ def _update_hero(scene, dt, leaving):
         # the water's surface now (in a jump, where it was as he set off: he goes the way he
         # worked out)
         hero.water_top = scene._floating_top()
-    return hero.update(dt, scene.enemy, leaving and not scene.enemy)
+    event = hero.update(dt, scene.enemy, leaving and not scene.enemy)
+    scene.stage.lo, scene.stage.hi = hero.lo, hero.hi
+    return event
 
 
 def _caught_item(scene, now):

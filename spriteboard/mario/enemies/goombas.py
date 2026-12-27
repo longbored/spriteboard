@@ -21,7 +21,7 @@ from ..common import (
 )
 from ..dodge import GAME_FRAME, Body
 from ..settings import PANEL, Frames, Setting
-from .base import Enemy, own_tune
+from .base import Enemy, on_floor, own_tune
 
 
 def gf(n):
@@ -166,6 +166,7 @@ class ParaGoomba(WingedMixin, Enemy):
                 self.hero_x is not None
                 and edge_gap(self.hero_x, self.x, self.frame.w) < SAFE_GAP + 2
                 and self.on_screen
+                and on_floor(self.floor, self.hero_x + 8)
             ):
                 return 0.0
             return self.tune.ENEMY_SPEED * self.dir * 0.5  # ambling
@@ -202,9 +203,8 @@ class ParaGoomba(WingedMixin, Enemy):
         """Its middle over a drop: it falls, as a walker does."""
         if self.dropping or self.lift != 0 or self.state != "walk":
             return
-        x0, x1 = self.floor
         mid = self.x + self.frames["walk"][0].w / 2
-        if not x0 <= mid <= x1:
+        if not on_floor(self.floor, mid):
             self.dropping, self.vy = True, 0.0
 
     def stomped_by(self, hero):

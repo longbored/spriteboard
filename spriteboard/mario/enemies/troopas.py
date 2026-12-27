@@ -109,8 +109,13 @@ class FlyingTroopa(OneWing, Shelled):
             swing += REACH * SWING_MORE
         gap = hero.takeoff_gap(frames["walk"][0].h + swing, w, 0.0)
         sides = [(d, hx - gap - w if d > 0 else hx + 16 + gap) for d in (1, -1)]
+        here = hero.stretch_at(hx + 8)
         sides = [
-            (d, stop) for d, stop in sides if 0 <= stop <= W - w and over_floor(scene, stop, w)
+            (d, stop)
+            for d, stop in sides
+            if 0 <= stop <= W - w
+            and over_floor(scene, stop, w)
+            and (here is None or hero.stretch_at(stop + w / 2) == here)
         ]
         return random.choice(sides) if sides else None
 

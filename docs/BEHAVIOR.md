@@ -77,15 +77,7 @@ SMB3's belt adds 1 px a frame to Mario's own walk. Here it carries enemies too, 
 
 ## Bigger displays
 
-On a taller display, hops go as high as the game's, and fliers use the whole height. On a wider one the panel shows
-more of the map to the right, and the 64 px scene's floor goes on across it: if that floor went right across, it
-still does; if it ended in a drop, the drop stays where the 64 px scene had it. He walks as far as that floor is
-clear, and he is only sent to stand just past that walk, or short of a drop, on every size. Something that comes up
-a way off him waits until he stands where it has that room. With a drop in view, what's on foot comes from the side
-with floor, a hopping Paratroopa's bounces stay on that floor, and a Lil Sparky stays off unless the floor goes
-right across; it comes from the side he has room to hop towards. A wider panel takes longer to cross, so the quiet
-spell before the minute is longer, and he waits while a flier is still coming on to hang. The minute's enemy is
-sent from this panel's far side, early enough that its path still lasts past the minute.
+On a taller display, hops go as high as the game's, and fliers use the whole height. A panel uses the scene set picked for its size. If that size has no set, it shows the lower-left of a larger set. Until a larger set exists, a wider panel still shows more of the 64 px scene's map to the right, and the floor follows that map. He walks as far as that floor is clear, on the 16 px tiles of the scene. A gap in the floor is a drop: he walks on the stretch he's on, and jumps to another stretch he can reach, including to go for something standing there. He hops the gaps on his way out too, by a side he can get to. What's on foot falls in a gap, or turns back if it turns at a drop. He can hang 4 px of his frame over a no-walk tile, about a third of the drawn body. He is only sent to stand just past that walk, or short of a drop, on every size. Something that comes up a way off him waits until he stands where it has that room. With a drop in view, what's on foot comes from the side with floor, a hopping Paratroopa's bounces stay on that floor, and a Lil Sparky stays off unless the floor goes right across; it comes from the side he has room to hop towards. A wider panel takes longer to cross, so the quiet spell before the minute is longer, and he waits while a flier is still coming on to hang. The minute's enemy is sent from this panel's far side, early enough that its path still lasts past the minute.
 
 ## Where it differs on purpose
 

@@ -36,7 +36,7 @@ from ..dodge import (
     to_panel,
 )
 from ..settings import PANEL, Frames, Setting
-from .base import PUFF_FRAME, Enemy, own_tune
+from .base import PUFF_FRAME, Enemy, on_floor, own_tune
 
 
 def gf(n):
@@ -203,7 +203,21 @@ class Thrower(Enemy):
             return super().gone
         if self.state == "leave":
             return self.x < -self.frame.w - 1 or self.x > W + 1
+        if self.dropping:
+            return self.lift < self.lift0 - 1
         return False
+
+    def mind_the_edge(self):
+        """On foot over a gap: it falls, as a walker does."""
+        if (
+            self.dropping
+            or self.lift != 0
+            or self.state not in ("enter", "pace", "walk", "leave", "aim", "throw", "juggle")
+        ):
+            return
+        mid = self.x + self.frame.w / 2
+        if not on_floor(self.floor, mid):
+            self.dropping, self.vy = True, 0.0
 
     def stomp(self):
         self.missiles = [m for m in self.missiles if m.hurts]
@@ -238,6 +252,17 @@ class Thrower(Enemy):
             return None
         w = frames["walk"][0].w
         left = scene.stage.from_left(hero.x)
+        stands = hero.stand_stretches()
+        widest = (
+            max(stands, key=lambda s: s[1] - s[0]) if stands else (hero.stand_min, hero.stand_max)
+        )
+        if (
+            hero.stand_max - hero.stand_min < room
+            and widest[1] - widest[0] > hero.stand_max - hero.stand_min
+        ):
+            far = widest[1] if left else widest[0]
+            scene.director.step_aside(kind, float(far))
+            return None
         far = hero.far_stand(left)
         gap = hero.x - hero.stand_min if left else hero.stand_max - hero.x
         room = min(room, hero.stand_max - hero.stand_min)

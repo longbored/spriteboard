@@ -1,7 +1,7 @@
 # Settings
 
 Set these on the studio's Settings page (the gear), or in the files themselves. Saving board settings reloads Live;
-restart the studio for a new display size or after editing the files by hand. To send `config.json` to the Pi,
+saving a new display size restarts the studio. After editing the files by hand, restart it. To send `config.json` to the Pi,
 tick **Send the board's settings** when deploying. The board reads the file on restart.
 
 ## The board: `config.json`
@@ -19,7 +19,7 @@ Copy `config.example.json` to start. Every key is optional.
 | `dark` | Hours to turn the panel off: `["23:00", "06:30"]` |
 | `sprites_dir` | The folder your sheets are in, if not `spriteboard/sprites/`, e.g. `"~/sprite-sheets"`. Deploying doesn't copy a folder outside the repo: see [SETUP.md](SETUP.md#deploying) |
 | `panel` | The display and its wiring (below) |
-| `studio` | `{"add_marks": true}` to add doors, pipes, nets and lines of your own in the Sheets tab; the maps' own are known already |
+| `studio` | `{"add_marks": true}` to add doors, pipes, nets and lines of your own in the Sheets tab; the maps' own are known already. `{"scene_sizes": true}` shows smaller scene-size outlines while picking a larger window |
 
 \* May have some accidental touches.
 
@@ -43,8 +43,7 @@ The plain clock shown without sheets always updates immediately.
 
 The whole display can be 64, 96 or 128 LEDs wide and 32, 64, 96 or 128 tall, as one panel or several.
 
-The games are built of 16×16 blocks, and a scene is 4×2 of them with the floor at the bottom. A bigger display keeps that
-corner where it is and shows more of the level above it and to its right:
+The games are built of 16×16 blocks. A scene is picked at the panel's scene size, with the floor at the bottom. Until a size has its own scenes, a smaller panel uses the lower-left of a larger set, and a 64×32 set still shows more of the map on a bigger display:
 
 | Display | Blocks | With `scale` at 2 |
 |---|---|---|

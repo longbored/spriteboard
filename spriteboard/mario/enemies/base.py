@@ -45,16 +45,23 @@ THROWING = (
 )
 
 
+def on_floor(floor, mid):
+    """Whether `mid` is on this floor interval. A gap is a point, and is a drop."""
+    x0, x1 = floor
+    return x0 < x1 and x0 <= mid <= x1
+
+
 def over_floor(scene, x, w):
     """Whether something at x, w wide, has its middle over this scene's floor."""
-    x0, x1 = scene.stage.ground
-    return x0 <= x + w / 2 <= x1
+    return on_floor(scene.stage.floor_under(x + w / 2), x + w / 2)
 
 
 def stand_spots(hero):
-    """Where he can stand on this scene and panel, every 2 px."""
-    lo, hi = hero.stand_min, hero.stand_max
-    return [float(x) for x in range(math.ceil(lo), math.floor(hi) + 1, 2)]
+    """Where he can stand on this scene and panel, every 2 px, including stretches he can jump to."""
+    spots = []
+    for lo, hi in hero.stand_stretches():
+        spots.extend(float(x) for x in range(math.ceil(lo), math.floor(hi) + 1, 2))
+    return spots
 
 
 def step_to_a_spot(scene, kind, works, on_time=False):
@@ -99,10 +106,9 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
         scene.director.hold(kind)
         return None
     hx, w = hero.x, frames["walk"][0].w
-    x0, x1 = scene.stage.ground
 
     def spots_from(at):
-        return [x for x in spots_a_way_off(at, w, *gap) if x0 <= x + w / 2 <= x1]
+        return [x for x in spots_a_way_off(at, w, *gap) if over_floor(scene, x, w)]
 
     spots = spots_from(hx)
     if not spots:

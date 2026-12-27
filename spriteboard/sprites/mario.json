@@ -5,7 +5,6 @@
             "name": "SMB1 1-1",
             "level": "smb1-1-1",
             "sheet": "smb1/stages/1-1",
-            "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "[x, walk_from, walk_to]: each 64px window's left edge on the map, and where the hero may wander in it",
             "pieces": [
@@ -18,7 +17,6 @@
             "name": "SMB1 1-2",
             "level": "smb1-1-2",
             "sheet": "smb1/stages/1-2",
-            "sky": [92, 148, 252],
             "top": 375,
             "_pieces": "a 4th number overrides top: the outdoor start and end sit higher on this map, and 2572 stands on a ledge of bricks",
             "pieces": [
@@ -30,7 +28,6 @@
             "name": "SMB1 1-3",
             "level": "smb1-1-3",
             "sheet": "smb1/stages/1-3",
-            "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "ground at the start and end; in between, on top of the three treetops wider than the panel",
             "pieces": [
@@ -42,7 +39,6 @@
             "name": "SMB1 1-4",
             "level": "smb1-1-4",
             "sheet": "smb1/stages/1-4",
-            "sky": [92, 148, 252],
             "top": 135,
             "indoor": "castle",
             "_pieces": "castle floors clear of lava and fire bars, then Bowser's bridge",
@@ -59,20 +55,18 @@
             "name": "SMB1 2-1",
             "level": "smb1-2-1",
             "sheet": "smb1/stages/2-1",
-            "sky": [92, 148, 252],
             "top": 136,
             "_pieces": "the cloud floor up the beanstalk, a fence, trees",
             "pieces": [
                 [1424, 0, 48, 183],
                 [2592, 0, 48, 423],
-                [1536, 0, 36, 136, {"props": [["smb1_cloud_lift", 0, 25]]}]
+                [1536, 0, 32, 136, {"props": [["smb1_cloud_lift", 0, 25]]}]
             ]
         },
         {
             "name": "SMB1 2-2",
             "level": "smb1-2-2",
             "sheet": "smb1/stages/2-2",
-            "sky": [92, 148, 252],
             "top": 423,
             "_pieces": "the seabed: a Cheep-Cheep swims past now and then, rising over the hero's head",
             "pieces": [
@@ -83,7 +77,6 @@
             "name": "SMB1 2-3",
             "level": "smb1-2-3",
             "sheet": "smb1/stages/2-3",
-            "sky": [92, 148, 252],
             "top": 137,
             "_pieces": "long bridges with open sky below; Cheep-Cheeps leap up under the hero",
             "pieces": [
@@ -98,7 +91,6 @@
             "name": "SMB1 3-1",
             "level": "smb1-3-1",
             "sheet": "smb1/stages/3-1",
-            "sky": [92, 148, 252],
             "top": 423,
             "night": true,
             "_pieces": "night: the fence, white trees, the bridge",
@@ -111,7 +103,6 @@
             "name": "SMB1 3-3",
             "level": "smb1-3-3",
             "sheet": "smb1/stages/3-3",
-            "sky": [92, 148, 252],
             "top": 136,
             "night": true,
             "_pieces": "night treetops",
@@ -123,7 +114,6 @@
             "name": "SMB1 4-3",
             "level": "smb1-4-3",
             "sheet": "smb1/stages/4-3",
-            "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "mushroom tops",
             "pieces": [
@@ -135,7 +125,6 @@
             "name": "SMB1 5-1",
             "level": "smb1-5-1",
             "sheet": "smb1/stages/5-1",
-            "sky": [92, 148, 252],
             "top": 183,
             "_pieces": "white trees and a fence",
             "pieces": [
@@ -146,7 +135,6 @@
             "name": "SMB1 6-2",
             "level": "smb1-6-2",
             "sheet": "smb1/stages/6-2",
-            "sky": [92, 148, 252],
             "top": 423,
             "night": true,
             "_pieces": "night: pipes and hills, the seabed",
@@ -158,7 +146,6 @@
             "name": "SMB1 6-3",
             "level": "smb1-6-3",
             "sheet": "smb1/stages/6-3",
-            "sky": [92, 148, 252],
             "top": 119,
             "night": true,
             "_pieces": "night: snowy treetops",
@@ -172,7 +159,6 @@
             "level": "smb3-1-1",
             "game": "SMB3",
             "sheet": "smb3/stages/1-1",
-            "sky": [181, 235, 242],
             "top": 360,
             "_pieces": "Grass Land 1-1: the raised wooden ground, bushes, and on top of the white/pink blocks, the floating pink block, the brick stack and the cloud row (pipes, ? blocks and wood blocks are solid; the big colored blocks are background)",
             "pieces": [
@@ -189,7 +175,6 @@
             "level": "smb3-1-2",
             "game": "SMB3",
             "sheet": "smb3/stages/1-2",
-            "sky": [181, 235, 242],
             "top": 376,
             "_pieces": "a big hill on grass; a row of round bushes",
             "pieces": [
@@ -202,7 +187,6 @@
             "level": "smb3-1-3",
             "game": "SMB3",
             "sheet": "smb3/stages/1-3",
-            "sky": [181, 235, 242],
             "top": 824,
             "_pieces": "pastel blocks; a tree hill",
             "pieces": [
@@ -215,7 +199,6 @@
             "level": "smb3-1-4",
             "game": "SMB3",
             "sheet": "smb3/stages/1-4",
-            "sky": [181, 235, 242],
             "top": 328,
             "_pieces": "bushes and a hill, at the end",
             "pieces": [
@@ -228,7 +211,6 @@
             "level": "smb3-1-5",
             "game": "SMB3",
             "sheet": "smb3/stages/1-5",
-            "sky": [181, 235, 242],
             "top": 840,
             "_pieces": "a hill and bushes, at the end",
             "pieces": [
@@ -241,7 +223,6 @@
             "level": "smb3-1-6",
             "game": "SMB3",
             "sheet": "smb3/stages/1-6",
-            "sky": [181, 235, 242],
             "top": 392,
             "_pieces": "bushes on wooden ground, at the end",
             "pieces": [
@@ -256,7 +237,6 @@
             "level": "smb3-2-1",
             "game": "SMB3",
             "sheet": "smb3/stages/2-1",
-            "sky": [146, 144, 255],
             "top": 392,
             "_pieces": "pyramids",
             "pieces": [
@@ -269,7 +249,6 @@
             "level": "smb3-2-4",
             "game": "SMB3",
             "sheet": "smb3/stages/2-4",
-            "sky": [255, 204, 197],
             "top": 392,
             "_pieces": "desert ground by a palm; on top of the block wall between palms",
             "pieces": [
@@ -287,7 +266,6 @@
             "level": "smb3-2-2",
             "game": "SMB3",
             "sheet": "smb3/stages/2-2",
-            "sky": [146, 144, 255],
             "top": 152,
             "pieces": [
                 [928, 0, 48, 152, {"enemies": {"smb3_cheep_green": 1}, "no_enemies": ["smb3_paratroopa_green_fly"]}],
@@ -302,7 +280,6 @@
             "level": "smb3-2-3",
             "game": "SMB3",
             "sheet": "smb3/stages/2-3",
-            "sky": [146, 144, 255],
             "top": 327,
             "pieces": [
                 [608, 0, 48, 328]
@@ -313,7 +290,6 @@
             "level": "smb3-2-5",
             "game": "SMB3",
             "sheet": "smb3/stages/2-5",
-            "sky": [255, 204, 197],
             "top": 358,
             "pieces": [
                 [1392, 0, 48, 264],
@@ -325,7 +301,6 @@
             "level": "smb3-2-airship",
             "game": "SMB3",
             "sheet": "smb3/stages/2-airship",
-            "sky": [66, 64, 255],
             "top": 216,
             "pieces": [
                 [400, 0, 48],
@@ -339,7 +314,6 @@
             "level": "smb3-2-fortress",
             "game": "SMB3",
             "sheet": "smb3/stages/2-fortress",
-            "sky": [0, 0, 0],
             "top": 744,
             "pieces": [
                 [2240, 0, 48],
@@ -352,7 +326,6 @@
             "level": "smb3-2-pyramid",
             "game": "SMB3",
             "sheet": "smb3/stages/2-pyramid",
-            "sky": [146, 144, 255],
             "top": 680,
             "pieces": [
                 [432, 0, 48, 680, {"outlines": "teal"}],
@@ -365,7 +338,6 @@
             "level": "smb3-1-fortress",
             "game": "SMB3",
             "sheet": "smb3/stages/1-fortress",
-            "sky": [0, 0, 0],
             "top": 280,
             "pieces": [
                 [1184, 0, 48],
@@ -377,7 +349,6 @@
             "level": "smb3-3-1",
             "game": "SMB3",
             "sheet": "smb3/stages/3-1",
-            "sky": [72, 205, 222],
             "top": 152,
             "pieces": [
                 [128, 0, 48],
@@ -396,7 +367,6 @@
             "name": "SMB1 5-2",
             "level": "smb1-5-2",
             "sheet": "smb1/stages/5-2",
-            "sky": [92, 148, 252],
             "top": 423,
             "pieces": [
                 [640, 0, 48]
@@ -1267,7 +1237,6 @@
             "level": "smb3-2-hammer-brother-1",
             "sheet": "smb3/stages/2-hammer-brother-1",
             "game": "SMB3",
-            "sky": [255, 204, 197],
             "top": 152,
             "pieces": [
                 [80, 0, 48]
@@ -1281,7 +1250,6 @@
             "level": "smb3-2-quicksand",
             "sheet": "smb3/stages/2-quicksand",
             "game": "SMB3",
-            "sky": [146, 144, 255],
             "top": 152,
             "pieces": [
                 [32, 0, 48]
@@ -1292,7 +1260,6 @@
             "level": "smb3-3-2",
             "sheet": "smb3/stages/3-2",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 328,
             "pieces": [
                 [0, 0, 48],
@@ -1304,7 +1271,6 @@
             "level": "smb3-3-3",
             "sheet": "smb3/stages/3-3",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 328,
             "pieces": [
                 [80, 0, 48],
@@ -1316,7 +1282,6 @@
             "level": "smb3-3-4",
             "sheet": "smb3/stages/3-4",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 376,
             "pieces": [
                 [1792, 0, 48]
@@ -1327,7 +1292,6 @@
             "level": "smb3-3-5",
             "sheet": "smb3/stages/3-5",
             "game": "SMB3",
-            "sky": [72, 205, 222],
             "top": 376,
             "pieces": [
                 [336, 0, 48]
@@ -1339,7 +1303,6 @@
             "level": "smb3-3-6",
             "sheet": "smb3/stages/3-6",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 88,
             "pieces": [
                 [80, 0, 48],
@@ -1356,7 +1319,6 @@
             "level": "smb3-3-7",
             "sheet": "smb3/stages/3-7",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 568,
             "pieces": [
                 [208, 0, 48],
@@ -1369,7 +1331,6 @@
             "level": "smb3-3-8",
             "sheet": "smb3/stages/3-8",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 200,
             "floating": true,
             "_floating": "the water rises and falls (floating.py): each time to his feet, over his head, or over everything (half as often), on both pieces; or between a piece's own \"tide\": [upper, lower] (map y of the surface)",
@@ -1386,7 +1347,6 @@
             "level": "smb3-3-9",
             "sheet": "smb3/stages/3-9",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 392,
             "pieces": [
                 [1232, 0, 48, 392, {"enemies": {"smb3_cheep_green": 1}}],
@@ -1399,7 +1359,6 @@
             "level": "smb3-3-airship",
             "sheet": "smb3/stages/3-airship",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 104,
             "pieces": [
                 [1856, 0, 48],
@@ -1411,7 +1370,6 @@
             "level": "smb3-3-fortress-1",
             "sheet": "smb3/stages/3-fortress-1",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 248,
             "pieces": [
                 [112, 0, 48],
@@ -1425,7 +1383,6 @@
             "level": "smb3-3-fortress-2",
             "sheet": "smb3/stages/3-fortress-2",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 136,
             "pieces": [
                 [576, 0, 48, 136, {"enemies": {"smb3_cheep_green": 1}}],
@@ -1438,7 +1395,6 @@
             "level": "smb3-3-hammer-brother-2-3",
             "sheet": "smb3/stages/3-hammer-brother-2-3",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 392,
             "pieces": [
                 [48, 0, 48, 392, {"surface": 8}]
@@ -1454,7 +1410,6 @@
             "level": "smb3-4-1",
             "sheet": "smb3/stages/4-1",
             "game": "SMB3",
-            "sky": [179, 243, 204],
             "top": 376,
             "pieces": [
                 [48, 0, 48],
@@ -1468,7 +1423,6 @@
             "level": "smb3-4-2",
             "sheet": "smb3/stages/4-2",
             "game": "SMB3",
-            "sky": [179, 243, 204],
             "top": 328,
             "pieces": [
                 [720, 0, 48],
@@ -1481,7 +1435,6 @@
             "level": "smb3-4-3",
             "sheet": "smb3/stages/4-3",
             "game": "SMB3",
-            "sky": [179, 243, 204],
             "top": 280,
             "pieces": [
                 [3456, 0, 48]
@@ -1493,7 +1446,6 @@
             "level": "smb3-4-4",
             "sheet": "smb3/stages/4-4",
             "game": "SMB3",
-            "sky": [179, 243, 204],
             "top": 376,
             "pieces": [
                 [1008, 0, 48]
@@ -1505,7 +1457,6 @@
             "level": "smb3-4-6",
             "sheet": "smb3/stages/4-6",
             "game": "SMB3",
-            "sky": [179, 243, 204],
             "top": 392,
             "pieces": [
                 [656, 0, 48],
@@ -1517,7 +1468,6 @@
             "level": "smb3-4-airship",
             "sheet": "smb3/stages/4-airship",
             "game": "SMB3",
-            "sky": [179, 243, 204],
             "top": 168,
             "pieces": [
                 [1760, 0, 48],
@@ -1529,7 +1479,6 @@
             "level": "smb3-4-fortress-2",
             "sheet": "smb3/stages/4-fortress-2",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 328,
             "pieces": [
                 [352, 0, 48]
@@ -1544,7 +1493,6 @@
             "level": "smb3-5-1",
             "sheet": "smb3/stages/5-1",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 376,
             "pieces": [
                 [848, 0, 48],
@@ -1560,7 +1508,6 @@
             "level": "smb3-5-2",
             "sheet": "smb3/stages/5-2",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 824,
             "pieces": [
                 [1264, 0, 48],
@@ -1576,7 +1523,6 @@
             "level": "smb3-5-4",
             "sheet": "smb3/stages/5-4",
             "game": "SMB3",
-            "sky": [66, 64, 255],
             "top": 370,
             "pieces": [
                 [320, 0, 48]
@@ -1587,7 +1533,6 @@
             "level": "smb3-5-5",
             "sheet": "smb3/stages/5-5",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 264,
             "pieces": [
                 [1568, 0, 48]
@@ -1598,7 +1543,6 @@
             "level": "smb3-5-6",
             "sheet": "smb3/stages/5-6",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 392,
             "pieces": [
                 [96, 0, 48]
@@ -1609,7 +1553,6 @@
             "level": "smb3-5-7",
             "sheet": "smb3/stages/5-7",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 151,
             "pieces": [
                 [576, 0, 48]
@@ -1620,7 +1563,6 @@
             "level": "smb3-5-8",
             "sheet": "smb3/stages/5-8",
             "game": "SMB3",
-            "sky": [66, 64, 255],
             "top": 290,
             "pieces": [
                 [1872, 0, 48]
@@ -1631,7 +1573,6 @@
             "level": "smb3-5-9",
             "sheet": "smb3/stages/5-9",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 310,
             "pieces": [
                 [1584, 0, 48]
@@ -1642,7 +1583,6 @@
             "level": "smb3-5-airship",
             "sheet": "smb3/stages/5-airship",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 152,
             "pieces": [
                 [1952, 0, 48]
@@ -1653,7 +1593,6 @@
             "level": "smb3-5-fortress-1",
             "sheet": "smb3/stages/5-fortress-1",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 760,
             "pieces": [
                 [1152, 0, 48]
@@ -1664,7 +1603,6 @@
             "level": "smb3-5-fortress-2",
             "sheet": "smb3/stages/5-fortress-2",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 168,
             "pieces": [
                 [960, 0, 48]
@@ -1675,10 +1613,9 @@
             "level": "smb3-5-tower",
             "sheet": "smb3/stages/5-tower-down",
             "game": "SMB3",
-            "sky": [66, 64, 255],
             "top": 295,
             "pieces": [
-                [16, 0, 36]
+                [16, 0, 32]
             ]
         },
         {
@@ -1686,7 +1623,6 @@
             "level": "smb3-5-tower",
             "sheet": "smb3/stages/5-tower-up",
             "game": "SMB3",
-            "sky": [66, 64, 255],
             "top": 360,
             "pieces": [
                 [896, 0, 48, 360],
@@ -1698,7 +1634,6 @@
             "level": "smb3-6-1",
             "sheet": "smb3/stages/6-1",
             "game": "SMB3",
-            "sky": [192, 223, 255],
             "top": 504,
             "pieces": [
                 [512, 0, 48],
@@ -1714,7 +1649,6 @@
             "level": "smb3-6-10",
             "sheet": "smb3/stages/6-10",
             "game": "SMB3",
-            "sky": [192, 223, 255],
             "top": 344,
             "pieces": [
                 [1200, 0, 48, 344, {"ice": true}],
@@ -1726,7 +1660,6 @@
             "level": "smb3-6-2",
             "sheet": "smb3/stages/6-2",
             "game": "SMB3",
-            "sky": [192, 223, 255],
             "top": 392,
             "pieces": [
                 [2560, 0, 48]
@@ -1738,7 +1671,6 @@
             "level": "smb3-6-3",
             "sheet": "smb3/stages/6-3",
             "game": "SMB3",
-            "sky": [192, 223, 255],
             "top": 328,
             "pieces": [
                 [0, 0, 48]
@@ -1749,7 +1681,6 @@
             "level": "smb3-6-5",
             "sheet": "smb3/stages/6-5",
             "game": "SMB3",
-            "sky": [192, 223, 255],
             "top": 824,
             "pieces": [
                 [400, 0, 48]
@@ -1762,7 +1693,6 @@
             "level": "smb3-6-6",
             "sheet": "smb3/stages/6-6",
             "game": "SMB3",
-            "sky": [0, 0, 0],
             "top": 728,
             "pieces": [
                 [1376, 0, 48],
@@ -1775,7 +1705,6 @@
             "level": "smb3-6-7",
             "sheet": "smb3/stages/6-7",
             "game": "SMB3",
-            "sky": [192, 223, 255],
             "top": 280,
             "pieces": [
                 [800, 0, 48],
@@ -1790,7 +1719,6 @@
             "level": "smb3-6-9",
             "sheet": "smb3/stages/6-9",
             "game": "SMB3",
-            "sky": [192, 223, 255],
             "top": 200,
             "pieces": [
                 [688, 0, 48]
@@ -1802,7 +1730,6 @@
             "level": "smb3-6-airship",
             "sheet": "smb3/stages/6-airship",
             "game": "SMB3",
-            "sky": [192, 223, 255],
             "top": 184,
             "pieces": [
                 [1584, 0, 48],
@@ -1815,7 +1742,6 @@
             "level": "smb3-6-fortress-2",
             "sheet": "smb3/stages/6-fortress-2",
             "game": "SMB3",
-            "sky": [0, 0, 0],
             "top": 152,
             "pieces": [
                 [1632, 0, 48]
@@ -1827,7 +1753,6 @@
             "level": "smb3-6-fortress-3",
             "sheet": "smb3/stages/6-fortress-3",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 360,
             "pieces": [
                 [656, 0, 48, 330, {"belt": -1}],
@@ -1839,7 +1764,6 @@
             "level": "smb3-7-1",
             "sheet": "smb3/stages/7-1",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 1832,
             "pieces": [
                 [384, 0, 48],
@@ -1852,7 +1776,6 @@
             "level": "smb3-7-2",
             "sheet": "smb3/stages/7-2",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 344,
             "pieces": [
                 [96, 0, 48, 344, {"surface": 8}],
@@ -1865,7 +1788,6 @@
             "level": "smb3-7-3",
             "sheet": "smb3/stages/7-3",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 152,
             "pieces": [
                 [1664, 0, 48]
@@ -1876,7 +1798,6 @@
             "level": "smb3-7-4",
             "sheet": "smb3/stages/7-4",
             "game": "SMB3",
-            "sky": [66, 64, 255],
             "top": 776,
             "pieces": [
                 [2272, 0, 48]
@@ -1888,7 +1809,6 @@
             "level": "smb3-7-5",
             "sheet": "smb3/stages/7-5",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 600,
             "pieces": [
                 [352, 0, 48]
@@ -1900,7 +1820,6 @@
             "level": "smb3-7-6",
             "sheet": "smb3/stages/7-6",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 1816,
             "pieces": [
                 [528, 0, 48],
@@ -1915,7 +1834,6 @@
             "level": "smb3-7-8",
             "sheet": "smb3/stages/7-8",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 584,
             "pieces": [
                 [1360, 0, 48]
@@ -1929,7 +1847,6 @@
             "level": "smb3-7-9",
             "sheet": "smb3/stages/7-9",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 392,
             "pieces": [
                 [1504, 0, 48, 329],
@@ -1941,7 +1858,6 @@
             "level": "smb3-7-airship",
             "sheet": "smb3/stages/7-airship",
             "game": "SMB3",
-            "sky": [247, 216, 165],
             "top": 184,
             "pieces": [
                 [2112, 0, 48],
@@ -1953,7 +1869,6 @@
             "level": "smb3-7-fortress-1",
             "sheet": "smb3/stages/7-fortress-1",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 248,
             "pieces": [
                 [224, 0, 48],
@@ -1965,7 +1880,6 @@
             "level": "smb3-7-fortress-2",
             "sheet": "smb3/stages/7-fortress-2",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 360,
             "pieces": [
                 [1200, 0, 48]
@@ -1976,7 +1890,6 @@
             "level": "smb3-8-1",
             "sheet": "smb3/stages/8-1",
             "game": "SMB3",
-            "sky": [0, 0, 0],
             "top": 392,
             "pieces": [
                 [720, 0, 48],
@@ -1989,7 +1902,6 @@
             "level": "smb3-8-2",
             "sheet": "smb3/stages/8-2",
             "game": "SMB3",
-            "sky": [0, 0, 0],
             "top": 152,
             "pieces": [
                 [752, 0, 48],
@@ -2005,7 +1917,6 @@
             "level": "smb3-8-airship",
             "sheet": "smb3/stages/8-airship",
             "game": "SMB3",
-            "sky": [0, 0, 0],
             "top": 72,
             "pieces": [
                 [1472, 0, 48]
@@ -2016,7 +1927,6 @@
             "level": "smb3-8-battleship",
             "sheet": "smb3/stages/8-battleship",
             "game": "SMB3",
-            "sky": [0, 0, 0],
             "top": 8,
             "pieces": [
                 [272, 0, 48],
@@ -2028,7 +1938,6 @@
             "level": "smb3-8-bowsers-castle",
             "sheet": "smb3/stages/8-bowsers-castle",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 376,
             "pieces": [
                 [1504, 0, 48],
@@ -2044,7 +1953,6 @@
             "level": "smb3-8-fortress",
             "sheet": "smb3/stages/8-fortress",
             "game": "SMB3",
-            "sky": [181, 235, 242],
             "top": 312,
             "pieces": [
                 [1552, 0, 48]
@@ -2055,7 +1963,6 @@
             "level": "smb3-8-hand-trap-1",
             "sheet": "smb3/stages/8-hand-trap-1",
             "game": "SMB3",
-            "sky": [0, 0, 0],
             "top": 312,
             "pieces": [
                 [624, 0, 48]
@@ -2072,7 +1979,6 @@
             "level": "smb3-8-hand-trap-2",
             "sheet": "smb3/stages/8-hand-trap-2",
             "game": "SMB3",
-            "sky": [0, 0, 0],
             "top": 312,
             "pieces": [
                 [112, 0, 48]
@@ -2084,7 +1990,6 @@
             "level": "smb3-8-tank-1",
             "sheet": "smb3/stages/8-tank-1",
             "game": "SMB3",
-            "sky": [0, 0, 0],
             "top": 104,
             "pieces": [
                 [432, 0, 48]
@@ -2098,7 +2003,6 @@
             "level": "smb3-8-tank-2",
             "sheet": "smb3/stages/8-tank-2",
             "game": "SMB3",
-            "sky": [0, 0, 0],
             "top": 136,
             "pieces": [
                 [2352, 0, 48]
@@ -2111,7 +2015,7 @@
             "game": "SMW",
             "top": 264,
             "pieces": [
-                [544, 0, 36]
+                [544, 0, 32]
             ]
         },
         {
@@ -5282,5 +5186,1220 @@
         }
     },
     "_cast_weights": "how often each member of a game's cast walks a scene, by place in the cast: Mario 3 to Luigi's 1",
-    "cast_weights": [3, 1]
+    "cast_weights": [3, 1],
+    "scenes_by_size": {
+        "128x128": [
+            {
+                "name": "SMB3 1-1",
+                "sheet": "smb3/stages/1-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 296,
+                "pieces": [
+                    [32, 0, 112],
+                    [720, 0, 112, 280],
+                    [2416, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 1-2",
+                "sheet": "smb3/stages/1-2",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 280,
+                "pieces": [
+                    [704, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 1-3",
+                "sheet": "smb3/stages/1-3",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 744,
+                "pieces": [
+                    [1936, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 1-6",
+                "sheet": "smb3/stages/1-6",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 280,
+                "pieces": [
+                    [0, 0, 96],
+                    [1152, 0, 112, 152, {"walk": [0, 16, 48, 64, 80, 96, 112]}]
+                ]
+            },
+            {
+                "name": "SMB3 1-Fortress",
+                "sheet": "smb3/stages/1-fortress",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 232,
+                "pieces": [
+                    [2304, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 1-Airship",
+                "sheet": "smb3/stages/1-airship",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 72,
+                "pieces": [
+                    [80, 0, 112, 72, {"walk": [0, 16, 32, 64, 80, 96, 112]}]
+                ]
+            },
+            {
+                "name": "SMB3 2-1",
+                "sheet": "smb3/stages/2-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 296,
+                "pieces": [
+                    [32, 0, 112],
+                    [2048, 0, 112, 169]
+                ]
+            },
+            {
+                "name": "SMB3 2-2",
+                "sheet": "smb3/stages/2-2",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 56,
+                "pieces": [
+                    [976, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 2-3",
+                "sheet": "smb3/stages/2-3",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 296,
+                "pieces": [
+                    [0, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 2-5",
+                "sheet": "smb3/stages/2-5",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 232,
+                "pieces": [
+                    [1120, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 2-4",
+                "sheet": "smb3/stages/2-4",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 72,
+                "pieces": [
+                    [1424, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 2-Pyramid",
+                "sheet": "smb3/stages/2-pyramid",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 504,
+                "pieces": [
+                    [928, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 2-Hammer Brother 1",
+                "sheet": "smb3/stages/2-hammer-brother-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 56,
+                "pieces": [
+                    [0, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 2-Fortress",
+                "sheet": "smb3/stages/2-fortress",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 23,
+                "pieces": [
+                    [560, 0, 112, 295],
+                    [1712, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 2-Airship",
+                "sheet": "smb3/stages/2-airship",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 120,
+                "pieces": [
+                    [1520, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 3-1",
+                "sheet": "smb3/stages/3-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 72,
+                "pieces": [
+                    [1440, 0, 112],
+                    [1856, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 3-3",
+                "sheet": "smb3/stages/3-3",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 232,
+                "pieces": [
+                    [16, 0, 112],
+                    [800, 0, 112, 216]
+                ]
+            },
+            {
+                "name": "SMB3 3-4",
+                "sheet": "smb3/stages/3-4",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 232,
+                "pieces": [
+                    [16, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 3-5",
+                "sheet": "smb3/stages/3-5",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 280,
+                "pieces": [
+                    [1856, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 3-7",
+                "sheet": "smb3/stages/3-7",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 520,
+                "pieces": [
+                    [1648, 0, 112, 65],
+                    [384, 0, 112],
+                    [848, 0, 112, 232]
+                ]
+            },
+            {
+                "name": "SMB3 3-8",
+                "sheet": "smb3/stages/3-8",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 120,
+                "pieces": [
+                    [1552, 0, 112],
+                    [1824, 0, 112, 152]
+                ]
+            },
+            {
+                "name": "SMB3 3-9",
+                "sheet": "smb3/stages/3-9",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 296,
+                "pieces": [
+                    [1152, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 3-Fortress 1",
+                "sheet": "smb3/stages/3-fortress-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 152,
+                "pieces": [
+                    [48, 0, 112],
+                    [352, 0, 112, 600]
+                ]
+            },
+            {
+                "name": "SMB3 3-Airship",
+                "sheet": "smb3/stages/3-airship",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 168,
+                "pieces": [
+                    [1248, 0, 112],
+                    [336, 0, 112, 152]
+                ]
+            },
+            {
+                "name": "SMB3 4-1",
+                "sheet": "smb3/stages/4-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 280,
+                "pieces": [
+                    [592, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 4-6",
+                "sheet": "smb3/stages/4-6",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 744,
+                "pieces": [
+                    [960, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 4-Fortress 2",
+                "sheet": "smb3/stages/4-fortress-2",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 920,
+                "pieces": [
+                    [2960, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 5-1",
+                "sheet": "smb3/stages/5-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 232,
+                "pieces": [
+                    [1040, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 5-3",
+                "sheet": "smb3/stages/5-3",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 504,
+                "pieces": [
+                    [608, 0, 112, 504, {"walk": [0, 32, 64, 80, 112]}]
+                ]
+            },
+            {
+                "name": "SMB3 5-5",
+                "sheet": "smb3/stages/5-5",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 280,
+                "pieces": [
+                    [288, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 5-6",
+                "sheet": "smb3/stages/5-6",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 296,
+                "pieces": [
+                    [16, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 5-7",
+                "sheet": "smb3/stages/5-7",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 56,
+                "pieces": [
+                    [128, 0, 112],
+                    [1600, 0, 112, 504]
+                ]
+            },
+            {
+                "name": "SMB3 5-8",
+                "sheet": "smb3/stages/5-8",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 196,
+                "pieces": [
+                    [1808, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 5-Tower (Up)",
+                "sheet": "smb3/stages/5-tower-up",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 1400,
+                "pieces": [
+                    [432, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 5-Fortress 2",
+                "sheet": "smb3/stages/5-fortress-2",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 72,
+                "pieces": [
+                    [1664, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 5-Airship",
+                "sheet": "smb3/stages/5-airship",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 72,
+                "pieces": [
+                    [96, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 6-1",
+                "sheet": "smb3/stages/6-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 296,
+                "pieces": [
+                    [512, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 6-4",
+                "sheet": "smb3/stages/6-4",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 488,
+                "pieces": [
+                    [2032, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 6-5",
+                "sheet": "smb3/stages/6-5",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 728,
+                "pieces": [
+                    [112, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 6-7",
+                "sheet": "smb3/stages/6-7",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 200,
+                "pieces": [
+                    [2112, 0, 96]
+                ]
+            },
+            {
+                "name": "SMB3 6-8",
+                "sheet": "smb3/stages/6-8",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 264,
+                "pieces": [
+                    [2064, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 6-9",
+                "sheet": "smb3/stages/6-9",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 728,
+                "pieces": [
+                    [1488, 0, 80]
+                ]
+            },
+            {
+                "name": "SMB3 6-Fortress 3",
+                "sheet": "smb3/stages/6-fortress-3",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 232,
+                "pieces": [
+                    [608, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 6-Airship",
+                "sheet": "smb3/stages/6-airship",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 120,
+                "pieces": [
+                    [1216, 0, 112],
+                    [1824, 0, 112, 488]
+                ]
+            },
+            {
+                "name": "SMB3 7-1",
+                "sheet": "smb3/stages/7-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 1208,
+                "pieces": [
+                    [320, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 7-2",
+                "sheet": "smb3/stages/7-2",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 280,
+                "pieces": [
+                    [384, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 7-5",
+                "sheet": "smb3/stages/7-5",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 744,
+                "pieces": [
+                    [96, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 7-8",
+                "sheet": "smb3/stages/7-8",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 520,
+                "pieces": [
+                    [96, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 7-9",
+                "sheet": "smb3/stages/7-9",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 104,
+                "pieces": [
+                    [2320, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 7-Piranha Plant 1",
+                "sheet": "smb3/stages/7-piranha-plant-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 280,
+                "pieces": [
+                    [0, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 7-Fortress 1",
+                "sheet": "smb3/stages/7-fortress-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 1176,
+                "pieces": [
+                    [1584, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 7-Fortress 2",
+                "sheet": "smb3/stages/7-fortress-2",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 264,
+                "pieces": [
+                    [1168, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 8-1",
+                "sheet": "smb3/stages/8-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 296,
+                "pieces": [
+                    [2352, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 8-2",
+                "sheet": "smb3/stages/8-2",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 296,
+                "pieces": [
+                    [3360, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 8-Hand Trap 1",
+                "sheet": "smb3/stages/8-hand-trap-1",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 216,
+                "pieces": [
+                    [624, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB3 8-Bowser's Castle",
+                "sheet": "smb3/stages/8-bowsers-castle",
+                "game": "SMB3",
+                "enemies": {
+                    "smb3_goomba": 3,
+                    "smb3_koopa": 1
+                },
+                "top": 248,
+                "pieces": [
+                    [3632, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 1-1",
+                "sheet": "smb1/stages/1-1",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 87,
+                "pieces": [
+                    [0, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 1-2",
+                "sheet": "smb1/stages/1-2",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 327,
+                "pieces": [
+                    [32, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 1-4",
+                "sheet": "smb1/stages/1-4",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 87,
+                "pieces": [
+                    [2320, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 2-1",
+                "sheet": "smb1/stages/2-1",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 327,
+                "pieces": [
+                    [112, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 2-2",
+                "sheet": "smb1/stages/2-2",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 327,
+                "pieces": [
+                    [32, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 2-3",
+                "sheet": "smb1/stages/2-3",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 40,
+                "pieces": [
+                    [288, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 3-1",
+                "sheet": "smb1/stages/3-1",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 88,
+                "pieces": [
+                    [2000, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 3-2",
+                "sheet": "smb1/stages/3-2",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 87,
+                "pieces": [
+                    [2128, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 3-3",
+                "sheet": "smb1/stages/3-3",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 40,
+                "pieces": [
+                    [1936, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 4-2",
+                "sheet": "smb1/stages/4-2",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 87,
+                "pieces": [
+                    [1088, 16, 112]
+                ]
+            },
+            {
+                "name": "SMB1 4-3",
+                "sheet": "smb1/stages/4-3",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 87,
+                "pieces": [
+                    [48, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 5-1",
+                "sheet": "smb1/stages/5-1",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 87,
+                "pieces": [
+                    [2128, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 5-2",
+                "sheet": "smb1/stages/5-2",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 327,
+                "pieces": [
+                    [2112, 0, 112, 87],
+                    [2528, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 5-3",
+                "sheet": "smb1/stages/5-3",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 87,
+                "pieces": [
+                    [976, 0, 112, 87, {"walk": [0, 16, 32, 64, 80, 96, 112]}]
+                ]
+            },
+            {
+                "name": "SMB1 6-1",
+                "sheet": "smb1/stages/6-1",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 87,
+                "pieces": [
+                    [96, 0, 112],
+                    [768, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 6-2",
+                "sheet": "smb1/stages/6-2",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 88,
+                "pieces": [
+                    [1392, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 6-3",
+                "sheet": "smb1/stages/6-3",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 87,
+                "pieces": [
+                    [128, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 7-3",
+                "sheet": "smb1/stages/7-3",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 39,
+                "pieces": [
+                    [1360, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 8-1",
+                "sheet": "smb1/stages/8-1",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 87,
+                "pieces": [
+                    [4096, 0, 112]
+                ]
+            },
+            {
+                "name": "SMB1 8-3",
+                "sheet": "smb1/stages/8-3",
+                "enemies": {
+                    "smb1_goomba": 3,
+                    "smb1_koopa": 1,
+                    "smb1_beetle": 0.5
+                },
+                "top": 87,
+                "pieces": [
+                    [624, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Yoshi's Island 1",
+                "sheet": "smw/stages/yoshis-island-1",
+                "game": "SMW",
+                "enemies": {
+                    "smw_bullet": 4,
+                    "smw_koopa_blue": 1,
+                    "smw_koopa_red": 1
+                },
+                "top": 264,
+                "pieces": [
+                    [0, 0, 112],
+                    [3184, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Yoshi's Island 2",
+                "sheet": "smw/stages/yoshis-island-2",
+                "game": "SMW",
+                "enemies": {
+                    "smw_koopa_red": 11,
+                    "smw_monty_mole": 5,
+                    "smw_koopa": 2
+                },
+                "top": 264,
+                "pieces": [
+                    [64, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Yoshi's Island 3",
+                "sheet": "smw/stages/yoshis-island-3",
+                "game": "SMW",
+                "enemies": {
+                    "smw_paratroopa_red": 4,
+                    "smw_koopa_red": 2,
+                    "smw_paratroopa": 1
+                },
+                "top": 264,
+                "pieces": [
+                    [176, 0, 112],
+                    [784, 0, 112],
+                    [4880, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Yoshi's Island 4 (1/2)",
+                "sheet": "smw/stages/yoshis-island-4-1-2",
+                "game": "SMW",
+                "enemies": {
+                    "smw_koopa_red": 4,
+                    "smw_cheep": 1
+                },
+                "top": 184,
+                "pieces": [
+                    [16, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Yoshi's Island 4 (Sub Area)",
+                "sheet": "smw/stages/yoshis-island-4-sub-area",
+                "game": "SMW",
+                "enemies": {
+                    "smw_goomba": 3,
+                    "smw_koopa": 1
+                },
+                "top": 248,
+                "pieces": [
+                    [192, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW #1 Iggy's Castle (1/2)",
+                "sheet": "smw/stages/1-iggys-castle-1-2",
+                "game": "SMW",
+                "enemies": {
+                    "smw_net_koopa_green": 13,
+                    "smw_net_koopa_red": 4
+                },
+                "top": 264,
+                "pieces": [
+                    [608, 0, 112],
+                    [1392, 0, 112],
+                    [16, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Donut Plains 1",
+                "sheet": "smw/stages/donut-plains-1",
+                "game": "SMW",
+                "enemies": {
+                    "smw_paratroopa": 2
+                },
+                "top": 264,
+                "pieces": [
+                    [656, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Donut Plains 2 (1/2)",
+                "sheet": "smw/stages/donut-plains-2-1-2",
+                "game": "SMW",
+                "enemies": {
+                    "smw_swooper": 14,
+                    "smw_beetle": 10,
+                    "smw_spike_top": 2
+                },
+                "top": 264,
+                "pieces": [
+                    [16, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Donut Plains 3 - Switch Off",
+                "sheet": "smw/stages/donut-plains-3-switch-off",
+                "game": "SMW",
+                "enemies": {
+                    "smw_paratroopa": 9,
+                    "smw_koopa_blue": 1,
+                    "smw_koopa_red": 1
+                },
+                "top": 264,
+                "pieces": [
+                    [1952, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Donut Plains 4",
+                "sheet": "smw/stages/donut-plains-4",
+                "game": "SMW",
+                "enemies": {
+                    "smw_goomba": 17,
+                    "smw_para_goomba": 4,
+                    "smw_koopa_blue": 3,
+                    "smw_koopa_yellow": 2,
+                    "smw_koopa_red": 2
+                },
+                "top": 264,
+                "pieces": [
+                    [160, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Donut Secret 1",
+                "sheet": "smw/stages/donut-secret-1",
+                "game": "SMW",
+                "enemies": {
+                    "smw_goomba": 3,
+                    "smw_koopa": 1
+                },
+                "top": 216,
+                "pieces": [
+                    [2320, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Donut Secret 1 (Sub Area)",
+                "sheet": "smw/stages/donut-secret-1-sub-area",
+                "game": "SMW",
+                "enemies": {
+                    "smw_paratroopa_red": 10
+                },
+                "top": 1096,
+                "pieces": [
+                    [256, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Donut Secret 2",
+                "sheet": "smw/stages/donut-secret-2",
+                "game": "SMW",
+                "enemies": {
+                    "smw_spike_top": 12,
+                    "smw_paratroopa_red": 10,
+                    "smw_koopa": 2
+                },
+                "top": 263,
+                "pieces": [
+                    [416, 0, 112],
+                    [3408, 0, 112]
+                ],
+                "slippery": true
+            },
+            {
+                "name": "SMW Donut Secret House (1/3)",
+                "sheet": "smw/stages/donut-secret-house-1-3",
+                "game": "SMW",
+                "enemies": {
+                    "smw_eerie": 1
+                },
+                "top": 136,
+                "pieces": [
+                    [304, 0, 112]
+                ]
+            },
+            {
+                "name": "SMW Donut Secret House (3/3)",
+                "sheet": "smw/stages/donut-secret-house-3-3",
+                "game": "SMW",
+                "enemies": {
+                    "smw_boo": 2
+                },
+                "top": 248,
+                "pieces": [
+                    [48, 0, 112]
+                ]
+            }
+        ]
+    }
 }

@@ -12,7 +12,7 @@
 //
 // The same map's marks are here too ("Doors, pipes and nets"), drawn over the image by marks.js: the map's
 // own (spriteboard/sprites/marks.json), to look at, and any added to it, if Settings allows adding. The
-// added belong to the map's level in mario.json (so the map needs scenes picked first, in the Scenes tab)
+// added belong to the map in mario.json (so the map needs scenes picked first, in any size set)
 // and are saved by their own request (api/sheets/marks/save), with the same Save button. One under the
 // pointer takes the mouse before an area does (its body moves it, its edges resize it; Shift-drag goes past
 // it to the areas).
@@ -28,7 +28,7 @@
   const TOGGLES = [["underwater", "Under water"], ["slippery", "Ice"], ["night", "Night"], ["indoor", "Indoor"]];
   const canvas = $("sh-canvas");
 
-  let A = null;                  // {id, S: /api/sheets/areas, areas, sel, dirty, live, marks (the level's, or null: no level), mark: {kind, i} selected}
+  let A = null;                  // {id, S: /api/sheets/areas, areas, sel, dirty, live, marks (the map's added, or null: no scenes), mark: {kind, i} selected}
   let stage = null;              // the stage's image, as last drawn
   let drag = null;
   let status = { text: "", kind: "" };
@@ -39,7 +39,7 @@
   const saveTo = () => localStorage.getItem("levelsSaveTo") || "mine";
   const cat = () => A.S.catalog;
   const saved = () => A.S.levels[0] || null;                 // the mario.json entry of this image, as saved (its scenes)
-  const entry = () => A.S.smw ? { ...(saved() || {}), ...A.map } : saved();   // (an SMW map's facts: this map's, with its edits)
+  const entry = () => A.S.map ? { ...(saved() || {}), ...A.map } : saved();   // (a map's own facts: this map's, with its edits)
   const levelOf = (id) => cat().levels.find((l) => l.id === id);
   const mapOf = () => {                                      // (this map's, as saved; no nudge: none, or 0, 0)
     const m = {}, v = A.S.map || {};
@@ -48,7 +48,7 @@
   };
   const mapChanged = () => !!A && !!A.map && JSON.stringify(A.map) !== JSON.stringify(mapOf());
   const nameChanged = () => !!A && A.name.trim() !== (A.S.name || "");     // (the image's name within its level)
-  const marksChanged = () => !!A && !!A.marks && JSON.stringify(A.marks) !== JSON.stringify(A.S.levels[0].marks);
+  const marksChanged = () => !!A && !!A.marks && JSON.stringify(A.marks) !== JSON.stringify(A.S.marks);
   const anyDirty = () => !!A && (A.dirty || mapChanged() || nameChanged() || marksChanged());
 
   // --- what an area is, and what lies in it -----------------------------------------------
@@ -78,7 +78,8 @@
     return best;
   }
 
-  const sceneArea = (s) => areaAt(s.x + 32, s.top + 16);
+  const SCENE_W = (window.PANEL && window.PANEL.w) || 64, SCENE_H = (window.PANEL && window.PANEL.h) || 32;
+  const sceneArea = (s) => areaAt(s.x + SCENE_W / 2, s.top + SCENE_H / 2);
 
   // --- the map's marks (marks.js): {kind, i, known: the map's own, read only} points to one -----------------
   const { EXITS, KINDS, COLOR, NET_DOOR, isPipe } = mapMarks, markName = mapMarks.name;
@@ -202,8 +203,9 @@
     if (S.error) return;
     mouse = null;
     A = { id, S, areas: JSON.parse(JSON.stringify(S.areas)), sel: -1, dirty: false, live: true, map: null, name: S.name || "",
-          marks: S.levels[0] ? JSON.parse(JSON.stringify(S.levels[0].marks)) : null, mark: null };
+          marks: S.marks ? JSON.parse(JSON.stringify(S.marks)) : null, mark: null };
     A.map = mapOf();
+    picking = null;
     status = { text: "", kind: "" };
     build = false;
   }
@@ -308,6 +310,7 @@
 
   // in a tall place the background moves with the camera: it's shown only inside a TV-sized window, centered on the
   // first scene of the selected area, else on the mouse (else the first scene); a = the area it's in, or null (the map)
+  let picking = null;                                        // "map" or "area": the next click on the map is its sky
   let mouse = null;                                          // the pointer on the map, [x, y], or null
   function tvAt(px, py) {
     const m = A.map, inArea = A.areas.filter((a) => px >= a.rect[0] && px < a.rect[0] + a.rect[2] && py >= a.rect[1] && py < a.rect[1] + a.rect[3])
@@ -319,8 +322,8 @@
   }
   function drawTV(cx, z, img) {
     A.tv = null;
-    const sc = A.sel >= 0 && scenes().find((s) => areaAt(s.x + 32, s.top + 16) === A.sel);
-    const at = sc ? [sc.x + 32, sc.top + 16] : mouse || (scenes()[0] ? [scenes()[0].x + 32, scenes()[0].top + 16] : null);
+    const sc = A.sel >= 0 && scenes().find((s) => areaAt(s.x + SCENE_W / 2, s.top + SCENE_H / 2) === A.sel);
+    const at = sc ? [sc.x + SCENE_W / 2, sc.top + SCENE_H / 2] : mouse || (scenes()[0] ? [scenes()[0].x + SCENE_W / 2, scenes()[0].top + SCENE_H / 2] : null);
     if (!at) return;
     const info = tvAt(at[0], at[1]);
     if (!info) return;
@@ -367,15 +370,15 @@
       cx.fillStyle = "#fff"; cx.fillText(t, x + 5, y + 14);
       cx.restore();
     }
-    // the scenes: 64x32 outlines, a dot at the center that says which area it's in
+    // the scenes: this panel's outlines, a dot at the center that says which area it's in
     const mine = A.sel >= 0 ? scenes().filter((s) => sceneArea(s) === A.sel) : [];
     for (const s of scenes()) {
       const lit = mine.includes(s);
       cx.lineWidth = 1;
       cx.strokeStyle = lit ? "#ffe066" : "#ffffffcc";
-      cx.strokeRect(s.x * z + 0.5, s.top * z + 0.5, 64 * z - 1, 32 * z - 1);
+      cx.strokeRect(s.x * z + 0.5, s.top * z + 0.5, SCENE_W * z - 1, SCENE_H * z - 1);
       cx.fillStyle = lit ? "#ffe066" : "#fff";
-      cx.fillRect((s.x + 32) * z - 1, (s.top + 16) * z - 1, 3, 3);
+      cx.fillRect((s.x + SCENE_W / 2) * z - 1, (s.top + SCENE_H / 2) * z - 1, 3, 3);
     }
     if (A.sel >= 0) {                                      // handles on the selected area's corners
       const [x, y, w, h] = A.areas[A.sel].rect.map((v) => v * z);
@@ -433,6 +436,7 @@
   canvas.addEventListener("mousedown", (ev) => {
     if (!on() || ev.button !== 0) return;
     const [fx, fy] = at(ev), px = Math.floor(fx), py = Math.floor(fy);
+    if (picking) { ev.preventDefault(); return pickSky(px, py); }
     const hit = ev.shiftKey ? null : markHit(ev);          // (a mark's body and edges first; Shift goes past them)
     if (hit) {
       if (!sameMark(hit, A.mark)) selectMark(hit);
@@ -527,11 +531,28 @@
       if (!A.mark.known && ev.key.startsWith("Arrow") && nudgeMark(ev)) return ev.preventDefault();
     }
     if ((ev.key === "Delete" || ev.key === "Backspace") && A.sel >= 0) { ev.preventDefault(); remove(); }
+    if (ev.key === "Escape" && picking) { picking = null; return render(); }
     if (ev.key === "Escape") { if (A.mark) { A.mark = null; renderMarks(); redraw(); } select(-1); }
   });
 
+  // an SMB1 or SMB3 map's sky is a color of the image itself: the pixel clicked
+  function pickSky(x, y) {
+    const one = document.createElement("canvas"), cx = one.getContext("2d");
+    one.width = one.height = 1;
+    cx.drawImage(stage, x, y, 1, 1, 0, 0, 1, 1);
+    const [r, g, b, a] = cx.getImageData(0, 0, 1, 1).data, what = picking;
+    if (!a) return;                                          // (off the image)
+    picking = null;
+    if (what === "map") { A.map.sky = [r, g, b]; return mapEdited(); }
+    if (!A.areas[A.sel]) return render();
+    A.areas[A.sel].sky = [r, g, b];
+    changed(); renderAreaForm(); renderActions(); redraw();
+  }
+  const pickButton = (what) => `<button type="button" class="ar-picksky" data-what="${what}">${picking === what ? "Click its open sky on the map…" : "Pick from map"}</button>`;
+
   function select(i) {
     if (A.sel === i) return;
+    picking = null;
     A.sel = i;
     if (i >= 0) A.mark = null;
     render();
@@ -573,7 +594,7 @@
       <div class="sp-sec ar-sec"><strong class="small">Name</strong>
         <p class="small muted">What this image is called within its level (the Sheets, Scenes and Live lists): '(1/3)', 'Sub area'. Empty: worked out from the file's name.</p>
         <input type="text" id="ar-name" value="${esc(A.name)}" placeholder="(worked out from the file's name)"></div>
-      ${S.smw ? `<div class="sp-sec ar-sec"><strong class="small">This map</strong><div id="ar-map"></div></div>` : ""}
+      ${S.map ? `<div class="sp-sec ar-sec"><strong class="small">This map</strong><div id="ar-map"></div></div>` : ""}
       <div class="sp-sec ar-sec">
         <strong class="small">Places on this map</strong>
         <p class="small">${S.smw ? `SMW backgrounds are set here: for the whole map (above) and per area (below).` : ""}
@@ -640,6 +661,11 @@
         ${a.background && tallSpan(a.background, a.rect[2], a.rect[1], a.rect[3], false) ? `<span></span>
         <label class="small"><input type="checkbox" id="ar-rep" ${a.bg_repeat ? "checked" : ""}> Background repeats down</label>` : ""}
         <span></span>${picker("ar-pick", "ar")}`;
+    } else if (S.map) {
+      smw = `<label>Sky</label>
+        <div class="ar-skies"><span class="ar-swatch ar-sky inherit ${a.sky ? "" : "on"}" data-sky="" title="inherit${e.sky ? " (this map: " + e.sky.join(", ") + ")" : ""}"
+            style="background:rgb(${(e.sky || [0, 0, 0]).join(",")})">↺</span>${a.sky ? `<span class="ar-swatch ar-sky on" data-sky="${a.sky.join(",")}" title="${a.sky.join(", ")}" style="background:rgb(${a.sky})"></span>` : ""}
+          ${pickButton("area")}</div>`;
     }
     box.innerHTML = `<div class="sp-grid">
       <label for="ar-level">Level</label><div>${levelSel}<div class="small"><a href="#games" id="ar-togames">Edit levels in the Games tab</a></div></div>
@@ -810,24 +836,24 @@
     if (!a || !c || !stage) return;
     const e = entry() || {};
     const id = a.background || e.background || "S00", sky = a.sky || e.sky || A.S.smw.skies[2], shift = a.bg_shift || e.bg_shift || [0, 0];
-    const spot = scenes().find((s) => areaAt(s.x + 32, s.top + 16) === A.sel) || { x: Math.round(a.rect[0] + a.rect[2] / 2 - 32), top: Math.round(a.rect[1] + a.rect[3] / 2 - 16) };
+    const spot = scenes().find((s) => areaAt(s.x + SCENE_W / 2, s.top + SCENE_H / 2) === A.sel) || { x: Math.round(a.rect[0] + a.rect[2] / 2 - SCENE_W / 2), top: Math.round(a.rect[1] + a.rect[3] / 2 - SCENE_H / 2) };
     await paint(c, id, sky, shift, spot, () => A.areas[A.sel] === a, areaSpan(a));
   }
 
-  // a 64x32 scene at `spot` (x, top) on the stage, over the sky and the background panel, on canvas c
+  // a scene of this panel's size at `spot` (x, top) on the stage, over the sky and the background panel, on canvas c
   async function paint(c, id, sky, shift, spot, still = () => true, span = null) {
     const smw = A.S.smw, panel = await bgPanel(id, sky);
     if (!panel || !still() || !c.isConnected) return;
-    const small = document.createElement("canvas"); small.width = 64; small.height = 32;
+    const small = document.createElement("canvas"); small.width = SCENE_W; small.height = SCENE_H;
     const cx = small.getContext("2d"), w = panel.width, h = panel.height;
-    cx.fillStyle = `rgb(${sky})`; cx.fillRect(0, 0, 64, 32);
+    cx.fillStyle = `rgb(${sky})`; cx.fillRect(0, 0, SCENE_W, SCENE_H);
     const mod = (v, m) => ((v % m) + m) % m;
     const bx = mod(spot.x + (shift[0] || 0), w);
     const by = span ? mod(spanRow(span, spot.top, h, bgRow(id)) + (shift[1] || 0), h) : mod(spot.top - (smw.bg_y || 0) + (shift[1] || 0), h);
-    for (let oy = -by; oy < 32; oy += h) for (let ox = -bx; ox < 64; ox += w) cx.drawImage(panel, ox, oy);
-    cx.drawImage(stage, spot.x, spot.top, 64, 32, 0, 0, 64, 32);
+    for (let oy = -by; oy < SCENE_H; oy += h) for (let ox = -bx; ox < SCENE_W; ox += w) cx.drawImage(panel, ox, oy);
+    cx.drawImage(stage, spot.x, spot.top, SCENE_W, SCENE_H, 0, 0, SCENE_W, SCENE_H);
     const f = frontOf(), over = f && frontShown && await panelFor(f.id, null);
-    if (over && still() && c.isConnected) putFront(cx, 1, spot.x, spot.top, 64, 32, over);
+    if (over && still() && c.isConnected) putFront(cx, 1, spot.x, spot.top, SCENE_W, SCENE_H, over);
     const out = c.getContext("2d");
     out.imageSmoothingEnabled = false;
     out.clearRect(0, 0, c.width, c.height);
@@ -863,6 +889,13 @@
   function renderMap() {
     const box = $("ar-map");
     if (!box) return;
+    if (!A.S.smw) {
+      const sky = A.map.sky;
+      box.innerHTML = `<p class="small">The color that's see-through on this map: its open sky, not water. A black room needs none of its own.</p>
+        <div class="ar-skies">${sky ? `<span class="ar-swatch on" style="background:rgb(${sky})"></span><span class="small">${sky.join(", ")}</span>` : `<span class="small muted">None yet.</span>`}
+          ${pickButton("map")}</div>`;
+      return;
+    }
     const bgs = A.S.smw.backgrounds, m = A.map;
     const skies = A.S.smw.skies.map((c) => c.slice());
     if (m.sky && !skies.some((c) => c.join() === m.sky.join())) skies.push(m.sky);
@@ -921,7 +954,7 @@
       if (!nameOut.ok) { setStatus(nameOut.error || "Couldn't save.", "err"); return; }
     }
     if (mapChanged()) {
-      mapOut = await post("api/sheets/map/save", { sheet: A.id, background: A.map.background || "S00", sky: A.map.sky || A.S.smw.skies[2], bg_shift: A.map.bg_shift || null, bg_repeat: A.map.bg_repeat || null, to: saveTo() });
+      mapOut = await post("api/sheets/map/save", !A.S.smw ? { sheet: A.id, sky: A.map.sky, to: saveTo() } : { sheet: A.id, background: A.map.background || "S00", sky: A.map.sky || A.S.smw.skies[2], bg_shift: A.map.bg_shift || null, bg_repeat: A.map.bg_repeat || null, to: saveTo() });
       if (!mapOut.ok) { setStatus(mapOut.error || "Couldn't save.", "err"); return; }
     }
     if (A.dirty) {
@@ -936,7 +969,7 @@
     const parts = [];
     if (marksOut) parts.push("its doors, pipes and nets to mario.json");
     if (nameOut) parts.push(`its name to ${saveTo() === "mine" ? "games.json" : "games.example.json"}`);
-    if (mapOut) parts.push(`this map's background to ${saveTo() === "mine" ? "games.json" : "games.example.json"}`);
+    if (mapOut) parts.push(`this map's ${A.S.smw ? "background" : "sky"} to ${saveTo() === "mine" ? "games.json" : "games.example.json"}`);
     if (areasSaved) parts.push(`${A.areas.length} area${A.areas.length === 1 ? "" : "s"} to ${saveTo() === "mine" ? "games.json" : "games.example.json"}`);
     status = { text: `Saved ${parts.join(" and ")}. The board has ${parts.length > 1 || !(mapOut || nameOut) ? "them" : "it"} now.${out.note || (mapOut && mapOut.note) ? " " + (out.note || mapOut.note) : ""}`, kind: "ok" };
     if (areasSaved && A.areas.length !== was) status.text += ` (${was - A.areas.length} off the image dropped.)`;
@@ -978,10 +1011,15 @@
     if (t.id === "ar-save") return save();
     if (t.id === "ar-build") return runBuild();
     if (t.id === "ar-discard") {
-      A.areas = JSON.parse(JSON.stringify(A.S.areas)); A.sel = -1; A.dirty = false; A.map = mapOf(); A.name = A.S.name || "";
-      A.marks = A.S.levels[0] ? JSON.parse(JSON.stringify(A.S.levels[0].marks)) : null; A.mark = null;
+      A.areas = JSON.parse(JSON.stringify(A.S.areas)); A.sel = -1; A.dirty = false; picking = null; A.map = mapOf(); A.name = A.S.name || "";
+      A.marks = A.S.marks ? JSON.parse(JSON.stringify(A.S.marks)) : null; A.mark = null;
       status = { text: "", kind: "" };
       render(); redraw();
+      return;
+    }
+    if (t.classList.contains("ar-picksky")) {
+      picking = picking === t.dataset.what ? null : t.dataset.what;
+      renderMap(); renderAreaForm();
       return;
     }
     if (t.classList.contains("mp-sky")) {

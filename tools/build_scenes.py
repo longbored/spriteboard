@@ -35,6 +35,7 @@ from PIL import Image
 
 from spriteboard.mario import levels as maps
 from spriteboard.mario.levels import FILLER, LevelCatalog, is_water, moving_offset, tide_limits
+from spriteboard.mario.scene_sets import foot_top
 from spriteboard.sheets import (
     BUILT,
     find_sheet,
@@ -52,6 +53,20 @@ W, H = 64, 32  # a scene as it's picked
 ABOVE = 96  # rows built over it, for a taller panel
 WIDE = W + 64  # width built, for a wider panel
 CELL = (WIDE, ABOVE + H)  # a background's window in SMW_ATLAS
+PICK = (W, H)
+
+
+def use_pick(w, h):
+    """Build this set at its own size. A 64x32 pick still keeps 64 px more to the right and 96
+    rows over it; a larger pick is the window itself."""
+    global W, H, ABOVE, WIDE, CELL, PICK
+    W, H = int(w), int(h)
+    PICK = (W, H)
+    ABOVE = 0 if H >= 128 else 128 - H
+    WIDE = W if W >= 128 else W + (128 - W)
+    CELL = (WIDE, ABOVE + H)
+
+
 ACROSS = 8  # windows to a row
 BAND = 240  # SMB1 maps stack bands this tall, each a room of its own
 WATER = (32, 56, 236)  # SMB1 maps' underwater blue
@@ -86,7 +101,8 @@ def piece_facts(level, x, row):
     """A scene's own settings (5th item of mario.json's [x, lo, hi, top, {...}]), else its area's,
     else its level's."""
     top = row[0] if row else level["top"]
-    return LEVELS.facts(level, x, top, row[1] if len(row) > 1 else {})
+    # (its area is the one at its foot, as the board has it)
+    return LEVELS.facts(level, x, foot_top(top, H), row[1] if len(row) > 1 else {})
 
 
 def rows_above(top, band=0):
@@ -639,6 +655,7 @@ def build_smw(theme):
     for level in theme["levels"]:
         if level.get("game") != "SMW":
             continue
+        use_pick(*(level.get("_pick") or (64, 32)))
         stage = sheet(level["sheet"])
         st = smw_codes(stage)
         st = np.pad(st, ((0, 16), (0, 16)), constant_values=-1)
@@ -793,6 +810,7 @@ def build_smw(theme):
                     "bg_at": [bx, by],
                     "background": "black",
                     "underwater": bool(facts["underwater"]),
+                    "pick": list(PICK),
                 }
             )
             if wet:
@@ -906,13 +924,14 @@ def kept(old, levels, building):
 
 
 def without_built(scene):
-    """The scene with no tile from a sheet made here, or None if its own 64x32 shows one."""
+    """The scene with no tile from a sheet made here, or None if the window it's picked by shows one."""
     dx, dy = scene.get("dx", 0), scene.get("dy", 0)
+    pick_w = (scene.get("pick") or (64, 32))[0]
     grid = [list(row) for row in scene["grid"]]
     for r, row in enumerate(grid):
         for c, cell in enumerate(row):
             if cell and any(f'"{b}"' in json.dumps(cell) for b in BUILT):
-                if c * 16 < dx + W and (r + 1) * 16 > dy:
+                if c * 16 < dx + pick_w and (r + 1) * 16 > dy:
                     return None
                 row[c] = None
     scene = {**scene, "grid": grid}
@@ -922,7 +941,9 @@ def without_built(scene):
 def main():
     use_config()
     theme = json.loads((SPRITES / "mario.json").read_text())
-    levels = theme["levels"]
+    from spriteboard.mario.scene_sets import all_levels
+
+    levels = all_levels(theme)
     here = [lv for lv in levels if not lacks(lv)]
     theme["levels"] = [lv for lv in here if not LEVELS.redrawn(lv)]
     building = {lv["name"] for lv in theme["levels"]}
@@ -955,6 +976,7 @@ def main():
 
     for level in theme["levels"]:
         game_name = level.get("game", "SMB1")
+        use_pick(*(level.get("_pick") or (64, 32)))
         if game_name == "SMW":
             continue
         game = GAMES[game_name]
@@ -965,20 +987,32 @@ def main():
         picture = open_sheet(level["sheet"]).convert("RGB")
         whole = rgb(picture)
         wide = whole.shape[1]
-        if game_name == "SMB3":
-            whole[(whole == FILLER).all(axis=2)] = level["sky"]
-        whole = np.pad(whole, ((0, 0), (0, 16), (0, 0)))
-        whole[:, wide:] = level["sky"]
-        m_img = whole.copy()
-        sky = pack(level["sky"])
+        filler = (whole == FILLER).all(axis=2) if game_name == "SMB3" else None
+        plain_map = whole
+
         # "erase": map boxes [x0, y0, x1, y1] (inclusive) whose black outline pixels become sky,
         # for things a 32-row window would cut off (palm trunks without fronds read as black
         # poles). The scene is told from what's left, but its tiles are whole: the board erases
         # the boxes where it doesn't show the rows over them.
-        for x0, y0, x1, y1 in level.get("erase", []):
-            box = m_img[y0 : y1 + 1, x0 : x1 + 1]
-            box[box.sum(axis=2) == 0] = level["sky"]
+        def under(sky, plain_map=plain_map, filler=filler, wide=wide, level=level):
+            """(the map with this sky where there's no room, that with the boxes erased)"""
+            whole = plain_map.copy()
+            if filler is not None:
+                whole[filler] = sky
+            whole = np.pad(whole, ((0, 0), (0, 16), (0, 0)))
+            whole[:, wide:] = sky
+            m_img = whole.copy()
+            for x0, y0, x1, y1 in level.get("erase", []):
+                box = m_img[y0 : y1 + 1, x0 : x1 + 1]
+                box[box.sum(axis=2) == 0] = sky
+            return whole, m_img
+
+        drawn = {}  # by sky: the map's own, or an area's
         for x, lo, hi, *row in level["pieces"]:
+            color = tuple(piece_facts(level, x, row)["sky"])
+            if color not in drawn:
+                drawn[color] = under(color)
+            (whole, m_img), sky = drawn[color], pack(color)
             top = row[0] if row else level["top"]
             band = top // BAND * BAND if game_name == "SMB1" else 0
             above = rows_above(top, band)
@@ -1049,6 +1083,7 @@ def main():
                         bg,
                         underwater,
                         floor,
+                        PICK,
                     ),
                     erased(level, x, top),
                     grid,
@@ -1151,7 +1186,7 @@ def main():
         return [x, y, extra] if extra else [x, y]
 
     scenes = []
-    for (game_name, name, x, top, above, dx, dy, bg, underwater, floor), boxes, grid in tiles:
+    for (game_name, name, x, top, above, dx, dy, bg, underwater, floor, pick), boxes, grid in tiles:
         scenes.append(
             {
                 "level": name,
@@ -1164,6 +1199,7 @@ def main():
                 "dy": dy,
                 "background": "black" if bg == 0 else "sky",
                 "underwater": underwater,
+                "pick": list(pick),
                 **({"erase": boxes} if boxes else {}),
                 "grid": [
                     [cell(k) if k and (cache[k] or k in extra_at) else None for k in line]

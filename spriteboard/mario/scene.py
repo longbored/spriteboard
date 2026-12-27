@@ -8,12 +8,13 @@ from ..scene import GROUND_Y, WIDER, H, Scene, W
 from . import cast as cast_mod
 from . import floating, paint, tide
 from .climbing import FenceHero, NetHero
-from .common import HERO_W, art_height
+from .common import FEET, HERO_W, art_height
 from .director import Director
 from .donuts import DonutLifts
 from .games import tuning
 from .hero import Hero
 from .playlist import Playlist
+from .scene_sets import stretches_of
 from .theme import THEME_FILE, Theme
 
 CLOCK_RISE = 12.0  # px/s as the clock floats up out of a stomped enemy
@@ -92,9 +93,13 @@ class MarioScene(Scene):
             for i in range(len(looks))
         ]
         star = getattr(getattr(self, "hero", None), "star", 0.0)
-        if WIDER and (stage.lo > 0) != (stage.hi < W - HERO_W):
+        stretches = stretches_of(list(stage.walk)) if stage.walk else [(stage.lo, stage.hi)]
+        outer_lo, outer_hi = stretches[0][0], stretches[-1][1]
+        if WIDER and (outer_lo > 0) != (outer_hi < W - HERO_W):
             # a wide panel has room for a pit or pipe he'd have to cross: on from the clear side
-            self.heading = 1 if stage.lo <= 0 else -1
+            self.heading = 1 if outer_lo <= 0 else -1
+        # a gap in the floor is a drop: he comes on to one stretch, and can jump to another
+        stage.lo, stage.hi = stretches[0] if self.heading > 0 else stretches[-1]
         look = random.choices(looks, weights)[0]
         own = tuning(game)
         if stage.climb:
@@ -102,9 +107,13 @@ class MarioScene(Scene):
         elif stage.fence and look.climb:
             self.hero = FenceHero(look, stage, self.heading, own)
         else:
-            self.hero = Hero(look, stage.lo, stage.hi, self.heading, own)
+            self.hero = Hero(look, stage.lo, stage.hi, self.heading, own, stretches=stretches)
         self.hero.game = game
-        self.hero.floor_end = stage.ground[1] if stage.ground[1] < W else None
+        last = stretches[-1][1]
+        end = stage.floor_end
+        if end is None and last < stage.pick_w - HERO_W:
+            end = last + FEET[1]  # the floor ends under his front foot
+        self.hero.floor_end = end if end is not None and end < W else None
         self.hero.star = star
         if stage.floating:
             self._next_rise()

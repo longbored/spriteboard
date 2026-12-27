@@ -74,14 +74,7 @@ references for settings that follow the game tuning. Don't put local or repo ove
 
 Keep per-enemy differences on the enemy (`Setting.game` and `why`, or `DIFFERS` for nonnumeric rules).
 Keep clock display policy in `clock.py`, separate from the arrival schedule in `mario/director.py`.
-The panel's size is fixed for a run (`spriteboard/scene.py`: `W`, `H`, `WIDER`, `ABOVE`). A wider panel
-keeps the 64 px scene's bottom-left and shows more map to the right. Gameplay floor is the 64 px scene's,
-continued: if that walk went across, he walks as far as this panel allows; if it stopped short, the drop
-stays. Where he can stand is `hero.stand_min`/`stand_max`, from this panel's edges and this scene's floor,
-on every size; send him with `step_to`, `aside_spot` or `far_stand`, which stay inside it. Who can come,
-and from which side, follows `stage.ground` on this panel. His walk (`lo`, `hi`) is the clear floor; a hop
-stays on that walk. A wider panel takes longer to cross, so the quiet spell and a flier's fly-in have to
-use this panel's width, not the 64 px scene's.
+The panel's size is fixed for a run (`spriteboard/scene.py`: `W`, `H`, `WIDER`, `ABOVE`). The board loads the scene set for that size (`mario.json` `levels` for 64×32, else `scenes_by_size`). If that size has no set, it crops the lower-left of a larger one. Until a larger set exists, a wider panel keeps the 64 px scene's bottom-left and shows more map to the right; the floor follows that map (`scenes.json` `floor`). Where he can stand is `hero.stand_min`/`stand_max`, from this panel's edges and the stretch he is on, on every size; send him with `step_to`, `aside_spot` or `far_stand`. `step_to` hops a gap to another stretch he can reach. Who can come, and from which side, follows `stage.ground` on this panel. His walk is the 16 px tiles of clear floor (`walk` on the scene; `lo`, `hi` the stretch he is on). A gap is a drop: he walks on the stretch he's on and jumps to another he can reach, hanging 4 px over a no-walk tile. A wider panel takes longer to cross, so the quiet spell and a flier's fly-in have to use this panel's width. Behavioral checks that should not depend on chosen scenes belong on a synthetic matrix of floors, fixtures, enemies, and sizes.
 
 ## Running it without a panel
 
@@ -99,6 +92,7 @@ use this panel's width, not the 64 px scene's.
 | After changing | Run |
 |---|---|
 | Anything | `.venv/bin/pytest`, `.venv/bin/ruff check .` and `.venv/bin/ruff format .` |
+| Floors, fixtures, enemies, panel size | The synthetic matrix in `tests/test_matrix.py`; size cases set `SPRITEBOARD_PANEL` in a child process. `check_scenes.py` and `check_sync.py` still check the loaded scenes |
 | How something moves | `tools/check_scenes.py` (nothing touches him or gets stuck) and `tools/check_sync.py` (the stomps land on the minute), with `--game` for each game it reaches |
 | Code that should play the same | `tools/golden.py record` before, `compare` after |
 | The studio's code, the same way | `tools/golden_studio.py record` before, `compare` after |

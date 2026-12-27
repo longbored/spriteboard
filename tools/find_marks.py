@@ -78,6 +78,7 @@ def find(game, rgba):
                     out.append([kind, x, y + TALL[kind]])
     if game == "SMB3":
         out += _plain_doors(flat)
+        out += _black_doors(flat)
     return sorted(out, key=lambda e: e[1:])
 
 
@@ -93,6 +94,23 @@ def _plain_doors(flat):
                 beside = [same[y : y + 32, s] for s in (x - 1, x + 16) if 0 <= s < wide]
                 if not any(side.all() for side in beside):
                     yield ["door", x, y + 32]
+
+
+def _black_doors(flat):
+    """SMB3's Giant Land doors: a 16 x 32 black box in a wall, standing on the floor."""
+    high, wide = flat.shape
+    for y in range(CELL, high - 32, CELL):
+        for x in range(CELL, wide - 15 - CELL, CELL):
+            if not (flat[y : y + 32, x : x + 16] == 1).all():
+                continue
+            beside = [flat[y : y + 32, x - 1], flat[y : y + 32, x + 16]]
+            if any((side == 1).all() or (side == 1).mean() > 0.25 for side in beside):
+                continue
+            if not (flat[y + 32, x : x + 16] == 1).all():
+                continue
+            if (flat[y - 1, x : x + 16] == 1).all():
+                continue
+            yield ["door", x, y + 32]
 
 
 def find_nets(rgba):

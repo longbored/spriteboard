@@ -10,6 +10,7 @@ from sheets import Uses, maps_pages, pages, unlocks
 
 from spriteboard.catalog import GAMES, game_of
 from spriteboard.mario.levels import LevelCatalog
+from spriteboard.scene import H, W
 from spriteboard.sheets import (
     BUILT,
     MAP_EXAMPLE,
@@ -23,6 +24,7 @@ from spriteboard.sheets import (
     sprites_dir,
 )
 from studio.tabs import areas
+from studio.tabs.scenes import current_levels
 
 KINDS = {
     "characters": "Characters",
@@ -132,22 +134,24 @@ def boxes(sid):
                 for key in ("frames", "frame", "label", "underground", "castle"):
                     if key in obj:
                         origins(obj[key], size)
-                for x, _lo, _hi, *row in obj.get("pieces", []):
-                    out.append(
-                        [
-                            x,
-                            row[0] if row and isinstance(row[0], int) else obj.get("top", 0),
-                            64,
-                            32,
-                        ]
-                    )
             for v in obj.values():
                 walk(v)
         elif isinstance(obj, list):
             for v in obj:
                 walk(v)
 
-    walk(load_theme(SPRITES_DIR / "mario.json"))
+    for obj in current_levels(load_theme(SPRITES_DIR / "mario.json")):
+        if obj.get("sheet") != sid:
+            continue
+        for x, _lo, _hi, *row in obj.get("pieces", []):
+            out.append(
+                [
+                    x,
+                    row[0] if row and isinstance(row[0], int) else obj.get("top", 0),
+                    W,
+                    H,
+                ]
+            )
     walk(load_characters(SPRITES_DIR / "characters.json"))
     return out[:MAX_BOXES]
 

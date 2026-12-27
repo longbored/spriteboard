@@ -33,6 +33,21 @@
     return out;
   }
 
+  async function waitForPanel() {
+    const scale = +$("st-scale").value || 1;
+    const w = Math.round(+$("st-cols").value) * Math.round(+$("st-chain").value);
+    const h = Math.round(+$("st-rows").value) * Math.round(+$("st-parallel").value);
+    for (let i = 0; i < 40; i++) {
+      await new Promise((ok) => setTimeout(ok, 150));
+      try {
+        const text = await (await fetch("/panel.js", { cache: "no-store" })).text();
+        const now = JSON.parse(text.replace(/^window\.PANEL = /, "").replace(/;\s*$/, ""));
+        if (now.display[0] === w && now.display[1] === h && now.scale === scale) return true;
+      } catch (e) { /* studio is restarting */ }
+    }
+    return false;
+  }
+
   async function load() {
     const out = await api("/api/settings");
     if (out.error || out.can === undefined) {
@@ -77,6 +92,7 @@
       n.replace(/^smb1_/, "")[0].toUpperCase() + n.replace(/^smb1_/, "").slice(1)])) : [el("span", { className: "small", textContent: "no characters.json" })]));
     $("st-sprites").value = b.sprites_dir;
     $("st-add-marks").checked = b.add_marks;
+    $("st-scene-sizes").checked = b.scene_sizes;
     $("st-chaos").checked = b.chaos;
     $("st-cols").value = b.cols; $("st-rows").value = b.rows;
     $("st-chain").value = b.chain_length; $("st-parallel").value = b.parallel;
@@ -160,7 +176,7 @@
       : !fits ? `: too small for pixels of ${scale} × ${scale} LEDs. That takes ${64 * scale} × ${32 * scale}.`
       : `. The scene is ${sw} × ${sh}, ${sw / 16} × ${sh / 16} blocks` + (scale > 1 ? `, each of its pixels ${scale} × ${scale} LEDs` : "") + "." +
         (resize
-          ? ` This studio is showing ${now.display[0]} × ${now.display[1]}${now.scale > 1 ? ` at ${now.scale} × ${now.scale}` : ""}: restart it after saving to see the change here.` : ""));
+          ? ` This studio is showing ${now.display[0]} × ${now.display[1]}${now.scale > 1 ? ` at ${now.scale} × ${now.scale}` : ""}: saving restarts it at the new size.` : ""));
     $("st-fit").classList.toggle("dirty", !fits);
     return resize;
   }
@@ -177,6 +193,7 @@
       timezone: $("st-tz").value.trim(), sprites_dir: $("st-sprites").value.trim(),
       games: checked("st-games"), cast: checked("st-cast"), chaos: $("st-chaos").checked,
       clock_hours: +$("st-clock-hours").value, add_marks: $("st-add-marks").checked,
+      scene_sizes: $("st-scene-sizes").checked,
       clock_max_delay: +$("st-clock-delay").value,
       dark: $("st-dark-on").checked ? [$("st-dark-from").value, $("st-dark-to").value] : [],
       gpio_mapping: $("st-gpio").value, gpio_slowdown: +$("st-slow").value, brightness: +$("st-bright").value,
@@ -193,7 +210,13 @@
     if (!out.ok) return status("st-board-status", out.error, "err");
     S = out; render("board");
     const resize = showFit();
-    status("st-board-status", (resize ? "Saved. Restart Studio for the new size. " : "Saved. ") +
+    if (resize) {
+      status("st-board-status", "Saved. Restarting Studio for the new size…", "ok");
+      if (await waitForPanel()) { location.reload(); return; }
+      status("st-board-status", "Saved. Restart Studio for the new size.", "ok");
+      return;
+    }
+    status("st-board-status", "Saved. " +
       (S.mode === "pi" ? "Restart the board service to use it." : "To update the Pi, tick “Send the board’s settings” when deploying."), "ok");
   });
 

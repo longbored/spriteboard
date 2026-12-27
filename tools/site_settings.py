@@ -250,6 +250,7 @@ def board_settings(config_path):
         **clock_options(cfg),
         "dark": cfg.get("dark") or [],
         "add_marks": bool(cfg.get("studio", {}).get("add_marks")),
+        "scene_sizes": bool(cfg.get("studio", {}).get("scene_sizes")),
         "gpio_mapping": have.get("gpio_mapping", "adafruit-hat"),
         "gpio_slowdown": have.get("gpio_slowdown", 4),
         "brightness": have.get("brightness", 60),
@@ -323,12 +324,16 @@ def save_board(config_path, new, characters=()):
         cfg["chaos"] = True
     else:
         cfg.pop("chaos", None)
-    if new.get("add_marks"):
-        cfg["studio"] = {**cfg.get("studio", {}), "add_marks": True}
-    elif "add_marks" in cfg.get("studio", {}):
-        cfg["studio"].pop("add_marks")
-        if not cfg["studio"]:
-            cfg.pop("studio")
+    studio = dict(cfg.get("studio") or {})
+    for flag in ("add_marks", "scene_sizes"):
+        if new.get(flag):
+            studio[flag] = True
+        else:
+            studio.pop(flag, None)
+    if studio:
+        cfg["studio"] = studio
+    else:
+        cfg.pop("studio", None)
     if games != list(GAMES) or "games" in cfg:  # no "games" means all of them
         cfg["games"] = games
     # the clock and the panel: written when they're there already or differ from the default

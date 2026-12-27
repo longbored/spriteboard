@@ -122,7 +122,7 @@ def test_what_is_saved_is_what_the_page_shows_next(tmp_path):
     f = tmp_path / "config.json"
     new = {**BOARD, "clock_hours": 24, "clock_max_delay": 0, "brightness": 35}
     st.save_board(f, new)
-    assert st.board_settings(f) == {**st.SIZE, "add_marks": False, **new}
+    assert st.board_settings(f) == {**st.SIZE, "add_marks": False, "scene_sizes": False, **new}
 
 
 def test_an_older_studio_keeps_the_clock_delay_and_unknown_keys(tmp_path):
@@ -137,6 +137,14 @@ def test_adding_doors_is_turned_on_and_off(tmp_path):
     st.save_board(f, {**BOARD, "add_marks": True})
     assert st.board_settings(f)["add_marks"]
     st.save_board(f, {**BOARD, "add_marks": False})
+    assert "studio" not in json.loads(f.read_text())
+
+
+def test_scene_size_outlines_are_turned_on_and_off(tmp_path):
+    f = tmp_path / "config.json"
+    st.save_board(f, {**BOARD, "scene_sizes": True})
+    assert st.board_settings(f)["scene_sizes"]
+    st.save_board(f, {**BOARD, "scene_sizes": False})
     assert "studio" not in json.loads(f.read_text())
 
 

@@ -5,7 +5,7 @@ nudge (its entry under "sheets") and a stage map's marks.
 Saved to games.json (yours, not committed: "to": "mine", the default) or the repo's
 games.example.json ("to": "repo"). Neither file is re-dumped: only the "sheets" (or a game's
 "worlds") is written, as text, so the file's comments stay. save_marks changes only the mark
-keys of the map's level entry in mario.json, as text.
+keys of the map's level entries in mario.json, as text.
 """
 
 import json
@@ -20,16 +20,21 @@ from spriteboard.mario.levels import (
     LOCAL,
     MAP_FACTS,
     MOTION_KEYS,
+    SKIES,
     SMW_SKY,
     LevelCatalog,
+    image_colors,
     image_size,
     known_marks,
 )
+from spriteboard.mario.scene_sets import piece_parts, piece_walk, size_key
 from spriteboard.mario.stage import EXITS
+from spriteboard.panel import LEAST_H, LEAST_W
+from spriteboard.scene import H, W
 from studio.tabs.files import (
     THEME,
     dump,
-    level_object,
+    level_objects,
     own_sheets,
     read,
     set_member,
@@ -121,19 +126,29 @@ def mario_levels(sheet, cat=None):
     (its level: its own, else the catalog's for the image)."""
     cat = cat or LevelCatalog()
     out = []
-    for lv in json.loads(THEME.read_text())["levels"]:
+    theme = json.loads(THEME.read_text())
+    levels = (
+        theme.get("levels") or []
+        if (W, H) == (LEAST_W, LEAST_H)
+        else (theme.get("scenes_by_size") or {}).get(size_key(W, H)) or []
+    )
+    for lv in levels:
         if lv.get("sheet") != sheet:
             continue
-        scenes = [
-            {
-                "x": x,
-                "top": row[0] if row else lv["top"],
-                "lo": lo,
-                "hi": hi,
-                "opts": sorted(row[1]) if len(row) > 1 else [],
-            }
-            for x, lo, hi, *row in lv["pieces"]
-        ]
+        scenes = []
+        for piece in lv["pieces"]:
+            x, _lo, _hi, top, opts = piece_parts(piece, lv["top"])
+            walk = piece_walk(piece, W, lv["top"])
+            scenes.append(
+                {
+                    "x": x,
+                    "top": top,
+                    "lo": walk[0],
+                    "hi": walk[-1],
+                    "walk": walk,
+                    "opts": sorted(opts),
+                }
+            )
         out.append(
             {
                 "name": lv.get("name"),
@@ -167,6 +182,7 @@ def areas_state(sheet):
         "levels": mario_levels(sheet, cat),
         "catalog": catalog_state(game, cat),
         "known": {**level_marks({}), **known_marks().get(sheet, {})},
+        "marks": sheet_marks(json.loads(THEME.read_text()), sheet),
     }
     if game == "SMW":
         info = smw.LEVELS.get(sheet, {})
@@ -177,6 +193,7 @@ def areas_state(sheet):
             "bg_y": info.get("bg_y", 0),
             "front": smw.front_layer(sheet),
         }
+    if game == "SMW" or (game in SKIES and "/stages/" in sheet and have.get("role") != "moving"):
         out["map"] = map_facts(sheet, cat)
     return out
 
@@ -184,8 +201,10 @@ def areas_state(sheet):
 def map_facts(sheet, cat=None):
     """An SMW map's {"background", "sky", "bg_shift" (or None), "bg_repeat" (true or None)} as
     the board resolves them: the catalog's entry, else its mario.json level's, else S00 on
-    SMW's blue."""
+    SMW's blue. An SMB1 or SMB3 map's {"sky"}, None till it's given one."""
     cat = cat or LevelCatalog()
+    if game_of(sheet) != "SMW":
+        return {"sky": cat.map_facts(sheet).get("sky")}
     have, old = cat.map_facts(sheet), next(iter(mario_levels(sheet, cat)), {})
     out = {
         key: have[key] if key in have else old.get(key, default)
@@ -217,6 +236,23 @@ def _fact_key(areas):
     )
 
 
+def clean_sky(sky):
+    sky = [max(0, min(255, int(c))) for c in sky]
+    if len(sky) != 3:
+        raise ValueError("a sky is three numbers")
+    return sky
+
+
+def first_sky(sheet, sky):
+    """Give a map its sky, in the repo's catalog, if it has none yet (its first scenes picked)."""
+    if LevelCatalog().map_facts(sheet).get("sky"):
+        return
+    game = game_of(sheet)
+    sheets = own_sheets(EXAMPLE, game)
+    sheets[sheet] = {**sheets.get(sheet, {}), "sky": clean_sky(sky)}
+    write(EXAMPLE, set_path(read(EXAMPLE), ["games", game, "sheets"], render_sheets(sheets)))
+
+
 def _clean(area, cat, game, size):
     """An area as the files keep it: its rect inside the image, known level and group, only the
     facts that are set (true or false; the rest inherit)."""
@@ -242,13 +278,13 @@ def _clean(area, cat, game, size):
     for key in TOGGLES:
         if isinstance(area.get(key), bool):
             out[key] = area[key]
+    if area.get("sky"):
+        out["sky"] = clean_sky(area["sky"])
     if game == "SMW":
         if area.get("background"):
             if area["background"] not in smw.backgrounds():
                 raise ValueError(f"no background {area['background']!r}")
             out["background"] = area["background"]
-        if area.get("sky"):
-            out["sky"] = [int(c) for c in area["sky"]][:3]
         if area.get("bg_shift"):
             out["bg_shift"] = [int(c) for c in area["bg_shift"]][:2]
         if area.get("bg_repeat") is True and out.get("background"):
@@ -301,20 +337,22 @@ def save_areas(req):
 
 
 def save_map(req):
+    """Save what's behind a map: {"sheet", "sky", "to"}, and SMW's "background", "bg_shift" and
+    "bg_repeat"."""
     sheet, to = req["sheet"], req.get("to", "mine")
     path = target(to)
     game = game_of(sheet)
-    if game != "SMW":
-        raise ValueError("only an SMW map has a background")
+    if game not in SKIES:
+        raise ValueError(f"{sheet!r} is no game's map")
     cat = LevelCatalog()
     if (cat.sheets.get(sheet) or {}).get("role") == "moving":
         raise ValueError("a moving part of a level has no background of its own")
     background = req.get("background") or "S00"
     if background not in smw.backgrounds():
         raise ValueError(f"no background {background!r}")
-    sky = [max(0, min(255, int(c))) for c in req["sky"]][:3]
-    if len(sky) != 3:
-        raise ValueError("a sky is three numbers")
+    sky = clean_sky(req["sky"])
+    if game != "SMW" and image_size(sheet) and tuple(sky) not in image_colors(sheet):
+        raise ValueError(f"no pixel of this map is {', '.join(map(str, sky))}: pick its open sky")
     shift = [int(c) for c in req["bg_shift"]][:2] if req.get("bg_shift") else None
     if shift and (len(shift) != 2 or shift == [0, 0]):
         shift = None
@@ -332,6 +370,8 @@ def save_map(req):
         ("bg_shift", shift),
         ("bg_repeat", repeat),
     ):
+        if game != "SMW" and key != "sky":
+            continue
         theirs = example.get(key)
         if to == "mine" and (value == theirs or (value is None and not theirs)):
             entry.pop(key, None)
@@ -524,33 +564,64 @@ def level_marks(level):
     return {key: level.get(key, []) for key in MARK_KEYS}
 
 
-def _member_text(key, value):
+def sheet_entries(theme, sheet):
+    """Every mario.json level for this map: the 64×32 set, then each scenes_by_size set."""
+    out = [lv for lv in theme.get("levels") or [] if lv.get("sheet") == sheet]
+    for levels in (theme.get("scenes_by_size") or {}).values():
+        out.extend(lv for lv in levels or [] if lv.get("sheet") == sheet)
+    return out
+
+
+def sheet_marks(theme, sheet):
+    """The marks added to this map, or None if it has no scenes in any size set. Prefer an
+    entry that already has some: a later size's new level may not have copied them yet."""
+    entries = sheet_entries(theme, sheet)
+    if not entries:
+        return None
+    for lv in entries:
+        marks = level_marks(lv)
+        if any(marks.values()):
+            return marks
+    return level_marks(entries[0])
+
+
+def _member_text(key, value, pad=12):
     """A level's member `key` as mario.json lays it out (dump: number lists on a line), its value's
-    lines indented as a level's members are (3 deep)."""
+    lines indented as that level's members are (pad spaces)."""
     body = dump({key: value}).splitlines()[1:-1]
     first = body[0].split(": ", 1)[1]
-    return "\n".join([first, *("        " + line for line in body[1:])])
+    lines = [first]
+    for line in body[1:]:
+        n = len(line) - len(line.lstrip(" "))
+        lines.append(" " * (pad + n - 4) + line.lstrip(" "))
+    return "\n".join(lines)
+
+
+def _level_pad(text, obj):
+    """How far a level object's members are indented."""
+    line = text.rfind("\n", 0, obj) + 1
+    return obj - line + 4
 
 
 def save_marks(req):
-    """Save a map's marks (clean_marks), {"sheet", "marks": {...}}: only the keys that differ. A map
-    with no level entry in mario.json has none to keep them with: pick its scenes first (Scenes
-    tab)."""
+    """Save a map's marks (clean_marks), {"sheet", "marks": {...}}: only the keys that differ. Written
+    to every size set that has this map. A map with no level entry in mario.json has none to keep
+    them with: pick its scenes first (Scenes tab)."""
     sheet = req["sheet"]
     text = THEME.read_text()
-    obj = level_object(text, sheet)
-    if obj is None:
+    if not level_objects(text, sheet):
         raise ValueError(
             "this map has no scenes yet: pick some for it in the Scenes tab, then its marks can be saved"
         )
-    level = next(lv for lv in json.loads(text)["levels"] if lv.get("sheet") == sheet)
+    theme = json.loads(text)
     new = clean_marks(req["marks"])
-    old = level_marks(level)
-    changed = [k for k in MARK_KEYS if k in new and new[k] != old[k]]
+    entries = sheet_entries(theme, sheet)
+    changed = [k for k in MARK_KEYS if k in new and any(lv.get(k, []) != new[k] for lv in entries)]
     for key in changed:
-        text = set_member(text, obj, key, _member_text(key, new[key]) if new[key] else None)
-        obj = level_object(text, sheet)
+        for obj in reversed(level_objects(text, sheet)):
+            value = _member_text(key, new[key], _level_pad(text, obj)) if new[key] else None
+            text = set_member(text, obj, key, value)
     if changed:
         write(THEME, text)
-    after = next(lv for lv in json.loads(text)["levels"] if lv.get("sheet") == sheet)
-    return {"ok": True, "marks": level_marks(after), "changed": changed}
+    theme = json.loads(text)
+    return {"ok": True, "marks": sheet_marks(theme, sheet), "changed": changed}

@@ -28,8 +28,9 @@ MAP_FACTS = ("background", "sky", "bg_shift", "bg_repeat")
 # The Spriters Resource's gray round the rooms of an SMB3 map: there's no map there
 FILLER = (52, 52, 52)
 
-# SMW's blue, for a map that says no sky
+# each game's usual blue, for a map that says no sky
 SMW_SKY = [0, 96, 184]
+SKIES = {"SMB1": [92, 148, 252], "SMB3": [181, 235, 242], "SMW": SMW_SKY}
 
 
 def known_marks():
@@ -197,8 +198,9 @@ class LevelCatalog:
         if sheet not in self._redrawn:
             size, now = (self.sheets.get(sheet) or {}).get("size"), self.size_of(sheet)
             other_size = bool(size and now) and tuple(size) != tuple(now)
-            # (an SMB1 map's rooms don't all show the sky the level names; an SMW map has none)
-            sky = level.get("sky") if level.get("game") == "SMB3" and now else None
+            # (an SMB1 map's rooms don't all show the map's sky; an SMW map has none)
+            smb3 = level.get("game") == "SMB3" and now
+            sky = self.map_facts(sheet).get("sky") if smb3 else None
             self._redrawn[sheet] = other_size or (sky and tuple(sky) not in image_colors(sheet))
             if self._redrawn[sheet]:
                 log.warning("%s: another drawing of this map than its scenes are from", sheet)
@@ -230,8 +232,8 @@ class LevelCatalog:
                     break
             else:
                 out[key] = None
-        if level.get("game") == "SMW" and out["sky"] is None:
-            out["sky"] = list(SMW_SKY)
+        if out["sky"] is None:
+            out["sky"] = list(SKIES[level.get("game", "SMB1")])
         return out
 
     def map_facts(self, sheet):

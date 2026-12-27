@@ -3,7 +3,7 @@
 // (areas.js) and the Scenes tab.
 "use strict";
 window.mapMarks = (() => {
-  const GROUND = 25, W = 64, FLOOR_NEAR = 4, RIDER = 16;      // (stage.py: a scene's floor row, its width, how near a foot must be; a Grinder's clearance)
+  const W = (window.PANEL && window.PANEL.w) || 64, H = (window.PANEL && window.PANEL.h) || 32, GROUND = H - 7, FLOOR_NEAR = 4, RIDER = 16;      // (stage.py: a scene's floor row, its width, how near a foot must be; a Grinder's clearance)
   const NET_DOOR = 48;
   const EXITS = { door: ["Door", 16, 32], boss_door: ["Boss door", 32, 48], ghost_door: ["Ghost house door", 32, 48], pipe: ["Pipe", 32, 32], boss_pipe: ["Boss's pipe", 32, 32] };   // name, size
   const KINDS = ["nets", "net_doors", "lines", "exits"];      // (in the order they're drawn)
@@ -23,14 +23,18 @@ window.mapMarks = (() => {
   }
 
   // whether a net is all there is in a scene: he climbs it, and swings its doors (climbing.py)
-  const fills = (m, s) => m[0] <= s.x && m[1] >= s.x + W - 1 && m[2] - m[3] <= s.top && m[2] >= s.top + 31;
+  const fills = (m, s) => m[0] <= s.x && m[1] >= s.x + W - 1 && m[2] - m[3] <= s.top && m[2] >= s.top + H - 1;
 
   // whether a scene {x, top, lo, hi} uses one, as stage.py has it. nets: all the map's
   function usedIn(kind, m, s, nets) {
     if (kind === "exits") {
       const [e, x, y] = m, w = EXITS[e][1], at = x - s.x, mid = at + w / 2;
       if (Math.abs(s.top + GROUND - y) > FLOOR_NEAR) return false;
-      return e === "boss_pipe" ? mid >= 0 && mid <= W : at >= 0 && at <= W - w && mid - 8 >= s.lo - 8 && mid - 8 <= s.hi + 8;
+      if (e === "boss_pipe") return mid >= 0 && mid <= W;
+      if (!(at >= 0 && at <= W - w)) return false;
+      const stand = mid - 8;
+      if (s.walk) return s.walk.some((t) => stand >= t - 8 && stand <= t + 8);
+      return stand >= s.lo - 8 && stand <= s.hi + 8;
     }
     if (kind === "net_doors") {
       const mid = m[0] + NET_DOOR / 2 - s.x, feet = s.top + GROUND - m[1] - 34;

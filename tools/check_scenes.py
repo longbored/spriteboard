@@ -74,7 +74,13 @@ def _enemy_run(li, pi, kind, flags):
     sc.director.send(kind)
     tries = 0
     walk = max(sc.hero.tune.WALK_SPEED, 0.1)
-    wait = max(90, round((sc.hero.stand_max - sc.hero.stand_min) / walk * 30) + 20)
+    stands = sc.hero.stand_stretches()
+    span = (
+        max(s[1] for s in stands) - min(s[0] for s in stands)
+        if stands
+        else sc.hero.stand_max - sc.hero.stand_min
+    )
+    wait = max(90, round(span / walk * 30) + 40)
     while sc.enemy is None and tries < wait:
         t += 1 / 30
         tries += 1
