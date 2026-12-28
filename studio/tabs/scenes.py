@@ -245,11 +245,11 @@ def save(req):
     # wading in an underwater level is still one of its scenes, with the surface in view
     was_wet = i is not None and levels[i].get("underwater")
     sunk = [w == "underwater" or (w == "wading" and bool(was_wet)) for w in water]
-    # ...and one its area on the map puts under water needn't say so
+    # ...and one its area on the map puts under water needn't say so; one in an area that's dry
+    # must, as the area's goes over the level's
     cat = LevelCatalog()
     by_area = [
-        bool((cat.area_at(sheet, x, foot_top(t, H)) or {}).get("underwater"))
-        for x, _lo, _hi, t in pieces
+        (cat.area_at(sheet, x, foot_top(t, H)) or {}).get("underwater") for x, _lo, _hi, t in pieces
     ]
     if not pieces:
         if i is not None:
@@ -268,8 +268,8 @@ def save(req):
         pieces, opts_in, water, sunk, by_area, ice, teal, tiles, strict=False
     ):
         opts = {}
-        if sk and not all(sunk) and not said:
-            opts["underwater"] = True  # the level isn't, this scene is
+        if sk and not said and (said is False or not all(sunk)):
+            opts["underwater"] = True  # the level (or its area) isn't, this scene is
         elif w == "none" and said:
             opts["underwater"] = False  # its area is, this scene isn't
         if w == "wading":

@@ -261,6 +261,21 @@ def test_a_scene_can_be_dry_in_an_area_under_water(repo):
     assert "underwater" not in level and piece[-1] == {"underwater": False}
 
 
+@pytest.mark.parametrize("count", [1, 2])
+def test_a_scene_can_be_under_water_in_a_dry_area(repo, monkeypatch, count):
+    sheet = "smb3/stages/3-9"
+    dry = [{"rect": [0, 0, 4000, 4000], "underwater": False}]
+    monkeypatch.setattr(LevelCatalog, "areas", lambda self, _sheet: dry)
+    pieces = [[64 * n, 0, 48, 100, {"water": "underwater"}] for n in range(count)]
+    scenes.save({"game": "SMB3", "sheet": sheet, "sky": [0, 0, 0], "pieces": pieces})
+    level = next(
+        lv for lv in json.loads(scenes.THEME.read_text())["levels"] if lv["sheet"] == sheet
+    )
+    for piece in level["pieces"]:
+        opts = piece[-1] if isinstance(piece[-1], dict) else {}
+        assert LevelCatalog().facts(level, piece[0], level["top"], opts)["underwater"]
+
+
 def test_the_page_knows_which_maps_are_under_water():
     cat = LevelCatalog()
 
