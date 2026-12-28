@@ -14,7 +14,7 @@ from spriteboard.scene import W
 
 
 def stage(**facts):
-    return Stage("a level", 0, 0, 0, W - 16, image=None, sky=(0, 0, 0), pick_w=W, **facts)
+    return Stage("a level", 0, 0, 0, W - 16, image=None, sky=(0, 0, 0), **facts)
 
 
 def scene_of(st):
@@ -100,7 +100,6 @@ def test_full_floor_enemies_need_floor_across():
     open_floor = scene_of(stage())
     short = stage()
     short.hi = 20
-    short.pick_w = W
     assert LilSparky.available(open_floor)
     assert MegaMole.available(open_floor)
     assert not LilSparky.available(scene_of(short))

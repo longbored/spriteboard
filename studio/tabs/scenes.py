@@ -20,6 +20,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -29,7 +30,7 @@ import smw
 import stages
 
 from spriteboard.mario.levels import SMW_SKY, LevelCatalog, known_marks
-from spriteboard.mario.scene_sets import from_foot, size_key, tiles_of, with_walk
+from spriteboard.mario.scene_sets import foot_top, from_foot, size_key, tiles_of, with_walk
 from spriteboard.panel import LEAST_H, LEAST_W
 from spriteboard.scene import H, W
 from spriteboard.sheets import find_sheet, open_sheet
@@ -38,6 +39,8 @@ from studio.tabs.files import ROOT, SPRITES, THEME, dump
 
 PAGE = ROOT / "studio" / "web" / "scenes.html"
 PORT = 8765
+CONFIG = ROOT / "config.json"  # the studio's --config, once it runs
+BUILDING = threading.Lock()  # one build at a time
 
 GAMES = ("SMB1", "SMB3", "SMW")
 DEFAULT_ENEMIES = {
@@ -73,13 +76,31 @@ def current_levels(theme, write=False):
     return sets.get(key) or []
 
 
+def map_water(cat, sheet, lid):
+    """Where a map is under water, for a new scene's: {"group": whether its level is in the water
+    group, "areas": [[rect, true / false / null, whether the area itself says so], ...]}."""
+    level = {"sheet": sheet, **({"level": lid} if lid else {})}
+    group = cat.group_id(level) == "water"
+    return {
+        "group": group,
+        "areas": [
+            [
+                a["rect"],
+                a.get("underwater", cat.group_id(level, None, a) == "water" or None),
+                "underwater" in a,
+            ]
+            for a in cat.areas(sheet)
+        ],
+    }
+
+
 def state():
     theme = json.loads(THEME.read_text())
     out = {
         "games": {},
         "characters": {},
         "panel": {"w": W, "h": H},
-        "scene_sizes": bool(site_settings.board_settings(ROOT / "config.json").get("scene_sizes")),
+        "scene_sizes": bool(site_settings.board_settings(CONFIG).get("scene_sizes")),
     }
     chars = json.loads((SPRITES / "characters.json").read_text())
     cat = LevelCatalog()
@@ -99,6 +120,7 @@ def state():
                 "sky": cat.map_facts(sheet).get("sky"),
                 "marks": {**areas.level_marks({}), **known.get(sheet, {})},
                 "added": areas.sheet_marks(theme, sheet) or areas.level_marks({}),
+                "water": map_water(cat, sheet, level_of.get(sheet)),
             }
             # its maps are foreground only: a background and sky go behind
             if game == "SMW":
@@ -223,6 +245,12 @@ def save(req):
     # wading in an underwater level is still one of its scenes, with the surface in view
     was_wet = i is not None and levels[i].get("underwater")
     sunk = [w == "underwater" or (w == "wading" and bool(was_wet)) for w in water]
+    # ...and one its area on the map puts under water needn't say so; one in an area that's dry
+    # must, as the area's goes over the level's
+    cat = LevelCatalog()
+    by_area = [
+        (cat.area_at(sheet, x, foot_top(t, H)) or {}).get("underwater") for x, _lo, _hi, t in pieces
+    ]
     if not pieces:
         if i is not None:
             del levels[i]
@@ -232,16 +260,18 @@ def save(req):
     tops = [p[3] for p in pieces]
     top = max(set(tops), key=tops.count)
     rows = []
-    part = LevelCatalog().moving_part(sheet) if game == "SMW" else None
+    part = cat.moving_part(sheet) if game == "SMW" else None
     front = smw.front_layer(sheet) if game == "SMW" else None
     floating = bool(i is not None and levels[i].get("floating"))
     all_ice = all(v is True for v in ice)
-    for p, o, w, sk, v, tl, walk in zip(
-        pieces, opts_in, water, sunk, ice, teal, tiles, strict=False
+    for p, o, w, sk, said, v, tl, walk in zip(
+        pieces, opts_in, water, sunk, by_area, ice, teal, tiles, strict=False
     ):
         opts = {}
-        if any(sunk) and not all(sunk) and sk:
-            opts["underwater"] = True  # the level isn't, this scene is
+        if sk and not said and (said is False or not all(sunk)):
+            opts["underwater"] = True  # the level (or its area) isn't, this scene is
+        elif w == "none" and said:
+            opts["underwater"] = False  # its area is, this scene isn't
         if w == "wading":
             opts["surface"] = max(1, min(int(o.get("surface", 8)), max(1, H - 8)))
         elif w == "waterfall":
@@ -312,7 +342,7 @@ def save(req):
         areas.first_sky(sheet, req["sky"])
     level["top"] = top
     level["pieces"] = rows
-    if all(sunk):
+    if all(sunk) and (was_wet or not all(by_area)):
         level["underwater"] = True
     else:
         level.pop("underwater", None)
@@ -337,13 +367,14 @@ MOCK = False  # the studio's --mock-commands: Build scenes says what it would ru
 def build():
     if MOCK:
         return {"ok": True, "output": "(not run: the studio was started with --mock-commands)"}
-    run = subprocess.run(
-        [sys.executable, str(ROOT / "tools" / "build_scenes.py")],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=600,
-    )
+    with BUILDING:
+        run = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "build_scenes.py")],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=600,
+        )
     return {"ok": run.returncode == 0, "output": (run.stdout + run.stderr)[-4000:]}
 
 

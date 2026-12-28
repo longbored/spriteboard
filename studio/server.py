@@ -56,8 +56,11 @@ def panel_changed(config_path):
 
 
 def restart_studio():
-    """Replace this process so it reads the new panel size. Size is fixed at import."""
-    time.sleep(0.25)
+    """Replace this process so it reads the new panel size. Size is fixed at import. Not till a
+    deploy or a scene build is done; and no other starts meanwhile."""
+    Handler.settings.running.acquire()
+    scenes.BUILDING.acquire()
+    time.sleep(0.25)  # (for the last answer to get out)
     os.environ.pop(panel.VAR, None)
     os.execv(sys.executable, [sys.executable, *sys.argv])
 
@@ -93,6 +96,7 @@ class Handler(SimpleHTTPRequestHandler):
     impact = Impact()
     settings = SettingsPage(site_settings)
     restart_on_resize = False
+    restarting = False  # restart_studio is on its way, or waiting for a deploy or build
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(PAGE_DIR), **kw)
@@ -177,7 +181,15 @@ class Handler(SimpleHTTPRequestHandler):
         """The scene's size, and the display's, for the pages that draw them: a script, run
         before theirs."""
         w, h = panel.current()
-        says = json.dumps({"w": W, "h": H, "display": [w, h], "scale": panel.scale()})
+        says = json.dumps(
+            {
+                "w": W,
+                "h": H,
+                "display": [w, h],
+                "scale": panel.scale(),
+                "restarting": Handler.restarting,
+            }
+        )
         return self._send(f"window.PANEL = {says};\n".encode(), "text/javascript")
 
     def _sprites(self, q):
@@ -247,6 +259,7 @@ class Handler(SimpleHTTPRequestHandler):
                 and Handler.restart_on_resize
                 and panel_changed(self.settings.config_path)
             ):
+                Handler.restarting = True
                 threading.Thread(target=restart_studio, daemon=True).start()
             return
         if path.startswith("/scenes/"):
@@ -388,6 +401,7 @@ def main(about=__doc__):
     Handler.settings = SettingsPage(site_settings, args.config, args.env, mock=args.mock_commands)
     Handler.restart_on_resize = True
     scenes.MOCK = args.mock_commands
+    scenes.CONFIG = args.config
     if Handler.board.lacking:
         log.warning("%s: the Sheets tab says which file is which", Handler.board.lacking)
     server = Server((args.host, args.port), Handler)

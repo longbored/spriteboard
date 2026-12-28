@@ -172,6 +172,21 @@ def test_a_line_moves_and_goes(marked):
     assert "lines" not in save_with(name, {"lines": []})
 
 
+def test_a_track_is_saved_a_line_long_and_read_back(repo):
+    name = "SMW #6 Wendy's Castle (1/3)"
+    before = scenes.THEME.read_text()
+    track = [[740, 340], [780, 340, 1], [780, 367, 1], [840, 367]]
+    assert save_with(name, {"lines": [track]})["lines"] == [track]
+    text = scenes.THEME.read_text()
+    assert "[780, 340, 1]" in text
+    level = level_named(name)
+    assert areas.save_marks({"sheet": level["sheet"], "marks": marks_of(level)})["changed"] == []
+    scenes.save(as_the_page_sends_it(level))
+    assert scenes.THEME.read_text() == text, "the Scenes tab leaves it be"
+    save_with(name, {"lines": []})
+    assert scenes.THEME.read_text() == before
+
+
 def test_removing_every_mark_leaves_the_key_out(marked):
     name = "SMW #1 Iggy's Castle (1/2)"
     level = save_with(name, {key: [] for key in areas.MARK_KEYS})
@@ -232,20 +247,20 @@ def test_marks_are_written_to_every_size_set_that_has_the_map(repo):
     sheet = "smb3/stages/1-1"
     before = json.loads(scenes.THEME.read_text())
     assert any(lv.get("sheet") == sheet for lv in before["levels"])
-    assert any(lv.get("sheet") == sheet for lv in before["scenes_by_size"]["128x128"])
+    assert any(lv.get("sheet") == sheet for lv in before["scenes_by_size"]["64x64"])
     areas.save_marks({"sheet": sheet, "marks": {"exits": [["door", 100, 200]]}})
     after = json.loads(scenes.THEME.read_text())
-    for levels in (after["levels"], after["scenes_by_size"]["128x128"]):
+    for levels in (after["levels"], after["scenes_by_size"]["64x64"]):
         level = next(lv for lv in levels if lv.get("sheet") == sheet)
         assert level["exits"] == [["door", 100, 200]]
 
 
-def test_a_larger_panel_can_mark_a_map_whose_scenes_are_only_64(repo):
-    # Size is read at import, so the 128 studio is its own process. 4-6 has 64 scenes only.
+def test_a_larger_panel_can_mark_a_map_whose_scenes_are_only_64x32(repo):
+    # Size is read at import, so the 64x64 studio is its own process. 4-6's 64x64 scenes are taken out.
     root = scenes.THEME.parents[2]
     env = {
         **os.environ,
-        "SPRITEBOARD_PANEL": "128x128",
+        "SPRITEBOARD_PANEL": "64x64",
         "PYTHONPATH": os.pathsep.join([str(root), str(root / "tools")]),
     }
     script = """
@@ -253,8 +268,8 @@ import json
 from studio.tabs import areas, scenes
 sheet = "smb3/stages/4-6"
 theme = json.loads(scenes.THEME.read_text())
-theme["scenes_by_size"]["128x128"] = [
-    lv for lv in theme["scenes_by_size"]["128x128"] if lv.get("sheet") != sheet
+theme["scenes_by_size"]["64x64"] = [
+    lv for lv in theme["scenes_by_size"]["64x64"] if lv.get("sheet") != sheet
 ]
 scenes.THEME.write_text(json.dumps(theme, indent=4) + "\\n")
 state = areas.areas_state(sheet)
@@ -267,9 +282,9 @@ theme = json.loads(scenes.THEME.read_text())
 level = next(lv for lv in theme["levels"] if lv["sheet"] == sheet)
 assert level["exits"] == [["pipe", 608, 352]]
 scenes.save({"game": "SMB3", "sheet": sheet, "sky": [179, 243, 204],
-             "pieces": [[656, 0, 112, 392]]})
+             "pieces": [[656, 0, 48, 392]]})
 theme = json.loads(scenes.THEME.read_text())
-added = next(lv for lv in theme["scenes_by_size"]["128x128"] if lv["sheet"] == sheet)
+added = next(lv for lv in theme["scenes_by_size"]["64x64"] if lv["sheet"] == sheet)
 assert added["exits"] == [["pipe", 608, 352]]
 """
     subprocess.run([sys.executable, "-c", script], cwd=root, env=env, check=True)

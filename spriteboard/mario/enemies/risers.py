@@ -7,7 +7,7 @@ from ...scene import GROUND_Y, W
 from .. import dice
 from ..common import HERO_W, KICK_GAP, SAFE_GAP, frames, slowed
 from ..settings import PANEL, Frames, Setting
-from .base import SKIP, Enemy, own_tune
+from .base import SKIP, Enemy, own_tune, spots_a_way_off, step_to_a_spot
 
 HIT_FRAME = 4  # frames each of a Koopaling's hit frames shows (SMWDisX CODE_03CE2F)
 WRENCH_LIFT = 2  # px of the wrench cell's bottom above the ground (its art sits 4 px up)
@@ -107,14 +107,16 @@ class RockyWrench(RisesUp):
             return None
         scene.director.pending = None
         hx = hero.x
-        spots = [
-            x
-            for x in (hx - random.uniform(26, 38), hx + random.uniform(26, 38))
-            if 0 <= x <= W - 16 and scene.stage.ground[0] <= x + 8 <= scene.stage.ground[1]
-        ]
+        x0, x1 = scene.stage.ground
+
+        def spots_from(at):
+            # 26 to 38 px from him, left edge to left edge
+            return [x for x in spots_a_way_off(at, 16, 10, 22) if x0 <= x + 8 <= x1]
+
+        spots = spots_from(hx)
         # mid-panel, no hatch far enough off: he steps to a side first
         if not spots:
-            scene.director.step_aside(kind, hero.aside_spot())
+            step_to_a_spot(scene, kind, lambda at: bool(spots_from(at)))
             return None
         x = random.choice(spots)
         return cls(

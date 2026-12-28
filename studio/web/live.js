@@ -31,9 +31,16 @@
 
   // --- drawing ----------------------------------------------------------------------
 
+  const TEXT_H = 196;            // px the readout takes, at its 8 rows
+  let size = localStorage.getItem("liveSize") || "text";   // "text", "panel", or px to an LED
   function fit() {
-    const room = canvas.parentElement.clientWidth - 28;
-    scale = Math.max(4, Math.min(24, Math.floor(room / W)));
+    // as big as shows whole, with the buttons under it, and the readout too with "text"; or as big
+    // as was picked, if that's no wider than there's room for. What's left at the sides is black
+    const wrap = canvas.parentElement, body = wrap.closest(".work-body");
+    const across = wrap.clientWidth - 28;
+    const down = Math.min(body.clientHeight, window.innerHeight) - 32 - 28 - (wrap.nextElementSibling.offsetHeight + 24)
+      - (size === "text" ? TEXT_H : 0);
+    scale = Math.max(4, Math.min(+size || Math.min(24, Math.floor(down / H)), Math.floor(across / W)));
     canvas.width = W * scale; canvas.height = H * scale;
     mask = makeMask();
     if (lastFrame) draw(lastFrame);
@@ -387,6 +394,9 @@
   $("play").onclick = () => setPlaying(!playing);
   $("step").onclick = stepOne;
   $("speed").onchange = (e) => { speed = +e.target.value; queue = []; };
+  $("size").value = size;
+  if (!$("size").value) $("size").value = size = "text";
+  $("size").onchange = (e) => { size = e.target.value; localStorage.setItem("liveSize", size); fit(); };
   $("look").onchange = (e) => { look = e.target.value; mask = makeMask(); if (lastFrame) draw(lastFrame); };
   $("prev").onclick = () => control({ action: "next_scene", by: -1 });
   $("next").onclick = () => control({ action: "next_scene", by: 1 });

@@ -26,7 +26,7 @@ from ..common import (
     slowed,
 )
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import arrive_a_way_off, own_tune
+from .base import SKIP, arrive_a_way_off, on_floor, own_tune
 from .walkers import Walker
 
 
@@ -283,6 +283,10 @@ class Koopa(Shelled):
     @property
     def jump_over_top(self):
         return DISCO_OVER if self.state == "disco" else None
+
+    def _turn_back(self, direction):
+        super()._turn_back(direction)
+        self.disco_v = abs(self.disco_v) * direction
 
     def stomp(self):
         if self.state != "disco":  # (it only bounces him off)
@@ -604,7 +608,9 @@ class MechaKoopa(Galoomba):
         self.still = True
 
     def act(self, dt):
-        if self.dropping and self.lift <= 0:
+        # down, unless there's a gap under it: it falls on
+        over = on_floor(self.floor, self.x + self.frames["walk"][0].w / 2)
+        if self.dropping and self.lift <= 0 and over:
             self.lift, self.dropping, self.vy, self.still = 0.0, False, 0.0, False
 
     @classmethod
@@ -619,22 +625,55 @@ class MechaKoopa(Galoomba):
             scene.director.step_aside(kind, hero.aside_spot())
             return None
         scene.director.pending = None
-        x = random.choice(spots)
-        e = cls(
-            kind,
-            frames,
-            faces_left,
-            x,
-            1 if hx > x else -1,
-            behavior,
-            tune=own_tune(scene, frames),
-        )
+        return cls._dropped(scene, kind, frames, faces_left, behavior, random.choice(spots))
+
+    @classmethod
+    def _dropped(cls, scene, kind, frames, faces_left, behavior, x):
+        d = 1 if scene.hero.x > x else -1
+        e = cls(kind, frames, faces_left, x, d, behavior, tune=own_tune(scene, frames))
         e.lift, e.dropping, e.vy = float(GROUND_Y), True, 0.0
         return e
 
+    def _fall_time(self):
+        """Seconds till it's down, dropped from where it is."""
+        t, lift, vy, dt = 0.0, self.lift, 0.0, 1 / 60
+        while lift > 0:
+            vy = self.fall(vy, dt)
+            lift += vy * dt
+            t += dt
+        return t
+
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        return cls.arrive(scene, kind, frames, faces_left, behavior)
+        # Down as near him as leaves it a short walk to where he takes off for it, on the minute.
+        hero = scene.hero
+        if hero.state != "idle":
+            return None
+        hx, w = hero.x, frames["walk"][0].w
+        here = scene.stage.floor_under(hx + 8)
+        spots = [
+            float(x)
+            for x in range(0, int(W - w) + 1, 2)
+            if edge_gap(hx, x, w) >= 4 and on_floor(here, x + w / 2)
+        ]
+        if not spots:
+            # no room either side of him: he steps over first
+            if left <= 0:
+                return SKIP
+            hero.step_to(hero.aside_spot())
+            return None
+        speed = cls.setting_in(frames, own_tune(scene, frames), "speed")
+        h = frames["walk"][0].h
+        reach = hero.takeoff_gap(h, w, speed)
+        far = [x for x in spots if edge_gap(hx, x, w) >= reach + 4]
+        x = (
+            min(far, key=lambda x: edge_gap(hx, x, w))
+            if far
+            else max(spots, key=lambda x: edge_gap(hx, x, w))
+        )
+        e = cls._dropped(scene, kind, frames, faces_left, behavior, x)
+        walk = max(edge_gap(hx, x, w) - reach, 0.0) / max(speed, 0.1)
+        return e if left <= e._fall_time() + walk + hero.contact_time(h) else None
 
 
 # A Bob-omb (SMW): stomped, its fuse is lit (its stun timer, as in the game) and goes on

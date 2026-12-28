@@ -43,20 +43,18 @@ The plain clock shown without sheets always updates immediately.
 
 The whole display can be 64, 96 or 128 LEDs wide and 32, 64, 96 or 128 tall, as one panel or several.
 
-The games are built of 16×16 blocks. A scene is picked at the panel's scene size, with the floor at the bottom. Until a size has its own scenes, a smaller panel uses the lower-left of a larger set, and a 64×32 set still shows more of the map on a bigger display:
+The games are built of 16×16 blocks. A scene is 64 across and 32 to 64 tall, with the floor at the bottom. 64×32 and 64×64 have their own sets of scenes. On a bigger display, the scene is in the middle with black round it; with `scale` at 2 it's drawn twice as big:
 
-| Display | Blocks | With `scale` at 2 |
+| Display | Scene | With `scale` at 2 |
 |---|---|---|
-| 64×32 | 4×2, the scene as picked | |
-| 64×64 | 4×4 | |
-| 96×96 | 6×6 | |
-| 128×64 | 8×4 | 4×2, twice as big |
-| 128×128 | 8×8 | 4×4, twice as big |
+| 64×32 | 64×32 (4×2 blocks) | |
+| 64×64 | 64×64 (4×4 blocks) | |
+| 96×96 | 64×64, black round it | |
+| 128×64 | 64×64, black either side | 64×32, filling it |
+| 128×128 | 64×64, black round it | 64×64, filling it |
 
 To try one without saving it: `.venv/bin/python studio.py --panel 64x64`, or `--panel 128x64@2` for scale 2. `main.py` and
 `demo.py` take it too.
-
-On a wide one, he and the enemies can walk through a wall or pipe out there ([ROADMAP.md](ROADMAP.md#bigger-displays-later)).
 
 ## The Pi: `.env`
 

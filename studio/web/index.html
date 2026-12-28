@@ -110,7 +110,7 @@
             <span class="small">The maps' doors, pipes, nets and lines are known already. Tick this to add others in the Sheets tab, for maps of your own.</span></div>
           <div class="st-field"><label for="st-scene-sizes">Scene size outlines</label>
             <span class="st-controls"><input id="st-scene-sizes" type="checkbox"></span>
-            <span class="small">While picking a larger scene, show the smaller sizes as outlines from its lower-left corner.</span></div>
+            <span class="small">While picking a 64 × 64 scene, outline the 64 × 32 at its foot.</span></div>
         </fieldset>
         <fieldset><legend>Panel</legend>
           <div class="st-field"><label for="st-cols">One panel's size</label>
@@ -125,7 +125,7 @@
             <span class="small">The driver's pixel mapper, if the panels aren't in a plain row: U-mapper for a chain folded back under itself (two 64 × 32 make a 64 × 64), V-mapper for one stacked down, Rotate:90 for a display turned on its side.</span></div>
           <div class="st-field"><label for="st-scale">LEDs per pixel</label>
             <span class="st-controls"><select id="st-scale"><option value="1">1</option><option value="2">2 × 2</option></select></span>
-            <span class="small">At 1, a bigger display shows more of the level: more blocks to the right, and above. At 2 × 2 everything's twice as big instead; that takes a display at least 128 × 64.</span></div>
+            <span class="small">A scene is 64 × 32, or up to 64 × 64 on a taller display. At 2 × 2 it's drawn twice as big, which fills a 128 × 64 or 128 × 128 display. At 1 the rest of a bigger display is black.</span></div>
           <p class="small" id="st-fit"></p>
           <div class="st-field"><label for="st-gpio">GPIO mapping</label>
             <select id="st-gpio"></select>
@@ -214,6 +214,14 @@
               <option value="led" selected>LEDs</option>
               <option value="grid">Pixels, gaps</option>
               <option value="pixel">Pixels</option>
+            </select>
+          </label>
+          <label>Size
+            <select id="size" title="How big the display is drawn: to fit the window, or this many of the screen's pixels to an LED">
+              <option value="text" selected>Fit, with text</option>
+              <option value="panel">Fit display</option>
+              <option value="4">×4</option><option value="6">×6</option><option value="8">×8</option>
+              <option value="10">×10</option><option value="12">×12</option><option value="16">×16</option>
             </select>
           </label>
         </div>

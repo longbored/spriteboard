@@ -7,7 +7,7 @@ from ..clock import seconds_until
 from ..scene import GROUND_Y, W, clamp
 from . import floating
 from .common import art_height
-from .director import CATCH, CLIMB_CLEAR, MOVE_ON_CLEAR, hold_for, quiet_for
+from .director import CATCH, CLIMB_CLEAR, MOVE_ON_CLEAR, SYNC_HOLD, SYNC_QUIET
 
 # s to black and back, leaving by a door or pipe (SMW: 15 steps, one every 2 frames)
 FADE_TIME = 0.5
@@ -20,7 +20,7 @@ def update(scene, dt, now):
     scene.on_piece += dt
     _update_rise(scene, dt)
     change = scene._read_time(now)
-    syncing = scene.auto and scene.to_change < quiet_for(scene) and scene.director.synced != change
+    syncing = scene.auto and scene.to_change < SYNC_QUIET and scene.director.synced != change
     time_up = up_for(scene, scene.piece_seconds)
     leaving = time_up and not scene.hero.donuts.out
     _tell_hero(scene, syncing, leaving)
@@ -49,6 +49,7 @@ def keep_up(scene, e):
     """Tell an enemy whether it's in the water and on ice, where it is now, and where the floor
     ends."""
     e.floor = scene.stage.floor_under(e.x + e.frame.w / 2)
+    e.floors = scene.stage.floors()
     e.belt = scene.hero.belt
     e.shallow = scene.hero.wading
     row = scene.water_row
@@ -94,9 +95,7 @@ def act_on(scene, event, now):
     if event == "stomp":
         _stomped(scene, now)
     elif event == "star":
-        scene.hero.star = max(
-            3.0, min(scene.tune.STAR_TIME, scene.to_change - quiet_for(scene) - 1)
-        )
+        scene.hero.star = max(3.0, min(scene.tune.STAR_TIME, scene.to_change - SYNC_QUIET - 1))
         scene.enemy = None
         scene.director.try_later()
     elif event == "starkill":
@@ -133,7 +132,7 @@ def _tell_hero(scene, syncing, leaving):
     # a Para-Beetle ridden up to the panel's top: on off it to the next scene; else he hops off
     hero.ride_off = up_for(scene, scene.piece_seconds * RIDE_OFF)
     hero.hold = scene.auto and (
-        (syncing and scene.to_change < hold_for(scene))
+        (syncing and scene.to_change < SYNC_HOLD)
         or (e is not None and e.sync_at is not None and not e.popped)
     )
     hero.donuts.quiet = _donut_quiet(scene, syncing, leaving)
@@ -144,7 +143,7 @@ def _tell_hero(scene, syncing, leaving):
         and e is None
         and not (leaving or scene.walking_off or scene.director.pending)
         and hero.star <= 0
-        and scene.to_change > quiet_for(scene) + CLIMB_CLEAR
+        and scene.to_change > SYNC_QUIET + CLIMB_CLEAR
     )
 
 
@@ -267,7 +266,7 @@ def _donut_quiet(scene, syncing, leaving):
         and scene.director.pending is None
         and scene.hero.star <= 0
         and scene.director.timer > cut
-        and scene.to_change > quiet_for(scene) + cut
+        and scene.to_change > SYNC_QUIET + cut
         and scene.hero.state in ("idle", "walk")
     )
 

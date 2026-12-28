@@ -1,4 +1,4 @@
-"""Which scenes a run uses: a set for this panel's size, a lower-left crop of a larger set, or
+"""Which scenes a run uses: a set for this panel's size, the lower rows of a taller set, or
 the 64x32 levels. Walk is the 16 px tiles he may stand on."""
 
 from ..panel import LEAST_H, LEAST_W
@@ -47,36 +47,34 @@ def from_foot(sc):
     return out
 
 
-def levels_for(data, w, h):
-    """(levels, (pick_w, pick_h), cropped). cropped: the set is larger than this panel; its own
-    (w, h), which its built scenes are kept by, else None."""
-    sets = stored_sets(data)
-    key = size_key(w, h)
-    if sets.get(key):
-        return sets[key], (w, h), None
-    bigger = []
-    for key, levels in sets.items():
-        pw, ph = parse_key(key)
-        if levels and pw >= w and ph >= h:
-            bigger.append((pw * ph, pw, ph, levels))
-    if bigger:
-        _, pw, ph, levels = min(bigger)
-        return [crop_level(lv, pw, ph, w, h) for lv in levels], (w, h), (pw, ph)
-    return data.get("levels") or [], (LEAST_W, LEAST_H), None
+def levels_for(data, h):
+    """(levels, pick_h, larger) for a scene h px tall. larger: the height of the taller set they're
+    cropped from, which its built scenes are kept by, else None."""
+    sets = {
+        ph: levels
+        for (pw, ph), levels in ((parse_key(k), v) for k, v in stored_sets(data).items())
+        if pw == LEAST_W and levels
+    }
+    if h in sets:
+        return sets[h], h, None
+    taller = min((ph for ph in sets if ph > h), default=None)
+    if taller:
+        return [crop_level(lv, taller, h) for lv in sets[taller]], h, taller
+    return data.get("levels") or [], LEAST_H, None
 
 
-def crop_level(level, pick_w, pick_h, w, h):
-    """The same level with each piece's lower-left w x h, walk, ice and surface cropped."""
-    top_cut = pick_h - h
+def crop_level(level, pick_h, h):
+    """The same level with each piece's lower h rows; what's placed by the panel's rows moves up
+    with them."""
+    cut = pick_h - h
     out = dict(level)
     if "top" in out:
-        out["top"] = out["top"] + top_cut
+        out["top"] = out["top"] + cut
     if out.get("surface") is not None:
-        out["surface"] = out["surface"] - top_cut
-    pieces = []
-    for piece in level.get("pieces") or []:
-        pieces.append(crop_piece(piece, level.get("top", 0), pick_w, pick_h, w, h))
-    out["pieces"] = pieces
+        out["surface"] = out["surface"] - cut
+    out["pieces"] = [
+        crop_piece(piece, level.get("top", 0), pick_h, h) for piece in level.get("pieces") or []
+    ]
     return out
 
 
@@ -155,30 +153,15 @@ def with_walk(opts, tiles):
     return opts
 
 
-def crop_piece(piece, level_top, pick_w, pick_h, w, h):
-    x, _lo, _hi, top, opts = piece_parts(piece, level_top)
-    top_cut = pick_h - h
-    tiles = [t for t in piece_walk(piece, pick_w, level_top) if t <= walk_hi(w)]
-    if not tiles:
-        tiles = tiles_of(0, walk_hi(w), w)
-    lo, hi = tiles[0], tiles[-1]
-    opts = with_walk(opts, tiles)
+def crop_piece(piece, level_top, pick_h, h):
+    """The piece's lower h rows."""
+    x, lo, hi, top, opts = piece_parts(piece, level_top)
+    cut = pick_h - h
     if opts.get("surface") is not None:
-        opts["surface"] = opts["surface"] - top_cut
+        opts["surface"] = opts["surface"] - cut
     if opts.get("props"):
-        opts["props"] = [[name, px, py - top_cut] for name, px, py in opts["props"]]
-    ice = opts.get("ice")
-    if ice and ice is not True:
-        clipped = []
-        for a, b in ice:
-            a, b = max(0, a), min(w, b)
-            if a < b:
-                clipped.append([a, b])
-        opts["ice"] = clipped or None
-        if opts["ice"] is None:
-            opts.pop("ice")
-    top = top + top_cut
-    return [x, lo, hi, top, opts] if opts else [x, lo, hi, top]
+        opts["props"] = [[name, px, py - cut] for name, px, py in opts["props"]]
+    return [x, lo, hi, top + cut, opts] if opts else [x, lo, hi, top + cut]
 
 
 def all_levels(data):

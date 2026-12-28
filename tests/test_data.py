@@ -88,11 +88,9 @@ def test_every_scene_has_the_rows_over_it():
     """(for a taller panel: its grid starts "above" rows over its "top")"""
     for s in SCENES["scenes"]:
         where = s["level"], s["x"], s["top"]
-        assert 0 <= s["above"] <= min(96, s["top"]), where
+        assert 0 <= s["above"] <= min(64 - s["pick"][1], s["top"]), where
         assert 0 <= s["dy"] - s["above"] < 16, where
         assert len(s["grid"]) == -(-(s["dy"] + s["pick"][1]) // 16), where
-        clear, ends = s["floor"]  # how far the 64 px scene's floor goes on to the right
-        assert 0 <= clear <= (64 if ends is None else ends) <= 64, where
 
 
 def test_every_character_has_its_sheet_and_a_standing_frame():

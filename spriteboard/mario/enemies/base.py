@@ -9,13 +9,17 @@ import random
 
 from PIL import ImageOps
 
-from ...scene import GROUND_Y, WIDER, H, W
+from ...scene import GROUND_Y, H, W
 from ..common import (
     HOLD_OUT,
     HOLD_TURNING,
     HOLD_UP,
     KICK_GAP,
     KICK_REACH,
+    SLOWDOWN,
+    STAND_MAX,
+    STAND_MIN,
+    UP_SLOWDOWN,
     air_time,
     art_height,
     edge_gap,
@@ -34,6 +38,14 @@ SHOT_FRAME = frames(16 / 3)
 BOOM_FRAME = frames(2)  # a Bob-omb's explosion, per frame (SMW: its stars move every 2 frames)
 BOOM_TIME = frames(64)
 PUFF_FRAME = frames(8)  # a spin jump's puff of smoke (SMW: 8)
+
+# The floor's sides are solid to what falls past them: it's kept to the gap (all but SIDE_IN px, as
+# the games' own checks let it into a wall), moved clear at SIDE_PUSH px/s at least, and turned
+# back by a side it runs into. A shell between two of them rattles: the panel slows things across
+# more than down, so from there on it goes across at the rate it falls.
+SIDE_IN = 2
+SIDE_PUSH = 40.0
+RATTLE = UP_SLOWDOWN / SLOWDOWN
 
 BELT_GAP = 3  # px off him what's lying on a conveyor belt stops
 
@@ -199,6 +211,8 @@ class Enemy:
     hover = None
     # the stretch of the panel with floor (the scene keeps it up to date)
     floor = (-math.inf, math.inf)
+    floors = ()  # ...and every stretch of it, where there are gaps
+    rattles = False  # falling between two sides of the floor, it's hit one
     shake = 0  # px down everything on the panel is, but the clock (a Thwomp landing)
     carried = 0.0  # px that moved it this frame, lying on it
     belt = 0.0  # px/s the floor moves (negative: left), where it's a conveyor belt
@@ -270,12 +284,15 @@ class Enemy:
         elif not left and hero.x > near_right:
             left = True
         x0, x1 = scene.stage.ground
+        if x0 > -math.inf and x1 < math.inf:
+            # his stretch has a drop either side: whichever side of the panel has floor
+            floors = scene.stage.floors()
+            x0, x1 = floors[0][0], floors[-1][1]
+            near_left, near_right = STAND_MIN + 24, STAND_MAX - 24
         if cls.ON_FOOT and (x0 > -math.inf) != (x1 < math.inf):
             left = x1 < math.inf
             if (hero.x < near_left) if left else (hero.x > near_right):
-                # (a belt carries him back as he gets there)
-                more = 8.0 if WIDER and scene.stage.belt else 0.0
-                scene.director.step_aside(kind, near_left + more if left else near_right - more)
+                scene.director.step_aside(kind, near_left if left else near_right)
                 return None
         scene.director.pending = None
         x, d = (-16, 1) if left else (W, -1)
@@ -335,7 +352,7 @@ class Enemy:
             {
                 "walk": self.tune.ENEMY_SPEED,
                 "rebuilt": self.tune.ENEMY_SPEED,
-                "slide": self.tune.SHELL_SPEED,
+                "slide": self.tune.SHELL_SPEED * (RATTLE if self.rattles else 1),
                 "item": self.tune.ITEM_SPEED,
             }.get(self.state, 0.0)
             * self.pace
@@ -541,6 +558,7 @@ class Enemy:
         if self.dropping:
             self.vy = self.fall(self.vy, dt)
             self.lift += self.vy * dt
+            self._off_the_sides(dt)
         for sh in self.shots:
             sh[0] += sh[2] * self.spec["shot"]["speed"] * dt
             sh[3] += dt
@@ -569,6 +587,28 @@ class Enemy:
 
     def mind_the_edge(self):
         """At the edge of the floor: over it, or back (walkers.Walker). Most don't walk."""
+
+    def _off_the_sides(self, dt):
+        """Falling past the floor: its sides are solid."""
+        w = self.frame.w
+        mid = self.x + w / 2
+        if self.lift >= 0 or any(x0 < mid < x1 for x0, x1 in self.floors):
+            return
+        lo = max((x1 for _, x1 in self.floors if x1 <= mid), default=-math.inf) - SIDE_IN
+        hi = min((x0 for x0, _ in self.floors if x0 >= mid), default=math.inf) - w + SIDE_IN
+        if lo > hi:  # wider than the gap
+            lo = hi = (lo + hi) / 2
+        if lo <= self.x <= hi:
+            return
+        inward, push = (1 if self.x < lo else -1), max(SIDE_PUSH, abs(self.v)) * dt
+        self.x = min(self.x + push, lo) if inward > 0 else max(self.x - push, hi)
+        if self.v * inward < 0:
+            self._turn_back(inward)
+            self.rattles = True
+
+    def _turn_back(self, direction):
+        """Sent the other way by a wall."""
+        self.dir = direction
 
     def _throw(self):
         w = self.frames["walk"][0].w

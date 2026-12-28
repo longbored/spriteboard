@@ -13,7 +13,7 @@ tilesets come from different emulator palettes: SMB1 lists the sheet's cells; SM
 sheet with an FFT over which pixels match their right and lower neighbors; SMW (tools/smw.py)
 looks tiles up exactly (SMWTiles).
 
-A scene is picked as 64x32, but every scene is built with up to 96 rows above "top" for a taller
+A scene is 64x32 or 64x64, and a 64x32 one is built with up to 32 rows above "top" for a taller
 panel (fewer at the top of the map, of an SMB1 map's 240 px band or under an SMB3 map's gray: over
 that is another room).
 Everything about the scene (background, underwater, which colors stand for which) is told from
@@ -36,6 +36,7 @@ from PIL import Image
 from spriteboard.mario import levels as maps
 from spriteboard.mario.levels import FILLER, LevelCatalog, is_water, moving_offset, tide_limits
 from spriteboard.mario.scene_sets import foot_top
+from spriteboard.panel import MOST_H
 from spriteboard.sheets import (
     BUILT,
     find_sheet,
@@ -50,21 +51,18 @@ from spriteboard.sheets import (
 HERE = Path(__file__).resolve().parent.parent
 SPRITES = HERE / "spriteboard" / "sprites"
 W, H = 64, 32  # a scene as it's picked
-ABOVE = 96  # rows built over it, for a taller panel
-WIDE = W + 64  # width built, for a wider panel
-CELL = (WIDE, ABOVE + H)  # a background's window in SMW_ATLAS
+ABOVE = 32  # rows built over it, for a taller panel
+CELL = (W, ABOVE + H)  # a background's window in SMW_ATLAS
 PICK = (W, H)
 
 
 def use_pick(w, h):
-    """Build this set at its own size. A 64x32 pick still keeps 64 px more to the right and 96
-    rows over it; a larger pick is the window itself."""
-    global W, H, ABOVE, WIDE, CELL, PICK
+    """Build this set at its own size: 64 rows in all, those over a shorter pick for a taller panel."""
+    global W, H, ABOVE, CELL, PICK
     W, H = int(w), int(h)
     PICK = (W, H)
-    ABOVE = 0 if H >= 128 else 128 - H
-    WIDE = W if W >= 128 else W + (128 - W)
-    CELL = (WIDE, ABOVE + H)
+    ABOVE = max(MOST_H - H, 0)
+    CELL = (W, ABOVE + H)
 
 
 ACROSS = 8  # windows to a row
@@ -110,32 +108,6 @@ def rows_above(top, band=0):
     return min(ABOVE, top - band)
 
 
-def floor_on(a, x, top, lo, hi, nothing):
-    """How a scene's floor goes on right of its 64 px (a: the map's colors; nothing: the sky's):
-    [px that look like the floor he walks on, with nothing new standing on it; px till it ends
-    (a drop), or None if it doesn't]."""
-    floor, body = a[top + 25 : top + H], a[top + 9 : top + 25]
-    walked = range(x + lo + 2, min(x + hi + 14, a.shape[1]))
-    floors, bodies = {floor[:, c].tobytes() for c in walked}, {body[:, c].tobytes() for c in walked}
-    empty = np.isin(floor, nothing)
-    clear, gone = [], []
-    for c in range(x + W, x + WIDE):
-        if c >= a.shape[1]:
-            clear.append(False)
-            gone.append(True)
-            continue
-        gone.append(empty[:, c].sum() >= 5)
-        free = body[:, c].tobytes() in bodies or np.isin(body[:, c], nothing).all()
-        clear.append(not gone[-1] and free and floor[:, c].tobytes() in floors)
-    # a pixel or two unlike is a seam or a blade of grass; half of 8 is something
-    n = WIDE - W
-    stop = next(
-        (i for i in range(n) if clear[i : i + 8].count(False) * 2 >= len(clear[i : i + 8])), n
-    )
-    ends = next((i for i in range(n - 7) if all(gone[i : i + 8])), None)
-    return [stop if ends is None else min(stop, ends), ends]
-
-
 def water_from(m_img, level, row, top, above, gy0, sky):
     """The first map tile row over a scene to draw as it is: gy0, but over one on the sea's
     bottom (under water, no sky in its own 32 rows) the first under the surface. Rows over that
@@ -160,7 +132,7 @@ def erased(level, x, top):
     return [
         [x0 - x, y0 - top, x1 - x, y1 - top]
         for x0, y0, x1, y1 in level.get("erase", [])
-        if x0 < x + WIDE and x1 >= x and y0 < top + H and y1 >= top
+        if x0 < x + W and x1 >= x and y0 < top + H and y1 >= top
     ]
 
 
@@ -596,13 +568,13 @@ class SMWTiles:
 
 
 def spot_of(n):
-    return [n % ACROSS * WIDE, n // ACROSS * (ABOVE + H)]
+    return [n % ACROSS * W, n // ACROSS * (ABOVE + H)]
 
 
 def build_smw(theme):
     """SMW scenes: each one's stage window as a grid of sheet tiles (SMWTiles; the rest cut into
     SMW_EXTRA), and its background window(s) in SMW_ATLAS (a CELL each: the scene's own 64x32 at its
-    bottom left, and what's right of it and over it)."""
+    foot, and what's over it)."""
     bgs, cells, scenes, sheets, found = smw.backgrounds(), [], [], {}, {}
     tiles = np.asarray(open_sheet(smw.TILES).convert("RGB"))
     lookup, looked, extra = SMWTiles(), {}, {}
@@ -633,7 +605,7 @@ def build_smw(theme):
         panel = smw.panel(sheet(bg["sheet"]), bg, frame)
         out = Image.new("RGBA", CELL)
         for oy in range(-((by - ABOVE) % h), ABOVE + H, h):
-            for ox in range(-bx, WIDE, w):
+            for ox in range(-bx, W, w):
                 out.paste(panel, (ox, oy))
         a = np.array(out)
         a[np.all(a[..., :3] == smw.PLACEHOLDER, axis=2)] = (*fill, 255)
@@ -669,7 +641,7 @@ def build_smw(theme):
             grid = []
             for ty in range(gy0, top + H, 16):
                 line = []
-                for tx in range(gx0, min(x + WIDE, st.shape[1] - 16), 16):
+                for tx in range(gx0, min(x + W, st.shape[1] - 16), 16):
                     t = st[ty : ty + 16, tx : tx + 16]
                     if (t == -1).all():
                         line.append(None)
@@ -733,14 +705,14 @@ def build_smw(theme):
                 extra[k] = (len(extra), st_rgba[ty : ty + 16, tx : tx + 16])
             return [16 * extra[k][0], 0, {"sheet": SMW_EXTRA}]
 
-        for (x, lo, hi, *row), (gx0, gy0, grid) in zip(level["pieces"], grids, strict=False):
+        for (x, _lo, _hi, *row), (gx0, gy0, grid) in zip(level["pieces"], grids, strict=False):
             top = row[0] if row else level["top"]
             if level["sheet"] not in found:
                 found[level["sheet"]] = smw.find_tiles(np.asarray(stage), tiles)
             anims = [
                 [ax - x, ay - top, name]
                 for ax, ay, name in found[level["sheet"]]
-                if ax - x < WIDE
+                if ax - x < W
                 and ay - top < H
                 and ax - x + smw.TILE_ANIMS[name][0][2] > 0
                 and ay - top + smw.TILE_ANIMS[name][0][3] > -rows_above(top)
@@ -800,7 +772,6 @@ def build_smw(theme):
                     "top": top,
                     "above": rows_above(top),
                     "cell": list(CELL),
-                    "floor": floor_on(st, x, top, lo, hi, [-1]),
                     "tileset": main,
                     "dx": x - gx0,
                     "dy": top - gy0,
@@ -832,9 +803,9 @@ def build_smw(theme):
                 band = band_of(front["id"], top)
                 if band is not None:
                     refs = []
-                    for c in range(0, band.width, WIDE):
+                    for c in range(0, band.width, W):
                         refs.append(spot_of(len(cells)))
-                        cells.append(band.crop((c, 0, c + WIDE, ABOVE + H)))
+                        cells.append(band.crop((c, 0, c + W, ABOVE + H)))
                     scenes[-1].update(drift=refs, drift_speed=-smw.FISH_DRIFT)
                     if front["adds"]:
                         scenes[-1]["drift_adds"] = True
@@ -842,7 +813,7 @@ def build_smw(theme):
                 scenes[-1].update(anims=anims, fg_fps=smw.TILE_FPS)
     if cells:
         rows = (len(cells) + ACROSS - 1) // ACROSS
-        atlas = Image.new("RGBA", (ACROSS * WIDE, rows * (ABOVE + H)))
+        atlas = Image.new("RGBA", (ACROSS * W, rows * (ABOVE + H)))
         for i, im in enumerate(cells):
             atlas.paste(im, tuple(spot_of(i)))
         save(atlas, SMW_ATLAS, optimize=True)
@@ -909,7 +880,7 @@ def lacks(level):
 def kept(old, levels, building):
     """The scenes built before (old) of the levels that can't be built now. If their game is being
     built, the sheets made here are made again without their tiles: a scene that shows one in its
-    own 64x32 goes, and one that has it only over or right of that loses the tile."""
+    own rows goes, and one that has it only over them loses the tile."""
     games = {lv["name"]: lv.get("game", "SMB1") for lv in levels}
     redone = {games[name] for name in building}
     still = []
@@ -1008,7 +979,7 @@ def main():
             return whole, m_img
 
         drawn = {}  # by sky: the map's own, or an area's
-        for x, lo, hi, *row in level["pieces"]:
+        for x, _lo, _hi, *row in level["pieces"]:
             color = tuple(piece_facts(level, x, row)["sky"])
             if color not in drawn:
                 drawn[color] = under(color)
@@ -1039,7 +1010,7 @@ def main():
             grid = []
             for over, ty in ((ty < first, max(ty, first)) for ty in range(gy0, top + H, 16)):
                 line = []
-                across = range(gx0, min(x + WIDE, wide), 16)
+                across = range(gx0, min(x + W, wide), 16)
                 row_of = [codes(whole[ty : ty + 16, tx : tx + 16]) for tx in across]
                 if over:
                     plain = [mt for mt in row_of if (mt == mt[0, 0]).all()]
@@ -1067,9 +1038,6 @@ def main():
                 if wet is not None
                 else (sky != pack(WATER) and bool((window == pack(WATER)).sum() > W * H // 4))
             )
-            floor = floor_on(
-                codes(m_img[:, :wide]), x, top, lo, hi, [sky] if bg == sky else [sky, 0]
-            )
             tiles.append(
                 (
                     (
@@ -1082,7 +1050,6 @@ def main():
                         top - gy0,
                         bg,
                         underwater,
-                        floor,
                         PICK,
                     ),
                     erased(level, x, top),
@@ -1186,7 +1153,7 @@ def main():
         return [x, y, extra] if extra else [x, y]
 
     scenes = []
-    for (game_name, name, x, top, above, dx, dy, bg, underwater, floor, pick), boxes, grid in tiles:
+    for (game_name, name, x, top, above, dx, dy, bg, underwater, pick), boxes, grid in tiles:
         scenes.append(
             {
                 "level": name,
@@ -1194,7 +1161,6 @@ def main():
                 "x": x,
                 "top": top,
                 "above": above,
-                "floor": floor,
                 "dx": dx,
                 "dy": dy,
                 "background": "black" if bg == 0 else "sky",

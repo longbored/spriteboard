@@ -1,10 +1,7 @@
 """The board as it runs: the minute, what a stomp does to the clock, and moving on. Its scenes
 here are two bare floors, and who's in them is a plain block, only for its size."""
 
-import os
 import random
-import subprocess
-import sys
 from datetime import datetime, timedelta
 
 import pytest
@@ -58,40 +55,6 @@ def test_he_stomps_one_as_the_minute_changes(board):
         was = board.shown.minute
     assert len(turned) == 5
     assert all(s < 0.5 for s in turned)  # by a stomp, well before the fallback
-
-
-def test_a_wide_panel_waits_for_the_minutes_enemy():
-    """The panel size is fixed at import, so this run is its own process. A late send still
-    stomps on the minute, because he walks to meet it; on 64 px he waits and jumps."""
-    script = """
-import random
-from datetime import datetime, timedelta
-import spriteboard.mario.scene as scenes
-from blank import blank_theme
-
-late, turned = [], []
-for seed, wet in ((1, False), (4, False), (7, False), (1, True), (4, True)):
-    random.seed(seed)
-    theme = blank_theme({"a": 1}, underwater=wet)
-    scenes.Theme = lambda *a, **k: theme
-    board = scenes.MarioScene([])
-    board.hero.x, board.hero.state, board.hero.timer = 24.0, "idle", 2.0
-    start = datetime(2026, 1, 1, 12, 0, 5)
-    was = None
-    for n in range(1, round(4 * 60 / 0.05) + 1):
-        now = start + timedelta(seconds=n * 0.05)
-        board._update_cast(0.05, now)
-        enemy = board.enemy
-        if enemy is not None and enemy.sync_at and enemy.late:
-            late.append((seed, wet, now.strftime("%H:%M:%S")))
-        if was is not None and board.shown.minute != was:
-            turned.append(now.second + now.microsecond / 1e6)
-        was = board.shown.minute
-assert not late, late
-assert len(turned) == 20 and all(s < 0.5 for s in turned), turned
-"""
-    env = {**os.environ, "SPRITEBOARD_PANEL": "128x32", "PYTHONPATH": os.pathsep.join(sys.path)}
-    subprocess.run([sys.executable, "-c", script], check=True, env=env)
 
 
 @pytest.mark.parametrize("delay", [0, 2, 6])

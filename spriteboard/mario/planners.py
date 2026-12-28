@@ -256,13 +256,17 @@ def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16, floor=(-math.inf, mat
     lands = [x0 + d * length * i for i in range(n + 1)]
     if any(-w < x < W and not floor[0] <= x + w / 2 <= floor[1] for x in lands[1:-1]):
         return None  # a bounce in the middle would come down over a drop
+    # an end over a drop in view goes on down out of sight (or starts from there, up)
+    below = (math.sqrt(1 + (H - GROUND_Y + h + 1) / height) - 1) / 2 * dur
+    before, after = (below if -w < x < W else 0.0 for x in (lands[0], lands[-1]))
 
     def path(t):
-        i = min(int(t / dur), n - 1)
-        f = min(t / dur - i, 1.0)
+        t -= before
+        i = min(max(int(t / dur), 0), n - 1)
+        f = t / dur - i
         return x0 + d * length * (i + f), height * 4 * f * (1 - f)
 
-    end = _check(path, h, hx, t_max=n * dur + 0.1, w=w, hh=hh)
+    end = _check(path, h, hx, t_max=before + n * dur + after + 0.1, w=w, hh=hh)
     return (path, end, d) if end else None
 
 

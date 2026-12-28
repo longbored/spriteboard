@@ -7,12 +7,11 @@ and returns a WxH RGB image; `now` is the (possibly simulated) local time the cl
 from . import font, panel
 from .clock import DEFAULT_HOURS, DEFAULT_MAX_DELAY
 
-# The scene's size, as the panel has room for: from the 64x32 it's picked by to 128x128. A
-# bigger one shows more to the right and above; the ground is the same 7 rows at its foot.
+# The scene's size, as the panel has room for: 64 across, and 32 to 64 down. A taller one shows
+# more above; the ground is the same 7 rows at its foot.
 W, H = panel.fit(*panel.current(), panel.scale())
-WIDER = W - panel.LEAST_W  # columns more than the 64 a scene is picked by
-ABOVE = H - panel.LEAST_H  # rows more than the 32 a scene is picked by
-REACH = min(ABOVE, 32)  # of which he can jump up into: what he's to land on is no higher
+ABOVE = H - panel.LEAST_H  # rows more than the least, 32
+REACH = ABOVE  # rows of those he can jump up into: all of them
 GROUND_Y = H - 7  # first ground row; sprites stand on the one above
 CLOCK_COLOR = (255, 236, 190)
 
