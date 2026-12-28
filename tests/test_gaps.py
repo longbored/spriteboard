@@ -7,9 +7,10 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
+from spriteboard.mario.enemies.bros import Bro
 from spriteboard.mario.enemies.shells import Shelled
 from spriteboard.mario.enemies.troopas import HoppingTroopa
-from spriteboard.mario.enemies.walkers import Walker
+from spriteboard.mario.enemies.walkers import Ninji, Walker
 from spriteboard.mario.games import tuning
 from spriteboard.mario.hero import Hero
 from spriteboard.mario.stage import Stage
@@ -127,3 +128,67 @@ def test_it_comes_in_by_the_side_with_floor_wherever_he_is():
     for _ in range(20):
         assert Walker.arrive(scene, "one", frames, True, "walk").dir == 1
     assert not told
+
+
+@pytest.mark.parametrize(
+    "stretch, way, then", [((0, 16), "go_for", "walk"), ((0, 48), "dodge", "pace")]
+)
+def test_he_goes_for_a_bro_that_leaves_him_no_room(stretch, way, then):
+    one = hero(stretch)
+    one.lo, one.hi = stretch
+    one.x = float(one.stand_max)
+    bro = Bro("bro", {"walk": [BLOCK]}, True, -8.0, 1, "boomerang_bro", tune=tuning("SMB3"))
+    bro.hero, bro.stand = one, 2.0
+    assert bro.response(one) == way
+    bro.x = bro.stand
+    bro.act(DT)
+    assert bro.state == then
+
+
+def spiny(x, direction=1):
+    one = enemy(Walker, x)
+    one.dir, one.spec = direction, {**one.spec, "spiky": True}
+    mid = x + 8
+    one.floor = next(f for f in FLOORS if f[0] <= mid <= f[1])
+    return one
+
+
+def test_he_hops_a_gap_and_lets_a_spiny_walk_into_it():
+    one, foe = hero((0, 16), (48, 48)), spiny(-11.0)
+    one.x, foe.floors, foe.floor = 20.0, [(-math.inf, 32), (48, math.inf)], (-math.inf, 32)
+    for _ in range(30 * 8):
+        one.update(DT, foe, False)
+        step(foe)
+        clear = one.x >= foe.x + 16 or foe.lift < -16
+        assert clear, "it touched him"
+        if foe.dropping:
+            break
+    assert foe.dropping and one.x >= 44
+
+
+def test_he_stays_put_for_a_spiny_that_falls_short_of_him():
+    one, foe = hero((0, 0), (32, 48)), spiny(-10.0)
+    one.lo, one.hi, one.x = 32, 48, 44.0
+    while not foe.dropping:
+        one.update(DT, foe, False)
+        assert one.x == 44 and not one.airborne
+        step(foe)
+
+
+@pytest.mark.parametrize("heading, ground", [(1, (-math.inf, 48)), (-1, (16, math.inf))])
+def test_a_ninji_fits_on_three_tiles_of_floor(heading, ground):
+    lo = 0 if heading > 0 else 16
+    one = hero((lo, lo + 32))
+    one.dir, one.state = heading, "enter"
+    scene = SimpleNamespace(
+        hero=one,
+        tune=tuning("SMW"),
+        stage=SimpleNamespace(ground=ground),
+        director=SimpleNamespace(pending="ninji", try_later=lambda: None),
+    )
+    for _ in range(20):
+        foe = Ninji.arrive(scene, "ninji", {"walk": [BLOCK], "_spec": {}}, True, "ninji")
+        assert foe is not None
+        assert max(ground[0], 0) <= foe.x <= min(ground[1], 64) - 16
+        assert one.stand_min <= one.enter_to <= one.stand_max
+        assert abs(one.enter_to - foe.x) - 16 >= 18 - 1e-6

@@ -19,6 +19,8 @@ and compromises, including ones that aren't settings.
 
 - The board aims to avoid harmful contact. It plans paths for things flying by and checks for a way out before a throw.
   [Chaos mode](SETTINGS.md#the-board-configjson) can still produce accidental touches.
+- A Hammer, Boomerang or Fire Bro that leaves him no room to back off throws nothing: he goes for it as it comes in.
+- A Spiny he can't stomp, with a gap ahead of it: he hops over the gap first if he has to, and lets it walk in.
 - A Grinder or Fuzzy on a track that climbs, drops or turns is tried against him before it comes: he stands under it, ducks,
   hops it or (a Grinder) spins off it, stepping over first to where that works. With no way past, it doesn't come.
 - Only what swims comes under water, and only there.

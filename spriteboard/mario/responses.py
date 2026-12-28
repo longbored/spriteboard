@@ -32,6 +32,7 @@ from .tracks import BOUNCE_EXTRA
 
 HURDLE_H = 30  # how high (plus CLEARANCE) the hero jumps to clear one
 CARRY_TIME = 4.0  # s at least a shell must have before it wakes for him to pick it up
+FALL_CLEAR = 8  # px back from a gap he stands to let something walk into it
 BLAST_CLEAR = 3  # px more he keeps out of a lit Bob-omb's blast than its reach
 
 # How each way (Responses.<way>) reads in the studio's replay; a missing one reads as its
@@ -553,8 +554,11 @@ class Responses:
     def clear_spiny(self, dt, spiny):
         """A Spiny, with no spin jump (SMB3): as it comes in, he hops clean over it, taking
         the lowest hop that's clear of it now (drifting over it if he must, as a run
-        does); until then, or if none is, he lets it by (dodge.py)."""
+        does); until then, or if none is, he lets it by (dodge.py). Where it'd walk off into a
+        gap, he gets over the gap first and lets it."""
         h = self.hero
+        if self._let_it_fall(spiny):
+            return None
         threats = spiny.threats()
         if first_hit(lambda t: (h.x, 0.0, art_height(h.look.stand)), threats) == math.inf:
             return self.dodge(dt, spiny)
@@ -572,6 +576,22 @@ class Responses:
             f"it: a Spiny can't be landed on without a spin jump, so he hops clean over it",
             ("tune", "JUMP_GRAVITY"),
         )
+
+    def _let_it_fall(self, walker):
+        """If it's coming at him and there's a drop ahead of it, hop over that, out of its way.
+        Whether he's off."""
+        h, at, d = self.hero, walker.falls_at, walker.dir
+        if at is None or h.airborne or (h.x - walker.x) * d <= 0:
+            return False
+        if h.stretch_at(walker.x + walker.frame.w / 2) != (h.lo, h.hi):
+            return False  # it falls before it gets to him
+        beyond = [s for s in h.reachable() if (s[0] - h.lo) * d > 0]
+        if not beyond:
+            return False
+        lo, hi = h.stretch_stand(*min(beyond, key=lambda s: abs(s[0] - h.lo)))
+        h.step_to(min(lo + FALL_CLEAR, hi) if d > 0 else max(hi - FALL_CLEAR, lo))
+        h.note("It'll walk off into the gap: he hops over that, and lets it")
+        return True
 
     def go_for(self, dt, walking):
         """Something on foot: let it come in a way, head for it, and jump on it from SAFE_GAP."""

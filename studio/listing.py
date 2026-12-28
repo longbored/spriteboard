@@ -6,6 +6,7 @@ import re
 import stages  # tools/stages.py
 
 from spriteboard.mario.levels import LevelCatalog
+from spriteboard.mario.scene_sets import all_levels
 from studio.tabs import areas
 
 GAMES = ("SMB1", "SMB3", "SMW")
@@ -46,9 +47,8 @@ def map_order(scene, games, theme):
         worlds = stages.world_names(game, cat)
         for n, (sheet, _folder, _title) in enumerate(stages.stages_in_order(game, level_of, cat)):
             stage_at[sheet] = (n, worlds.get(level_of.get(sheet), "Other maps"), sheet)
-    sheet_of = {
-        (lv.get("game", "SMB1"), lv.get("name", "")): lv.get("sheet")
-        for lv in theme.get("levels", [])
+    sheet_of = {  # of every size's scenes: a map may have some at one size only
+        (lv.get("game", "SMB1"), lv.get("name", "")): lv.get("sheet") for lv in all_levels(theme)
     }
     places = [
         stage_at.get(sheet_of.get((lv.game, lv.name)), (len(stage_at), "Other maps", None))

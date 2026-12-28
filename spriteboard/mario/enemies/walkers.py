@@ -25,9 +25,14 @@ MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: upper pair, lower pair
 
 
 class OnFoot(Body):
-    """Keeps walking on at its speed for as long as the dodge looks ahead."""
+    """Keeps walking on at its speed for as long as the dodge looks ahead, or till it falls (its
+    left edge at `drop`)."""
+
+    drop = None
 
     def box(self, t=0.0):
+        if self.drop is not None and (self.x + self.vx * t - self.drop) * self.vx > 0:
+            return None
         return self.x + self.vx * t, self.lift, self.w, self.h
 
 
@@ -79,7 +84,17 @@ class Walker(Enemy):
     keep_away = SAFE_GAP
 
     def threats(self):
-        return [OnFoot(self.x, self.lift, self.frame.w, self.height, self.v)]
+        body = OnFoot(self.x, self.lift, self.frame.w, self.height, self.v)
+        body.drop = self.falls_at
+        return [body]
+
+    @property
+    def falls_at(self):
+        """Its x as it walks off the end of the floor it's on; None if it won't."""
+        end = self.floor[1 if self.dir > 0 else 0]
+        if self.setting("edges") == "turn" or abs(end) == math.inf:
+            return None
+        return end - self.frames["walk"][0].w / 2
 
     def mind_the_edge(self):
         """Its middle over a drop: it falls (as in the game), or a red Koopa turns back."""
@@ -174,8 +189,8 @@ class Walker(Enemy):
         if frames["_spec"].get("spiky"):
             # A Spiny: he comes down off its back behind it, so it comes all the way across
             # from the far side, with him at the near edge first.
-            if x0 > -math.inf or x1 < math.inf:
-                # not with a drop at one side: the clock comes late
+            if x0 > -math.inf or x1 < math.inf or len(floors) > 1:
+                # not with a drop at one side, or on its way: the clock comes late
                 return SKIP
             edge = hero.stand_min if hx + 8 < W / 2 else hero.stand_max
             if abs(hx - edge) > 0.5:
@@ -598,15 +613,22 @@ class Ninji(Enemy):
             return None
         w = frames["walk"][0].w
         x0, x1 = scene.stage.ground
-        gap = random.uniform(*cls.setting_in(frames, own_tune(scene, frames), "gap"))
-        # on the floor, all on the panel, with room for him on the side he comes from
-        if hero.dir > 0:
-            lo, hi = max(hero.lo + HERO_W + gap, x0), min(W - w, x1 - w)
+        near, far = cls.setting_in(frames, own_tune(scene, frames), "gap")
+        # on the floor, all on the panel, with room for him on the side he comes from: on his
+        # tiles, or where that's too tight, as far over their end as he can stand
+        left, right = max(0, x0), min(W - w, x1 - w)
+        for first, last in ((hero.lo, hero.hi), (hero.stand_min, hero.stand_max)):
+            room = right - first - HERO_W if hero.dir > 0 else last - left - w
+            if room >= near:
+                break
         else:
-            lo, hi = max(0, x0), min(hero.hi - gap - w, x1 - w)
-        if lo > hi:
             scene.director.try_later()
             return None
+        gap = random.uniform(near, min(far, room))
+        if hero.dir > 0:
+            lo, hi = max(first + HERO_W + gap, left), right
+        else:
+            lo, hi = left, min(last - gap - w, right)
         x = random.uniform(lo, hi)
         if hero.state == "idle":
             hero.walk_on()  # sent in by hand: he walks on again, to find it there

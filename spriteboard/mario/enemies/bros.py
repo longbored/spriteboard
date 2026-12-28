@@ -417,6 +417,26 @@ class Bro(Thrower):
             return self.pace_dir * self.setting("pace_speed")
         return 0.0
 
+    def response(self, hero):
+        if self.steer_onto:
+            return "go_for"
+        return super().response(hero)
+
+    @property
+    def steer_onto(self):
+        """He goes for it as it comes in, if where it'd stand leaves him no room to dodge."""
+        return super().steer_onto or (
+            self.state == "enter" and self.on_screen and self.crowds_him()
+        )
+
+    def crowds_him(self):
+        """Whether he can't get keep_away px from where it'll stand, however far he backs off."""
+        h, w = self.hero, self.frame.w
+        if h is None:
+            return False
+        far = h.stand_max if self.dir > 0 else h.stand_min
+        return edge_gap(far, self.stand, w) < self.keep_away
+
     @property
     def walking(self):
         """Pacing, it walks for pace_frames, then (a Boomerang Bro) stands a moment."""
@@ -439,6 +459,8 @@ class Bro(Thrower):
                 self.next_throw -= dt
             if (self.x - self.stand) * self.dir >= 0:
                 self.state, self.timer = "pace", 0.0
+                if self.crowds_him():  # it throws nothing: he's going for it
+                    self.state, self.walked = "walk", 999.0
         elif self.state in ("pace", "walk"):
             if not self.spitting:
                 self._pace(dt)
