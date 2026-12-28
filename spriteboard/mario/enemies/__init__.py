@@ -34,7 +34,7 @@ from .passers import (
     Zigzag,
 )
 from .risers import Koopaling, RockyWrench
-from .shells import BobOmb, Galoomba, Koopa, ParaBobOmb, ParaGaloomba, Rex, Shelled
+from .shells import BobOmb, Galoomba, Koopa, MechaKoopa, ParaBobOmb, ParaGaloomba, Rex, Shelled
 from .stretch import Stretch
 from .throwers import Chuck, Magikoopa
 from .troopas import FlyingTroopa, HoppingTroopa, SweepingTroopa
@@ -97,6 +97,7 @@ CLASSES = (
     MegaMole,
     Porcupuffer,
     Stretch,
+    MechaKoopa,
 )
 BY_BEHAVIOR = {b: cls for cls in CLASSES for b in cls.BEHAVIORS}
 

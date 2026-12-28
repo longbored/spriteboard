@@ -10,6 +10,9 @@ import re
 from pathlib import Path
 
 from spriteboard.mario.levels import EXAMPLE, LOCAL
+from spriteboard.mario.scene_sets import size_key
+from spriteboard.panel import LEAST_H, LEAST_W
+from spriteboard.scene import H, W
 
 ROOT = Path(__file__).resolve().parents[2]
 SPRITES = ROOT / "spriteboard" / "sprites"
@@ -106,17 +109,50 @@ def _items(t, start):
         i = end
 
 
-def level_object(text, sheet):
-    """The index of the "{" of the first entry of mario.json's "levels" whose "sheet" is this one,
-    or None."""
+def _level_arrays(text, size=None):
+    """The "[" of each scene set: this panel's if size is (W, H), else every stored set.
+    64×32 is "levels"; another size is scenes_by_size["WxH"]."""
     obj = text.index("{")
-    found = next((m for m in _members(text, obj)[0] if m[0] == "levels"), None)
-    if found is None:
-        return None
-    for start, end in _items(text, found[1]):
+    members = _members(text, obj)[0]
+    arrays = []
+    want = size_key(*size) if size else None
+    if want in (None, size_key(LEAST_W, LEAST_H)):
+        found = next((m for m in members if m[0] == "levels"), None)
+        if found:
+            arrays.append(found[1])
+    if want != size_key(LEAST_W, LEAST_H):
+        found = next((m for m in members if m[0] == "scenes_by_size"), None)
+        if found is not None:
+            for key, start, _end in _members(text, found[1])[0]:
+                if want is None or key == want:
+                    arrays.append(start)
+    return arrays
+
+
+def _sheet_in(text, array, sheet):
+    for start, end in _items(text, array):
         if text[start] == "{" and json.loads(text[start:end]).get("sheet") == sheet:
             return start
     return None
+
+
+def level_object(text, sheet):
+    """The index of the "{" of the first entry of this panel's scene set whose "sheet" is this one,
+    or None. 64×32 is "levels"; another size is scenes_by_size["WxH"]."""
+    for array in _level_arrays(text, (W, H)):
+        found = _sheet_in(text, array, sheet)
+        if found is not None:
+            return found
+    return None
+
+
+def level_objects(text, sheet):
+    """The "{" of every scene set's entry whose "sheet" is this one: marks belong to the map."""
+    return [
+        found
+        for array in _level_arrays(text)
+        if (found := _sheet_in(text, array, sheet)) is not None
+    ]
 
 
 def set_member(text, obj, key, value):

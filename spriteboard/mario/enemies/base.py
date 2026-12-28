@@ -45,6 +45,41 @@ THROWING = (
 )
 
 
+def on_floor(floor, mid):
+    """Whether `mid` is on this floor interval. A gap is a point, and is a drop."""
+    x0, x1 = floor
+    return x0 < x1 and x0 <= mid <= x1
+
+
+def over_floor(scene, x, w):
+    """Whether something at x, w wide, has its middle over this scene's floor."""
+    return on_floor(scene.stage.floor_under(x + w / 2), x + w / 2)
+
+
+def stand_spots(hero):
+    """Where he can stand on this scene and panel, every 2 px, including stretches he can jump to."""
+    spots = []
+    for lo, hi in hero.stand_stretches():
+        spots.extend(float(x) for x in range(math.ceil(lo), math.floor(hi) + 1, 2))
+    return spots
+
+
+def step_to_a_spot(scene, kind, works, on_time=False):
+    """Step to the nearest stand where `works(hx)` is true. False if nowhere on this panel."""
+    hero = scene.hero
+    spots = [x for x in stand_spots(hero) if works(x)]
+    if not spots:
+        if not on_time:
+            scene.director.try_later()
+        return False
+    spot = min(spots, key=lambda x: abs(x - hero.x))
+    if on_time:
+        hero.step_to(spot)
+    else:
+        scene.director.step_aside(kind, spot)
+    return True
+
+
 def spots_a_way_off(hx, w, lo, hi):
     """Where something w wide can come up lo..hi px from the hero (either side, all of it in view),
     every 2 px."""
@@ -71,10 +106,13 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
         scene.director.hold(kind)
         return None
     hx, w = hero.x, frames["walk"][0].w
-    x0, x1 = scene.stage.ground
-    spots = [x for x in spots_a_way_off(hx, w, *gap) if x0 <= x + w / 2 <= x1]
+
+    def spots_from(at):
+        return [x for x in spots_a_way_off(at, w, *gap) if over_floor(scene, x, w)]
+
+    spots = spots_from(hx)
     if not spots:
-        scene.director.step_aside(kind, W - 16 if hx + 8 > W / 2 else 0)
+        step_to_a_spot(scene, kind, lambda at: bool(spots_from(at)))
         return None
     scene.director.pending = None
     x = random.choice(spots)
@@ -86,7 +124,7 @@ def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
 class Enemy:
     """What every enemy shares (and the 1-up and the star). Its subclasses are the kinds."""
 
-    # he's wading (Scene._keep_up), so jumps are lower: no higher than on a 32 px panel
+    # he's wading (cast.keep_up), so jumps are lower: no higher than on a 32 px panel
     shallow = False
     # the water's surface, px over the ground line, on a floating level (SMB3 3-8)
     surface = None
@@ -226,17 +264,18 @@ class Enemy:
         coming yet (the class has told `scene.director`: `hold`, `step_aside` or `try_later`)."""
         hero = scene.hero
         left = random.random() < 0.5
-        if left and hero.x < 20:
+        near_left, near_right = hero.stand_min + 24, hero.stand_max - 24
+        if left and hero.x < near_left:
             left = False
-        elif not left and hero.x > W - 36:
+        elif not left and hero.x > near_right:
             left = True
         x0, x1 = scene.stage.ground
-        if (cls.ON_FOOT or WIDER) and (x0 > -math.inf) != (x1 < math.inf):
+        if cls.ON_FOOT and (x0 > -math.inf) != (x1 < math.inf):
             left = x1 < math.inf
-            if (hero.x < 20) if left else (hero.x > W - 36):
+            if (hero.x < near_left) if left else (hero.x > near_right):
                 # (a belt carries him back as he gets there)
                 more = 8.0 if WIDER and scene.stage.belt else 0.0
-                scene.director.step_aside(kind, 20.0 + more if left else W - 36.0 - more)
+                scene.director.step_aside(kind, near_left + more if left else near_right - more)
                 return None
         scene.director.pending = None
         x, d = (-16, 1) if left else (W, -1)

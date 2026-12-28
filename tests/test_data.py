@@ -9,6 +9,7 @@ from spriteboard.mario import games
 from spriteboard.mario.enemies import BY_BEHAVIOR, enemy_class
 from spriteboard.mario.enemies.base import Enemy
 from spriteboard.mario.levels import LevelCatalog
+from spriteboard.mario.scene_sets import parse_key, stored_sets
 from spriteboard.mario.settings import settings_of
 from spriteboard.sheets import MANIFEST, MAP_EXAMPLE, SPRITES_DIR
 
@@ -69,11 +70,17 @@ def test_every_level_is_in_the_catalog_with_its_map():
 def test_every_scene_has_been_built():
     """tools/build_scenes.py was run after the last change to a level's scenes."""
     wanted = {
-        (level["name"], p[0], p[3] if len(p) > 3 and not isinstance(p[3], dict) else level["top"])
-        for level in THEME["levels"]
+        (
+            level["name"],
+            p[0],
+            p[3] if len(p) > 3 and not isinstance(p[3], dict) else level["top"],
+            parse_key(size),
+        )
+        for size, levels in stored_sets(THEME).items()
+        for level in levels
         for p in level["pieces"]
     }
-    built = {(s["level"], s["x"], s["top"]) for s in SCENES["scenes"]}
+    built = {(s["level"], s["x"], s["top"], tuple(s["pick"])) for s in SCENES["scenes"]}
     assert wanted == built
 
 
@@ -83,8 +90,8 @@ def test_every_scene_has_the_rows_over_it():
         where = s["level"], s["x"], s["top"]
         assert 0 <= s["above"] <= min(96, s["top"]), where
         assert 0 <= s["dy"] - s["above"] < 16, where
-        assert len(s["grid"]) == -(-(s["dy"] + 32) // 16), where
-        clear, ends = s["floor"]  # (and how its floor goes on to the right, for a wider one)
+        assert len(s["grid"]) == -(-(s["dy"] + s["pick"][1]) // 16), where
+        clear, ends = s["floor"]  # how far the 64 px scene's floor goes on to the right
         assert 0 <= clear <= (64 if ends is None else ends) <= 64, where
 
 

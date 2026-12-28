@@ -249,3 +249,9 @@ def test_a_background_cell_is_as_big_as_the_build_says(wide):
 )
 def test_how_far_he_walks_on_a_wider_panel(wide, hi, floor, walk):
     assert theme.Theme._floor(None, 0, hi, floor) == walk
+
+
+def test_a_wider_panel_keeps_the_donuts_the_map_has(wide):
+    row = [None, [7, 7], None, None, [7, 7], None, None, None]
+    sc = scene([[None] * 8, [None] * 8, [None] * 8, row], above=23, dy=23)
+    assert tiles.donut_lifts(sc, {(7, 7)}) == [(16, 32, 25), (64, 80, 25)]

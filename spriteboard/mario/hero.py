@@ -6,6 +6,7 @@ import random
 from ..scene import GROUND_Y, WIDER, W, clamp
 from . import dice
 from .common import (
+    FEET,
     HERO_MID,
     HERO_W,
     KICK_GAP,
@@ -56,19 +57,21 @@ class Hero:
         if self.notes is not None:
             self.notes.append({"text": text, "refs": [list(r) for r in refs if r]})
 
-    def __init__(self, look, lo, hi, heading=1, tune=None):
+    def __init__(self, look, lo, hi, heading=1, tune=None, stretches=None):
         """heading: which way he's walking as he comes on (1: in from the left). tune: his game's
-        tuning (games.py)."""
+        tuning (games.py). stretches: every walk stretch; a gap between them is a drop he can jump."""
         self.tune = tune or tuning("SMW")
         self.game = None  # the game he comes from (the scene says)
         self.look, self.lo, self.hi = look, lo, hi
-        self.floor_end = (
-            None  # on a wider panel: where a drop is, right of his walk (Stage.floor_end)
-        )
+        self.stretches = list(stretches) if stretches else [(lo, hi)]
+        self.gap_hop = False  # in the air across a gap, onto another stretch
+        self.gap_land = False  # just down from a gap hop, walking in off the overhang
+        self.exit_hop = False  # that hop is on his way out: he goes on leaving once he's down
+        self.floor_end = None  # where the floor ends, if his walk stops short of the panel
         self.x, self.dir = (-16.0 if heading > 0 else float(W)), heading
         self.exit_dir = 1
         self.state, self.timer, self.anim = "enter", 0.0, 0.0
-        self.enter_to = random.uniform(lo + 6, hi - 6)
+        self.enter_to = (lo + hi) / 2 if hi - lo < 12 else random.uniform(lo + 6, hi - 6)
         self.skid = 0.0
         self.air_t = self.lift = 0.0
         self.jump_h = 16  # height of whatever he's jumping onto
@@ -350,18 +353,133 @@ class Hero:
     @property
     def stand_min(self):
         """How far left he can be: some of him off the panel's side, or past his walk if it's
-        floor there; on a wider panel, not out over a drop."""
-        return STAND_MIN if not WIDER or self.lo <= 0 else self.lo + STAND_MIN
+        floor there; not out over a drop."""
+        return STAND_MIN if self.lo <= 0 else self.lo + STAND_MIN
 
     @property
     def stand_max(self):
-        return STAND_MAX if not WIDER or self.floor_end is None else self.floor_end - HERO_W + 8
+        """How far right he can be: just past his clear walk, some of him off this panel's side,
+        or short of a drop."""
+        most = min(STAND_MAX, self.hi - STAND_MIN)
+        if self.floor_end is None or self.hi != self.stretches[-1][1]:
+            return most
+        return min(most, self.floor_end - HERO_W + 8)
 
     @property
     def stand_span(self):
         """The stretch of the floor he can stand on, (lo, hi): this scene's, short of the panel's
         sides."""
         return max(self.lo, self.stand_min), min(self.hi, self.stand_max)
+
+    def stretch_at(self, x):
+        """The walk stretch whose floor is under x, or None over a gap."""
+        last = self.stretches[-1][1]
+        for lo, hi in self.stretches:
+            left = lo + FEET[0] if lo > 0 else float("-inf")
+            if self.floor_end is not None and hi == last:
+                right = self.floor_end
+            elif hi < W - HERO_W:
+                right = hi + FEET[1]
+            else:
+                right = float("inf")
+            if left <= x <= right:
+                return (lo, hi)
+        return None
+
+    def stretch_stand(self, lo, hi):
+        """Where he can stand on one walk stretch, (stand_min, stand_max), hanging 4 px over a drop."""
+        stand_lo = STAND_MIN if lo <= 0 else lo + STAND_MIN
+        most = min(STAND_MAX, hi - STAND_MIN)
+        if self.floor_end is not None and hi == self.stretches[-1][1]:
+            most = min(most, self.floor_end - HERO_W + 8)
+        return stand_lo, most
+
+    def stand_stretches(self):
+        """Stand bounds of every stretch he can reach, walking or jumping a gap."""
+        return [self.stretch_stand(lo, hi) for lo, hi in self.reachable()]
+
+    def reachable(self):
+        """Walk stretches he can get to from the one he's on. Under water he stays on this one."""
+        here = (self.lo, self.hi)
+        if here not in self.stretches:
+            return [here]
+        if self.swimming or (self.in_water and not self.wading):
+            return [here]
+        found = {here}
+        changed = True
+        while changed:
+            changed = False
+            for a, b in zip(self.stretches, self.stretches[1:], strict=False):
+                if (a in found) != (b in found) and self._can_jump(a, b):
+                    found.add(a)
+                    found.add(b)
+                    changed = True
+        return [s for s in self.stretches if s in found]
+
+    def _hop_fits(self, dist):
+        peak = self._hop_peak(dist)
+        return peak <= self.max_hop and self.top_speed * self.jump_of(peak).time + 0.5 >= dist
+
+    def _foot_land(self, stretch, from_left):
+        """The nearest x on `stretch` where a foot is still on its floor."""
+        lo, hi = stretch
+        if from_left:
+            return max(STAND_MIN, lo - FEET[1])
+        return min(STAND_MAX, hi + HERO_W - FEET[0])
+
+    def _jump_land(self, left, right, from_left=True):
+        """Where he comes down on the far stretch: its stand edge, or nearer the gap if that hop
+        would go off the top of the panel."""
+        takeoff = self.stretch_stand(*left)[1] if from_left else self.stretch_stand(*right)[0]
+        stand = self.stretch_stand(*right)[0] if from_left else self.stretch_stand(*left)[1]
+        if self._hop_fits(abs(stand - takeoff)):
+            return stand
+        foot = self._foot_land(right if from_left else left, from_left)
+        return foot if self._hop_fits(abs(foot - takeoff)) else None
+
+    def _can_jump(self, left, right):
+        """Whether a hop from one stretch's overhang to the other's covers the gap."""
+        return self._jump_land(left, right, True) is not None
+
+    @property
+    def max_hop(self):
+        """The highest hop that keeps half of him on the panel."""
+        return max(8.0, GROUND_Y - art_height(self.look.stand) / 2)
+
+    def _hop_peak(self, dist):
+        """How high a hop across `dist` px goes, at his run."""
+        total = max(abs(dist) / self.top_speed, self.jump_of(8).time)
+        return self.tune.JUMP_GRAVITY * (total / 2) ** 2 / 2
+
+    def _stand_toward(self, spot):
+        """The nearest place he can stand on a stretch he can reach."""
+        spots = [min(max(spot, lo), hi) for lo, hi in self.stand_stretches() if lo <= hi]
+        return (
+            min(spots, key=lambda x: abs(x - spot))
+            if spots
+            else clamp(spot, self.stand_min, self.stand_max)
+        )
+
+    def _on_stretch(self, x):
+        return self.stand_min - 0.5 <= x <= self.stand_max + 0.5
+
+    def _settle_stretch(self):
+        """After a gap hop, the stretch he came down on."""
+        for lo, hi in self.stretches:
+            if self.x + FEET[1] >= lo and self.x + FEET[0] <= hi + HERO_W:
+                self.lo, self.hi = lo, hi
+                return
+
+    def aside_spot(self):
+        """Where he steps to leave a side clear: 10 px in from the nearer end of where he can
+        stand. On a 64 px panel that's about 10 or 38. On a split floor, the widest stretch he
+        can reach."""
+        lo, hi = max(self.stand_stretches(), key=lambda s: s[1] - s[0])
+        return hi - 10.0 if self.x + 8 > (lo + hi) / 2 else lo + 10.0
+
+    def far_stand(self, from_left):
+        """Where he stands to leave the coming side clear: the far end of where he can stand."""
+        return self.stand_max if from_left else self.stand_min
 
     def walk_span(self):
         """...and what of it he can walk to from where he is: short of any donut lift that's gone or
@@ -405,10 +523,15 @@ class Hero:
             self.face(1 if dist > 0 else -1, skid=False)
         # a low hop, just as high as gets him across at his run: under his clearance over an enemy
         extra = peak - self.clearance
-        self._take_off(0.0, True, dist / total, (self.stand_min, self.stand_max), extra)
+        span = (self.stand_min, self.stand_max)
+        if not self._on_stretch(target):
+            span = (min(self.x, target), max(self.x, target))
+            self.gap_hop = True
+        self._take_off(0.0, True, dist / total, span, extra)
 
     def step_to(self, spot):
-        self.state, self.shift_to = "shift", spot
+        """Walk to `spot`, or hop a gap to a stretch he can reach."""
+        self.state, self.shift_to = "shift", self._stand_toward(spot)
 
     @property
     def airborne(self):
@@ -639,9 +762,11 @@ class Hero:
             event = self._on_foot(dt, enemy, leaving)
         else:
             event = self._DOING[self.state](self, dt, enemy)
+            if self.state == "shift":
+                self.donuts.step_off(dt, enemy, (self.x, self.skid), event)
         if self.state == "sink":
             self.air_t += dt
-        if self.state not in ON_FOOT:
+        if self.state not in ON_FOOT and self.state != "shift":
             self.donuts.to = None
         self._slide(dt, enemy)
         self._swim(dt, enemy)
@@ -651,7 +776,13 @@ class Hero:
             self.x += self.belt_drift(dt, walking=self.moved)
         self.donuts.keep_off_holes(x_was)
         riding_off = self.state == "ride" and self.ride.off_panel
-        if self.state not in ("enter", "exit") and not riding_off and self.leap is None:
+        if (
+            self.state not in ("enter", "exit")
+            and not riding_off
+            and self.leap is None
+            and not (self.gap_hop and self.airborne)
+            and not self.gap_land
+        ):
             self.x = clamp(self.x, self.stand_min, self.stand_max)
         self._look_about(enemy)
         if event in (None, "stomp") and self.responses.star_touch(enemy, airborne=event is None):
@@ -681,6 +812,18 @@ class Hero:
 
     def _land(self, rest):
         self.state, self.lift, self.timer = "idle", 0.0, rest
+        if self.gap_hop:
+            self.gap_hop = False
+            self._settle_stretch()
+            if self.exit_hop:
+                self.exit_hop, self.shift_to, self.state = False, None, "exit"
+                return
+            if not self._on_stretch(self.x):
+                # came down with a foot on the stretch, hanging over the gap: walk in
+                self.gap_land = True
+                self.shift_to = clamp(self.x, self.stand_min, self.stand_max)
+        if self.shift_to is not None and abs(self.x - self.shift_to) > 0.5:
+            self.state = "shift"
 
     def _steer(self, dt, to, t_left):
         self.x += clamp((to - self.x) / t_left, -self.top_speed, self.top_speed) * dt
@@ -701,8 +844,19 @@ class Hero:
 
     def _exit(self, dt, enemy):
         self.face(self.exit_dir)
+        d = self.exit_dir
+        nxt = self._next_stretch(d)
+        edge = self.stand_max if d > 0 else self.stand_min
+        if nxt is not None and (edge - self.x) * d <= 0.5:
+            here = (self.lo, self.hi)
+            left, right = (here, nxt) if d > 0 else (nxt, here)
+            self.exit_hop = True
+            self.hop_to(self._jump_land(left, right, d > 0), 8)
+            return
         if not self._blocked():
             self.walk(dt, self.tune.RUN_SPEED if self.can("run") else self.tune.WALK_SPEED)
+            if nxt is not None and (self.x - edge) * d > 0:
+                self.x = edge  # a gap he can jump: he sets off from its edge
 
     def _to_exit(self, dt, enemy):
         kind, ex, ew = self.exit_to
@@ -724,12 +878,51 @@ class Hero:
         self.exit_t += dt
 
     def _shift(self, dt, enemy):
+        self.shift_to = self._stand_toward(self.shift_to)
+        if not self._on_stretch(self.shift_to):
+            # a gap is a drop: walk to this stretch's edge, then hop to the next
+            edge = self.stand_max if self.shift_to > self.x else self.stand_min
+            if abs(self.x - edge) > 0.5:
+                self.face(1 if edge > self.x else -1)
+                self.x += clamp(
+                    edge - self.x, -self.tune.WALK_SPEED * dt, self.tune.WALK_SPEED * dt
+                )
+                return
+            nxt = self._next_stretch(1 if self.shift_to > self.x else -1)
+            if nxt is None:
+                self.state, self.timer, self.shift_to = "idle", 0.6, None
+                return
+            from_left = self.shift_to > self.x
+            left, right = ((self.lo, self.hi), nxt) if from_left else (nxt, (self.lo, self.hi))
+            land = self._jump_land(left, right, from_left)
+            if land is None:
+                self.state, self.timer, self.shift_to = "idle", 0.6, None
+                return
+            self.hop_to(land, 8)
+            return
         gap = self.shift_to - self.x
         if abs(gap) <= 0.5:
-            self.state, self.timer, self.x = "idle", 0.6, self.shift_to
+            self.state, self.timer, self.x, self.shift_to = "idle", 0.6, self.shift_to, None
+            self.gap_land = False
         else:
             self.face(1 if gap > 0 else -1)
-            self.x += clamp(gap, -self.tune.WALK_SPEED * dt, self.tune.WALK_SPEED * dt)
+            speed = self.tune.WALK_SPEED
+            if not self.airborne and self.donuts.at(self.x) and self.can("run"):
+                speed = max(speed, self.donuts.speed)
+                self.running = True
+            self.x += clamp(gap, -speed * dt, speed * dt)
+
+    def _next_stretch(self, direction):
+        """The next walk stretch that way, if he can jump the gap to it."""
+        here = (self.lo, self.hi)
+        if here not in self.stretches:
+            return None
+        i = self.stretches.index(here)
+        j = i + direction
+        if not 0 <= j < len(self.stretches):
+            return None
+        a, b = (here, self.stretches[j]) if direction > 0 else (self.stretches[j], here)
+        return self.stretches[j] if self._can_jump(a, b) else None
 
     def _ride(self, dt, enemy):
         if self.ride.over and enemy is not None and enemy.carries:
@@ -946,7 +1139,8 @@ class Hero:
             side = near if random.random() < 0.75 else -near
             if any((o.x - self.x) * side > 0 for o in self.others):
                 side = -side
-            drop_left, drop_right = self.lo > 0, self.hi < W - HERO_W
+            reach = self.reachable()  # (he hops the gaps on his way out)
+            drop_left, drop_right = reach[0][0] > 0, reach[-1][1] < W - HERO_W
             if drop_left != drop_right:
                 side = -1 if drop_right else 1
             self.state, self.exit_dir = "exit", side

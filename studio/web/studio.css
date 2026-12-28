@@ -260,7 +260,9 @@ main.sheets code { overflow-wrap: anywhere; }
 .gm-table th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--line);
   position: sticky; top: -12px; background: var(--bg); z-index: 1; }
 .gm-table td { vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
-.gm-name { cursor: pointer; line-height: 1.35; }
+.gm-name { line-height: 1.35; }
+.gm-toggle { display: block; text-align: left; padding: 0; background: none; border: 0; line-height: inherit; }
+.gm-toggle:hover { text-decoration: underline; }
 .gm-name code { font-size: 11px; }
 .gm-caret { color: var(--muted); display: inline-block; width: 10px; }
 .gm-row.flash td { background: #3a3320; transition: background .3s; }
@@ -280,7 +282,9 @@ main.sheets code { overflow-wrap: anywhere; }
 .gm-game { font-size: 11px; color: #e7c16d; margin-top: 3px; cursor: help; }
 .gm-moves { display: flex; flex-wrap: wrap; gap: 3px; }
 .gm-move { font-size: 11px; border: 1px solid var(--line); border-radius: 10px; padding: 1px 7px; cursor: pointer; color: var(--muted); }
-.gm-move input { display: none; }
+.gm-move input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.gm-move:focus-within { outline: 2px solid var(--text); }
+.gm-move:has(:disabled) { cursor: default; opacity: .55; }
 .gm-move.on { background: #3a4a5c; border-color: #56708c; color: var(--text); }
 .gm-detail td { font-size: 12px; background: #1b1e22; line-height: 1.45; }
 .gm-note { color: var(--text); }

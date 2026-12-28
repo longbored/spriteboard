@@ -5,6 +5,7 @@ and returns a WxH RGB image; `now` is the (possibly simulated) local time the cl
 """
 
 from . import font, panel
+from .clock import DEFAULT_HOURS, DEFAULT_MAX_DELAY
 
 # The scene's size, as the panel has room for: from the 64x32 it's picked by to 128x128. A
 # bigger one shows more to the right and above; the ground is the same 7 rows at its foot.
@@ -20,17 +21,13 @@ def clamp(v, lo=0.0, hi=1.0):
     return max(lo, min(hi, v))
 
 
-def clock_options(cfg):
-    """What a config's "clock" asks for, as a Scene takes it."""
-    return {"clock_hours": cfg.get("clock", {}).get("hours", 12)}
-
-
 class Scene:
     """What every theme shares: the clock."""
 
-    def __init__(self, clock_hours=12):
+    def __init__(self, clock_hours=DEFAULT_HOURS, clock_max_delay=DEFAULT_MAX_DELAY):
         self.digits = None  # the game whose own digits the clock has (font.HUD), or ours
         self.clock_hours = clock_hours
+        self.clock_max_delay = clock_max_delay
         self.t = 0.0
 
     def _clock_text(self, now):

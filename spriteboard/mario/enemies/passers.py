@@ -6,7 +6,7 @@ import random
 
 from PIL import ImageOps
 
-from ...scene import GROUND_Y, WIDER, H, W
+from ...scene import GROUND_Y, H, W
 from .. import dice
 from ..climbing import KOOPA_CHANCE
 from ..common import (
@@ -45,7 +45,7 @@ from ..planners import (
     plan_zigzag,
 )
 from ..settings import PANEL, Frames, Setting, Tune, value
-from .base import SKIP, Enemy, own_tune
+from .base import SKIP, Enemy, own_tune, stand_spots, step_to_a_spot
 
 
 class Passer(Enemy):
@@ -72,10 +72,17 @@ class Passer(Enemy):
         scene.director.pending = None
         plan = cls.plan(scene, frames, behavior)
         if plan is None and cls.ROOMY:
-            spot = 38.0 if hero.x + 8 > W / 2 else 10.0
-            if abs(hero.x - spot) > 0.5:
-                scene.director.step_aside(kind, spot)
-                return None
+
+            def works(at):
+                was = hero.x
+                hero.x = at
+                try:
+                    return cls.plan(scene, frames, behavior) is not None
+                finally:
+                    hero.x = was
+
+            step_to_a_spot(scene, kind, works)
+            return None
         if plan is None:
             scene.director.try_later()
             return None
@@ -86,7 +93,7 @@ class Passer(Enemy):
 
 
 class Arc(Passer):
-    """A Cheep-Cheep flying past, up out of the water in an arc, over him."""
+    """A Cheep-Cheep flying past, up from below the panel in an arc, over him."""
 
     BEHAVIORS = ("arc",)
     SETTINGS = (
@@ -371,19 +378,33 @@ class Blooper(Passer):
 
     @classmethod
     def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        """In front of him on the minute, bobbing. Sent as late as its pulses in (9 px each,
-        plan_blooper's) and one bob allow."""
-        x0 = -16.0 if scene.hero.x + 8 > W / 2 else float(W)
-        reach = math.ceil((abs(scene.hero.x - x0) - 22) / 9) * 1.2 + 1.2
-        if left > reach:
-            return None
+        """In front of him on the minute, bobbing. Sent from the far side, as late as that path
+        still lasts past the minute."""
         hero = scene.hero
+        d = 1 if hero.x + 8 > W / 2 else -1
+        plan = plan_blooper(hero.x, frames["walk"][0].h, d) or plan_blooper(
+            hero.x, frames["walk"][0].h, -d
+        )
+        if plan is None:
+            return SKIP if left <= 0 else None
+        path, end, d = plan
+        if left > end:
+            return None
         if hero.state != "idle":
             if hero.state == "walk":
                 hero.step_to(round(hero.x))
             return SKIP if left <= 0 else None
-        e = cls.arrive(scene, kind, frames, faces_left, behavior)
-        return SKIP if e is None and left <= 0 else e
+        e = cls(kind, frames, faces_left, 0, d, behavior, tune=own_tune(scene, frames))
+        e.follow(path, end)
+        if e.spec.get("followers"):
+            e.own_end = e.path_end
+            e.path_end += cls.TRAIL_TIME
+            back = -1 if e.path(0.5)[0] > e.x else 1
+            e.crumbs = [
+                (e.x + back * e.setting("spacing") * k, e.lift)
+                for k in range(e.spec["followers"] + 1, -1, -1)
+            ]
+        return e
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -1063,11 +1084,7 @@ class Hopper(Passer):
             and scene.stage.ground != (-math.inf, math.inf)
             and cls.plan(scene, frames, behavior) is None
         ):
-            spots = [
-                x
-                for x in range(int(hero.lo), int(hero.hi) + 1, 2)
-                if cls.plan(scene, frames, behavior, float(x))
-            ]
+            spots = [x for x in stand_spots(hero) if cls.plan(scene, frames, behavior, x)]
             if spots:
                 scene.director.step_aside(kind, float(min(spots, key=lambda x: abs(x - hero.x))))
                 return None
@@ -1202,6 +1219,7 @@ class Bubble(Passer):
     FRAMES = (
         Frames("flop", "the fish out of its bubble, flopping on the floor", need=True, many=True),
     )
+    ROOMY = True
     WATCHED = ("drop",)
     ducked_under = False
     SETTINGS = (
@@ -1222,22 +1240,33 @@ class Bubble(Passer):
 
     @classmethod
     def plan(cls, scene, frames, behavior):
-        return plan_bubble(
-            scene.hero.x,
-            frames["walk"][0].w,
+        hero = scene.hero
+        w = frames["walk"][0].w
+        plan = plan_bubble(
+            hero.x,
+            w,
             cls.set(frames, scene, "speed"),
             cls.set(frames, scene, "bob"),
             cls.set(frames, scene, "life") / 60,
             scene.stage.ground,
-            art_height(scene.hero.look.stand),
+            art_height(hero.look.stand),
         )
+        if plan is None:
+            return None
+        _path, _seconds, d = plan
+        fish = hero.x - w + (w - 16) / 2 if d > 0 else hero.x + 16 + (w - 16) / 2
+        if not hero.stand_min <= fish <= hero.stand_max:
+            return None
+        return plan
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         e = super().arrive(scene, kind, frames, faces_left, behavior)
-        if e is not None and WIDER:
+        if e is not None:
             x0, x1 = scene.stage.ground
-            e.flops_in = (max(0.0, x0), min(W, x1) - 16.0)
+            lo = max(scene.hero.stand_min, 0.0 if x0 == -math.inf else x0)
+            hi = min(scene.hero.stand_max, (W if x1 == math.inf else x1) - 16.0)
+            e.flops_in = (lo, hi)
         return e
 
     def start(self):
@@ -1285,9 +1314,18 @@ class Bubble(Passer):
         self.vy = launch(fit_height(random.choice(FLOP_HOPS), 16), self.gravity)
         vx = random.choice(FLOP_SPEEDS) * random.choice((-1, 1))
         if self.hero_x is not None:
-            land = self.x + vx * self.hop_time(self.vy**2 / (2 * self.gravity))
-            if abs(land - self.hero_x) < 18 or (land - self.hero_x) * (self.x - self.hero_x) < 0:
+            hop = self.hop_time(self.vy**2 / (2 * self.gravity))
+            land = self.x + vx * hop
+            toward_him = (vx > 0) == (self.hero_x > self.x)
+            if (
+                abs(land - self.hero_x) < 18
+                or (land - self.hero_x) * (self.x - self.hero_x) < 0
+                or (toward_him and min(abs(self.x - self.hero_x), abs(land - self.hero_x)) < 32)
+            ):
                 vx = -vx
+            lo, hi = self.flops_in
+            if not lo <= self.x + vx * hop <= hi:
+                vx = 0.0  # against the wall: hop in place rather than back into him
         self.hop_vx = vx
         if random.random() < 0.5:
             self.upside_down = not self.upside_down

@@ -51,9 +51,10 @@ def test_a_map_thats_been_redrawn_is_told_by_its_size_or_its_sky(monkeypatch):
 
     monkeypatch.setattr(levels, "image_colors", lambda sheet: {(1, 2, 3)})
 
-    def redrawn(size, **level):
+    def redrawn(size, game, sky=(1, 2, 3)):
         catalog = levels.LevelCatalog(size_of=lambda sheet: size)
-        return catalog.redrawn({"sheet": "smb3/stages/1-1", "sky": [1, 2, 3], **level})
+        catalog.sheets["smb3/stages/1-1"]["sky"] = list(sky)
+        return catalog.redrawn({"sheet": "smb3/stages/1-1", "game": game})
 
     assert not redrawn((2816, 640), game="SMB3")
     assert redrawn((2816, 624), game="SMB3")

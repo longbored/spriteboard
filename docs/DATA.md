@@ -24,36 +24,37 @@ Each is a level's map with the scenes picked from it:
 | `level` | Its ID in the game catalog |
 | `pieces` | Its scenes (below) |
 | `top` | The map row its scenes start at, unless one says otherwise |
-| `sky` | Its sky color: see-through on the map, and drawn behind its scenes |
 | `group` | For an image that's another kind of place than its catalog level |
 | `enemies`, `no_enemies` | What it adds to its group's enemies (`{kind: how often}`), and which of them it holds back |
 | `one_of` | Groups of enemies that never meet in a scene (two Koopalings and their puppets) |
 | `underwater`, `night`, `slippery` | Facts about every scene in it |
 | `indoor` | Which colors its indoor scenes' enemies come in: `"castle"`, else underground |
 | `outlines` | `"teal"` for SMB3's dark areas, where a black outline wouldn't show |
-| `exits`, `nets`, `net_doors`, `lines` | Any added to the map's own, as [marks.json](#marksjson-doors-pipes-nets-and-lines) has them |
+| `exits`, `nets`, `net_doors`, `lines` | Any added to the map's own, as [marks.json](#marksjson-doors-pipes-nets-and-lines) has them. The same marks are kept on every size set's entry for that map |
 | `floating` | `true` for SMB3's 3-8, where the water rises and falls |
 | `erase` | Map boxes, `[x0, y0, x1, y1]`, whose black pixels become sky, for things a 32-row window cuts in half (a palm's trunk) |
 
-A scene in `pieces` is `[x, walk_from, walk_to]`, then optionally its own `top`, then optionally its own settings:
+The `levels` array is the 64×32 set. Other sizes, once picked, live in `scenes_by_size`, keyed `"128x128"` and so on. A panel uses the set for its scene size; if that size has none, it uses the lower-left crop of the smallest larger set; if there is no larger set, it stays on the 64×32 levels.
+
+A scene in `pieces` is `[x, walk_from, walk_to]`, then optionally its own `top`, then optionally its own settings. Walk is in that set's panel coordinates, on the 16 px tile grid: 0 to width − 16.
 
 ```json
 [1156, 0, 48, 375, {"surface": 8, "enemies": {"smb3_cheep_swim": 2}}]
 ```
 
-`walk_from` and `walk_to` are how far across the panel he may walk, 0 to 48. Short of that, the floor ends in a
-drop. The settings are the ones that differ from the level's:
+`walk_from` and `walk_to` are the first and last tiles he may stand on, 0 to the scene width minus 16 (0 to 48 on 64 px, 0 to 112 on 128 px). Short of that, the floor ends in a drop. If the floor has a gap, `"walk"` lists the tiles he may stand on, `[0, 16, 32, 64, 80, 96, 112]`; he walks on one stretch and jumps a gap he can clear. The settings are the ones that differ from the level's:
 
 | Setting | What it does |
 |---|---|
 | `underwater` | `true`: on the seabed |
 | `surface` | The panel row the water starts at: he wades |
 | `waterfall` | `true`: in the falls |
-| `ice` | `true`, or the slippery stretches of the panel: `[[32, 64]]` |
+| `ice` | `true`, or the slippery stretches of the panel: `[[32, 64]]` on a 64 px scene |
 | `belt` | A conveyor belt: `-1` left, `1` right. It [carries what's on it](BEHAVIOR.md#on-a-conveyor-belt) |
 | `moving` | Where a [moving part](#moving-parts) is (a number), or `false` to leave it out |
 | `tide` | `[upper, lower]`: limits its water rises and falls between |
 | `drift` | Where the fish or mist drifting in front is as the scene comes on: px right of where the Sheets tab draws it. Without it, wherever it has drifted to |
+| `walk` | The 16 px tiles he may stand on, when the floor has a gap: `[0, 16, 32, 64]` |
 | `off` | What on its map isn't used here: `{"exits": [...], "nets": [...], "net_doors": [...], "lines": [...]}`, written as `marks.json` has them |
 | `group`, `enemies`, `no_enemies`, `outlines` | As a level's |
 | `props` | Things the game draws as sprites, which the map leaves out: `[name, x, y]` |
@@ -131,9 +132,10 @@ One map often holds several kinds of place. Each entry in `sheets` is for one im
 | `name` | What it's called within its level, in the studio's lists |
 | `level` | The level the whole image is (`mario.json`'s own comes first) |
 | `size` | The size of the image its scenes and areas are from. If yours isn't that size, it's another drawing: no scene is cut or built from it, and the ones already built stay |
-| `background`, `sky`, `bg_shift` | SMW only: what's behind the stage, its color, and how far it's nudged |
+| `sky` | Its sky color. On an SMB1 or SMB3 map, the color that's see-through; it's drawn behind its scenes, at every size |
+| `background`, `bg_shift` | SMW only: what's behind the stage, and how far it's nudged |
 | `bg_repeat` | SMW only. `true`: repeat the background down, where the map is taller than it |
-| `areas` | Rectangles with facts of their own: `rect`, `level`, `part` (`"bonus room"`), `group`, `underwater`, `slippery`, `night`, `indoor`, and SMW's three above |
+| `areas` | Rectangles with facts of their own: `rect`, `level`, `part` (`"bonus room"`), `group`, `underwater`, `slippery`, `night`, `indoor`, `sky`, and SMW's two above |
 | `role`, `motion` | For a [moving part](#moving-parts) |
 
 A scene is in the smallest area that holds the middle of its window. Each fact about it comes from the first that

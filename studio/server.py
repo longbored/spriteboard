@@ -5,7 +5,10 @@ import argparse
 import io
 import json
 import logging
+import os
 import sys
+import threading
+import time
 from dataclasses import dataclass
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -34,6 +37,29 @@ BAD = (KeyError, ValueError, TypeError)  # a request that won't do: said back to
 log = logging.getLogger("studio")
 
 _thumbs = {}
+
+
+def _cli_panel():
+    return any(a == "--panel" or str(a).startswith("--panel=") for a in sys.argv)
+
+
+def panel_changed(config_path):
+    """Whether config.json's display size is not the one this process started with."""
+    if _cli_panel():
+        return False
+    try:
+        cfg = json.loads(Path(config_path).read_text()).get("panel") or {}
+        want = (*panel.size_of(cfg), int(cfg.get("scale") or 1))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+    return want != (*panel.current(), panel.scale())
+
+
+def restart_studio():
+    """Replace this process so it reads the new panel size. Size is fixed at import."""
+    time.sleep(0.25)
+    os.environ.pop(panel.VAR, None)
+    os.execv(sys.executable, [sys.executable, *sys.argv])
 
 
 def _thumb(path, size):
@@ -66,6 +92,7 @@ class Handler(SimpleHTTPRequestHandler):
     board: Board = None
     impact = Impact()
     settings = SettingsPage(site_settings)
+    restart_on_resize = False
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(PAGE_DIR), **kw)
@@ -212,7 +239,16 @@ class Handler(SimpleHTTPRequestHandler):
                 self.board,
                 self.server.server_address[0],
             )
-            return self._json(out, code)
+            self._json(out, code)
+            if (
+                path == "/api/settings/save"
+                and code == 200
+                and out.get("board_saved")
+                and Handler.restart_on_resize
+                and panel_changed(self.settings.config_path)
+            ):
+                threading.Thread(target=restart_studio, daemon=True).start()
+            return
         if path.startswith("/scenes/"):
             return self._picker("do_POST")
         if path == "/api/control":
@@ -350,6 +386,7 @@ def main(about=__doc__):
     use_sheets(cfg.get("sprites_dir"))
     Handler.board = Board(cfg)
     Handler.settings = SettingsPage(site_settings, args.config, args.env, mock=args.mock_commands)
+    Handler.restart_on_resize = True
     scenes.MOCK = args.mock_commands
     if Handler.board.lacking:
         log.warning("%s: the Sheets tab says which file is which", Handler.board.lacking)

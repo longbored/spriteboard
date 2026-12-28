@@ -42,6 +42,7 @@ from zoneinfo import available_timezones
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 from spriteboard import panel
+from spriteboard.clock import DEFAULT_HOURS, DEFAULT_MAX_DELAY, clock_options
 
 ENV_FILE = HERE / ".env"
 ENV_EXAMPLE = HERE / ".env.example"
@@ -77,7 +78,7 @@ EXCLUDES = (
 )
 
 DEFAULTS = {
-    "clock": {"hours": 12},
+    "clock": {"hours": DEFAULT_HOURS, "max_delay": DEFAULT_MAX_DELAY},
     "panel": {"gpio_mapping": "adafruit-hat", "gpio_slowdown": 4, "brightness": 60},
 }
 # the display's size (spriteboard/panel.py), in "panel" too, but written only where it isn't this
@@ -151,6 +152,13 @@ def read_env(path=None):
     return out
 
 
+def replace_text(path, text):
+    """Write beside the file, then rename, so a crash leaves the old file intact."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
 def write_env(changes, path=None):
     """Sets each key in changes (None removes it), keeping every other line."""
     path = path or ENV_FILE
@@ -166,9 +174,11 @@ def write_env(changes, path=None):
     for k, v in changes.items():
         if k not in done and v is not None:
             lines.append(f"{k}={quote(v)}")
-    path.write_text("\n".join(lines) + "\n")
-    if any(is_secret(k) and v for k, v in read_env(path).items()):
-        os.chmod(path, 0o600)  # a token in it: this user's only
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text("\n".join(lines) + "\n")
+    if any(is_secret(k) and v for k, v in read_env(tmp).items()):
+        os.chmod(tmp, 0o600)  # a token in it: this user's only
+    tmp.replace(path)
 
 
 def quote(v):
@@ -237,9 +247,10 @@ def board_settings(config_path):
         "games": cfg.get("games") or list(GAMES),
         "cast": cfg.get("cast") or [],
         "chaos": bool(cfg.get("chaos")),
-        "clock_hours": cfg.get("clock", {}).get("hours", 12),
+        **clock_options(cfg),
         "dark": cfg.get("dark") or [],
         "add_marks": bool(cfg.get("studio", {}).get("add_marks")),
+        "scene_sizes": bool(cfg.get("studio", {}).get("scene_sizes")),
         "gpio_mapping": have.get("gpio_mapping", "adafruit-hat"),
         "gpio_slowdown": have.get("gpio_slowdown", 4),
         "brightness": have.get("brightness", 60),
@@ -287,8 +298,13 @@ def save_board(config_path, new, characters=()):
     unknown = [c for c in cast if characters and c not in characters]
     if unknown:
         raise ValueError(f"cast: no character called {', '.join(unknown)}")
-    if new.get("clock_hours") not in (12, 24):
-        raise ValueError("clock: 12 or 24 hours")
+    clock = {
+        "hours": new.get("clock_hours"),
+        "max_delay": new.get(
+            "clock_max_delay", cfg.get("clock", {}).get("max_delay", DEFAULT_MAX_DELAY)
+        ),
+    }
+    clock_options({"clock": clock})
     dark = new.get("dark") or []
     if dark and (
         len(dark) != 2 or not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) for t in dark)
@@ -308,17 +324,21 @@ def save_board(config_path, new, characters=()):
         cfg["chaos"] = True
     else:
         cfg.pop("chaos", None)
-    if new.get("add_marks"):
-        cfg["studio"] = {**cfg.get("studio", {}), "add_marks": True}
-    elif "add_marks" in cfg.get("studio", {}):
-        cfg["studio"].pop("add_marks")
-        if not cfg["studio"]:
-            cfg.pop("studio")
+    studio = dict(cfg.get("studio") or {})
+    for flag in ("add_marks", "scene_sizes"):
+        if new.get(flag):
+            studio[flag] = True
+        else:
+            studio.pop(flag, None)
+    if studio:
+        cfg["studio"] = studio
+    else:
+        cfg.pop("studio", None)
     if games != list(GAMES) or "games" in cfg:  # no "games" means all of them
         cfg["games"] = games
     # the clock and the panel: written when they're there already or differ from the default
     for k, values, default in (
-        ("clock", {"hours": new["clock_hours"]}, DEFAULTS["clock"]),
+        ("clock", clock, DEFAULTS["clock"]),
         (
             "panel",
             {
@@ -332,7 +352,7 @@ def save_board(config_path, new, characters=()):
     ):
         if k in cfg or values != default:
             cfg[k] = {**cfg.get(k, {}), **values}
-    config_path.write_text(json.dumps(cfg, indent=4) + "\n")
+    replace_text(config_path, json.dumps(cfg, indent=4) + "\n")
     return cfg
 
 

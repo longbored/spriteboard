@@ -41,17 +41,17 @@ It picks up what the other tabs save when you come back to it.
 
 ## Scenes
 
-Each scene is a 64×32 window of a level's map. Pick a map on the left; its scenes are the boxes on it, and the preview
-on the right is the selected one as the panel draws it, with Mario on the red line.
+Each scene is a window of a level's map the size of this studio's panel (64×32 unless the panel is larger). Saving a new panel size in Settings restarts the studio, and the picker follows that size. Pick a map on the left; its scenes are the boxes on it, and the preview
+on the right is the selected one as the panel draws it, with Mario on the red line. Saving writes the set for this size and leaves the other sizes as they are. With **Scene size outlines** on in Settings, a larger window also shows the smaller sizes from its lower-left corner.
 
 - **Add** one with Add scene, or by double-clicking the map. **Drag** to move it. Left and right arrows move it a
   tile, up and down a pixel (Shift: 8). Delete removes it, Tab goes to the next.
 - Boxes stick to the map's 16-pixel grid across. **Snap to surface** drops one onto the nearest thing Mario can stand on;
   hold Alt to place it freely.
-- **Walk from / to** is how far across he may go. Stop it short where the floor ends.
+- **Floor** is the 16 px tiles he may stand on. Untick a tile, or click it on the map, where the floor ends or has a gap. A gap is a drop: he walks on one stretch and jumps to another he can reach. The preview shades each tile he can't stand on.
 - **Water and ice** are set for each scene: under water, wading (and the row its surface is at), in a waterfall; ice on all the floor or stretches of it.
-- **Map sky** is the color that's see-through on the map. Pick the open sky, not water. SMW maps have a background
-  instead, set in the Sheets tab.
+- **Map sky** is the color that's see-through on the map. It belongs to the map, at every size, so it's set in the Sheets
+  tab. A map with no sky yet gets a guess when you save its first scenes.
 - **Moving part** shows on the few SMW maps that have one (a sliding slab, a tide): where it stands in this scene. On one
   that's a tide, **Rises and falls** sets its limits. SMB3's 3-8 has the same for its water.
 - **Mist in front** (or fish) shows on the few SMW maps that have it: where it is, left to right, as the scene comes on.
@@ -90,12 +90,15 @@ A level's map also has:
 
 - **Areas:** drag a rectangle over part of the map that's another kind of place: a bonus room, a flooded stretch. Scenes in it
   get its level, group and facts.
+- **Sky** (SMB1 and SMB3): the color that's see-through on the map. Pick the open sky, not water. An area can have its own;
+  a black room needs none.
 - **Background, sky and nudge** (SMW): what's behind the map, for all of it or an area.
 - **Doors, pipes and nets:** what he can leave by, the nets Koopas climb, and the lines a Grinder rides. The maps' own are
   known already, and a scene uses the ones it can, unless the Scenes tab turns one off there. For a map of your own, tick
   *Adding to the maps* in Settings, and Add buttons appear here. Drag one you add, or a net's or line's edges: it sticks
   to 8 pixels (hold Alt not to). It takes the mouse before an area does; hold Shift to reach the area. What you add is
-  always saved to the repo's `mario.json`, whatever Save to says, and needs the map to have a scene.
+  always saved to the repo's `mario.json`, whatever Save to says, and needs the map to have a scene in any size set.
+  Areas are places on the map. A missed door or pipe is added here.
 - **Motion** (for a moving part): where it goes and how far.
 
 After changing a background or water, build the scenes again.
@@ -110,10 +113,19 @@ From **Images** you can give an image to a sheet, or make it the map of a level 
 
 ## Moves
 
-Each game's numbers side by side: speeds, gravity, the star. Click one to see where it comes from and which enemies go by
-it. SMB1 and SMB3 use SMW's where they don't have their own.
+Compare the three games side by side. Expand a row to see its code default, notes and which enemies use it.
+Search by name, description or reason, or choose:
 
-Before you save a change it's tried in every scene it reaches, and you're told what gets worse, better, or only moves.
+- **Panel differences** for deliberate departures recorded in the tuning. A reference uses the same units as
+  the input, including the [panel slowdown](BEHAVIOR.md#speeds-and-heights). **Panel choice** means there's
+  no single game number to compare. Inherited SMW references aren't measurements of the other two games.
+- **Saved overrides** for edits in `tuning.json` (yours) or `mario.json` (the repo's). For each game, yours
+  wins over the repo's. If neither file sets a value and the game inherits it, it follows SMW's tuning.
+
+Choose **Save to** before editing. The ↺ button removes the override in that file; preview the resulting value
+before saving. If your own value masks the repo's, reset yours first. **Cancel** leaves both files alone.
+
+When you edit a value, the studio starts checking the scenes it reaches. Wait for the report to see what gets worse, better, or only moves.
 Click an enemy in the report to watch that very run.
 
 ## Settings and deploying

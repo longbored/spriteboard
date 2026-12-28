@@ -15,11 +15,21 @@ from ..catalog import VARIANTS, Catalog, game_of
 from ..panel import LEAST_H, LEAST_W
 from ..scene import ABOVE, WIDER, H, W
 from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme, recolor
-from ..sprites import Sprite
+from ..sprites import Sprite, keyed_pixels, pixels
 from .common import FEET, HERO_W
 from .enemies import enemy_class
 from .games import local_overrides, repo_overrides, tuning, use_overrides
 from .levels import FILLER, LevelCatalog, known_marks, rows_above
+from .scene_sets import (
+    TILE,
+    foot_top,
+    from_foot,
+    levels_for,
+    piece_parts,
+    piece_walk,
+    snap_tile,
+    walk_hi,
+)
 from .stage import Level, Stage
 from .tiles import scene_art, water_band
 
@@ -71,7 +81,7 @@ def recolored(frames, old, new):
 
     def one(s):
         img = s.image.copy()
-        img.putdata([new + p[3:] if p[:3] == old and p[3] else p for p in img.getdata()])
+        img.putdata([new + p[3:] if p[:3] == old and p[3] else p for p in pixels(img)])
         return Sprite.from_image(img)
 
     return {k: [one(s) for s in v] if isinstance(v, list) else one(v) for k, v in frames.items()}
@@ -302,7 +312,9 @@ class Theme:
     # --- the levels and their scenes ---------------------------------------------------
 
     def _load_levels(self, data, scenes_file, games):
-        levels = data["levels"]
+        levels, (self.pick_w, self.pick_h), larger = levels_for(data, W, H)
+        # the size its scenes were built at: this one's, or the larger set's it's cropped from
+        self.built_at = larger or (self.pick_w, self.pick_h)
         if games:
             levels = [lv for lv in levels if lv.get("game", "SMB1") in games] or levels
         art = self._built_scenes(scenes_file)
@@ -315,8 +327,8 @@ class Theme:
                 self.levels.append(self._level(level, stages))
 
     def _built_scenes(self, scenes_file):
-        """By (level, x, top). A scene whose sheets aren't here is cut from its level map instead,
-        if that's here."""
+        """By (level, x, foot_top, the size it was picked at). A scene whose sheets aren't here is
+        cut from its level map instead, if that's here."""
         if not scenes_file.exists():
             return {}
         data = json.loads(scenes_file.read_text())
@@ -325,8 +337,12 @@ class Theme:
         }
         art = {}
         for sc in data["scenes"]:
+            pick = tuple(sc.get("pick") or (LEAST_W, LEAST_H))
+            if pick not in (self.built_at, (LEAST_W, LEAST_H)):
+                continue
+            sc = from_foot(sc)
             try:
-                art[sc["level"], sc["x"], sc["top"]] = scene_art(
+                art[sc["level"], sc["x"], sc["top"], pick] = scene_art(
                     sc, data, self.catalog.sheet, donut_tiles
                 )
             except MissingSheet:
@@ -358,15 +374,23 @@ class Theme:
         return [m for m in marks if m not in opts.get("off", {}).get(kind, ())]
 
     def _stage(self, level, piece, built):
-        """piece: [x, walk from, walk to, (top, (its own settings))]."""
-        x, lo, hi, *row = piece
-        top = row[0] if row else level["top"]
-        opts = row[1] if len(row) > 1 else {}
+        """piece: [x, walk from, walk to, (top, (its own settings))]. Walk is 16 px tiles."""
+        x, lo, hi, top, opts = piece_parts(piece, level["top"])
+        pick_w = getattr(self, "pick_w", LEAST_W)
+        tiles = piece_walk(piece, pick_w, level["top"])
+        lo, hi = tiles[0], tiles[-1]
         facts = self.level_catalog.facts(level, x, top, opts)
         area = facts["area"] or {}
         night = bool(facts["night"])
         sky = tuple(facts["sky"])
-        art = built.get((level["name"], x, top)) or self._off_the_map(level, x, top, sky)
+        pick_h = getattr(self, "pick_h", LEAST_H)
+        top = foot_top(top, pick_h)  # (from here on, as if picked on a 32 px panel)
+        pick = getattr(self, "built_at", (LEAST_W, LEAST_H))
+        art = (
+            built.get((level["name"], x, top, pick))
+            or built.get((level["name"], x, top, (LEAST_W, LEAST_H)))
+            or self._off_the_map(level, x, top, sky)
+        )
         if art is None:
             self.missing["scenes"].append(f"{level.get('name')} at {x}, {top}")
             return None
@@ -388,7 +412,16 @@ class Theme:
         if ice is None and facts["slippery"]:
             ice = True
         floating, tide = bool(level.get("floating")), opts.get("tide")
-        hi, floor_end = self._floor(lo, hi, art.get("floor"))
+        props = [[name, px, py - foot_top(0, pick_h)] for name, px, py in opts.get("props", [])]
+        if pick_w == W and pick_h == H:
+            hi, floor_end = min(hi, walk_hi(W)), None
+        else:
+            hi, floor_end = self._floor(lo, hi, art.get("floor"))
+            # a wider panel may carry the 64 px floor on to the right
+            extra = snap_tile(hi, W)
+            if extra > tiles[-1]:
+                tiles = [*tiles, *range(tiles[-1] + TILE, extra + 1, TILE)]
+                hi = tiles[-1]
         exits, nets, lines = (self._marks(level, opts, kind) for kind in ("exits", "nets", "lines"))
         stage = Stage(
             level_name=level.get("name", ""),
@@ -396,8 +429,11 @@ class Theme:
             top=top,
             lo=lo,
             hi=hi,
+            walk=tuple(tiles),
             floor_end=floor_end,
-            image=Sprite.from_image(self._with_props(art["image"], opts.get("props", []))),
+            pick_w=pick_w,
+            pick_h=pick_h,
+            image=Sprite.from_image(self._with_props(art["image"], props)),
             sky=sky,
             backdrop=art.get("backdrop"),
             steps=art.get("steps"),
@@ -410,8 +446,10 @@ class Theme:
             night=night,
             dark=art.get("dark", False),
             outlines=around["outlines"],
-            # picked as a row of a 32 px panel
-            surface=None if around["surface"] is None else around["surface"] + ABOVE,
+            # 32 px picks store the row of that panel; a taller pick stores its own row
+            surface=None
+            if around["surface"] is None
+            else around["surface"] + (ABOVE if pick_h == LEAST_H else 0),
             waterfall=bool(around["waterfall"]),
             floating=floating,
             tide=(
@@ -472,19 +510,21 @@ class Theme:
         """A scene that isn't built (saved since the last build, or its tileset isn't here), cut
         from its level map, "full" if no sky shows in the 32 rows it was picked by. Rows above
         the map, or above its room (an SMB1 map's band, or up to an SMB3 map's gray), are sky, or
-        black if full. None if the map isn't here either (the Pi doesn't get them), or is another
+        black if full. All of a larger pick is its own. None if the map isn't here either (the Pi doesn't get them), or is another
         drawing."""
         if not self.catalog.has(level["sheet"]) or self.level_catalog.redrawn(level):
             return None
         band = top // SMB1_BAND * SMB1_BAND if level.get("game", "SMB1") == "SMB1" else 0
-        above = min(ABOVE, top - band)
+        larger = getattr(self, "pick_h", LEAST_H) > LEAST_H
+        above = ABOVE if larger else min(ABOVE, top - band)
         level_map = self.catalog.sheet(level["sheet"])
         nothing = {sky}
         if level.get("game") == "SMB3":
-            above = rows_above(level_map.convert("RGB"), x, top, above)
+            if not larger:
+                above = rows_above(level_map.convert("RGB"), x, top, above)
             nothing.add(FILLER)
         img = level_map.crop((x, top - above, x + W, top + LEAST_H))
-        data = [(0, 0, 0, 0) if p[:3] in nothing else p for p in img.getdata()]
+        data = keyed_pixels(img, nothing)
         img.putdata(data)
         picked = [p for n, p in enumerate(data[above * W :]) if n % W < LEAST_W]
         full = all(p[3] for p in picked)

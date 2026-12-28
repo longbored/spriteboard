@@ -1,9 +1,9 @@
-"""The studio's Scenes tab, the scene picker: choosing a level's 64x32 scenes by dragging boxes
+"""The studio's Scenes tab, the scene picker: choosing a level's scenes at this panel's size by dragging boxes
 over its map (its page: web/scenes.html). It also runs on its own:
 
     .venv/bin/python tools/scene_picker.py        # then open http://localhost:8765
 
-It reads and writes spriteboard/sprites/mario.json (only the "pieces", "top", "sky" (not SMW's),
+It reads and writes spriteboard/sprites/mario.json (only the "pieces", "top",
 "underwater" and "slippery" of the level being saved, adding the level if it's new) and can run
 tools/build_scenes.py afterwards. SMB1, SMB3 and SMW maps. The level's marks (doors, pipes, nets,
 lines) are drawn, with SMB3's donut lifts, and a scene can turn one off; the Sheets tab edits them, and
@@ -29,6 +29,9 @@ import smw
 import stages
 
 from spriteboard.mario.levels import SMW_SKY, LevelCatalog, known_marks
+from spriteboard.mario.scene_sets import from_foot, size_key, tiles_of, with_walk
+from spriteboard.panel import LEAST_H, LEAST_W
+from spriteboard.scene import H, W
 from spriteboard.sheets import find_sheet, open_sheet
 from studio.tabs import areas
 from studio.tabs.files import ROOT, SPRITES, THEME, dump
@@ -55,17 +58,34 @@ EDITED = (
     "tide",
     "drift",
     "off",
+    "walk",
 )
+
+
+def current_levels(theme, write=False):
+    """The levels this panel's picker edits: the 64x32 set, or scenes_by_size for this size."""
+    if (W, H) == (LEAST_W, LEAST_H):
+        return theme.setdefault("levels", []) if write else theme.get("levels") or []
+    sets = theme.setdefault("scenes_by_size", {}) if write else theme.get("scenes_by_size") or {}
+    key = size_key(W, H)
+    if write:
+        return sets.setdefault(key, [])
+    return sets.get(key) or []
 
 
 def state():
     theme = json.loads(THEME.read_text())
-    out = {"games": {}, "characters": {}}
+    out = {
+        "games": {},
+        "characters": {},
+        "panel": {"w": W, "h": H},
+        "scene_sizes": bool(site_settings.board_settings(ROOT / "config.json").get("scene_sizes")),
+    }
     chars = json.loads((SPRITES / "characters.json").read_text())
     cat = LevelCatalog()
     level_of, known = areas.sheet_levels(cat), known_marks()
     for game in GAMES:
-        levels = {lv["sheet"]: lv for lv in theme["levels"] if lv.get("game", "SMB1") == game}
+        levels = {lv["sheet"]: lv for lv in current_levels(theme) if lv.get("game", "SMB1") == game}
         maps = []
         # a map's world: its catalog level's, in the Games tab's order
         worlds = stages.world_names(game, cat)
@@ -76,7 +96,9 @@ def state():
                 "name": stages.level_name(game, title),
                 "world": worlds.get(level_of.get(sheet), "Other maps"),
                 "level": levels.get(sheet),
+                "sky": cat.map_facts(sheet).get("sky"),
                 "marks": {**areas.level_marks({}), **known.get(sheet, {})},
+                "added": areas.sheet_marks(theme, sheet) or areas.level_marks({}),
             }
             # its maps are foreground only: a background and sky go behind
             if game == "SMW":
@@ -170,6 +192,7 @@ def donut_marks(level_name):
     found = set()
     for sc in _DONUTS["data"]:
         if sc["level"] == level_name:
+            sc = from_foot(sc)
             for x0, x1, y in donut_lifts(sc, tiles):
                 found.add((sc["x"] + x0, sc["x"] + x1, sc["top"] - ABOVE + y))
     return [list(t) for t in sorted(found)]
@@ -187,8 +210,15 @@ def save(req):
     ice = [o.get("ice") or None for o in opts_in]
     ice = [True if v is True else [[int(a), int(b)] for a, b in v] if v else None for v in ice]
     teal = [o.get("outlines") == "teal" for o in opts_in]
-    pieces = [[int(x), int(lo), int(hi), int(top)] for x, lo, hi, top, *_ in req["pieces"]]
-    levels = theme["levels"]
+    tiles = [
+        tiles_of(lo, hi, W, o.get("walk"))
+        for (_x, lo, hi, _top, *_), o in zip(req["pieces"], opts_in, strict=False)
+    ]
+    pieces = [
+        [int(x), walk[0], walk[-1], int(top)]
+        for (x, _lo, _hi, top, *_), walk in zip(req["pieces"], tiles, strict=False)
+    ]
+    levels = current_levels(theme, write=True)
     i = next((i for i, lv in enumerate(levels) if lv["sheet"] == sheet), None)
     # wading in an underwater level is still one of its scenes, with the surface in view
     was_wet = i is not None and levels[i].get("underwater")
@@ -206,12 +236,14 @@ def save(req):
     front = smw.front_layer(sheet) if game == "SMW" else None
     floating = bool(i is not None and levels[i].get("floating"))
     all_ice = all(v is True for v in ice)
-    for p, o, w, sk, v, tl in zip(pieces, opts_in, water, sunk, ice, teal, strict=False):
+    for p, o, w, sk, v, tl, walk in zip(
+        pieces, opts_in, water, sunk, ice, teal, tiles, strict=False
+    ):
         opts = {}
         if any(sunk) and not all(sunk) and sk:
             opts["underwater"] = True  # the level isn't, this scene is
         if w == "wading":
-            opts["surface"] = max(1, min(int(o.get("surface", 8)), 24))
+            opts["surface"] = max(1, min(int(o.get("surface", 8)), max(1, H - 8)))
         elif w == "waterfall":
             opts["waterfall"] = True
         if v and not all_ice:
@@ -248,6 +280,7 @@ def save(req):
             if key not in EDITED and value:
                 # group, enemies, no_enemies, props, belt... are set in mario.json: kept
                 opts[key] = value
+        opts = with_walk(opts, walk)
         rows.append([*p, opts] if opts else p if p[3] != top else p[:3])
     if i is None:
         level = {
@@ -257,6 +290,13 @@ def save(req):
         }
         if game != "SMB1":  # SMB1 is the default
             level["game"] = game
+        # marks belong to the map: a new size's level starts with any another size already has
+        others = areas.sheet_entries(theme, sheet)
+        src = next((lv for lv in others if any(k in lv for k in areas.MARK_KEYS)), None)
+        if src:
+            for key in areas.MARK_KEYS:
+                if key in src:
+                    level[key] = src[key]
         # one that's already here has its group's pool, and any of its own over it
         level["enemies"] = (
             smw.default_enemies(sheet, any(wet))
@@ -266,9 +306,10 @@ def save(req):
         levels.append(level)
     else:
         level = levels[i]
-    # SMW's sky, background and nudge are its image's: the Sheets tab's
-    if game != "SMW":
-        level["sky"] = [int(c) for c in req["sky"]]
+    # the sky (and SMW's background and nudge) are the image's: the Sheets tab's. A map with none
+    # yet starts with the page's guess
+    if game != "SMW" and req.get("sky"):
+        areas.first_sky(sheet, req["sky"])
     level["top"] = top
     level["pieces"] = rows
     if all(sunk):
@@ -377,6 +418,13 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        elif path == "/panel.js":
+            says = f"window.PANEL = {{w:{W},h:{H},display:[{W},{H}],scale:1}};\n".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript")
+            self.send_header("Content-Length", str(len(says)))
+            self.end_headers()
+            self.wfile.write(says)
         elif path == "/api/state":
             self._json(state())
         elif path == "/api/scenes":

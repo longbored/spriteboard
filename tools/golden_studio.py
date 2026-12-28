@@ -285,7 +285,7 @@ def save(st):
     piece = [x, lo, hi, rest[0] if rest else cut["top"], rest[1] if len(rest) > 1 else {}]
     st.post(
         "/scenes/api/save",
-        {"game": "SMB3", "sheet": sheet, "sky": cut["sky"], "pieces": [piece]},
+        {"game": "SMB3", "sheet": sheet, "pieces": [piece]},
     )
     st.post("/scenes/api/build", {})
     # which scenes there are: the clouds in their pictures are random

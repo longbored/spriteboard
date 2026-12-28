@@ -15,6 +15,7 @@ BOARD = {
     "cast": [],
     "chaos": False,
     "clock_hours": 12,
+    "clock_max_delay": 6,
     "dark": ["23:00", "06:30"],
     "gpio_mapping": "adafruit-hat",
     "gpio_slowdown": 4,
@@ -119,9 +120,16 @@ def test_saving_keeps_what_the_page_does_not_know(tmp_path):
 
 def test_what_is_saved_is_what_the_page_shows_next(tmp_path):
     f = tmp_path / "config.json"
-    new = {**BOARD, "clock_hours": 24, "brightness": 35}
+    new = {**BOARD, "clock_hours": 24, "clock_max_delay": 0, "brightness": 35}
     st.save_board(f, new)
-    assert st.board_settings(f) == {**st.SIZE, "add_marks": False, **new}
+    assert st.board_settings(f) == {**st.SIZE, "add_marks": False, "scene_sizes": False, **new}
+
+
+def test_an_older_studio_keeps_the_clock_delay_and_unknown_keys(tmp_path):
+    f = tmp_path / "config.json"
+    f.write_text('{"clock": {"max_delay": 3, "extra": true}}')
+    st.save_board(f, {k: v for k, v in BOARD.items() if k != "clock_max_delay"})
+    assert json.loads(f.read_text())["clock"] == {"hours": 12, "max_delay": 3, "extra": True}
 
 
 def test_adding_doors_is_turned_on_and_off(tmp_path):
@@ -129,6 +137,14 @@ def test_adding_doors_is_turned_on_and_off(tmp_path):
     st.save_board(f, {**BOARD, "add_marks": True})
     assert st.board_settings(f)["add_marks"]
     st.save_board(f, {**BOARD, "add_marks": False})
+    assert "studio" not in json.loads(f.read_text())
+
+
+def test_scene_size_outlines_are_turned_on_and_off(tmp_path):
+    f = tmp_path / "config.json"
+    st.save_board(f, {**BOARD, "scene_sizes": True})
+    assert st.board_settings(f)["scene_sizes"]
+    st.save_board(f, {**BOARD, "scene_sizes": False})
     assert "studio" not in json.loads(f.read_text())
 
 
@@ -140,6 +156,10 @@ def test_adding_doors_is_turned_on_and_off(tmp_path):
         {"dark": ["25:00", "06:00"]},
         {"brightness": 0},
         {"clock_hours": 13},
+        {"clock_max_delay": -1},
+        {"clock_max_delay": 60},
+        {"clock_max_delay": 1.5},
+        {"clock_max_delay": True},
         {"gpio_mapping": "wires"},
     ],
 )

@@ -43,6 +43,25 @@ def test_a_wider_patch_of_a_doors_color_is_no_door():
     assert find_marks.find("SMB3", rgba) == []
 
 
+def test_an_smb3_black_door_is_a_box_in_a_wall():
+    rgba = np.zeros((96, 64, 4), np.uint8)
+    rgba[..., :3] = (255, 204, 197)
+    rgba[..., 3] = 255
+    rgba[32:64, 16:32] = (0, 0, 0, 255)
+    rgba[64, 16:32] = (0, 0, 0, 255)
+    assert find_marks.find("SMB3", rgba) == [["door", 16, 64]]
+
+
+def test_a_black_box_open_above_is_no_door():
+    rgba = np.zeros((96, 64, 4), np.uint8)
+    rgba[..., :3] = (255, 204, 197)
+    rgba[..., 3] = 255
+    rgba[32:64, 16:32] = (0, 0, 0, 255)
+    rgba[31, 16:32] = (0, 0, 0, 255)
+    rgba[64, 16:32] = (0, 0, 0, 255)
+    assert find_marks.find("SMB3", rgba) == []
+
+
 def test_the_bottom_of_a_hanging_pipe_is_no_pipe(monkeypatch):
     tile, rgba = a_map((32, 48), [(0, 0, 0), (0, 200, 0), (90, 250, 90)])
     rgba[32:48, 33:63, :3] = np.arange(30)[None, :, None]  # more of it above: stripes down

@@ -1,7 +1,7 @@
 # How scenes are built
 
-A scene is a 64×32 window of a level's map. **Build scenes** (`tools/build_scenes.py`) finds each of its 16×16 tiles on the
-game's tileset sheet and writes down where it is, in `scenes.json`. The board draws the scene from the tileset:
+A scene is a window of a level's map, 64×32 unless that size has its own set. **Build scenes** (`tools/build_scenes.py`) finds each of its 16×16 tiles on the
+game's tileset sheet and writes down where it is, in `scenes.json`, including the size it was picked at. A 64×32 pick is still built with extra map to the right and above, for a larger panel. The board draws the scene from the tileset:
 
 - **The Pi doesn't need the maps**, which are big. Deploying leaves them behind.
 - **The colors match.** SMB1's and SMB3's maps have other palettes than their sprites. The tilesets don't.

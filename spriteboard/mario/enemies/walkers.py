@@ -4,7 +4,7 @@ Sparky, Ninji."""
 import math
 import random
 
-from ...scene import GROUND_Y, W
+from ...scene import GROUND_Y, WIDER, W
 from .. import dice
 from ..common import (
     HERO_W,
@@ -19,7 +19,7 @@ from ..common import (
 )
 from ..dodge import GAME_FRAME, Body
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import SKIP, THROWING, Enemy, arrive_a_way_off, own_tune
+from .base import SKIP, THROWING, Enemy, arrive_a_way_off, on_floor, own_tune
 
 MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: upper pair, lower pair
 
@@ -93,11 +93,14 @@ class Walker(Enemy):
         x0, x1 = self.floor
         w = self.frames["walk"][0].w
         mid = self.x + w / 2
-        if x0 <= mid <= x1:
+        if on_floor(self.floor, mid):
             return
         if self.state == "walk" and self.setting("edges") == "turn":
-            self.dir = 1 if mid < x0 else -1
-            self.x = (x0 if mid < x0 else x1) - w / 2
+            if x0 >= x1:
+                self.dir = -self.dir
+            else:
+                self.dir = 1 if mid < x0 else -1
+                self.x = (x0 if mid < x0 else x1) - w / 2
         else:
             self.dropping, self.vy = True, 0.0
 
@@ -160,14 +163,14 @@ class Walker(Enemy):
             if x0 > -math.inf or x1 < math.inf:
                 # not with a drop at one side: the clock comes late
                 return SKIP
-            edge = -4.0 if hx + 8 < W / 2 else W - 12.0
+            edge = hero.stand_min if hx + 8 < W / 2 else hero.stand_max
             if abs(hx - edge) > 0.5:
                 if hero.state == "idle":
                     hero.step_to(edge)
                 return None
             if hero.state == "idle":
                 hero.timer = max(hero.timer, 0.5)  # he waits for it, not wandering off
-            side, dist = (1, W - hx) if edge < 0 else (-1, hx + ew)
+            side, dist = (1, W - hx) if edge == hero.stand_min else (-1, hx + ew)
         lead = hero.contact_time(h) + (dist - takeoff(side)) / pace(side)
         if left > lead:
             return None
@@ -198,6 +201,10 @@ class DryBones(Walker):
         if self.state == "crumble":
             return "step_back"  # so it can get up and go
         return super().response(hero)
+
+    def touch_ok(self, hero):
+        # the heap is harmless till it gets up
+        return super().touch_ok(hero) or self.state == "crumble"
 
     def star_prey(self, current=True):
         if current and self.state in ("crumble", "rebuilt") and self.on_screen and self.star_hits:
@@ -489,6 +496,10 @@ class LilSparky(Enemy):
     )
 
     @classmethod
+    def available(cls, scene):
+        return scene.stage.ground == (-math.inf, math.inf)
+
+    @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
         if hero.state != "idle":
@@ -499,7 +510,10 @@ class LilSparky(Enemy):
             return None
         scene.director.pending = None
         w = frames["walk"][0].w
-        d = 1 if hero.x + 8 > W / 2 else -1  # from the side away from him
+        lo, hi = hero.hop_span
+        # from the side he has room to hop towards: a wider panel can leave his walk short of
+        # the far edge, and a straight hop lands as it passes under him
+        d = 1 if hero.x - lo >= hi - hero.x else -1
         return cls(
             kind,
             frames,
@@ -560,7 +574,9 @@ class Ninji(Enemy):
 
     @classmethod
     def takes(cls, spec, tune):
-        return 12.0  # his walk on, a hop or two, and the stomp
+        # his walk on, a hop or two, and the stomp; a wider panel is that much further
+        speed = spec.get("speed", tune.ENEMY_SPEED)
+        return 12.0 + WIDER / max(speed, 0.1)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):

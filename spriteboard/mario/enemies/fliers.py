@@ -3,12 +3,12 @@
 import math
 import random
 
-from ...scene import WIDER, H, W
+from ...scene import H, W
 from .. import dice
 from ..common import HERO_W, frames, slowed
 from ..planners import plan_overhead
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import Enemy, own_tune
+from .base import SKIP, Enemy, over_floor, own_tune, step_to_a_spot
 from .shells import Koopa
 
 # s later than the minute a Bullet Bill aims to land (he times that jump himself)
@@ -170,8 +170,13 @@ class SuperKoopa(Enemy):
             return None
         scene.director.pending = None
         w, speed = frames["walk"][0].w, cls.setting_in(frames, own_tune(scene, frames), "speed")
-        d = 1 if hero.x > W / 2 else -1  # running in from the side away from him
-        room = hero.x if d > 0 else W - (hero.x + 16)  # ground to run on
+        d = (
+            1 if scene.stage.from_left(hero.x) else -1
+        )  # from the floor, else the side away from him
+        x0, x1 = scene.stage.ground
+        left_edge = 0.0 if x0 == -math.inf else max(0.0, x0)
+        right_edge = float(W) if x1 == math.inf else min(float(W), x1)
+        room = hero.x - left_edge if d > 0 else right_edge - (hero.x + 16)  # ground to run on
         runs = cls.setting_in(frames, own_tune(scene, frames), "runs")
         prize = cls.setting_in(frames, own_tune(scene, frames), "prize")
         if "take_off" in frames and room >= TAKE_OFF + 12 and dice.chance("runs in", runs):
@@ -208,8 +213,12 @@ class SuperKoopa(Enemy):
             return None
         # level with him, slow enough for him to hop up and come down on it; from a side with room
         # to see it coming
-        sides = [d for d in (1, -1) if (hero.x if d > 0 else W - (hero.x + 16)) >= LEVEL_ROOM]
-        d = random.choice(sides or [1 if hero.x > W / 2 else -1])
+        sides = [
+            side
+            for side in (1, -1)
+            if (hero.x - left_edge if side > 0 else right_edge - (hero.x + 16)) >= LEVEL_ROOM
+        ]
+        d = random.choice(sides or [d])
         e = cls(
             kind,
             frames,
@@ -368,16 +377,22 @@ class Paratroopa(Koopa):
     )
 
     @staticmethod
-    def hover_plan(hero, frames):
+    def hover_plan(scene, frames, hx=None):
         """(direction, stop): where it comes in from and hovers, as far short of him as he takes
-        off from; None if neither side has room."""
-        hx, w = hero.x, frames["walk"][0].w
+        off from; None if neither side has room. hx: a stand to plan from, else where he is."""
+        hero = scene.hero
+        hx = hero.x if hx is None else hx
+        w = frames["walk"][0].w
         gap = hero.takeoff_gap(frames["walk"][0].h + 5, w, 0.0)  # it hovers 3-5 px up
         sides = [(d, hx - gap - w if d > 0 else hx + 16 + gap) for d in (1, -1)]
-        sides = [(d, stop) for d, stop in sides if 0 <= stop <= W - w]
-        if WIDER:  # not out over a drop, where he can't get under it
-            lo, hi = hero.stand_min, hero.stand_max
-            sides = [(d, stop) for d, stop in sides if lo <= stop <= hi]
+        here = hero.stretch_at(hx + 8)
+        sides = [
+            (d, stop)
+            for d, stop in sides
+            if 0 <= stop <= W - w
+            and over_floor(scene, stop, w)
+            and (here is None or hero.stretch_at(stop + w / 2) == here)
+        ]
         return random.choice(sides) if sides else None
 
     @classmethod
@@ -406,9 +421,9 @@ class Paratroopa(Koopa):
             scene.director.hold(kind)
             return None
         scene.director.pending = None
-        plan = cls.hover_plan(hero, frames)
-        if plan is None:  # step over towards a side first
-            scene.director.step_aside(kind, 38.0 if hero.x + 8 > W / 2 else 10.0)
+        plan = cls.hover_plan(scene, frames)
+        if plan is None:  # step to a stand where a hover fits over the floor
+            step_to_a_spot(scene, kind, lambda x: cls.hover_plan(scene, frames, x) is not None)
             return None
         return cls.flying_in(scene, kind, frames, faces_left, *plan)
 
@@ -423,9 +438,15 @@ class Paratroopa(Koopa):
         hero = scene.hero
         if hero.state != "idle":
             return None
-        plan = cls.hover_plan(hero, frames)
+        plan = cls.hover_plan(scene, frames)
         if plan is None:
-            hero.step_to(38.0 if hero.x + 8 > W / 2 else 10.0)
+            if not step_to_a_spot(
+                scene,
+                kind,
+                lambda x: cls.hover_plan(scene, frames, x) is not None,
+                on_time=True,
+            ):
+                return SKIP
             return None
         d, stop = plan
         x0 = -float(frames["walk"][0].w) if d > 0 else float(W)

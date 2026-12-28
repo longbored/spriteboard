@@ -45,7 +45,7 @@
       <a class="home-card" href="#live"><h3>Live</h3>
         <p>The board as the panel draws it. Pause, step, jump to any scene, send in an enemy, set the time, export a frame or a GIF.</p></a>
       <a class="home-card" href="#scenes"><h3>Scenes</h3>
-        <p>Cut the 64×32 scenes from each level's map: where they sit, where he walks, water and ice. Then build them.</p></a>
+        <p>Cut scenes from each level's map at this panel's size: where they sit, where he walks, water and ice. Then build them.</p></a>
       <a class="home-card" href="#sprites"><h3>Sprites</h3>
         <p>Place each character's, enemy's and effect's frames on its sheet, and set how each enemy behaves.</p></a>
       <a class="home-card" href="#sheets"><h3>Sheets</h3>
@@ -88,6 +88,9 @@
           <div class="st-field"><label for="st-clock-hours">Clock</label>
             <select id="st-clock-hours"><option value="12">12-hour (3:09)</option><option value="24">24-hour (15:09)</option></select>
             <span class="small">12-hour if not set.</span></div>
+          <div class="st-field"><label for="st-clock-delay">Minute change</label>
+            <span class="st-controls">Wait up to <input id="st-clock-delay" type="number" min="0" max="59" step="1" required aria-describedby="st-delay-help"> s</span>
+            <span class="small" id="st-delay-help">Wait for a stomp before changing the digits. Set 0 to show the new minute immediately. The plain clock never waits.</span></div>
         </fieldset>
         <fieldset><legend>Scenes</legend>
           <div class="st-field"><label>Games</label>
@@ -105,6 +108,9 @@
           <div class="st-field"><label for="st-add-marks">Adding to the maps</label>
             <span class="st-controls"><input id="st-add-marks" type="checkbox"></span>
             <span class="small">The maps' doors, pipes, nets and lines are known already. Tick this to add others in the Sheets tab, for maps of your own.</span></div>
+          <div class="st-field"><label for="st-scene-sizes">Scene size outlines</label>
+            <span class="st-controls"><input id="st-scene-sizes" type="checkbox"></span>
+            <span class="small">While picking a larger scene, show the smaller sizes as outlines from its lower-left corner.</span></div>
         </fieldset>
         <fieldset><legend>Panel</legend>
           <div class="st-field"><label for="st-cols">One panel's size</label>
@@ -132,7 +138,7 @@
             <span class="small">The panel's brightness, 1 to 100%. Lower is easier on the eyes in a dark room and draws less power.</span></div>
           <p class="small">The panel settings only matter on the Pi. Restart the board to use them.</p>
         </fieldset>
-        <div class="row"><button class="primary" type="submit">Save</button><span id="st-board-status" class="status"></span></div>
+        <div class="row"><button class="primary" type="submit">Save board settings</button><span id="st-board-status" class="status" role="status"></span></div>
       </form>
 
       <form id="st-env" class="card st-card" autocomplete="off">
@@ -141,7 +147,7 @@
           The token is never shown: type a new one to change it.</p>
         <div id="st-env-fields"></div>
         <div id="st-env-other"></div>
-        <div class="row"><button class="primary" type="submit">Save</button><span id="st-env-status" class="status"></span></div>
+        <div class="row"><button class="primary" type="submit">Save environment</button><span id="st-env-status" class="status" role="status"></span></div>
       </form>
 
       <section id="st-run" class="card st-card">
@@ -426,20 +432,25 @@
 
 <main id="moves" class="view layout games" hidden>
   <aside class="side">
-    <div class="side-games"><input id="gm-filter" type="search" placeholder="Filter, e.g. speed" class="grow"></div>
+    <div class="side-games"><input id="gm-filter" type="search" placeholder="Search moves or reasons" aria-label="Search moves or reasons" class="grow"></div>
+    <select id="gm-view" aria-label="Which moves to show">
+      <option value="group">Browse by group</option>
+      <option value="differences">Panel differences</option>
+      <option value="overrides">Saved overrides</option>
+    </select>
     <div id="gm-groups" class="side-list side-block"></div>
     <div class="gm-save small">
       <label for="gm-to">Save to</label>
       <select id="gm-to" title="tuning.json: yours, not committed, read over the repo's. mario.json: the repo's own, in its game's &quot;tuning&quot;.">
         <option value="mine">my tuning.json</option><option value="repo">the repo's mario.json</option></select>
     </div>
-    <div class="small muted gm-legend">How each game moves: the panel's numbers, from each game's own, slowed for the panel.
-      A value a game doesn't set is SMW's. Click a value's name for where each game's number comes from and which enemies read it.</div>
+    <div class="small muted gm-legend">Values use panel units. Expand a row for sources and reasons.
+      Panel differences are deliberate changes to the defaults. Saved overrides are edits in either file.</div>
   </aside>
   <section class="work">
     <div class="bar">
       <strong id="gm-title" class="bar-title">Moves</strong>
-      <span class="status" id="gm-status"></span>
+      <span class="status" id="gm-status" role="status"></span>
     </div>
     <div class="work-body gm-main" id="gm-main"></div>
   </section>

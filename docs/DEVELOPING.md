@@ -10,16 +10,18 @@ top what's in it; this is where to look, and what isn't obvious from the code.
 | To change | Look in |
 |---|---|
 | Finding and loading sheets and sprites | `sheets.py`, `catalog.py`, `mario/theme.py` |
-| What a scene is like, and drawing it | `mario/levels.py`, `mario/stage.py`, `mario/tiles.py` |
-| Which scene is next, who comes in, what's timed to the minute | `mario/playlist.py`, `mario/director.py` |
+| Timezone, preview time, minute rollover and defaults | `clock.py`; `scene.py` formats and draws the digits |
+| What a scene is like, and drawing it | `mario/levels.py`, `mario/stage.py`, `mario/tiles.py`, `mario/paint.py` |
+| Which scene is next, who comes in, the schedule around each minute | `mario/playlist.py`, `mario/director.py` |
+| A frame of who's on: enemies, the hero, the minute, moving on | `mario/cast.py` |
 | How Mario moves | `mario/hero.py`, with `jumps.py`, `riding.py`, `donuts.py`, `climbing.py` (on nets), `pose.py` |
 | What he does about an enemy, or something thrown | `mario/responses.py`, `mario/dodge.py` |
 | What an enemy does | `mario/enemies/` |
 | Speeds, gravity, timings | `mario/games.py` |
 
-`MarioScene.render` in `mario/scene.py` runs a frame: bring an enemy in, move it, move him, act on what he did, move on to the
-next scene. The hero never reads an enemy's state. He asks it (`response(hero)` and the like), so teach the enemy
-something new, not the hero.
+`MarioScene` in `mario/scene.py` loads the levels, keeps the water and the clock, and runs a frame: `cast.py` moves
+who's on, then `paint.py` draws it. The hero never reads an enemy's state. He asks it (`response(hero)` and the like),
+so teach the enemy something new, not the hero.
 
 ## The studio
 
@@ -64,7 +66,15 @@ Give every number as the game has it, and let these convert it:
 **Mind the units.** SMW and SMB3 count in 1/16 px a frame. SMB1 counts speeds up and down in whole px a frame, and gravity in
 1/256.
 
-If a number has to differ from the game's, say so beside it, with the game's value.
+If a default differs deliberately, add `Deviation(reference, reason)` under that game's `DEVIATIONS`.
+Give the reference in the same units as the control, or use `PANEL` for a board-only choice. A subclass
+can inherit the panel default but supply its own reference. Replacing the default ends inheritance of
+the note too. [Moves](STUDIO.md#moves) lists these under **Panel differences**; Sprites uses the same
+references for settings that follow the game tuning. Don't put local or repo overrides in the reference.
+
+Keep per-enemy differences on the enemy (`Setting.game` and `why`, or `DIFFERS` for nonnumeric rules).
+Keep clock display policy in `clock.py`, separate from the arrival schedule in `mario/director.py`.
+The panel's size is fixed for a run (`spriteboard/scene.py`: `W`, `H`, `WIDER`, `ABOVE`). The board loads the scene set for that size (`mario.json` `levels` for 64×32, else `scenes_by_size`). If that size has no set, it crops the lower-left of a larger one. Until a larger set exists, a wider panel keeps the 64 px scene's bottom-left and shows more map to the right; the floor follows that map (`scenes.json` `floor`). Where he can stand is `hero.stand_min`/`stand_max`, from this panel's edges and the stretch he is on, on every size; send him with `step_to`, `aside_spot` or `far_stand`. `step_to` hops a gap to another stretch he can reach. Who can come, and from which side, follows `stage.ground` on this panel. His walk is the 16 px tiles of clear floor (`walk` on the scene; `lo`, `hi` the stretch he is on). A gap is a drop: he walks on the stretch he's on and jumps to another he can reach, hanging 4 px over a no-walk tile. A wider panel takes longer to cross, so the quiet spell and a flier's fly-in have to use this panel's width. Behavioral checks that should not depend on chosen scenes belong on a synthetic matrix of floors, fixtures, enemies, and sizes.
 
 ## Running it without a panel
 
@@ -82,6 +92,7 @@ If a number has to differ from the game's, say so beside it, with the game's val
 | After changing | Run |
 |---|---|
 | Anything | `.venv/bin/pytest`, `.venv/bin/ruff check .` and `.venv/bin/ruff format .` |
+| Floors, fixtures, enemies, panel size | The synthetic matrix in `tests/test_matrix.py`; size cases set `SPRITEBOARD_PANEL` in a child process. `check_scenes.py` and `check_sync.py` still check the loaded scenes |
 | How something moves | `tools/check_scenes.py` (nothing touches him or gets stuck) and `tools/check_sync.py` (the stomps land on the minute), with `--game` for each game it reaches |
 | Code that should play the same | `tools/golden.py record` before, `compare` after |
 | The studio's code, the same way | `tools/golden_studio.py record` before, `compare` after |

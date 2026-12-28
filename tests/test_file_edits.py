@@ -5,6 +5,8 @@ import json
 import pytest
 
 from spriteboard import sheets
+from spriteboard.mario.levels import LevelCatalog
+from spriteboard.mario.scene_sets import stored_sets
 from studio.tabs import areas, files, games, moves, scenes, sprites
 
 
@@ -200,7 +202,6 @@ def as_the_page_sends_it(level):
     return {
         "game": level.get("game", "SMB1"),
         "sheet": level["sheet"],
-        "sky": level.get("sky"),
         "pieces": out,
     }
 
@@ -241,6 +242,28 @@ def test_a_new_level_starts_with_enemies(repo):
     assert new["sheet"] == sheet and new["enemies"]
 
 
+def test_saving_a_gap_writes_the_walk_tiles(repo):
+    sheet = "smb3/stages/a-gap"
+    scenes.save(
+        {
+            "game": "SMB3",
+            "sheet": sheet,
+            "sky": [0, 0, 0],
+            "pieces": [[0, 0, 48, 9, {"walk": [0, 16, 48]}]],
+        }
+    )
+    piece = json.loads(scenes.THEME.read_text())["levels"][-1]["pieces"][0]
+    assert piece[1:3] == [0, 48]
+    assert piece[-1]["walk"] == [0, 16, 48]
+
+
+def test_saving_snaps_walk_to_the_tile_grid(repo):
+    sheet = "smb3/stages/a-snap"
+    scenes.save({"game": "SMB3", "sheet": sheet, "sky": [0, 0, 0], "pieces": [[0, 0, 36, 9]]})
+    piece = json.loads(scenes.THEME.read_text())["levels"][-1]["pieces"][0]
+    assert piece[1:3] == [0, 32]
+
+
 def test_a_sprite_needs_a_name_after_its_game():
     spec = {"sheet": "smw/enemies/rex-blargg-dino-rhino", "size": [16, 16], "frames": {}}
     with pytest.raises(ValueError, match="after smw_"):
@@ -272,3 +295,40 @@ def test_only_a_map_with_something_in_front_keeps_its_place(repo):
     after = json.loads(scenes.THEME.read_text())["levels"]
     level = next(lv for lv in after if lv["name"] == "SMW Donut Plains 1")
     assert '"drift"' not in json.dumps(level)
+
+
+def test_a_maps_sky_is_its_sheets(repo):
+    """Every size's scenes share it: a level has none, and a save keeps the one the map has."""
+    theme = json.loads(scenes.THEME.read_text())
+    entries = [lv for _size, levels in stored_sets(theme).items() for lv in levels]
+    assert not any("sky" in lv for lv in entries)
+    cat = LevelCatalog()
+    assert all(cat.map_facts(lv["sheet"]).get("sky") for lv in entries if lv.get("game") != "SMW")
+
+    def sky(sheet):
+        return LevelCatalog().map_facts(sheet).get("sky")
+
+    was = sky("smb3/stages/1-1")
+    scenes.save(
+        {"game": "SMB3", "sheet": "smb3/stages/1-1", "sky": [9, 9, 9], "pieces": [[0, 0, 48, 9]]}
+    )
+    assert sky("smb3/stages/1-1") == was
+    new = {"game": "SMB3", "sheet": "smb3/stages/a-new-one", "pieces": [[0, 0, 48, 9]]}
+    scenes.save({**new, "sky": [1, 2, 3]})
+    scenes.save({**new, "sky": [4, 5, 6]})
+    assert sky("smb3/stages/a-new-one") == [1, 2, 3]
+
+
+def test_a_sky_is_picked_for_a_map_or_an_area(repo, monkeypatch):
+    sheet = "smb3/stages/3-1"
+    monkeypatch.setattr(areas, "image_size", lambda s: (640, 480))
+    monkeypatch.setattr(areas, "image_colors", lambda s: {(1, 2, 3)})
+    out = areas.save_map({"sheet": sheet, "sky": [1, 2, 3], "to": "mine"})
+    assert out["rebuild"] and out["map"] == {"sky": [1, 2, 3]}
+    with pytest.raises(ValueError, match="no pixel"):
+        areas.save_map({"sheet": sheet, "sky": [9, 9, 9], "to": "mine"})
+    room = {"rect": [0, 0, 64, 64], "sky": [4, 5, 6]}
+    areas.save_areas({"sheet": sheet, "areas": [room], "to": "mine"})
+    level = {"sheet": sheet, "game": "SMB3"}
+    assert LevelCatalog().facts(level, 0, 0)["sky"] == [4, 5, 6]
+    assert LevelCatalog().facts(level, 300, 300)["sky"] == [1, 2, 3]

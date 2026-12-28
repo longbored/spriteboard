@@ -20,7 +20,7 @@
   input[type=number] { width:58px; padding:2px 4px; }
   input[type=text] { width:160px; padding:2px 6px; }
   select { padding:2px 4px; }
-  #bar button.on, #pickSky.on { outline:2px solid var(--pick); }
+  #bar button.on { outline:2px solid var(--pick); }
   table { border-collapse:collapse; width:100%; }
   td, th { padding:3px 4px; text-align:left; font-variant-numeric: tabular-nums; }
   th { color:var(--dim); font-weight:normal; font-size:11px; }
@@ -43,6 +43,8 @@
   #all figcaption { color:var(--dim); font-size:11px; margin-top:2px; }
   #all figure.off { cursor:default; opacity:.8; }
   #all figure.off:hover img { border-color:transparent; }
+  #floorTiles { display:flex; flex-wrap:wrap; gap:4px 8px; margin:4px 0 8px; }
+  #floorTiles label { display:flex; align-items:center; gap:3px; font-variant-numeric:tabular-nums; }
   #movingRow, #waterRow, #frontRow { margin:4px 0; padding:8px 10px; background:var(--nest); border-left:2px solid var(--guide); border-radius:0 6px 6px 0; }
   #movingRow .row, #waterRow .row, #frontRow .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:4px 0; }
   #movingRow input[type=number], #waterRow input[type=number], #frontRow input[type=number] { width:70px; }
@@ -94,7 +96,7 @@
     <label>Hero at</label><input type="range" id="heroX" min="0" max="48" value="8" style="flex:1">
   </div>
   <p class="help">
-    <b>Add scene</b> (or <b>double-click</b> an empty spot on the map) for another scene. <b>Drag</b> a box to move it; the red line is where Mario stands.
+    <b>Add scene</b> (or <b>double-click</b> an empty spot on the map) for another scene. <b>Drag</b> a box to move it; the red line is where Mario stands. Click a floor tile, or tick it below, to say he may stand there; a gap is a drop he can jump. The preview shades each tile he can't stand on.
     Boxes sit on the 16 px tile grid across: <kbd>←</kbd><kbd>→</kbd> move one tile, <kbd>↑</kbd><kbd>↓</kbd> nudge 1 px (<kbd>Shift</kbd> 8), <kbd>Delete</kbd> removes, <kbd>Tab</kbd> next scene.
     Hold <kbd>Alt</kbd> while dropping to skip snapping.
   </p>
@@ -105,22 +107,25 @@
   <div class="row"><label>Name</label><input type="text" id="name"></div>
   <div class="row not-smw">
     <label>Map sky</label><span class="swatch" id="skySw"></span><span id="skyTxt"></span>
-    <button id="pickSky">Pick from map</button>
   </div>
+  <p class="help not-smw">The color that's see-through on this map, at every size: it's set in the
+    <a href="../#sheets" class="to-sheets">Sheets tab</a>, for the map or a place on it.</p>
   <div class="smw-only">
     <div class="row"><label>Background</label><span class="swatch" id="bgSky"></span><span id="bgInfo"></span></div>
     <p class="help">The background, its sky color and its nudge belong to the map image, and to each place on it: they're set in the
-      <a href="../#sheets" id="toSheets">Sheets tab</a>, where a map's places are drawn. What's behind the map here is the map's own.</p>
+      <a href="../#sheets" class="to-sheets">Sheets tab</a>, where a map's places are drawn. What's behind the map here is the map's own.</p>
   </div>  </section>
 
   <section class="block">
   <h4>Scenes</h4>
   <table>
-    <thead><tr><th>#</th><th>x</th><th>top</th><th>walk from</th><th>to</th><th></th><th></th></tr></thead>
+    <thead><tr><th>#</th><th>x</th><th>top</th><th>floor</th><th></th><th></th></tr></thead>
     <tbody id="list"></tbody>
   </table>
   <div id="sceneFlags">
     <div class="help">Scene <span id="selNo"></span>:</div>
+    <div class="row"><label>Floor</label><span class="help">tiles he may stand on; a gap is a drop he can jump</span></div>
+    <div id="floorTiles"></div>
     <div class="row"><label>Water</label>
       <select id="water">
         <option value="none">none</option><option value="underwater">under water</option>
@@ -132,7 +137,7 @@
       <select id="iceSel">
         <option value="none">none</option><option value="all">all the floor</option><option value="spans">stretches</option>
       </select>
-      <input type="text" id="iceSpans" placeholder="x from-to: 32-64, 0-16" title="Stretches of the panel (x from 0 to 64) where the floor is ice: where Mario's middle is, he slides">
+      <input type="text" id="iceSpans" placeholder="x from-to: 32-64, 0-16" title="Stretches of the panel where the floor is ice: where Mario's middle is, he slides">
     </div>
     <div class="row" id="outlineRow"><label>Enemy outlines</label>
       <select id="outlines" title="SMB3's dark areas (8-1, 7-5, the undergrounds, the pyramid's inside, the hand traps...) give the enemies dark teal outlines instead of black: the level's header picks that sprite palette">
@@ -186,18 +191,20 @@
   <div id="status"></div>
 </aside>
 
+<script src="panel.js"></script>
+<script>window.PANEL ||= { w: 64, h: 32, display: [64, 32], scale: 1 };</script>
 <script src="../requests.js"></script>
 <script src="../scene-list.js"></script>
 <script src="../marks.js"></script>
 <script>
-const W = 64, H = 32, GROUND = 25;
+const W = window.PANEL.w, H = window.PANEL.h, GROUND = H - 7, WALK = W - 16;
 // the game picked: the studio's one choice (its other pages share it), or this page's own when run alone
 let GAME = localStorage.getItem("studioGame") || localStorage.getItem("pickerGame") || "SMB3";
 let S = null;              // /api/state
 let cur = null;            // the open map entry
 let img = null, px = null; // its image and pixels
-let pieces = [];           // [{x, top, lo, hi, water, surface, ice, outlines, enemies, no_enemies, group}] (water: none/underwater/wading/waterfall; ice: null, true or [[x0, x1], ...])
-let sel = -1, dirty = false, pickingSky = false;
+let pieces = [];           // [{x, top, lo, hi, walk, water, surface, ice, outlines, enemies, no_enemies, group}] (walk: 16 px tiles; water: none/underwater/wading/waterfall; ice: null, true or [[x0, x1], ...])
+let sel = -1, dirty = false;
 let sky = [0, 0, 0];
 let hero = null;           // mirrored stand frame canvas
 let bgId = "S00", bgShift = [0, 0];   // SMW: the level's background and its nudge
@@ -210,6 +217,48 @@ let donuts = [];                   // SMB3: [[x0, x1, y]] where the last build f
 let partSurface = 0;               // ...and the first row of its image with any water, where its surface is at rest
 
 const $ = id => document.getElementById(id);
+const TILE = 16;
+const snapTile = v => Math.max(0, Math.min(WALK, Math.round(+v / TILE) * TILE));
+const allTiles = () => { const t = []; for (let x = 0; x <= WALK; x += TILE) t.push(x); return t; };
+function tilesOf(lo, hi, walk) {
+  if (Array.isArray(walk) && walk.length) {
+    const tiles = [...new Set(walk.map(snapTile))].sort((a, b) => a - b);
+    if (tiles.length) return tiles;
+  }
+  lo = snapTile(lo); hi = snapTile(hi); if (hi < lo) hi = lo;
+  const tiles = []; for (let x = lo; x <= hi; x += TILE) tiles.push(x); return tiles;
+}
+function setWalk(p, tiles) {
+  p.walk = tilesOf(0, WALK, tiles);
+  if (!p.walk.length) p.walk = allTiles();
+  p.lo = p.walk[0]; p.hi = p.walk[p.walk.length - 1];
+}
+function walkText(p) {
+  const tiles = p.walk || tilesOf(p.lo, p.hi);
+  const runs = [];
+  for (const t of tiles) {
+    const last = runs[runs.length - 1];
+    if (last && t === last[1] + TILE) last[1] = t;
+    else runs.push([t, t]);
+  }
+  return runs.map(([a, b]) => a === b ? String(a) : `${a}–${b}`).join(", ");
+}
+function heroAt(p) {
+  const tiles = p.walk || tilesOf(p.lo, p.hi);
+  const x = +$("heroX").value;
+  return tiles.reduce((best, t) => Math.abs(t - x) < Math.abs(best - x) ? t : best, tiles[0]);
+}
+function readPiece(piece, level) {
+  const [x, lo, hi, ...rest] = piece;
+  let top = level.top, o = {};
+  if (typeof rest[0] === "number") { top = rest[0]; o = rest[1] || {}; }
+  else if (rest[0] && typeof rest[0] === "object") o = rest[0];
+  return { x, lo, hi, top, o };
+}
+$("preview").width = W; $("preview").height = H;
+$("preview").style.aspectRatio = `${W} / ${H}`;
+$("heroX").max = WALK;
+$("surface").max = Math.max(1, H - 8);
 const map = $("map"), ctx = map.getContext("2d");
 const pv = $("preview"), pctx = pv.getContext("2d");
 const zoom = () => +$("zoom").value;
@@ -526,19 +575,22 @@ async function open(m) {
   const cc = c.getContext("2d"); cc.drawImage(img, 0, 0);
   px = cc.getImageData(0, 0, img.width, img.height).data;
   const L = m.level;
-  marksData = Object.fromEntries(mapMarks.KINDS.map(k => [k, [...m.marks[k], ...(L?.[k] || [])]]));
+  marksData = Object.fromEntries(mapMarks.KINDS.map(k => [k, [...m.marks[k], ...((m.added || L || {})[k] || [])]]));
   donuts = [];
   if (L && GAME === "SMB3") fetch("api/donuts?name=" + encodeURIComponent(L.name)).then(r => r.json()).then(d => { if (cur === m) { donuts = d; draw(); markInfo(); } }).catch(() => {});
   // a scene's own settings (after its top), else the level's
-  pieces = L ? L.pieces.map(([x, lo, hi, top, o = {}]) => {
-    const { underwater: _u, surface: _s, waterfall: _w, ice: _i, outlines: _o, moving: _m, tide: _t, drift: _d, off: _f, ...rest } = o;   // (what this page has no controls for goes back as it was)
+  pieces = L ? L.pieces.map(piece => {
+    const { x, lo, hi, top, o } = readPiece(piece, L);
+    const { underwater: _u, surface: _s, waterfall: _w, ice: _i, outlines: _o, moving: _m, tide: _t, drift: _d, off: _f, walk: _k, ...rest } = o;   // (what this page has no controls for goes back as it was)
     const surface = o.surface ?? L.surface, fall = o.waterfall ?? L.waterfall;
     const water = fall ? "waterfall" : surface != null ? "wading" : (o.underwater ?? L.underwater) ? "underwater" : "none";
-    return { x, lo, hi, top: top ?? L.top, water, surface: surface ?? 8, ice: o.ice ?? L.ice ?? (L.slippery ? true : null),
+    const p = { x, lo, hi, top, water, surface: surface ?? 8, ice: o.ice ?? L.ice ?? (L.slippery ? true : null),
              outlines: o.outlines ?? L.outlines ?? "black", moving: movingOf(o.moving), tide: tideOf(o.tide), drift: typeof o.drift === "number" ? o.drift : undefined, off: o.off || {}, rest };   // (its own enemies, held back and group: kept as they are)
+    setWalk(p, tilesOf(lo, hi, o.walk));
+    return p;
   }) : [];
   // (an SMW map's sky, background and nudge are its image's, as the server resolved them: m)
-  sky = isSMW() ? (m.sky || S.smw.skies[2]).slice() : L ? L.sky.slice() : guessSky();
+  sky = isSMW() ? (m.sky || S.smw.skies[2]).slice() : m.sky ? m.sky.slice() : guessSky();
   bgId = m.background || "S00";
   bgShift = m.bg_shift ? m.bg_shift.slice() : [0, 0];
   if (isSMW()) smwPanel();
@@ -553,6 +605,8 @@ async function open(m) {
   status(L ? `${pieces.length} scenes from mario.json` : "No scenes yet: double-click the map to add one.");
 }
 
+// what's round the rooms on SMB1's and SMB3's maps: often the commonest color, never a sky
+const GUTTERS = [[27, 89, 153], [52, 52, 52]].map(([r, g, b]) => (r << 16) | (g << 8) | b);
 function guessSky() {
   const counts = new Map();
   for (let i = 0; i < px.length; i += 4 * 7) {
@@ -560,7 +614,7 @@ function guessSky() {
     counts.set(k, (counts.get(k) || 0) + 1);
   }
   let best = 0, n = -1;
-  for (const [k, v] of counts) if (v > n) { best = k; n = v; }
+  for (const [k, v] of counts) if (v > n && !GUTTERS.includes(k)) { best = k; n = v; }
   return [best >> 16 & 255, best >> 8 & 255, best & 255];
 }
 function showSky() {
@@ -598,15 +652,25 @@ function draw() {
     const X = p.x * z, Y = p.top * z;
     ctx.fillStyle = on ? "rgba(255,90,209,0.10)" : "rgba(255,211,77,0.06)";
     ctx.fillRect(X, Y, W * z, H * z);
-    // the hero's walk band
+    // the tiles he may stand on
     ctx.fillStyle = on ? "rgba(255,90,209,0.18)" : "rgba(255,211,77,0.10)";
-    ctx.fillRect(X + p.lo * z, Y + (GROUND - 16) * z, (p.hi - p.lo + 16) * z, 16 * z);
+    for (const t of (p.walk || tilesOf(p.lo, p.hi))) ctx.fillRect(X + t * z, Y + (GROUND - 16) * z, 16 * z, 16 * z);
     // ground line
     ctx.strokeStyle = "#ff3b3b"; ctx.lineWidth = Math.max(1, z / 2); ctx.setLineDash([4, 3]);
     ctx.beginPath(); ctx.moveTo(X, Y + GROUND * z); ctx.lineTo(X + W * z, Y + GROUND * z); ctx.stroke();
     ctx.setLineDash([]);
     ctx.strokeStyle = on ? "#ff5ad1" : "#ffd34d"; ctx.lineWidth = on ? 2 : 1;
     ctx.strokeRect(X + 0.5, Y + 0.5, W * z - 1, H * z - 1);
+    if (on && S && S.scene_sizes) {
+      const sizes = [[64, 32], [64, 64], [96, 32], [96, 64], [96, 96], [128, 32], [128, 64], [128, 96], [128, 128]];
+      ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+      for (const [sw, sh] of sizes) {
+        if (sw >= W || sh >= H) continue;
+        ctx.strokeStyle = "rgba(255,255,255,0.7)";
+        ctx.strokeRect(X + 0.5, Y + (H - sh) * z + 0.5, sw * z - 1, sh * z - 1);
+      }
+      ctx.setLineDash([]);
+    }
     ctx.fillStyle = on ? "#ff5ad1" : "#ffd34d";
     ctx.font = `bold ${10 + 2 * z}px sans-serif`;
     ctx.fillText(String(i + 1), X + 3, Y - 4);
@@ -702,9 +766,17 @@ function preview() {
     d.data[o] = c[0]; d.data[o + 1] = c[1]; d.data[o + 2] = c[2]; d.data[o + 3] = 255;
   }
   pctx.putImageData(d, 0, 0);
-  const hx = Math.max(p.lo, Math.min(p.hi, +$("heroX").value));
+  blockedFloor(p);
+  const hx = heroAt(p);
   if (hero) pctx.drawImage(hero, hx, GROUND - hero.height);
   marks(p);
+}
+
+// picker only: a dark red square on each floor tile he can't stand on
+function blockedFloor(p) {
+  const walk = new Set(p.walk || tilesOf(p.lo, p.hi));
+  pctx.fillStyle = "rgba(180, 30, 40, 0.45)";
+  for (const t of allTiles()) if (!walk.has(t)) pctx.fillRect(t, GROUND - 16, 16, 16);
 }
 
 // the scene's water surface (wading) and its ice, over the preview
@@ -759,7 +831,8 @@ function smwPreview(p) {
     }
     pctx.drawImage(stage, 0, 0);
     if (part && part.layer === "front") drawPart(pctx, mv, -p.x, -p.top);      // (in front of the stage, as built; the hero is over it)
-    const hx = Math.max(p.lo, Math.min(p.hi, +$("heroX").value));
+    blockedFloor(p);
+    const hx = heroAt(p);
     if (hero) pctx.drawImage(hero, hx, GROUND - hero.height);
     drawFront(pctx, p, p.x, p.top, W, H);                    // (over him too)
     marks(p);
@@ -774,7 +847,8 @@ function list() {
   pieces.forEach((p, i) => {
     const tr = document.createElement("tr"); if (i === sel) tr.className = "on";
     tr.innerHTML = `<td>${i + 1}</td>` +
-      ["x", "top", "lo", "hi"].map(k => `<td><input type="number" data-k="${k}" value="${p[k]}"></td>`).join("") +
+      ["x", "top"].map(k => `<td><input type="number" data-k="${k}" value="${p[k]}"></td>`).join("") +
+      `<td class="help">${walkText(p)}</td>` +
       `<td class="help">${[{ underwater: "water", wading: "wading", waterfall: "waterfall" }[p.water],
                            p.ice && "ice", p.outlines === "teal" && "teal", movingTag(p)].filter(Boolean).join(", ")}</td>` +
       `<td><button title="Remove">✕</button></td>`;
@@ -784,14 +858,14 @@ function list() {
       inp.onchange = () => {
         p[inp.dataset.k] = Math.round(+inp.value);
         if (inp.dataset.k === "x") p.x = tileX(p.x);
-        p.lo = Math.max(0, Math.min(48, p.lo)); p.hi = Math.max(p.lo, Math.min(48, p.hi));
         setDirty(true); draw(); list();
       };
     });
     tr.querySelector("button").onclick = () => remove(i);
     tb.appendChild(tr);
   });
-  $("heroX").min = pieces[sel]?.lo ?? 0; $("heroX").max = pieces[sel]?.hi ?? 48;
+  $("heroX").min = 0; $("heroX").max = WALK;
+  if (pieces[sel]) $("heroX").value = heroAt(pieces[sel]);
   flags();
 }
 
@@ -802,6 +876,16 @@ function flags() {
   $("sceneFlags").style.display = p ? "" : "none";
   if (!p) return;
   $("selNo").textContent = sel + 1;
+  $("floorTiles").replaceChildren(...allTiles().map(t => {
+    const box = document.createElement("input"); box.type = "checkbox"; box.checked = p.walk.includes(t);
+    box.onchange = () => {
+      const next = box.checked ? [...p.walk, t] : p.walk.filter(v => v !== t);
+      if (!next.length) { box.checked = true; return; }
+      setWalk(p, next); setDirty(true); draw(); list();
+    };
+    const lab = document.createElement("label"); lab.append(box, String(t));
+    return lab;
+  }));
   $("water").value = p.water;
   $("surface").value = p.surface;
   $("surfaceRow").style.display = p.water === "wading" ? "" : "none";
@@ -861,13 +945,15 @@ function scrollTo(i) {
 // with open sky (or open black) above it.
 function snap(p) {
   const open = (x, y) => isSky(x, y) || (px[(y * img.width + x) * 4] | px[(y * img.width + x) * 4 + 1] | px[(y * img.width + x) * 4 + 2]) === 0;
-  const x0 = p.x + p.lo + 2, x1 = p.x + p.hi + 14;
+  const tiles = p.walk || tilesOf(p.lo, p.hi);
   const surface = g => {
     if (g < 1 || g >= img.height) return false;
     let solid = 0, above = 0, n = 0;
-    for (let x = Math.max(0, x0); x <= Math.min(img.width - 1, x1); x++, n++) {
-      if (!open(x, g)) solid++;
-      if (open(x, g - 1)) above++;
+    for (const t of tiles) {
+      for (let x = Math.max(0, p.x + t + 2); x <= Math.min(img.width - 1, p.x + t + 14); x++, n++) {
+        if (!open(x, g)) solid++;
+        if (open(x, g - 1)) above++;
+      }
     }
     return n && solid >= n * 0.7 && above >= n * 0.9;
   };
@@ -885,16 +971,20 @@ map.addEventListener("mousedown", e => {
   if (!img) return;
   const z = zoom(), r = map.getBoundingClientRect();
   const mx = (e.clientX - r.left) / z, my = (e.clientY - r.top) / z;
-  if (pickingSky) {
-    sky = at(Math.floor(mx), Math.floor(my)); pickingSky = false; $("pickSky").classList.remove("on");
-    showSky(); setDirty(true); draw(); return;
-  }
   // topmost box under the cursor, the selected one first
   const order = [sel, ...pieces.map((_, i) => i).reverse()].filter(i => i >= 0);
   const hit = order.find(i => { const p = pieces[i]; return mx >= p.x && mx < p.x + W && my >= p.top && my < p.top + H; });
   if (hit === undefined) return;
   select(hit);
-  drag = { i: hit, dx: mx - pieces[hit].x, dy: my - pieces[hit].top, moved: false };
+  const p = pieces[hit], gy = p.top + GROUND;
+  // a click on the floor band of the selected scene toggles that tile
+  if (my >= gy - 16 && my < gy && mx >= p.x && mx < p.x + W) {
+    const t = Math.max(0, Math.min(WALK, Math.floor((mx - p.x) / TILE) * TILE));
+    const next = p.walk.includes(t) ? p.walk.filter(v => v !== t) : [...p.walk, t];
+    if (next.length) { setWalk(p, next); setDirty(true); draw(); list(); }
+    return;
+  }
+  drag = { i: hit, dx: mx - p.x, dy: my - p.top, moved: false };
 });
 window.addEventListener("mousemove", e => {
   if (!drag) return;
@@ -914,7 +1004,7 @@ function tileX(x) { return Math.max(0, Math.min(Math.floor((img.width - W) / 16)
 
 function addAt(mx, my, free) {
   const like = pieces[sel] || pieces[pieces.length - 1] || {};     // a new scene starts like the selected one
-  const p = { x: tileX(mx - W / 2), top: Math.max(0, Math.min(img.height - H, Math.round(my - GROUND))), lo: 0, hi: 48,
+  const p = { x: tileX(mx - W / 2), top: Math.max(0, Math.min(img.height - H, Math.round(my - GROUND))), lo: 0, hi: WALK, walk: allTiles(),
               water: like.water || "none", surface: like.surface ?? 8,
               ice: pieces.length ? like.ice ?? null : (cur.slippery ? true : null),
               outlines: like.outlines || "black", moving: like.moving, tide: like.tide && [...like.tide], drift: like.drift, off: {} };
@@ -958,7 +1048,7 @@ const sceneChanged = () => { setDirty(true); preview(); list(); };
 $("water").onchange = () => { if (!pieces[sel]) return; pieces[sel].water = $("water").value; sceneChanged(); };
 $("surface").onchange = () => {
   if (!pieces[sel]) return;
-  pieces[sel].surface = Math.max(1, Math.min(24, Math.round(+$("surface").value) || 8)); sceneChanged();
+  pieces[sel].surface = Math.max(1, Math.min(H - 8, Math.round(+$("surface").value) || 8)); sceneChanged();
 };
 $("iceSel").onchange = () => {
   const p = pieces[sel]; if (!p) return;
@@ -987,13 +1077,12 @@ $("mvSlider").oninput = () => moveTo($("mvSlider").value);
 $("mvNum").onchange = () => moveTo($("mvNum").value);
 $("mvStart").onclick = () => { const p = pieces[sel]; if (!p || !part) return; p.moving = undefined; delete p.kept; movingChanged(); };
 $("mvPath").onclick = () => { const p = pieces[sel]; if (p && part && part.path) { p.moving = clampMoving(pathOffset(p.x)); movingChanged(); } };
-$("pickSky").onclick = () => { pickingSky = !pickingSky; $("pickSky").classList.toggle("on", pickingSky); status(pickingSky ? "Click a sky pixel on the map." : ""); };
 $("save").onclick = save;
 $("discard").onclick = () => {
   if (!dirty || !confirm("Discard unsaved changes to " + cur.name + "?")) return;
   setDirty(false); open(cur);                    // as last saved (or empty, if it never was)
 };
-$("toSheets").onclick = (e) => { if (window.parent !== window) { e.preventDefault(); window.parent.location.hash = "sheets"; } };   // (in the studio: its tab)
+for (const a of document.querySelectorAll(".to-sheets")) a.onclick = (e) => { if (window.parent !== window) { e.preventDefault(); window.parent.location.hash = "sheets"; } };   // (in the studio: its tab)
 $("build").onclick = async () => {
   if (dirty && !confirm("Build without saving your changes first?")) return;
   $("build").disabled = true; status("Building scenes…");
@@ -1008,7 +1097,7 @@ async function save() {
   if (!cur) return;
   if (!pieces.length && cur.level && !confirm(`Remove ${cur.level.name} from the shuffle?`)) return;
   const body = { game: GAME, sheet: cur.sheet, name: $("name").value.trim(), sky,
-                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, moving: p.moving, tide: p.tide, drift: p.drift, off: offOf(p), ...p.rest }]) };
+                 pieces: pieces.map(p => [p.x, p.lo, p.hi, p.top, { water: p.water, surface: p.surface, ice: p.ice, outlines: p.outlines, moving: p.moving, tide: p.tide, drift: p.drift, off: offOf(p), walk: p.walk, ...p.rest }]) };
   const r = await (await fetch("api/save", { method: "POST", body: JSON.stringify(body) })).json();
   if (!r.ok) { status("Save failed: " + r.error); return; }
   setDirty(false);

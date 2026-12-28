@@ -1,19 +1,24 @@
 # How it follows the games
 
-What isn't obvious from watching, the numbers from the games, and where the board differs on purpose. Notes on one enemy
-are with that enemy, in the studio's Sprites tab.
+For adjustable differences shared across a game, open [Moves → Panel differences](STUDIO.md#moves).
+For one enemy, use [Sprites → Behavior](STUDIO.md#sprites). The notes below cover the board's general rules
+and compromises, including ones that aren't settings.
 
 ## The clock
 
-- **The minute turns over on a stomp.** Nothing new comes for the last 15 seconds. Then one enemy is sent in, timed so he
-  lands on it just after the minute. If that fails, the clock catches up 6 seconds late.
+- **The minute normally turns over on a stomp.** The board reserves the last 15 seconds for a timed arrival,
+  and longer on a wider panel so the enemy has time to walk in. He stops wandering in time to wait for it.
+  It aims for 0.1 seconds after the minute so the digits don't change early. If the stomp doesn't come, the
+  digits change after 6 seconds by default. Set [the maximum delay](SETTINGS.md#the-board-configjson) to 0 for
+  an exact rollover. A backwards clock correction or a jump past a minute updates the digits immediately.
 - **Where nothing can be stomped**, something else does it: a Cheep-Cheep leaps into his feet, a fish passing over his
   head drops the new time, or a Boo does as he turns round.
-- **On the hour** it's a 1-up mushroom instead.
+- **On the hour** it's a 1-up mushroom instead, where the scene has one and it can appear.
 
 ## Rules it keeps
 
-- Nothing ever touches him. What flies by is on a path worked out to miss him, and nothing is thrown that he has no way out of.
+- The board aims to avoid harmful contact. It plans paths for things flying by and checks for a way out before a throw.
+  [Chaos mode](SETTINGS.md#the-board-configjson) can still produce accidental touches.
 - Only what swims comes under water, and only there.
 - Under water he never jumps: to get up to something he swims, a stroke at a time, and sinks back.
 - The star comes at most once a scene, and only with time for all of it before the minute.
@@ -72,8 +77,7 @@ SMB3's belt adds 1 px a frame to Mario's own walk. Here it carries enemies too, 
 
 ## Bigger displays
 
-On a taller display, hops go as high as the game's, and fliers use the whole height. On a wider one he walks as far as
-the floor goes on clear. With a drop in view, what's on foot comes from the side with floor.
+On a taller display, hops go as high as the game's, and fliers use the whole height. A panel uses the scene set picked for its size. If that size has no set, it shows the lower-left of a larger set. Until a larger set exists, a wider panel still shows more of the 64 px scene's map to the right, and the floor follows that map. He walks as far as that floor is clear, on the 16 px tiles of the scene. A gap in the floor is a drop: he walks on the stretch he's on, and jumps to another stretch he can reach, including to go for something standing there. He hops the gaps on his way out too, by a side he can get to. What's on foot falls in a gap, or turns back if it turns at a drop. He can hang 4 px of his frame over a no-walk tile, about a third of the drawn body. He is only sent to stand just past that walk, or short of a drop, on every size. Something that comes up a way off him waits until he stands where it has that room. With a drop in view, what's on foot comes from the side with floor, a hopping Paratroopa's bounces stay on that floor, and a Lil Sparky stays off unless the floor goes right across; it comes from the side he has room to hop towards. A wider panel takes longer to cross, so the quiet spell before the minute is longer, and he waits while a flier is still coming on to hang. The minute's enemy is sent from this panel's far side, early enough that its path still lasts past the minute.
 
 ## Where it differs on purpose
 
@@ -84,3 +88,4 @@ the floor goes on clear. With a drop in view, what's on foot comes from the side
   let go.
 - He hops higher over things on the floor than the game would need, as they take longer to pass under him.
 - SMB3's two grades of ice are one here, and its jump's two gravities are their average.
+- SMB3's flying Paratroopas fly on from a side. In the game they stay on their path, and the camera brings them into view.

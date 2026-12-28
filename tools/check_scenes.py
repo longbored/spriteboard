@@ -1,7 +1,8 @@
 """Check every scene of a game (SMW unless --game SMB1 / SMB3) with every enemy in its mix: send each in, watch it through,
 and flag anything odd (never comes in, never shows, touches the hero (any of it drawn
 over any of him: spriteboard/mario/touch.py), a thrown shot
-hits him, he gets stuck, it's still going after 30 s, or an error). SMB3's donut lifts
+hits him, he gets stuck, it's still going after 30 s (longer on a wider panel), or an error). An enemy that
+can't come on this panel's floor is skipped. SMB3's donut lifts
 are checked on their own, with nothing about: one falls only once he's let it go, with
 him hopping off it as it starts; he's never on foot over one that's falling or gone; and
 no enemy comes in while one is out.
@@ -68,11 +69,19 @@ def _enemy_run(li, pi, kind, flags):
     for _ in range(20):
         t += 1 / 30
         sc.render(T0 + timedelta(seconds=t), 1 / 30)
-    if kind not in sc.director.weights:
+    if kind not in sc.director.weights or not sc.director._cls(kind).available(sc):
         return 0, []
     sc.director.send(kind)
     tries = 0
-    while sc.enemy is None and tries < 90:
+    walk = max(sc.hero.tune.WALK_SPEED, 0.1)
+    stands = sc.hero.stand_stretches()
+    span = (
+        max(s[1] for s in stands) - min(s[0] for s in stands)
+        if stands
+        else sc.hero.stand_max - sc.hero.stand_min
+    )
+    wait = max(90, round(span / walk * 30) + 40)
+    while sc.enemy is None and tries < wait:
         t += 1 / 30
         tries += 1
         if sc.director.pending and sc.hero.state == "idle":
@@ -86,7 +95,8 @@ def _enemy_run(li, pi, kind, flags):
     last = None
     touch = 0
     shot_hits = 0
-    for _n in range(30 * 30):
+    watch = max(30, round(30 * m.W / 64))  # a wider panel takes longer to cross
+    for _n in range(watch * 30):
         t += 1 / 30
         sc.render(T0 + timedelta(seconds=t), 1 / 30)
         h, e = sc.hero, sc.enemy
@@ -125,7 +135,7 @@ def _enemy_run(li, pi, kind, flags):
     else:
         e = sc.enemy
         flags.append(
-            f"still going after 30 s ({e and e.state}, x {e and round(e.x)}, walking off {len(sc.walking_off)})"
+            f"still going after {watch} s ({e and e.state}, x {e and round(e.x)}, walking off {len(sc.walking_off)})"
         )
     if not seen_on:
         flags.append("never really on screen")

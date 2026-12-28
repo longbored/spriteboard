@@ -6,9 +6,10 @@ import math
 from dataclasses import dataclass, field
 
 from ..panel import LEAST_H, LEAST_W
-from ..scene import ABOVE, GROUND_Y, WIDER, W
+from ..scene import ABOVE, GROUND_Y, W
 from ..sprites import Sprite
 from .common import FEET, HERO_W, STAND_MAX, STAND_MIN, edge_gap
+from .scene_sets import stretches_of
 
 PIPE_W = 32  # every pipe he can go down, in all three games
 # how wide each is. A ghost_door is a ghost house's front doors, which open for him; a boss_pipe is
@@ -38,8 +39,11 @@ class Stage:
     drift_start: int | None = None  # px right of where its picture has it, as the scene comes on
     see_through: bool = False  # its enemies are (SMW's ghosts, in some rooms)
 
-    # on a wider panel: where the floor ends, right of the scene's own 64 px (None: it doesn't)
+    # on a wider panel: where the floor ends, right of the scene's own pick (None: it doesn't)
     floor_end: int | None = None
+    pick_w: int = LEAST_W  # the width this scene was picked at
+    pick_h: int = LEAST_H
+    walk: tuple = ()  # 16 px tiles he may stand on; a gap is a drop he can jump
 
     # --- what it's like ---
     indoor: bool = False
@@ -77,7 +81,8 @@ class Stage:
 
     @property
     def view_top(self):
-        """`top` is picked for a 32 px panel; a taller one shows that many rows higher."""
+        """`top` is 32 px up from its foot (scene_sets.foot_top); a taller panel shows that many
+        rows higher."""
         return self.top - ABOVE
 
     @property
@@ -111,13 +116,32 @@ class Stage:
     @property
     def ground(self):
         """The stretch of the panel with floor underfoot, (x0, x1): where his walk stops short of a
-        panel edge (0..48) the floor ends under his front foot, with a drop past it; else it goes
-        on."""
+        panel edge the floor ends under his front foot, with a drop past it; else it goes on."""
         if self.floor_end is not None:
             end = self.floor_end
         else:
-            end = self.hi + FEET[1] if self.hi < LEAST_W - HERO_W else math.inf
+            end = self.hi + FEET[1] if self.hi < self.pick_w - HERO_W else math.inf
         return (self.lo + FEET[0] if self.lo > 0 else -math.inf, end)
+
+    def stretches(self):
+        """[(lo, hi), ...]: each run of walk tiles, as left-edge bounds."""
+        if self.walk:
+            return stretches_of(list(self.walk))
+        return [(self.lo, self.hi)]
+
+    def floor_under(self, x):
+        """The floor interval under x, or a drop at x if that's a gap."""
+        stretches = self.stretches()
+        last = stretches[-1][1] if stretches else self.hi
+        for lo, hi in stretches:
+            start = lo + FEET[0] if lo > 0 else -math.inf
+            if self.floor_end is not None and hi == last:
+                end = self.floor_end
+            else:
+                end = hi + FEET[1] if hi < self.pick_w - HERO_W else math.inf
+            if start <= x <= end:
+                return (start, end)
+        return (x, x)
 
     def _on_floor(self, y):
         """Whether a map's row is this scene's floor, near enough."""
@@ -135,10 +159,10 @@ class Stage:
         ]
 
     def from_left(self, hero_x):
-        """Whether what comes on from the far side comes from the left (on a wider panel, from the
-        side that has floor, if only one does)."""
+        """Whether what comes on from the far side comes from the left: from the side that has
+        floor, if only one does; else from the side further from him."""
         x0, x1 = self.ground
-        if WIDER and (x0 > -math.inf) != (x1 < math.inf):
+        if (x0 > -math.inf) != (x1 < math.inf):
             return x1 < math.inf
         return hero_x + 8 > W / 2
 
@@ -159,13 +183,15 @@ class Stage:
                 out.append((x, w))
         return out
 
-    def spot_by_a_pipe(self, hero_x, gap):
-        """Where he could stand, nearest him, `gap` px off a pipe in view; None if nowhere."""
+    def spot_by_a_pipe(self, hero_x, gap, stand=None):
+        """Where he could stand, nearest him, `gap` px off a pipe in view; None if nowhere.
+        stand: (lo, hi) he can stand on, else the panel's STAND_MIN..STAND_MAX."""
+        lo, hi = stand or (STAND_MIN, STAND_MAX)
         spots = [
             s
             for x, w in self.pipes_in_view()
             for s in (x - HERO_W - gap, x + w + gap)
-            if STAND_MIN <= s <= STAND_MAX
+            if lo <= s <= hi
         ]
         return min(spots, key=lambda s: abs(s - hero_x)) if spots else None
 
@@ -181,11 +207,12 @@ class Stage:
 
     @property
     def climb(self):
-        """(left, right, bottom, top) of the net he climbs, where it fills the 64x32 the scene's
+        """(left, right, bottom, top) of the net he climbs, where it fills the window the scene's
         picked by: on the panel across, and px over the ground line. None if there's floor."""
         for x0, x1, y, tall in self.nets:
-            across = x0 <= self.x and x1 >= self.x + LEAST_W - 1
-            if across and y - tall <= self.top and y >= self.top + LEAST_H - 1:
+            across = x0 <= self.x and x1 >= self.x + self.pick_w - 1
+            foot = self.top + LEAST_H
+            if across and y - tall <= foot - self.pick_h and y >= foot - 1:
                 low = GROUND_Y - 1 - (y - self.view_top)
                 return x0 - self.x, x1 - self.x, low, low + tall
         return None

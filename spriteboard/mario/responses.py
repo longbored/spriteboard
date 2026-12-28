@@ -157,6 +157,10 @@ class Responses:
             return getattr(self, todo)(dt, enemy)
         if h.star > 0 and self._find_prey(enemy):
             return self.run_into(dt, enemy)
+        if todo == "dodge" and self._need_room():
+            return None
+        if todo in ("go_for", "kick_shell", "stop_shell") and self._cross_to(enemy):
+            return None
         if timed(enemy):
             # Timed to the minute: wait for it (time_stomp says when to jump); go to meet it if it
             # stays put out of reach or runs late.
@@ -577,7 +581,15 @@ class Responses:
                 h.jump_onto(top)
                 h.pick_spin(walking)
                 self.note_takeoff(edge, walking)
+            elif walking.hover and not walking.still:
+                # still flying in to hang: wait, however wide the panel
+                h.state = "watch"
             elif walking.walked < walking.depth:
+                h.state = "watch"
+            elif (walking.x > h.x and h.x >= h.stand_max) or (
+                walking.x < h.x and h.x <= h.stand_min
+            ):
+                # as far as he can stand: wait for it to come on
                 h.state = "watch"
             else:
                 if h.state != "hunt":
@@ -647,6 +659,37 @@ class Responses:
             ("tune", "JUMP_GRAVITY"),
             ("tune", "CLEARANCE"),
         )
+
+    def _need_room(self):
+        """A thrower needs room to step out of the way: hop to a wider stretch if this one is short."""
+        h = self.hero
+        stands = h.stand_stretches()
+        if not stands:
+            return False
+        widest = max(stands, key=lambda s: s[1] - s[0])
+        if widest[1] - widest[0] <= h.stand_max - h.stand_min + 0.5:
+            return False
+        if h.stand_max - h.stand_min >= 32:
+            return False
+        h.step_to((widest[0] + widest[1]) / 2)
+        return True
+
+    def _cross_to(self, enemy):
+        """If it's on another stretch he can reach, hop over to it."""
+        h = self.hero
+        if enemy is None or getattr(enemy, "dropping", False) or h.airborne:
+            return False
+        there = h.stretch_at(enemy.x + enemy.frame.w / 2)
+        if there is None or there == (h.lo, h.hi) or there not in h.reachable():
+            return False
+        if getattr(enemy, "hover", None) is not None and not enemy.still:
+            return False
+        if not enemy.still and (enemy.lift > 1 or enemy.walked < enemy.depth):
+            return False
+        lo, hi = h.stretch_stand(*there)
+        # the near end of that stretch, not on top of it
+        h.step_to(lo if there[0] >= h.hi else hi)
+        return True
 
     def dodge(self, dt, enemy, still=False):
         """Something throwing things at him (a Hammer Bro, Spike...): keep his distance from it,
@@ -803,8 +846,17 @@ class Responses:
             h.kick_t = h.tune.KICK_POSE
             h.note("Kicks it: it's up against him", ("tune", "KICK_POSE"))
             return "kick"
-        if abs(gap) > KICK_REACH or shell.lift <= 0:
-            h.walk(dt, h.tune.WALK_SPEED)
+        # a still shell he kicks from KICK_REACH, and walks the last of the way once it's on
+        # the floor. A flop is kicked only when their art touches: he closes in while it's
+        # still, or hopping in place, and waits out a hop that's moving so he doesn't walk into it
+        flop = getattr(shell, "flop", False)
+        parked = flop and getattr(shell, "hop_vx", 0.0) == 0.0
+        if abs(gap) > KICK_REACH or shell.lift <= 0 or parked:
+            toward = 1 if gap > 0 else -1
+            if (toward > 0 and h.x >= h.stand_max) or (toward < 0 and h.x <= h.stand_min):
+                h.state = "watch"
+            else:
+                h.walk(dt, h.tune.WALK_SPEED)
 
     def _will_carry(self, shell):
         """Whether he'll pick this one up rather than kick it: settled once, as he comes to it."""
@@ -818,7 +870,14 @@ class Responses:
         self.picks_up[1] = (
             shell.holds_for > CARRY_TIME
             and bool(self._carry_ways(shell))
-            and not (h.hurry or h.others or h.slippery or h.belt or h.in_water or h.donuts.lifts)
+            and not (
+                h.hurry
+                or h.others
+                or h.slippery
+                or h.belt
+                or h.water_top is not None
+                or h.donuts.lifts
+            )
         )
         shell.handled = self.picks_up[1]
         return shell.handled
@@ -837,7 +896,7 @@ class Responses:
         self.carry_dir = d = random.choice(list(ways)) if ways else h.dir
         least, most = h.tune.CARRY_WAY
         way = random.uniform(least, max(least, min(most, ways.get(d, 0.0))))
-        self.carry_to, self.hold_t = h.x + d * way, 0.0
+        self.carry_to, self.hold_t = clamp(h.x + d * way, h.stand_min, h.stand_max), 0.0
         self.turn_t = h.tune.CARRY_TURN if d != h.dir else 0.0
         h.note(
             f"Picks it up, to carry {way:.0f} px{' the other way' if d != h.dir else ''}",
@@ -866,7 +925,8 @@ class Responses:
             if self.turn_t <= 0:
                 h.face(self.carry_dir, skid=False)
         elif not self.picking_up:
-            if h.hurry or (self.carry_to - h.x) * h.dir <= 0.5:
+            at_edge = (h.dir > 0 and h.x >= h.stand_max) or (h.dir < 0 and h.x <= h.stand_min)
+            if h.hurry or at_edge or (self.carry_to - h.x) * h.dir <= 0.5:
                 shell.lift = 0.0
                 h.state, h.timer = "idle", random.uniform(1.5, 3)
                 h.kick_t = h.tune.KICK_POSE

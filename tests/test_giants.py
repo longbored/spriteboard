@@ -127,7 +127,12 @@ def test_a_super_koopa_with_a_prize_gets_away():
         random.seed(n)
         hero = him(random.choice((0, 24, 48)))
         director = SimpleNamespace(hold=None, pending=None, try_later=lambda: None)
-        scene = SimpleNamespace(hero=hero, director=director, tune=tuning("SMW"))
+        scene = SimpleNamespace(
+            hero=hero,
+            director=director,
+            tune=tuning("SMW"),
+            stage=SimpleNamespace(from_left=lambda x: x > 32, ground=(-float("inf"), float("inf"))),
+        )
         koopa = SuperKoopa.arrive(scene, "k", frames, True, "superkoopa")
         ways.add(koopa and koopa.state)
     assert ways <= {"run", "path", None} and {"run", "path"} <= ways

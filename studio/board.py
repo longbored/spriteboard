@@ -2,16 +2,16 @@
 
 import base64
 import threading
-from datetime import datetime, timedelta
+from datetime import datetime
 
-from main import load_config, local_zone
+from main import load_config
 from spriteboard.catalog import Catalog
+from spriteboard.clock import advance, clock_options, local_zone
 from spriteboard.mario import THEME_FILE, MarioScene
 from spriteboard.mario.games import TUNING_LOCAL
 from spriteboard.mario.levels import EXAMPLE as LEVELS_EXAMPLE
 from spriteboard.mario.levels import LOCAL as LEVELS_LOCAL
 from spriteboard.mario.theme import NotEnough
-from spriteboard.scene import clock_options
 from spriteboard.sheets import (
     MAP_EXAMPLE,
     MAP_LOCAL,
@@ -114,6 +114,7 @@ class Board:
             list(self.cfg.get("games") or GAMES),
         )
         self.now = datetime.now(self.tz)
+        self.replay_scene = None
         self.stamp = None
         self.control({"action": "reload"})
 
@@ -137,7 +138,7 @@ class Board:
             return out
         for _ in range(n):
             for _ in range(skip):
-                self.now += timedelta(seconds=STEP * self.clock_rate)
+                self.now = advance(self.now, STEP * self.clock_rate)
                 img = self._render()
                 self.frame_no += 1
             out.append({"px": base64.b64encode(img.tobytes()).decode("ascii"), "info": self.info()})
@@ -384,7 +385,7 @@ class Board:
             self.now = datetime.now(self.tz)
         else:
             self.now = datetime.fromisoformat(c["time"]).replace(tzinfo=self.tz)
-        self.scene.shown = None
+        self.scene.reset_clock()
 
     def _do_clock_rate(self, c):
         self.clock_rate = max(0.0, min(float(c["rate"]), 600.0))
