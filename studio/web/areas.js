@@ -3,7 +3,7 @@
 // One map image often holds a whole level with several kinds of place (a bonus room, a
 // flooded stretch). Drawing a rectangle over each says which level it is, its part, its
 // group (water, cave, castle...) and facts about it (water, ice, night, indoor; for SMW
-// its background, sky and nudge). A scene takes them from the area holding the center of
+// its background, sky and nudge). A scene takes them from the area holding the dot of
 // its 64x32 window (the smallest, where they overlap). Saved to games.json (yours) or
 // games.example.json (the repo's): spriteboard/mario/levels.py has the shape. An SMW map's
 // own background, sky and nudge ("This map") belong to the image: its entry under "sheets" in
@@ -79,10 +79,11 @@
   }
 
   const SCENE_W = (window.PANEL && window.PANEL.w) || 64, SCENE_H = (window.PANEL && window.PANEL.h) || 32;
-  const sceneArea = (s) => areaAt(s.x + SCENE_W / 2, s.top + SCENE_H / 2);
+  const AT_X = 32, AT_Y = SCENE_H - 16;      // the point of a scene that says its area, at its foot: as the board has it (LevelCatalog.area_at)
+  const sceneArea = (s) => areaAt(s.x + AT_X, s.top + AT_Y);
 
   // --- the map's marks (marks.js): {kind, i, known: the map's own, read only} points to one -----------------
-  const { EXITS, KINDS, COLOR, NET_DOOR, isPipe } = mapMarks, markName = mapMarks.name;
+  const { EXITS, KINDS, COLOR, NET_DOOR, isPipe, isTrack, isLoop, outline } = mapMarks, markName = mapMarks.name;
   const MIN_W = 8, GRID = 8, GRAB = 6;      // a net's least size, the snap, and the grab margin (screen px)
   const marksShown = () => !!A && (!$("mk-show") || $("mk-show").checked);
   const markOf = (k) => (k.known ? A.S.known : A.marks)[k.kind][k.i];
@@ -102,7 +103,66 @@
   const markRect = (k) => mapMarks.rect(k.kind, markOf(k));
 
   function drawMarks(cx, z) {
-    if (marksShown()) mapMarks.draw(cx, z, marksList().map((k) => ({ ...k, m: markOf(k), on: sameMark(k, A.mark) })));
+    if (marksShown()) mapMarks.draw(cx, z, marksList().map((k) => ({ ...k, m: markOf(k), on: sameMark(k, A.mark), point: A.point })));
+    if (tracing && trackOn() && mouse) {                                  // the piece from its last point to the pointer
+      const t = markOf(A.mark), a = t[t.length - 1], b = tracing.at || mouse;
+      cx.save(); cx.strokeStyle = COLOR.lines; cx.lineWidth = 2; cx.setLineDash([5, 4]);
+      cx.beginPath(); cx.moveTo(a[0] * z, a[1] * z); cx.lineTo(b[0] * z, b[1] * z); cx.stroke(); cx.restore();
+    }
+  }
+
+  // --- tracks: a line of any shape, by its points ---
+  let tracing = null;      // drawing on from the selected track's last point: {at: where the next would go}
+  const trackOn = () => !!A && !!A.mark && !A.mark.known && isTrack(A.mark.kind, markOf(A.mark)) ? markOf(A.mark) : null;
+  const inMap = ([x, y]) => { const [W, H] = imgSize(); return [Math.max(0, Math.min(x, W)), Math.max(0, Math.min(y, H))]; };
+
+  function stopTracing() {
+    if (!tracing) return;
+    tracing = null;
+    const t = trackOn();
+    if (t && t.length < 2) removeMark(A.mark);               // (one click isn't a track)
+    renderMarks(); redraw();
+  }
+
+  function tracePoint(p) {
+    const t = trackOn(), last = t[t.length - 1];
+    if (p[0] === last[0] && p[1] === last[1]) return;
+    t.push(p); A.point = t.length - 1;
+    marksEdited();
+  }
+
+  // put a track's point i at (x, y) (a loop's first and last are one)
+  function setPoint(t, i, x, y, was = t) {
+    const ends = isLoop(was) && (i === 0 || i === was.length - 1) ? [0, was.length - 1] : [i];
+    for (const e of ends) t[e] = [x, y, ...was[e].slice(2)];
+  }
+  // round a corner or not: any but its ends, and where a loop starts
+  const cornerAt = (t, i) => i > 0 && i < t.length - 1 ? i : isLoop(t) ? 0 : -1;
+  function curve(t, i, on) { t[i] = on ? [t[i][0], t[i][1], 1] : t[i].slice(0, 2); }
+
+  // the nearest place on a track's line to (px, py): {i: the point it comes after, far: map px off it}
+  function nearOnTrack(t, px, py) {
+    let best = { i: 0, far: Infinity };
+    const curve = outline(t);
+    const off = (a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], u = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(a[0] + dx * u - px, a[1] + dy * u - py);
+    };
+    for (let i = 1; i < curve.length; i++) best.far = Math.min(best.far, off(curve[i - 1], curve[i]));
+    let near = Infinity;
+    for (let i = 1; i < t.length; i++) { const d = off(t[i - 1], t[i]); if (d < near) { near = d; best.i = i - 1; } }
+    return best;
+  }
+
+  function removePoint(i) {
+    const t = trackOn();
+    if (!t || t.length <= 2) return removeMark(A.mark);
+    if (isLoop(t) && (i === 0 || i === t.length - 1)) {      // (its start is its last point too: close it on the next one)
+      if (t.length <= 3) return removeMark(A.mark);
+      t.pop(); t.shift(); t.push(t[0].slice(0, 2));
+    } else t.splice(i, 1);
+    A.point = null;
+    marksEdited();
   }
 
   // the mark under the pointer, and which part: "l" or "r" (the edges, grabbed from GRAB screen px outside and
@@ -114,6 +174,12 @@
     const all = marksList().filter((k) => !k.known || !resizable(k.kind)).reverse();      // (the map's nets and lines leave the mouse to the areas)
     if (A.mark) all.sort((p, q) => sameMark(q, A.mark) - sameMark(p, A.mark));
     for (const k of all) {
+      if (isTrack(k.kind, markOf(k))) {
+        const t = markOf(k), at = t.findIndex((p) => Math.abs(p[0] * z - mx) <= GRAB && Math.abs(p[1] * z - my) <= GRAB);
+        if (at >= 0) return { ...k, part: "point", point: at };
+        if (nearOnTrack(t, mx / z, my / z).far * z <= GRAB) return { ...k, part: "body" };
+        continue;
+      }
       let [x, y, w, h] = markRect(k).map((v) => v * z);
       if (k.kind === "lines") { y += h / 2 - GRAB; h = 2 * GRAB; }       // (a line is thin: at least a grab wide)
       const inX = Math.min(GRAB, w / 3), inY = Math.min(GRAB, h / 3);
@@ -129,13 +195,25 @@
     }
     return null;
   }
-  const markCursor = (hit) => !hit ? "" : hit.known ? "pointer" : hit.part === "body" ? "move" : hit.part === "b" || hit.part === "t" ? "ns-resize" : "ew-resize";
+  const markCursor = (hit) => !hit ? "" : hit.known ? "pointer" : hit.part === "body" || hit.part === "point" ? "move" : hit.part === "b" || hit.part === "t" ? "ns-resize" : "ew-resize";
 
   const snap = (v, free) => free ? Math.round(v) : Math.round(v / GRID) * GRID;
 
   // dragging: d = {mk, part, from: [x, y] (map px), orig: the mark as it was, still: a screen-px dead zone passed}
   function dragMark(d, fx, fy, free) {
     const m = markOf(d.mk), o = d.orig, kind = d.mk.kind, [W, H] = imgSize(), z = zoom();
+    if (isTrack(kind, m)) {
+      const dx = fx - d.from[0], dy = fy - d.from[1], still = Math.hypot(dx, dy) * z < 3;
+      if (d.part === "point") {
+        const [x, y] = still ? o[d.point] : inMap([snap(fx, free), snap(fy, free)]);
+        setPoint(m, d.point, x, y, o);
+        return;
+      }
+      const [x, y, w, h] = mapMarks.rect(kind, o);
+      const mx = still ? 0 : Math.max(-x, Math.min(free ? Math.round(dx) : snap(dx), W - x - w)), my = still ? 0 : Math.max(-y, Math.min(free ? Math.round(dy) : snap(dy), H - y - h));
+      o.forEach((p, i) => { m[i] = [p[0] + mx, p[1] + my, ...p.slice(2)]; });
+      return;
+    }
     const [l0, r0] = spanOf(kind, o), wide = r0 - l0;
     const stage_ = stage ? [stage.width, stage.height] : [W, H];
     if (d.part === "body") {
@@ -152,7 +230,14 @@
   }
 
   function selectMark(k) {
+    const m = k && markOf(k);
+    stopTracing();
+    if (k && !k.known) {                                     // (that may have dropped a track of one point: this one, or one before it)
+      const i = A.marks[k.kind].indexOf(m);
+      k = i < 0 ? null : { ...k, i };
+    }
     A.mark = k ? { kind: k.kind, i: k.i, known: k.known } : null;
+    A.point = null;
     if (k) A.sel = -1;
     render();
   }
@@ -164,11 +249,19 @@
 
   function removeMark(k) {
     A.marks[k.kind].splice(k.i, 1);
-    A.mark = null;
+    A.mark = A.point = tracing = null;
     marksEdited();
   }
 
   function addMark(what) {
+    stopTracing();
+    A.point = null;
+    if (what === "track") {                                  // (its first point is the next click on the map)
+      A.mark = null; A.sel = -1;
+      tracing = { first: true };
+      render(); redraw();
+      return;
+    }
     const el = $("sh-scroll"), z = zoom();
     const cx = Math.round((el.scrollLeft + el.clientWidth / 2) / z), cy = Math.round((el.scrollTop + el.clientHeight / 2) / z);
     const g = Math.max(0, Math.round(cx / GRID) * GRID), gy = Math.round(cy / GRID) * GRID;
@@ -185,7 +278,16 @@
 
   // arrows nudge the selected mark (1 px, Shift 8; Alt moves its right edge instead: it resizes)
   function nudgeMark(ev) {
-    const k = A.mark, m = markOf(k), [l, r] = spanOf(k.kind, m), step = ev.shiftKey ? 8 : 1, [W] = imgSize();
+    const k = A.mark, m = markOf(k);
+    if (isTrack(k.kind, m)) {
+      const by = ev.shiftKey ? 8 : 1, mx = { ArrowLeft: -by, ArrowRight: by }[ev.key] || 0, my = { ArrowUp: -by, ArrowDown: by }[ev.key] || 0;
+      const moved = m.map((p) => A.point == null ? [p[0] + mx, p[1] + my, ...p.slice(2)] : p);
+      if (A.point != null) setPoint(moved, A.point, m[A.point][0] + mx, m[A.point][1] + my, m);
+      if (moved.every((p) => { const [x, y] = inMap(p); return x === p[0] && y === p[1]; })) moved.forEach((p, i) => { m[i] = p; });
+      marksEdited();
+      return true;
+    }
+    const [l, r] = spanOf(k.kind, m), step = ev.shiftKey ? 8 : 1, [W] = imgSize();
     const dx = { ArrowLeft: -step, ArrowRight: step }[ev.key] || 0, dy = { ArrowUp: -step, ArrowDown: step }[ev.key] || 0;
     if (!dx && !dy) return false;
     if (dx && ev.altKey && resizable(k.kind)) setSpan(k.kind, m, l, Math.max(l + MIN_W, Math.min(W, r + dx)));
@@ -201,7 +303,7 @@
     A = null;
     const S = await (await fetch("api/sheets/areas?id=" + encodeURIComponent(id))).json();
     if (S.error) return;
-    mouse = null;
+    mouse = tracing = null;
     A = { id, S, areas: JSON.parse(JSON.stringify(S.areas)), sel: -1, dirty: false, live: true, map: null, name: S.name || "",
           marks: S.marks ? JSON.parse(JSON.stringify(S.marks)) : null, mark: null };
     A.map = mapOf();
@@ -210,7 +312,7 @@
     build = false;
   }
 
-  const close = () => { A = null; };
+  const close = () => { A = null; tracing = null; };
   const on = () => !!A && A.live;
 
   // --- the background behind a see-through SMW map -----------------------------------------------
@@ -285,7 +387,7 @@
   }
 
   // the sky and the background under the map: the map's own everywhere, then each area's over its rectangle
-  // (the smallest last, as a scene takes the smallest holding its center); an area that says nothing of
+  // (the smallest last, as a scene takes the smallest holding its dot); an area that says nothing of
   // its own is drawn too where it lies over one that does, as a scene there takes the map's
   function drawBackground(cx, z, img) {
     if (!on() || !A.S.smw) return;
@@ -322,8 +424,8 @@
   }
   function drawTV(cx, z, img) {
     A.tv = null;
-    const sc = A.sel >= 0 && scenes().find((s) => areaAt(s.x + SCENE_W / 2, s.top + SCENE_H / 2) === A.sel);
-    const at = sc ? [sc.x + SCENE_W / 2, sc.top + SCENE_H / 2] : mouse || (scenes()[0] ? [scenes()[0].x + SCENE_W / 2, scenes()[0].top + SCENE_H / 2] : null);
+    const sc = A.sel >= 0 && scenes().find((s) => areaAt(s.x + AT_X, s.top + AT_Y) === A.sel);
+    const at = sc ? [sc.x + AT_X, sc.top + AT_Y] : mouse || (scenes()[0] ? [scenes()[0].x + AT_X, scenes()[0].top + AT_Y] : null);
     if (!at) return;
     const info = tvAt(at[0], at[1]);
     if (!info) return;
@@ -370,7 +472,7 @@
       cx.fillStyle = "#fff"; cx.fillText(t, x + 5, y + 14);
       cx.restore();
     }
-    // the scenes: this panel's outlines, a dot at the center that says which area it's in
+    // the scenes: this panel's outlines, a dot at the point that says which area it's in
     const mine = A.sel >= 0 ? scenes().filter((s) => sceneArea(s) === A.sel) : [];
     for (const s of scenes()) {
       const lit = mine.includes(s);
@@ -378,7 +480,7 @@
       cx.strokeStyle = lit ? "#ffe066" : "#ffffffcc";
       cx.strokeRect(s.x * z + 0.5, s.top * z + 0.5, SCENE_W * z - 1, SCENE_H * z - 1);
       cx.fillStyle = lit ? "#ffe066" : "#fff";
-      cx.fillRect((s.x + SCENE_W / 2) * z - 1, (s.top + SCENE_H / 2) * z - 1, 3, 3);
+      cx.fillRect((s.x + AT_X) * z - 1, (s.top + AT_Y) * z - 1, 3, 3);
     }
     if (A.sel >= 0) {                                      // handles on the selected area's corners
       const [x, y, w, h] = A.areas[A.sel].rect.map((v) => v * z);
@@ -437,14 +539,47 @@
     if (!on() || ev.button !== 0) return;
     const [fx, fy] = at(ev), px = Math.floor(fx), py = Math.floor(fy);
     if (picking) { ev.preventDefault(); return pickSky(px, py); }
+    if (tracing) {
+      ev.preventDefault();
+      if (ev.detail > 1) return stopTracing();               // (a double click: its first click placed the end)
+      const p = inMap([snap(fx, ev.altKey), snap(fy, ev.altKey)]);
+      if (!tracing.first) {
+        const t = trackOn(), [x, y] = t[0], z = zoom();
+        if (t.length > 2 && Math.abs(x - fx) * z <= GRAB && Math.abs(y - fy) * z <= GRAB) { tracePoint([x, y]); return stopTracing(); }   // (back at its start: a loop)
+        return tracePoint(p);
+      }
+      A.marks.lines.push([p]);
+      A.mark = { kind: "lines", i: A.marks.lines.length - 1, known: false };
+      A.point = 0;
+      tracing = { at: p };
+      return marksEdited();
+    }
     const hit = ev.shiftKey ? null : markHit(ev);          // (a mark's body and edges first; Shift goes past them)
     if (hit) {
-      if (!sameMark(hit, A.mark)) selectMark(hit);
-      if (!hit.known) drag = { kind: "mark", mk: { kind: hit.kind, i: hit.i, known: false }, part: hit.part, from: [fx, fy], orig: markOf(hit).slice(), moved: false };
+      const fresh = !sameMark(hit, A.mark);
+      if (fresh) selectMark(hit);
+      if (!hit.known && isTrack(hit.kind, markOf(hit))) {
+        const t = markOf(hit);
+        if (ev.detail > 1) {                                 // (a double click: a corner is rounded or not; on the line, a new point)
+          if (hit.part === "point") {
+            const c = cornerAt(t, hit.point);
+            if (c >= 0) curve(t, c, !t[c][2]);
+          } else {
+            const { i } = nearOnTrack(t, fx, fy);
+            t.splice(i + 1, 0, [Math.round(fx), Math.round(fy)]);
+            A.point = i + 1;
+          }
+          ev.preventDefault();
+          return marksEdited();
+        }
+        A.point = hit.part === "point" ? hit.point : null;
+        renderMarks(); redraw();
+      }
+      if (!hit.known) drag = { kind: "mark", mk: { kind: hit.kind, i: hit.i, known: false }, part: hit.part, point: hit.point, from: [fx, fy], orig: JSON.parse(JSON.stringify(markOf(hit))), moved: false };
       ev.preventDefault();
       return;
     }
-    if (A.mark) { A.mark = null; renderMarks(); }
+    if (A.mark) { A.mark = A.point = null; renderMarks(); }
     const edges = edgesAt(ev);
     if (edges) {
       drag = { kind: "resize", edges, start: A.areas[A.sel].rect.slice(), moved: false };
@@ -465,6 +600,14 @@
   window.addEventListener("mousemove", (ev) => {
     if (!on() || location.hash !== "#sheets") return;
     if (!drag) {
+      if (tracing && ev.target === canvas) {
+        const p = at(ev);
+        mouse = p;
+        tracing.at = inMap([snap(p[0], ev.altKey), snap(p[1], ev.altKey)]);
+        canvas.style.cursor = "crosshair";
+        if (!tracing.first) redraw();
+        return;
+      }
       if (ev.target === canvas) {
         canvas.style.cursor = (ev.shiftKey ? "" : markCursor(markHit(ev))) || edgeCursor(edgesAt(ev)) || "crosshair";
         if (A.S.smw && (mapSpan() || A.areas.some((a) => a.background && areaSpan(a)))) {      // (a tall place: its TV window follows)
@@ -526,6 +669,19 @@
 
   window.addEventListener("keydown", (ev) => {
     if (!on() || location.hash !== "#sheets" || /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) return;
+    if (tracing) {
+      if (ev.key === "Enter" || ev.key === "Escape") { ev.preventDefault(); return stopTracing(); }
+      if (ev.key === "Backspace" || ev.key === "Delete") {   // (the last point back)
+        ev.preventDefault();
+        const t = trackOn();
+        if (!t) return;
+        if (t.length < 2) return stopTracing();
+        t.pop(); A.point = t.length - 1;
+        return marksEdited();
+      }
+      return;
+    }
+    if (trackOn() && marksShown() && A.point != null && (ev.key === "Delete" || ev.key === "Backspace")) { ev.preventDefault(); return removePoint(A.point); }
     if (A.mark && marksShown()) {
       if ((ev.key === "Delete" || ev.key === "Backspace") && !A.mark.known) { ev.preventDefault(); return removeMark(A.mark); }
       if (!A.mark.known && ev.key.startsWith("Arrow") && nudgeMark(ev)) return ev.preventDefault();
@@ -554,7 +710,7 @@
     if (A.sel === i) return;
     picking = null;
     A.sel = i;
-    if (i >= 0) A.mark = null;
+    if (i >= 0) { stopTracing(); A.mark = null; }
     render();
     redraw();
   }
@@ -599,7 +755,7 @@
         <strong class="small">Places on this map</strong>
         <p class="small">${S.smw ? `SMW backgrounds are set here: for the whole map (above) and per area (below).` : ""}
           Drag on the map to draw one. Click to select; drag to move, drag its edges to resize; Delete removes it.
-          A scene (a thin outline; its dot is its center) takes its facts from the smallest area holding that dot.
+          A scene (a thin outline) takes its facts from the smallest area holding that dot.
           ${where ? `Saved in ${esc(where)}.` : `None saved yet.`}</p>
         ${S.mismatch ? `<p class="small warn">This file is ${S.size.join("×")}, but the areas were drawn on ${S.saved_size.join("×")}: it's another
           drawing of this map, so the board keeps the scenes it has and cuts none from this one. Saving here records this size and uses it. Check they still sit where they should.</p>` : ""}
@@ -696,10 +852,10 @@
       return said.length ? `This map has ${said.join(", ")}.` : "Nothing like that on this map.";
     };
     const rows = all.filter((k) => !unused.includes(k) || sameMark(k, A.mark)).map((k) => {
-      const m = markOf(k), [l, r] = spanOf(k.kind, m);
+      const m = markOf(k), track = isTrack(k.kind, m), [x0, , wide] = mapMarks.rect(k.kind, m), [l, r] = track ? [x0, x0 + wide] : spanOf(k.kind, m);
       return `<div class="mk-row ${sameMark(k, A.mark) ? "on" : ""}" data-mk="${k.kind}:${k.i}:${k.known ? "map" : "added"}">
         <span class="mk-chip" style="background:${COLOR[k.kind]}"></span><span>${esc(markName(k.kind, m))}${k.known ? "" : " (added)"}</span>
-        <span class="small muted">${resizable(k.kind) ? `${l} to ${r}` : l}, at ${m[yAt(k.kind)]}${usedBy(k).length ? "" : " (unused)"}</span></div>`;
+        <span class="small muted">${resizable(k.kind) ? `${l} to ${r}` : l}, ${track ? `${m.length} point${m.length === 1 ? "" : "s"}` : `at ${m[yAt(k.kind)]}`}${usedBy(k).length ? "" : " (unused)"}</span></div>`;
     });
     const on = marksShown();
     box.innerHTML = `<strong class="small">Doors, pipes and nets</strong>
@@ -711,11 +867,15 @@
         <button type="button" data-add="net" title="A fence a net Koopa climbs: from its left edge to its right, and the row of its bottom">Add net</button>
         <button type="button" data-add="net-door" title="A swivel door in a net">Add net door</button>
         <button type="button" data-add="line" title="The line a Grinder or Fuzzy rides: from its left end to its right, at a height">Add line</button>
+        ${A.S.smw ? `<button type="button" data-add="track" class="${tracing ? "primary" : ""}" title="A line of any shape for a Grinder or Fuzzy to ride: click each corner of it on the map">Draw track</button>` : ""}
       </div>`}
+      ${tracing ? `<p class="small">Click ${tracing.first ? "where the track starts, then each corner" : "each corner"} on the map. Double-click the last one, or press Enter, to finish; click the first again to make a loop.
+        Backspace takes back a point. It snaps to 8 px (Alt: freely).</p>` : ""}
       <div>${rows.join("")}</div>
       <div id="mk-form"></div>
       <p class="small muted">The map's own stay where they are; a scene can turn one off, in the Scenes tab. He uses a door or pipe in a
-        scene whose floor is at the door's foot or the pipe's mouth; a Grinder rides a line going right across one, just over the floor.
+        scene whose floor is at the door's foot or the pipe's mouth; a Grinder rides a line going right across one, just over the floor,
+        or a track that comes in from outside it and goes out again.
         Where a net fills a scene, or goes right across low behind its floor, he climbs it himself. He swings round on a net door where it fills the scene.</p>
       ${!A.marks || !KINDS.some((kind) => A.marks[kind].length) ? "" : `<p class="small muted">Drag one you added to move it, or a net's or line's edges to resize it: it snaps to 8 px (Alt: freely).
         The arrow keys nudge it (Shift: 8 px; Alt moves its right edge) and Delete removes it. Hold Shift to reach an area under it.</p>`}`;
@@ -727,7 +887,9 @@
     if (!box) return;
     const k = A.mark;
     if (!k) { box.innerHTML = ""; return; }
-    const m = markOf(k), [l, r] = spanOf(k.kind, m);
+    const m = markOf(k);
+    if (isTrack(k.kind, m)) return trackForm(box, k, m);
+    const [l, r] = spanOf(k.kind, m);
     const num = (id, label, tip, v, extra = "") => `<label for="${id}" title="${esc(tip)}">${label}</label>
       <input type="number" id="${id}" value="${v}" ${extra} title="${esc(tip)}">`;
     const px = "From the map's left edge, in pixels", fixed = !resizable(k.kind), used = usedBy(k), pipe = isPipe(m[0]);
@@ -750,7 +912,29 @@
     <div class="row"><button type="button" id="mk-del">Delete this ${esc(markName(k.kind, m).toLowerCase())}</button></div>`;
   }
 
+  // a track's points, and what keeps the scenes near it from using it
+  function trackForm(box, k, m) {
+    const used = usedBy(k), WHY = { ends: "it stops inside the scene: take it past the edge", loop: "it goes round inside the scene, so nothing can come in along it", floor: "it runs into the floor" };
+    const near = m.length < 2 ? [] : scenes().map((s) => [s, mapMarks.trackUse(m, s)]).filter(([, why]) => WHY[why]);
+    const where = `${used.length ? `<p class="small muted">In scene ${used.map((s) => `x=${s.x}`).join(", ")}. A saw comes along it if Mario has a way past.</p>`
+      : near.length ? "" : `<p class="small warn">Not used: it isn't in any scene.</p>`}
+      ${near.map(([s, why]) => `<p class="small warn">Not used in scene x=${s.x}: ${WHY[why]}.</p>`).join("")}`;
+    if (k.known) { box.innerHTML = where; return; }
+    const last = m.length - 1;
+    box.innerHTML = `<div class="mk-points">${m.map((p, i) => `<div class="mk-point ${i === A.point ? "on" : ""}">
+        <span class="small muted">${i + 1}</span>
+        <input type="number" id="mk-px-${i}" value="${p[0]}" min="0" aria-label="Point ${i + 1}, across" title="From the map's left edge, in pixels">
+        <input type="number" id="mk-py-${i}" value="${p[1]}" min="0" aria-label="Point ${i + 1}, down" title="From the map's top edge, in pixels">
+        ${i < last && cornerAt(m, i) >= 0 ? `<label class="check small" title="Round this corner off, as far as its two sides leave room for"><input type="checkbox" id="mk-pc-${i}" ${p[2] ? "checked" : ""}> Curved</label>` : ""}
+      </div>`).join("")}</div>
+    <p class="small muted">Drag a point to move it. Double-click a corner to curve it, or the line to add a point. Delete removes the point you clicked.</p>
+    ${where}
+    <div class="row"><button type="button" id="mk-more" ${tracing ? "disabled" : ""}>Draw on from its end</button> <button type="button" id="mk-del">Delete this track</button></div>`;
+  }
+
   function fillMarkValues() {       // (while dragging: just the numbers)
+    const t = trackOn();
+    if (t) { t.forEach((p, i) => { if ($(`mk-px-${i}`)) { $(`mk-px-${i}`).value = p[0]; $(`mk-py-${i}`).value = p[1]; } }); return; }
     if (!A.mark || !$("mk-l")) return;
     const m = markOf(A.mark), [l, r] = spanOf(A.mark.kind, m);
     $("mk-l").value = l;
@@ -836,7 +1020,7 @@
     if (!a || !c || !stage) return;
     const e = entry() || {};
     const id = a.background || e.background || "S00", sky = a.sky || e.sky || A.S.smw.skies[2], shift = a.bg_shift || e.bg_shift || [0, 0];
-    const spot = scenes().find((s) => areaAt(s.x + SCENE_W / 2, s.top + SCENE_H / 2) === A.sel) || { x: Math.round(a.rect[0] + a.rect[2] / 2 - SCENE_W / 2), top: Math.round(a.rect[1] + a.rect[3] / 2 - SCENE_H / 2) };
+    const spot = scenes().find((s) => areaAt(s.x + AT_X, s.top + AT_Y) === A.sel) || { x: Math.round(a.rect[0] + a.rect[2] / 2 - AT_X), top: Math.round(a.rect[1] + a.rect[3] / 2 - AT_Y) };
     await paint(c, id, sky, shift, spot, () => A.areas[A.sel] === a, areaSpan(a));
   }
 
@@ -941,6 +1125,7 @@
   // --- saving -------------------------------------------------------------------------------
 
   async function save() {
+    stopTracing();
     setStatus("Saving…");
     let mapOut = null, out = { ok: true, rebuild: false }, nameOut = null, marksOut = null;
     if (marksChanged()) {
@@ -1005,6 +1190,7 @@
     if (mrow) { const [kind, i, own] = mrow.dataset.mk.split(":"); selectMark({ kind, i: +i, known: own === "map" }); return redraw(); }
     if (add) return addMark(add.dataset.add);
     if (t.id === "mk-del") return removeMark(A.mark);
+    if (t.id === "mk-more") { tracing = {}; A.point = trackOn().length - 1; renderMarks(); return redraw(); }
     if (row) return select(+row.dataset.i);
     if (t.id === "ar-togames") { sessionStorage.setItem("gamesSection", "worlds"); return; }   // (the link goes on to #games)
     if (t.id === "ar-del") return remove();
@@ -1012,7 +1198,7 @@
     if (t.id === "ar-build") return runBuild();
     if (t.id === "ar-discard") {
       A.areas = JSON.parse(JSON.stringify(A.S.areas)); A.sel = -1; A.dirty = false; picking = null; A.map = mapOf(); A.name = A.S.name || "";
-      A.marks = A.S.marks ? JSON.parse(JSON.stringify(A.S.marks)) : null; A.mark = null;
+      A.marks = A.S.marks ? JSON.parse(JSON.stringify(A.S.marks)) : null; A.mark = A.point = tracing = null;
       status = { text: "", kind: "" };
       render(); redraw();
       return;
@@ -1097,6 +1283,13 @@
     const k = A.mark;
     if (!k) return;
     const m = markOf(k), v = Math.round(+t.value) || 0;
+    if (isTrack(k.kind, m)) {
+      const [, what, i] = t.id.split("-"), p = m[+i];
+      if (what === "pc") curve(m, +i, t.checked);
+      else { const [x, y] = inMap(what === "px" ? [v, p[1]] : [p[0], v]); setPoint(m, +i, x, y, m.slice()); }
+      A.point = +i;
+      return marksEdited();
+    }
     let [l, r] = spanOf(k.kind, m);
     if (t.id === "mk-kind") m[0] = t.value;
     else if (t.id === "mk-l") { r = Math.max(0, v) + (r - l); l = Math.max(0, v); }
@@ -1115,7 +1308,9 @@
   style.textContent = `.mk-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 13px; }
     .mk-row:hover { background: var(--panel); } .mk-row.on { background: #33383e; }
     .mk-chip { width: 12px; height: 12px; border-radius: 3px; flex: none; }
-    #mk-form { display: flex; flex-direction: column; gap: 8px; } #mk-form input[type=number] { width: 80px; }`;
+    #mk-form { display: flex; flex-direction: column; gap: 8px; } #mk-form input[type=number] { width: 80px; }
+    .mk-points { max-height: 260px; overflow-y: auto; } .mk-point { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 4px; }
+    .mk-point.on { background: #33383e; } .mk-point input[type=number] { width: 64px !important; } .mk-point > span { min-width: 16px; text-align: right; }`;
   document.head.appendChild(style);
 
   // where to scroll to on opening: the first scene

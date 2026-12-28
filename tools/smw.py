@@ -221,12 +221,17 @@ def default_background(world, title, sheet=None):
 # Stages painted on solid black where the background should show (their art has black in it
 # too, so only a whole 16 px tile of black is see-through)
 ON_BLACK = {"smw/stages/ludwigs-castle-boss-room"}
+# Those painted on a solid color that's nowhere in their art: every pixel of it is see-through
+ON_COLOR = {"smw/stages/bonus-game": (248, 224, 176)}
 
 
 def stage_image(sheet, img):
-    if sheet not in ON_BLACK:
+    if sheet not in ON_BLACK and sheet not in ON_COLOR:
         return img
     a = np.array(img.convert("RGBA"))
+    if sheet in ON_COLOR:
+        a[(a[..., :3] == ON_COLOR[sheet]).all(axis=2), 3] = 0
+        return Image.fromarray(a)
     for y in range(0, a.shape[0], 16):
         for x in range(0, a.shape[1], 16):
             tile = a[y : y + 16, x : x + 16]
@@ -236,7 +241,7 @@ def stage_image(sheet, img):
 
 
 def stage_png(sheet, path):
-    if sheet not in ON_BLACK:
+    if sheet not in ON_BLACK and sheet not in ON_COLOR:
         return path.read_bytes()
     buf = io.BytesIO()
     with Image.open(path) as img:
@@ -645,7 +650,14 @@ def find_tiles(stage, tiles):
                 keep = P[cy + py, cx + px] == T[py, px]
                 cy, cx = cy[keep], cx[keep]
             hits.update(zip(cx.tolist(), cy.tolist(), strict=False))
-        found += [[x, y, name] for x, y in sorted(hits)]
+        # a step can be another one shifted (the water's, by half a tile), so a row of tiles also
+        # matches in between: of those that overlap, the ones on the map's 16 px grid are real
+        w, h = frames[0][2:]
+        kept = []
+        for x, y in sorted(hits, key=lambda at: (at[0] % 16 + at[1] % 16 > 0, at)):
+            if all(abs(x - kx) >= w or abs(y - ky) >= h for kx, ky in kept):
+                kept.append((x, y))
+        found += [[x, y, name] for x, y in sorted(kept)]
     return found
 
 

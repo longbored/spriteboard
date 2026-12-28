@@ -34,15 +34,15 @@ Each is a level's map with the scenes picked from it:
 | `floating` | `true` for SMB3's 3-8, where the water rises and falls |
 | `erase` | Map boxes, `[x0, y0, x1, y1]`, whose black pixels become sky, for things a 32-row window cuts in half (a palm's trunk) |
 
-The `levels` array is the 64×32 set. Other sizes, once picked, live in `scenes_by_size`, keyed `"128x128"` and so on. A panel uses the set for its scene size; if that size has none, it uses the lower-left crop of the smallest larger set; if there is no larger set, it stays on the 64×32 levels.
+The `levels` array is the 64×32 set. The 64×64 one is in `scenes_by_size`, keyed `"64x64"`; that's the biggest a scene can be. A panel uses the set for its scene size; if that size has none, it uses the lower rows of a taller set, or else the 64×32 levels.
 
-A scene in `pieces` is `[x, walk_from, walk_to]`, then optionally its own `top`, then optionally its own settings. Walk is in that set's panel coordinates, on the 16 px tile grid: 0 to width − 16.
+A scene in `pieces` is `[x, walk_from, walk_to]`, then optionally its own `top`, then optionally its own settings. Walk is in that set's panel coordinates, on the 16 px tile grid: 0 to 48.
 
 ```json
 [1156, 0, 48, 375, {"surface": 8, "enemies": {"smb3_cheep_swim": 2}}]
 ```
 
-`walk_from` and `walk_to` are the first and last tiles he may stand on, 0 to the scene width minus 16 (0 to 48 on 64 px, 0 to 112 on 128 px). Short of that, the floor ends in a drop. If the floor has a gap, `"walk"` lists the tiles he may stand on, `[0, 16, 32, 64, 80, 96, 112]`; he walks on one stretch and jumps a gap he can clear. The settings are the ones that differ from the level's:
+`walk_from` and `walk_to` are the first and last tiles he may stand on, 0 to 48. Short of that, the floor ends in a drop. If the floor has a gap, `"walk"` lists the tiles he may stand on, `[0, 32, 48]`; he walks on one stretch and jumps a gap he can clear. The settings are the ones that differ from the level's:
 
 | Setting | What it does |
 |---|---|
@@ -91,7 +91,7 @@ What's on each map, in pixels on it: `{map: {"exits": [...], "nets": [...], "net
 | `exits` | `[kind, x, y]`: a `door`, `boss_door` (SMW's red ones), `ghost_door` (a ghost house's front doors: they open for him), `pipe`, or `boss_pipe` (one a boss comes up out of). `x` is its left edge, `y` the door's foot or the pipe's mouth | He leaves by one in a scene with its floor there |
 | `nets` | `[x0, x1, y of the bottom row, how tall]`. A net that isn't a plain box is several, overlapping | Net Koopas climb one with its bottom in view. Where one fills a scene, or goes right across low behind a floor, so does he |
 | `net_doors` | `[x, y]`, a swivel door's top left | He swings round on one where he climbs the net it's in |
-| `lines` | `[x0, x1, y]`, the level stretches of line guides, 64 px or longer | A Grinder or Fuzzy rides one going right across a scene, just over its floor |
+| `lines` | `[x0, x1, y]`, the level stretches of line guides, 64 px or longer; or a track of any shape, by the points it goes through: `[[x, y], [x, y, 1], [x, y]]`, a third number 1 where that corner is rounded | A Grinder or Fuzzy rides a level one going right across a scene, just over its floor, or a track that comes in from outside the scene and goes out again. A scene with either gets them without its level listing any (`no_enemies` keeps them out) |
 
 `tools/find_marks.py` finds them from the maps; run it again if you add or redraw one.
 
@@ -117,7 +117,7 @@ A scene's group is the first of these that says one: the scene, its area (or the
 the area names), its level in `mario.json`, its level in the catalog.
 
 Who turns up in a scene is its group's pool, plus the `enemies` of its level and its own, less their `no_enemies`. So
-a level lists only what belongs to it: a boss, a Grinder on its line. One already in the pool takes the weight given here.
+a level lists only what belongs to it: a boss, say. One already in the pool takes the weight given here.
 
 The pool is then cut to the water. On a seabed only what swims comes, and nothing that swims comes
 anywhere else. Where he wades in SMB3 there's no Spiny, as he couldn't hop over it. What a level or a scene
@@ -135,6 +135,7 @@ One map often holds several kinds of place. Each entry in `sheets` is for one im
 | `sky` | Its sky color. On an SMB1 or SMB3 map, the color that's see-through; it's drawn behind its scenes, at every size |
 | `background`, `bg_shift` | SMW only: what's behind the stage, and how far it's nudged |
 | `bg_repeat` | SMW only. `true`: repeat the background down, where the map is taller than it |
+| `in_front` | `[[x, y, w, h], ...]`: what on the map is drawn in front of Mario and the enemies: the parapets in Bowser's room, and the Forest of Illusion's trunks that run down through the floor (he passes in front of those that stand on it) |
 | `areas` | Rectangles with facts of their own: `rect`, `level`, `part` (`"bonus room"`), `group`, `underwater`, `slippery`, `night`, `indoor`, `sky`, and SMW's two above |
 | `role`, `motion` | For a [moving part](#moving-parts) |
 

@@ -1,9 +1,9 @@
 """The LED panel's size, and how much of a level a scene on it shows.
 
-Scenes are picked as 64x32 of a level's map, 4 x 2 of its blocks, and their bottom left corner
-stays put: a bigger display (up to 128x128, 8 x 8 blocks) shows more of the level to the right
-of that and above it, a pixel of the game to an LED. With the config's "scale" at 2, each pixel
-is 2x2 LEDs, where there's room for a scene that way. Each side is 32, 64, 96 or 128 LEDs
+A scene is 64 px across and 32 to 64 down, 4 x 2 to 4 x 4 of a level's blocks: a taller display
+shows more of the level above it. With the config's "scale" at 2, each pixel is 2x2 LEDs, where
+there's room for a scene that way, so a 128x128 display is a 64x64 scene twice as big. What a
+display has over that is black, round the scene (on_panel). Each side is 32, 64, 96 or 128 LEDs
 (SIDES), and the width at least a scene's 64 (wrong()).
 
 The size is fixed while a program runs: SPRITEBOARD_PANEL ("64x64", or "128x128@2" at scale 2),
@@ -18,11 +18,8 @@ import sys
 from pathlib import Path
 
 VAR = "SPRITEBOARD_PANEL"
-LEAST_W, LEAST_H = 64, 32  # px of a scene as it's picked
-MOST_W, MOST_H = (
-    128,
-    128,
-)  # ...and the most the built scenes have of the map
+LEAST_W, LEAST_H = 64, 32  # px of the smallest scene
+MOST_W, MOST_H = 64, 64  # ...and of the biggest
 ROWS, COLS = 32, 64  # one panel's, when the config doesn't say
 SIDES = (32, 64, 96, 128)  # LEDs a side can be
 SCALES = (1, 2)  # LEDs a pixel of the game can be, across and down

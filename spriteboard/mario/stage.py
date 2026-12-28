@@ -5,11 +5,12 @@ nets and lines are the whole level's) and answered on the panel."""
 import math
 from dataclasses import dataclass, field
 
-from ..panel import LEAST_H, LEAST_W
+from ..panel import LEAST_H
 from ..scene import ABOVE, GROUND_Y, W
 from ..sprites import Sprite
-from .common import FEET, HERO_W, STAND_MAX, STAND_MIN, edge_gap
+from .common import HERO_W, STAND_MAX, STAND_MIN, edge_gap
 from .scene_sets import stretches_of
+from .tracks import is_track, rides
 
 PIPE_W = 32  # every pipe he can go down, in all three games
 # how wide each is. A ghost_door is a ghost house's front doors, which open for him; a boss_pipe is
@@ -37,12 +38,10 @@ class Stage:
     drift: tuple | None = None  # (band, px/s): in front (SMW's fish and mist)
     drift_adds: bool = False  # its colors are added to what's under it (the mist)
     drift_start: int | None = None  # px right of where its picture has it, as the scene comes on
+    in_front: list = field(default_factory=list)  # [(x0, y0, x1, y1), ...]: drawn over everyone
     see_through: bool = False  # its enemies are (SMW's ghosts, in some rooms)
 
-    # on a wider panel: where the floor ends, right of the scene's own pick (None: it doesn't)
-    floor_end: int | None = None
-    pick_w: int = LEAST_W  # the width this scene was picked at
-    pick_h: int = LEAST_H
+    pick_h: int = LEAST_H  # the height this scene was picked at
     walk: tuple = ()  # 16 px tiles he may stand on; a gap is a drop he can jump
 
     # --- what it's like ---
@@ -70,7 +69,9 @@ class Stage:
     )  # fences to climb: [[x0, x1, y of its bottom row, how tall], ...]
     # swivel doors in them, the part that turns: [(x, y of its top, its steps), ...]
     net_doors: list = field(default_factory=list)
-    lines: list = field(default_factory=list)  # guides to ride: [[x0, x1, y], ...]
+    # guides to ride: [[x0, x1, y], ...], or of any shape (tracks.py)
+    lines: list = field(default_factory=list)
+    _rides: dict = field(default_factory=dict, repr=False, compare=False)  # rides(), once found
 
     # --- who comes in ---
     group: str | None = None
@@ -116,12 +117,9 @@ class Stage:
     @property
     def ground(self):
         """The stretch of the panel with floor underfoot, (x0, x1): where his walk stops short of a
-        panel edge the floor ends under his front foot, with a drop past it; else it goes on."""
-        if self.floor_end is not None:
-            end = self.floor_end
-        else:
-            end = self.hi + FEET[1] if self.hi < self.pick_w - HERO_W else math.inf
-        return (self.lo + FEET[0] if self.lo > 0 else -math.inf, end)
+        panel edge, the floor ends with his last tile, a drop past it; else it goes on."""
+        end = self.hi + HERO_W if self.hi < W - HERO_W else math.inf
+        return (self.lo if self.lo > 0 else -math.inf, end)
 
     def stretches(self):
         """[(lo, hi), ...]: each run of walk tiles, as left-edge bounds."""
@@ -129,19 +127,16 @@ class Stage:
             return stretches_of(list(self.walk))
         return [(self.lo, self.hi)]
 
+    def floors(self):
+        """[(x0, x1), ...]: each run of floor, from side to side (infinite off the panel)."""
+        return [
+            (lo if lo > 0 else -math.inf, hi + HERO_W if hi < W - HERO_W else math.inf)
+            for lo, hi in self.stretches()
+        ]
+
     def floor_under(self, x):
         """The floor interval under x, or a drop at x if that's a gap."""
-        stretches = self.stretches()
-        last = stretches[-1][1] if stretches else self.hi
-        for lo, hi in stretches:
-            start = lo + FEET[0] if lo > 0 else -math.inf
-            if self.floor_end is not None and hi == last:
-                end = self.floor_end
-            else:
-                end = hi + FEET[1] if hi < self.pick_w - HERO_W else math.inf
-            if start <= x <= end:
-                return (start, end)
-        return (x, x)
+        return next(((x0, x1) for x0, x1 in self.floors() if x0 <= x <= x1), (x, x))
 
     def _on_floor(self, y):
         """Whether a map's row is this scene's floor, near enough."""
@@ -200,17 +195,25 @@ class Stage:
         clear of the floor; None if there's none."""
         lifts = [
             GROUND_Y - (y - self.view_top) - 16
-            for x0, x1, y in self.lines
+            for x0, x1, y in (line for line in self.lines if not is_track(line))
             if x0 <= self.x and x1 >= self.x + W - 1 and y >= self.view_top
         ]
         return min((lift for lift in lifts if lift >= 0), default=None)
+
+    def rides(self, r):
+        """The rides across the scene that its tracks give something r px either side of them,
+        each way along (tracks.rides)."""
+        if r not in self._rides:
+            ways = [ride for line in self.lines if is_track(line) for ride in rides(line, self, r)]
+            self._rides[r] = [*ways, *(way[::-1] for way in ways)]
+        return self._rides[r]
 
     @property
     def climb(self):
         """(left, right, bottom, top) of the net he climbs, where it fills the window the scene's
         picked by: on the panel across, and px over the ground line. None if there's floor."""
         for x0, x1, y, tall in self.nets:
-            across = x0 <= self.x and x1 >= self.x + self.pick_w - 1
+            across = x0 <= self.x and x1 >= self.x + W - 1
             foot = self.top + LEAST_H
             if across and y - tall <= foot - self.pick_h and y >= foot - 1:
                 low = GROUND_Y - 1 - (y - self.view_top)

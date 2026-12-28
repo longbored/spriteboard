@@ -91,7 +91,7 @@ Skip step 4 and it works on your computer, cut from the maps, but not on the Pi.
 | **Sheet** | An image full of sprites or tiles. Each has an ID, like `smb1/enemies/enemies-bosses` |
 | **Map** | An image of a whole level |
 | **Level** | One level of a game, with the scenes picked from it |
-| **Scene** (in the code and data also **piece** or **stage**) | One 64×32 window of a level: what's on the panel at a time. A bigger panel shows more of the level round it |
+| **Scene** (in the code and data also **piece** or **stage**) | One window of a level, 64×32 or 64×64: what's on the panel at a time |
 | **Group** | Look-alike levels (castles, plains, water) that share a pool of enemies |
 | **Area** | A rectangle drawn on a map where the level is different: a bonus room, a flooded part |
 | **Tuning** | A game's numbers: walking speed, gravity, jump heights |

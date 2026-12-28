@@ -4646,7 +4646,7 @@
   "title": "Miscellaneous - Bonus Game",
   "level": null,
   "match": 0.0,
-  "background": "S61",
+  "background": "S60",
   "sky": [
    248,
    224,
@@ -4792,15 +4792,14 @@
  },
  "smw/stages/welcome-screen-stage": {
   "title": "Miscellaneous - Welcome Screen Stage",
-  "level": "1D6",
-  "match": 0.55,
-  "background": "S43",
+  "level": "0C5",
+  "match": 0.0,
+  "background": "S42",
   "sky": [
-   216,
    248,
-   216
+   224,
+   176
   ],
-  "bg_match": 0.93,
   "enemies_at": []
  },
  "smw/stages/awesome": {

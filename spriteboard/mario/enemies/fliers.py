@@ -8,6 +8,7 @@ from .. import dice
 from ..common import HERO_W, frames, slowed
 from ..planners import plan_overhead
 from ..settings import PANEL, Frames, Setting, Tune
+from ..tracks import LAST, LONGEST, Ride, spot_to_wait, way_past
 from .base import SKIP, Enemy, over_floor, own_tune, step_to_a_spot
 from .shells import Koopa
 
@@ -49,10 +50,15 @@ class Bullet(Enemy):
 
 
 class Grinder(Enemy):
-    """A Grinder (SMW) rolling along its line guide: he spin-bounces off it or jumps over."""
+    """A Grinder (SMW) rolling along its line guide: he spin-bounces off it or jumps over. On a
+    track that climbs, drops or turns (tracks.py) how he gets by is settled before it sets off."""
 
     BEHAVIORS = ("grinder",)
     rolls_on = True
+    ACROSS = 32  # px, about
+    BOUNCES = True  # he can spin-jump off it
+    way = None  # what he does about it on a track, in turn (tracks.way_past)
+    met = False  # he's on his way to spin off it
     SETTINGS = (
         Setting(
             "speed",
@@ -70,7 +76,7 @@ class Grinder(Enemy):
 
     @classmethod
     def available(cls, scene):
-        return scene.stage.grinder_lift() is not None
+        return scene.stage.grinder_lift() is not None or bool(scene.stage.rides(cls.ACROSS / 2))
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
@@ -78,6 +84,9 @@ class Grinder(Enemy):
         if scene.hero.state != "idle":
             scene.director.hold(kind)
             return None
+        tracks = scene.stage.rides(cls.ACROSS / 2)
+        if tracks and (scene.stage.grinder_lift() is None or random.random() < 0.5):
+            return cls._on_track(scene, kind, frames, faces_left, tracks)
         scene.director.pending = None
         w = frames["walk"][0].w
         d = random.choice((1, -1))
@@ -91,14 +100,56 @@ class Grinder(Enemy):
             "grinder",
             tune=own_tune(scene, frames),
         )
-        e.lift = scene.stage.grinder_lift()
+        e.lift = scene.stage.grinder_lift() + (32 - frames["walk"][0].h) / 2  # (its middle on it)
         return e
+
+    @classmethod
+    def _on_track(cls, scene, kind, frames, faces_left, tracks):
+        """Along one of the scene's tracks that he can get by from where he is; else, once he's
+        over at a place he could from; and if there's no such place, not at all."""
+        hero, tune, size = scene.hero, own_tune(scene, frames), frames["walk"][0]
+        speed = cls.setting_in(frames, tune, "speed")
+        rides = [Ride(points, speed, size.w, size.h) for points in tracks]
+        rides = [ride for ride in rides if ride.seconds <= LONGEST]
+        random.shuffle(rides)
+        bounce = cls.BOUNCES and (dice.pick("plan", ("stomp", "over")) == "stomp" or LAST)
+        for ride in rides:
+            way = way_past(hero, ride, bounce)
+            if way is None:
+                continue
+            scene.director.pending = None
+            e = cls(kind, frames, faces_left, 0, 1, "grinder", tune=tune)
+            e.follow(ride.path, ride.seconds)
+            e.dir = 1 if e.x + size.w / 2 < W / 2 else -1  # (till it's on its way: ride.path)
+            e.way = way
+            return e
+        scene.director.pending = None
+        for ride in rides:
+            spot = spot_to_wait(hero, ride, bounce)
+            if spot is not None:
+                scene.director.step_aside(kind, spot)
+                return None
+        scene.director.try_later()
+        return None
+
+    def response(self, hero):
+        return "past_track" if self.way is not None else super().response(hero)
+
+    @property
+    def steer_onto(self):
+        return super().steer_onto or self.met
+
+    def v_over(self, t):
+        if self.state != "path":
+            return super().v_over(t)
+        return (self.path(self.t + t)[0] - self.x) / t
 
     def stomp(self):
         return
 
     def stomped_by(self, hero):
         hero.high_bounce = True
+        self.met = False
         return "now"
 
 
@@ -106,6 +157,8 @@ class Fuzzy(Grinder):
     """A Fuzzy (SMW sprite 68): a Grinder he can't bounce off, so he jumps over it."""
 
     BEHAVIORS = ("fuzzy",)
+    ACROSS = 16
+    BOUNCES = False
     DIFFERS = (
         "It goes along its line at a Grinder's speed (the game's line-guide speed isn't known here).",
     )

@@ -4,11 +4,11 @@ import random
 
 from .. import font
 from ..clock import advance, displayed_time
-from ..scene import GROUND_Y, WIDER, H, Scene, W
+from ..scene import GROUND_Y, H, Scene, W
 from . import cast as cast_mod
 from . import floating, paint, tide
 from .climbing import FenceHero, NetHero
-from .common import FEET, HERO_W, art_height
+from .common import HERO_W, art_height
 from .director import Director
 from .donuts import DonutLifts
 from .games import tuning
@@ -94,10 +94,6 @@ class MarioScene(Scene):
         ]
         star = getattr(getattr(self, "hero", None), "star", 0.0)
         stretches = stretches_of(list(stage.walk)) if stage.walk else [(stage.lo, stage.hi)]
-        outer_lo, outer_hi = stretches[0][0], stretches[-1][1]
-        if WIDER and (outer_lo > 0) != (outer_hi < W - HERO_W):
-            # a wide panel has room for a pit or pipe he'd have to cross: on from the clear side
-            self.heading = 1 if outer_lo <= 0 else -1
         # a gap in the floor is a drop: he comes on to one stretch, and can jump to another
         stage.lo, stage.hi = stretches[0] if self.heading > 0 else stretches[-1]
         look = random.choices(looks, weights)[0]
@@ -110,10 +106,8 @@ class MarioScene(Scene):
             self.hero = Hero(look, stage.lo, stage.hi, self.heading, own, stretches=stretches)
         self.hero.game = game
         last = stretches[-1][1]
-        end = stage.floor_end
-        if end is None and last < stage.pick_w - HERO_W:
-            end = last + FEET[1]  # the floor ends under his front foot
-        self.hero.floor_end = end if end is not None and end < W else None
+        # the floor ends with his last tile, if that's short of the panel's side
+        self.hero.floor_end = last + HERO_W if last < W - HERO_W else None
         self.hero.star = star
         if stage.floating:
             self._next_rise()

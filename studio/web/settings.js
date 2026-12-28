@@ -34,15 +34,14 @@
   }
 
   async function waitForPanel() {
-    const scale = +$("st-scale").value || 1;
-    const w = Math.round(+$("st-cols").value) * Math.round(+$("st-chain").value);
-    const h = Math.round(+$("st-rows").value) * Math.round(+$("st-parallel").value);
+    const scale = +$("st-scale").value || 1, [w, h] = displaySize();
     for (let i = 0; i < 40; i++) {
       await new Promise((ok) => setTimeout(ok, 150));
       try {
         const text = await (await fetch("/panel.js", { cache: "no-store" })).text();
         const now = JSON.parse(text.replace(/^window\.PANEL = /, "").replace(/;\s*$/, ""));
         if (now.display[0] === w && now.display[1] === h && now.scale === scale) return true;
+        if (now.restarting) i = 0;                           // (once a deploy or build is done: however long that takes)
       } catch (e) { /* studio is restarting */ }
     }
     return false;
@@ -157,7 +156,7 @@
   }
 
   // the whole display's size, and how the scene fits it (as spriteboard/panel.py has it)
-  function showFit() {
+  function displaySize() {
     const n = (id) => Math.round(+$(id).value) || 0;
     const cols = n("st-cols"), rows = n("st-rows"), chain = n("st-chain");
     let w = cols * chain, h = rows * n("st-parallel");
@@ -167,14 +166,19 @@
       else if (name === "v-mapper") [w, h] = [cols, rows * chain];
       else if (name === "rotate" && ["90", "270", "-90"].includes((arg || "").trim())) [w, h] = [h, w];
     }
+    return [w, h];
+  }
+  function showFit() {
+    const [w, h] = displaySize();
     const scale = +$("st-scale").value, sides = [32, 64, 96, 128], now = window.PANEL;
     const sized = w >= 64 && sides.includes(w) && sides.includes(h), fits = sized && w >= 64 * scale && h >= 32 * scale;
-    const [sw, sh] = [w / scale, h / scale];
+    const [sw, sh] = [Math.min(64, w / scale), Math.min(64, h / scale)];
     const resize = now.display[0] !== w || now.display[1] !== h || now.scale !== scale;
     $("st-fit").textContent = `${w} × ${h} LEDs in all` + (
       !sized ? (w === 32 && sides.includes(h) ? ": too narrow. A scene is at least 64 across." : ": each side has to be 32, 64, 96 or 128.")
       : !fits ? `: too small for pixels of ${scale} × ${scale} LEDs. That takes ${64 * scale} × ${32 * scale}.`
-      : `. The scene is ${sw} × ${sh}, ${sw / 16} × ${sh / 16} blocks` + (scale > 1 ? `, each of its pixels ${scale} × ${scale} LEDs` : "") + "." +
+      : `. The scene is ${sw} × ${sh}, ${sw / 16} × ${sh / 16} blocks` + (scale > 1 ? `, each of its pixels ${scale} × ${scale} LEDs` : "") +
+        (sw * scale < w || sh * scale < h ? ", with black round it" : "") + "." +
         (resize
           ? ` This studio is showing ${now.display[0]} × ${now.display[1]}${now.scale > 1 ? ` at ${now.scale} × ${now.scale}` : ""}: saving restarts it at the new size.` : ""));
     $("st-fit").classList.toggle("dirty", !fits);
@@ -211,7 +215,7 @@
     S = out; render("board");
     const resize = showFit();
     if (resize) {
-      status("st-board-status", "Saved. Restarting Studio for the new size…", "ok");
+      status("st-board-status", "Saved. Studio restarts for the new size, once any deploy or build is done…", "ok");
       if (await waitForPanel()) { location.reload(); return; }
       status("st-board-status", "Saved. Restart Studio for the new size.", "ok");
       return;

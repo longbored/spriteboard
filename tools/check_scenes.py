@@ -1,7 +1,7 @@
 """Check every scene of a game (SMW unless --game SMB1 / SMB3) with every enemy in its mix: send each in, watch it through,
 and flag anything odd (never comes in, never shows, touches the hero (any of it drawn
 over any of him: spriteboard/mario/touch.py), a thrown shot
-hits him, he gets stuck, it's still going after 30 s (longer on a wider panel), or an error). An enemy that
+hits him, he gets stuck, it's still going after 30 s, or an error). An enemy that
 can't come on this panel's floor is skipped. SMB3's donut lifts
 are checked on their own, with nothing about: one falls only once he's let it go, with
 him hopping off it as it starts; he's never on foot over one that's falling or gone; and
@@ -95,7 +95,7 @@ def _enemy_run(li, pi, kind, flags):
     last = None
     touch = 0
     shot_hits = 0
-    watch = max(30, round(30 * m.W / 64))  # a wider panel takes longer to cross
+    watch = 30
     for _n in range(watch * 30):
         t += 1 / 30
         sc.render(T0 + timedelta(seconds=t), 1 / 30)

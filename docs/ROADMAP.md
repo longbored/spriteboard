@@ -21,11 +21,9 @@ What the board doesn't do yet, roughly in order within each part, and what it ca
 
 ## Bigger displays, later
 
-A bigger display shows more blocks of the level to the right and above, up to 8×8, and
+A taller display shows more blocks of the level above, up to 4×4, and
 the hops, bounces and fliers use the height ([BEHAVIOR.md](BEHAVIOR.md#bigger-displays)). Next, roughly in order:
 
-- **Walls and pipes on a wide scene:** a wider panel draws more of the map, and
-  he and the enemies can walk through a wall or pipe out there.
 - **Solid things:** ?-blocks and the like with a hard underside, sides and top, so
   he can bump one, stand on one, or be stopped by one.
 - **Uneven floors:** a block or a step to hop up on and, less often, a slope.

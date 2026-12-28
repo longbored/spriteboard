@@ -4,7 +4,7 @@ Sparky, Ninji."""
 import math
 import random
 
-from ...scene import GROUND_Y, WIDER, W
+from ...scene import GROUND_Y, W
 from .. import dice
 from ..common import (
     HERO_W,
@@ -19,7 +19,7 @@ from ..common import (
 )
 from ..dodge import GAME_FRAME, Body
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import SKIP, THROWING, Enemy, arrive_a_way_off, on_floor, own_tune
+from .base import SKIP, THROWING, Enemy, arrive_a_way_off, on_floor, own_tune, stand_spots
 
 MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: upper pair, lower pair
 
@@ -87,7 +87,7 @@ class Walker(Enemy):
             self.dropping
             or self.still
             or self.lift != 0
-            or self.state not in ("walk", "slide", "disco", "rebuilt")
+            or self.state not in ("walk", "shell", "slide", "disco", "rebuilt")
         ):
             return
         x0, x1 = self.floor
@@ -127,17 +127,31 @@ class Walker(Enemy):
             return hero.takeoff_gap(h, ew, pace(side)) + (ew if side < 0 else 16)
 
         sides = [(-1, hx + ew), (1, W - hx)]  # (side, left edges apart at spawn)
-        # only from a side with floor: the other's a drop
+        # only from a side with floor, that goes on to where he'd land on it: maybe over a gap from
+        # him
         x0, x1 = scene.stage.ground
-        floored = [sd for sd in sides if (x0 == -math.inf if sd[0] < 0 else x1 == math.inf)]
-        if floored and len(floored) < len(sides):
-            sd = floored[0]
-            if sd[1] < takeoff(sd[0]) + 10:
-                # too near that side to be landed on: he goes over towards the drop first
+        floors, t_down = scene.stage.floors(), hero.contact_time(h)
+
+        def meets(side, at):
+            """From here he can come down on one from that side."""
+            start, end = floors[0 if side < 0 else -1]
+            if abs(start if side < 0 else end) < math.inf:
+                return False
+            apart = at + ew if side < 0 else W - at
+            off = takeoff(side) - pace(side) * t_down  # left edges apart as he lands
+            mid = at + side * off + ew / 2
+            return apart >= takeoff(side) + 10 and start + 1 <= mid <= end - 1
+
+        if len(floors) > 1 or floors[0] != (-math.inf, math.inf):
+            floored = [sd for sd in sides if meets(sd[0], hx)]
+            if not floored:
+                spots = [x for x in stand_spots(hero) if meets(-1, x) or meets(1, x)]
+                if not spots:
+                    return SKIP
                 if hero.state == "idle":
-                    hero.step_to(float(hero.hi if sd[0] < 0 else hero.lo))
+                    hero.step_to(min(spots, key=lambda x: abs(x - hx)))
                 return None
-        sides = floored or sides
+            sides = floored
 
         # and where he can get over its middle: a wide one coming from near him would be
         # stomped half off the panel
@@ -511,8 +525,8 @@ class LilSparky(Enemy):
         scene.director.pending = None
         w = frames["walk"][0].w
         lo, hi = hero.hop_span
-        # from the side he has room to hop towards: a wider panel can leave his walk short of
-        # the far edge, and a straight hop lands as it passes under him
+        # from the side he has room to hop towards: a straight hop lands as it passes
+        # under him
         d = 1 if hero.x - lo >= hi - hero.x else -1
         return cls(
             kind,
@@ -574,9 +588,7 @@ class Ninji(Enemy):
 
     @classmethod
     def takes(cls, spec, tune):
-        # his walk on, a hop or two, and the stomp; a wider panel is that much further
-        speed = spec.get("speed", tune.ENEMY_SPEED)
-        return 12.0 + WIDER / max(speed, 0.1)
+        return 12.0  # his walk on, a hop or two, and the stomp
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):

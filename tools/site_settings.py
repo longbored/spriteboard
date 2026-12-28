@@ -64,6 +64,7 @@ EXCLUDES = (
     ".claude",
     ".DS_Store",
     ".env",
+    ".env.tmp",
     "emulator_config.json",
     "/*.png",
     "Stages/",
@@ -175,9 +176,12 @@ def write_env(changes, path=None):
         if k not in done and v is not None:
             lines.append(f"{k}={quote(v)}")
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text("\n".join(lines) + "\n")
-    if any(is_secret(k) and v for k, v in read_env(tmp).items()):
-        os.chmod(tmp, 0o600)  # a token in it: this user's only
+    tmp.unlink(missing_ok=True)
+    # there may be a token in it: this user's only, from the start
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+        f.write("\n".join(lines) + "\n")
+    if path.exists() and not any(is_secret(k) and v for k, v in read_env(tmp).items()):
+        os.chmod(tmp, path.stat().st_mode & 0o777)
     tmp.replace(path)
 
 

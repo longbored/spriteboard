@@ -13,22 +13,19 @@ from PIL import Image
 from .. import font
 from ..catalog import VARIANTS, Catalog, game_of
 from ..panel import LEAST_H, LEAST_W
-from ..scene import ABOVE, WIDER, H, W
+from ..scene import ABOVE, H, W
 from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme, recolor
 from ..sprites import Sprite, keyed_pixels, pixels
-from .common import FEET, HERO_W
 from .enemies import enemy_class
+from .enemies.fliers import Fuzzy, Grinder
 from .games import local_overrides, repo_overrides, tuning, use_overrides
 from .levels import FILLER, LevelCatalog, known_marks, rows_above
 from .scene_sets import (
-    TILE,
     foot_top,
     from_foot,
     levels_for,
     piece_parts,
     piece_walk,
-    snap_tile,
-    walk_hi,
 )
 from .stage import Level, Stage
 from .tiles import scene_art, water_band
@@ -312,9 +309,9 @@ class Theme:
     # --- the levels and their scenes ---------------------------------------------------
 
     def _load_levels(self, data, scenes_file, games):
-        levels, (self.pick_w, self.pick_h), larger = levels_for(data, W, H)
-        # the size its scenes were built at: this one's, or the larger set's it's cropped from
-        self.built_at = larger or (self.pick_w, self.pick_h)
+        levels, self.pick_h, larger = levels_for(data, H)
+        # the size its scenes were built at: this one's, or the taller set's it's cropped from
+        self.built_at = (LEAST_W, larger or self.pick_h)
         if games:
             levels = [lv for lv in levels if lv.get("game", "SMB1") in games] or levels
         art = self._built_scenes(scenes_file)
@@ -376,15 +373,14 @@ class Theme:
     def _stage(self, level, piece, built):
         """piece: [x, walk from, walk to, (top, (its own settings))]. Walk is 16 px tiles."""
         x, lo, hi, top, opts = piece_parts(piece, level["top"])
-        pick_w = getattr(self, "pick_w", LEAST_W)
-        tiles = piece_walk(piece, pick_w, level["top"])
+        tiles = piece_walk(piece, W, level["top"])
         lo, hi = tiles[0], tiles[-1]
+        pick_h = getattr(self, "pick_h", LEAST_H)
+        top = foot_top(top, pick_h)  # (from here on, as if picked on a 32 px panel)
         facts = self.level_catalog.facts(level, x, top, opts)
         area = facts["area"] or {}
         night = bool(facts["night"])
         sky = tuple(facts["sky"])
-        pick_h = getattr(self, "pick_h", LEAST_H)
-        top = foot_top(top, pick_h)  # (from here on, as if picked on a 32 px panel)
         pick = getattr(self, "built_at", (LEAST_W, LEAST_H))
         art = (
             built.get((level["name"], x, top, pick))
@@ -413,16 +409,16 @@ class Theme:
             ice = True
         floating, tide = bool(level.get("floating")), opts.get("tide")
         props = [[name, px, py - foot_top(0, pick_h)] for name, px, py in opts.get("props", [])]
-        if pick_w == W and pick_h == H:
-            hi, floor_end = min(hi, walk_hi(W)), None
-        else:
-            hi, floor_end = self._floor(lo, hi, art.get("floor"))
-            # a wider panel may carry the 64 px floor on to the right
-            extra = snap_tile(hi, W)
-            if extra > tiles[-1]:
-                tiles = [*tiles, *range(tiles[-1] + TILE, extra + 1, TILE)]
-                hi = tiles[-1]
         exits, nets, lines = (self._marks(level, opts, kind) for kind in ("exits", "nets", "lines"))
+        boxes = [
+            (
+                max(bx - x, 0),
+                max(by - top + ABOVE, 0),
+                min(bx + w - x, W),
+                min(by + h - top + ABOVE, H),
+            )
+            for bx, by, w, h in self.level_catalog.in_front(level["sheet"])
+        ]
         stage = Stage(
             level_name=level.get("name", ""),
             x=x,
@@ -430,8 +426,6 @@ class Theme:
             lo=lo,
             hi=hi,
             walk=tuple(tiles),
-            floor_end=floor_end,
-            pick_w=pick_w,
             pick_h=pick_h,
             image=Sprite.from_image(self._with_props(art["image"], props)),
             sky=sky,
@@ -441,6 +435,7 @@ class Theme:
             drift=art.get("drift"),
             drift_adds=art.get("drift_adds", False),
             drift_start=opts.get("drift"),
+            in_front=[b for b in boxes if b[0] < b[2] and b[1] < b[3]],
             see_through=art.get("see_through", False),
             indoor=indoor,
             night=night,
@@ -485,7 +480,22 @@ class Theme:
             None if floating else stage.seabed,
             wading=stage.wading,
         )
+        self._send_riders(stage, level.get("game", "SMB1"))
         return self._all_net(stage, level.get("game", "SMB1")) if stage.climb else stage
+
+    def _send_riders(self, stage, game):
+        """A scene with a line or track across it gets what rides them, with no need to list it (unless the
+        level or the scene lists any, or holds it back)."""
+        riders = [
+            k
+            for k, e in self.enemy_kinds.items()
+            if issubclass(e.cls, Grinder) and self.catalog[k].game == game
+        ]
+        if stage.seabed or any(k in stage.enemies for k in riders):
+            return
+        if stage.grinder_lift() is None and not stage.rides(Fuzzy.ACROSS / 2):
+            return  # (wherever a Grinder fits, so does a Fuzzy)
+        stage.enemies.update({k: 1 for k in riders if k not in stage.held})
 
     def _all_net(self, stage, game):
         """A scene with no floor, only net: what climbs comes there, and only whoever has the
@@ -526,7 +536,7 @@ class Theme:
         img = level_map.crop((x, top - above, x + W, top + LEAST_H))
         data = keyed_pixels(img, nothing)
         img.putdata(data)
-        picked = [p for n, p in enumerate(data[above * W :]) if n % W < LEAST_W]
+        picked = data[above * W :]
         full = all(p[3] for p in picked)
         if above < ABOVE:
             whole = Image.new("RGBA", (W, H), (0, 0, 0, 255 if full else 0))
@@ -537,18 +547,6 @@ class Theme:
             "underwater": sum(p[:3] == WATER for p in picked) > LEAST_W * LEAST_H // 4,
             "full": full,
         }
-
-    def _floor(self, lo, hi, floor):
-        """(how far right he walks, where the floor ends or None). A scene says how far in its own
-        64 px; where that's all the way and the panel's wider, scenes.json's "floor" is [px of it
-        like the scene's own and clear, px till it ends or None], from the 64th."""
-        if not WIDER or hi < LEAST_W - HERO_W or not floor:
-            return hi, None
-        clear, ends = floor
-        if ends is not None and ends >= WIDER:
-            ends = None
-        walk = min(LEAST_W + clear - FEET[1], W - HERO_W)
-        return max(hi, walk), None if ends is None else LEAST_W + ends
 
     def _with_props(self, img, props):
         here = [(self.props[name], x, y) for name, x, y in props if self.props.get(name)]

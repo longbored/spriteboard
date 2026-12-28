@@ -6,8 +6,8 @@ and compromises, including ones that aren't settings.
 
 ## The clock
 
-- **The minute normally turns over on a stomp.** The board reserves the last 15 seconds for a timed arrival,
-  and longer on a wider panel so the enemy has time to walk in. He stops wandering in time to wait for it.
+- **The minute normally turns over on a stomp.** The board reserves the last 15 seconds for a timed arrival.
+  He stops wandering in time to wait for it.
   It aims for 0.1 seconds after the minute so the digits don't change early. If the stomp doesn't come, the
   digits change after 6 seconds by default. Set [the maximum delay](SETTINGS.md#the-board-configjson) to 0 for
   an exact rollover. A backwards clock correction or a jump past a minute updates the digits immediately.
@@ -19,6 +19,8 @@ and compromises, including ones that aren't settings.
 
 - The board aims to avoid harmful contact. It plans paths for things flying by and checks for a way out before a throw.
   [Chaos mode](SETTINGS.md#the-board-configjson) can still produce accidental touches.
+- A Grinder or Fuzzy on a track that climbs, drops or turns is tried against him before it comes: he stands under it, ducks,
+  hops it or (a Grinder) spins off it, stepping over first to where that works. With no way past, it doesn't come.
 - Only what swims comes under water, and only there.
 - Under water he never jumps: to get up to something he swims, a stroke at a time, and sinks back.
 - The star comes at most once a scene, and only with time for all of it before the minute.
@@ -77,7 +79,7 @@ SMB3's belt adds 1 px a frame to Mario's own walk. Here it carries enemies too, 
 
 ## Bigger displays
 
-On a taller display, hops go as high as the game's, and fliers use the whole height. A panel uses the scene set picked for its size. If that size has no set, it shows the lower-left of a larger set. Until a larger set exists, a wider panel still shows more of the 64 px scene's map to the right, and the floor follows that map. He walks as far as that floor is clear, on the 16 px tiles of the scene. A gap in the floor is a drop: he walks on the stretch he's on, and jumps to another stretch he can reach, including to go for something standing there. He hops the gaps on his way out too, by a side he can get to. What's on foot falls in a gap, or turns back if it turns at a drop. He can hang 4 px of his frame over a no-walk tile, about a third of the drawn body. He is only sent to stand just past that walk, or short of a drop, on every size. Something that comes up a way off him waits until he stands where it has that room. With a drop in view, what's on foot comes from the side with floor, a hopping Paratroopa's bounces stay on that floor, and a Lil Sparky stays off unless the floor goes right across; it comes from the side he has room to hop towards. A wider panel takes longer to cross, so the quiet spell before the minute is longer, and he waits while a flier is still coming on to hang. The minute's enemy is sent from this panel's far side, early enough that its path still lasts past the minute.
+On a taller display, hops go as high as the game's, and fliers use the whole height. A panel uses the scene set picked for its size. If that size has no set, it shows the lower rows of a taller set, or the 64×32 ones with more of the map above. He walks as far as that floor is clear, on the 16 px tiles of the scene. A gap in the floor is a drop: he walks on the stretch he's on, and jumps to another stretch he can reach, including to go for something standing there. He hops the gaps on his way out too, by a side he can get to. What's on foot falls in a gap, or turns back if it turns at a drop. He can hang 4 px of his frame over a no-walk tile, about a third of the drawn body. He is only sent to stand just past that walk, or short of a drop, on every size. Something that comes up a way off him waits until he stands where it has that room. With a drop in view, what's on foot comes from the side with floor, a hopping Paratroopa's bounces stay on that floor, and a Lil Sparky stays off unless the floor goes right across; it comes from the side he has room to hop towards. He waits while a flier is still coming on to hang. The minute's enemy is sent from the panel's far side, early enough that its path still lasts past the minute.
 
 ## Where it differs on purpose
 

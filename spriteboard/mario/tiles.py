@@ -1,7 +1,7 @@
 """Drawing a scene from its tiles (scenes.json, made by tools/build_scenes.py), and a floating
-level's water. Pictures are as big as this run's panel (scene.W, H): the 64x32 it was picked by
-at the bottom left, the WIDER columns right of it, and the ABOVE rows over it all. Where the map
-has fewer (the scene's "above"), the rest is clear or black, as its background is."""
+level's water. Pictures are as big as this run's scene (scene.W, H): 64x32, and the ABOVE rows
+over it. Where the map has fewer (the scene's "above"), the rest is clear or black, as its
+background is."""
 
 from PIL import Image, ImageChops
 
@@ -35,15 +35,10 @@ WATER_BLUE, WATER_GREEN = (66, 64, 255), (92, 228, 48)
 
 def scene_art(sc, data, sheet, donut_tiles):
     """{"image", "underwater", "dark"} and, if it has them, "steps", "backdrop", "drift", "overlay",
-    "donuts", as Stage has them (sc: from_foot's); "floor": how its floor goes on to the right (Theme._floor).
-    MissingSheet if a sheet it needs isn't here."""
-    return {**_art(sc, data, sheet, donut_tiles), "floor": sc.get("floor")}
-
-
-def _art(sc, data, sheet, donut_tiles):
+    "donuts", as Stage has them (sc: from_foot's). MissingSheet if a sheet it needs isn't here."""
     if "image" in sc:  # SMW: over its own background, cut whole
         atlas = sheet(sc["image"])
-        # a cell of the atlas: the scene's own 64x32 at its bottom left, and round it
+        # a cell of the atlas: the scene's own 64x32 at its foot, and what's over it
         cw, ch = sc.get("cell") or (LEAST_W, 2 * LEAST_H if "above" in sc else LEAST_H)
         over = ch - LEAST_H
 

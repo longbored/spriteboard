@@ -183,9 +183,15 @@ def test_tuning_takes_only_the_right_shape(repo, value):
 # --- a level's scenes ---
 
 
+def in_water(cat, level, numbers):
+    top = numbers[3] if len(numbers) == 4 else level["top"]
+    area = cat.area_at(level["sheet"], numbers[0], top) or {}
+    return area.get("underwater", level.get("underwater"))
+
+
 def as_the_page_sends_it(level):
     """A level's scenes as the picker sends them: all four numbers, then each one's settings."""
-    out = []
+    out, cat = [], LevelCatalog()
     for piece in level["pieces"]:
         numbers = [v for v in piece if not isinstance(v, dict)]
         opts = dict(piece[-1]) if isinstance(piece[-1], dict) else {}
@@ -193,7 +199,7 @@ def as_the_page_sends_it(level):
             opts["water"] = "waterfall"
         elif "surface" in opts:
             opts["water"] = "wading"
-        elif opts.pop("underwater", level.get("underwater")):
+        elif opts.pop("underwater", in_water(cat, level, numbers)):
             opts["water"] = "underwater"
         if level.get("slippery"):
             opts["ice"] = True
@@ -233,6 +239,39 @@ def test_moving_one_scene_changes_only_its_level(repo):
     scenes.save(req)
     level["pieces"][0][0] += 16
     assert in_full(json.loads(scenes.THEME.read_text())) == in_full(theme)
+
+
+def test_a_scene_can_be_dry_in_an_area_under_water(repo):
+    sheet = "smb3/stages/3-9"
+    theme = json.loads(scenes.THEME.read_text())
+    rect = next(a["rect"] for a in LevelCatalog().areas(sheet) if a.get("underwater"))
+    x, top = rect[0] // 16 * 16 + 64, rect[1] + 32
+    theme["levels"] = [lv for lv in theme["levels"] if lv["sheet"] != sheet]
+    scenes.THEME.write_text(json.dumps(theme))
+
+    def save(water):
+        piece = [x, 0, 48, top, {"water": water}]
+        scenes.save({"game": "SMB3", "sheet": sheet, "sky": [0, 0, 0], "pieces": [piece]})
+        level = json.loads(scenes.THEME.read_text())["levels"][-1]
+        return level, level["pieces"][0]
+
+    level, piece = save("underwater")
+    assert "underwater" not in level and not isinstance(piece[-1], dict)  # (its area says so)
+    level, piece = save("none")
+    assert "underwater" not in level and piece[-1] == {"underwater": False}
+
+
+def test_the_page_knows_which_maps_are_under_water():
+    cat = LevelCatalog()
+
+    def water(sheet, level):
+        return scenes.map_water(cat, sheet, level)
+
+    wet = water("smw/stages/forest-of-illusion-2", "smw-forest-of-illusion-2")
+    assert wet == {"group": True, "areas": []}
+    dry = water("smw/stages/forest-of-illusion-1", "smw-forest-of-illusion-1")
+    assert not dry["group"]
+    assert any(wet and said for _, wet, said in water("smb3/stages/3-9", None)["areas"])
 
 
 def test_a_new_level_starts_with_enemies(repo):

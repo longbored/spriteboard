@@ -35,21 +35,22 @@ go to the next and previous scene.
   never shows. With "Every way he can meet each", each enemy comes in again for each way it can go (stomped or
   jumped over, its shell kicked or carried, ridden...), the ways those lead to, and once with the star; a way that
   never came about is flagged. "Show his reasoning" says what he decided and why.
+- **Size** is how big the display is drawn: to fit the window with the text under it, to fit on its own, or a set size.
 - **Export** saves a frame or a GIF.
 
 It picks up what the other tabs save when you come back to it.
 
 ## Scenes
 
-Each scene is a window of a level's map the size of this studio's panel (64×32 unless the panel is larger). Saving a new panel size in Settings restarts the studio, and the picker follows that size. Pick a map on the left; its scenes are the boxes on it, and the preview
-on the right is the selected one as the panel draws it, with Mario on the red line. Saving writes the set for this size and leaves the other sizes as they are. With **Scene size outlines** on in Settings, a larger window also shows the smaller sizes from its lower-left corner.
+Each scene is a window of a level's map the size of this studio's panel (64×32, or 64×64 on a taller one). Saving a new panel size in Settings restarts the studio, and the picker follows that size. Pick a map on the left; its scenes are the boxes on it, and the preview
+on the right is the selected one as the panel draws it, with Mario on the red line. Saving writes the set for this size and leaves the other sizes as they are. With **Scene size outlines** on in Settings, a 64×64 window also shows the 64×32 one at its foot.
 
 - **Add** one with Add scene, or by double-clicking the map. **Drag** to move it. Left and right arrows move it a
   tile, up and down a pixel (Shift: 8). Delete removes it, Tab goes to the next.
 - Boxes stick to the map's 16-pixel grid across. **Snap to surface** drops one onto the nearest thing Mario can stand on;
   hold Alt to place it freely.
-- **Floor** is the 16 px tiles he may stand on. Untick a tile, or click it on the map, where the floor ends or has a gap. A gap is a drop: he walks on one stretch and jumps to another he can reach. The preview shades each tile he can't stand on.
-- **Water and ice** are set for each scene: under water, wading (and the row its surface is at), in a waterfall; ice on all the floor or stretches of it.
+- **Floor** is the 16 px tiles he may stand on. Untick a tile in the sidebar where the floor ends or has a gap. A gap is a drop: he walks on one stretch and jumps to another he can reach. Below the floor line, the map shades the tiles he may stand on, and the preview those he can't.
+- **Water and ice** are set for each scene: under water, wading (and the row its surface is at), in a waterfall; and which tiles are ice, ticked as the floor's are. A new scene starts under water where its area says so, or its level's group is Water; else like the selected scene.
 - **Map sky** is the color that's see-through on the map. It belongs to the map, at every size, so it's set in the Sheets
   tab. A map with no sky yet gets a guess when you save its first scenes.
 - **Moving part** shows on the few SMW maps that have one (a sliding slab, a tide): where it stands in this scene. On one
@@ -99,6 +100,12 @@ A level's map also has:
   to 8 pixels (hold Alt not to). It takes the mouse before an area does; hold Shift to reach the area. What you add is
   always saved to the repo's `mario.json`, whatever Save to says, and needs the map to have a scene in any size set.
   Areas are places on the map. A missed door or pipe is added here.
+- **Tracks** (SMW): a line of any shape for a Grinder or Fuzzy. Click **Draw track**, then each corner on the map, and
+  double-click the last one (or press Enter), or click the first again for a loop; Backspace takes a point back. Tick *Curved*, or double-click a corner, to round
+  it, as far as its two sides leave room for. Drag a point to move it, double-click the line to add one, and Delete removes
+  the one you clicked. A scene can use a track that comes in from outside it and goes out again, clear of the floor (of a loop, the part in view); the
+  track's panel says what's wrong if it can't. A scene with a track or a line gets its Grinders and Fuzzies by itself. On a track they only come if he
+  has a way past them.
 - **Motion** (for a moving part): where it goes and how far.
 
 After changing a background or water, build the scenes again.

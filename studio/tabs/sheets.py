@@ -152,6 +152,7 @@ def boxes(sid):
                     H,
                 ]
             )
+    walk(load_theme(SPRITES_DIR / "mario.json"))
     walk(load_characters(SPRITES_DIR / "characters.json"))
     return out[:MAX_BOXES]
 

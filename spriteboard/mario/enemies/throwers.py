@@ -7,7 +7,15 @@ from .. import dice
 from ..common import SAFE_GAP, arc, edge_gap, fit_height, frames, game_rise, slowed
 from ..planners import plan_football
 from ..settings import PANEL, Frames, Setting
-from .base import PUFF_FRAME, THROWING, Enemy, over_floor, own_tune
+from .base import (
+    PUFF_FRAME,
+    THROWING,
+    Enemy,
+    over_floor,
+    own_tune,
+    spots_a_way_off,
+    step_to_a_spot,
+)
 
 # Magikoopa's magic (SMW): a circle, a diamond and a triangle circling a middle (16 steps to
 # a turn, a step every 2 frames), one color at a time, a color every 4 frames. The sheet
@@ -115,16 +123,14 @@ class Magikoopa(Enemy):
             )
             e.low = True
             return e
-        spots = [
-            x
-            for x in (
-                hx - SAFE_GAP - w - random.uniform(0, 6),
-                hx + 16 + SAFE_GAP + random.uniform(0, 6),
-            )
-            if 0 <= x <= W - w and scene.stage.ground[0] <= x + w / 2 <= scene.stage.ground[1]
-        ]
+
+        def spots_from(at):
+            near = spots_a_way_off(at, w, SAFE_GAP, SAFE_GAP + 6)
+            return [x for x in near if x0 <= x + w / 2 <= x1]
+
+        spots = spots_from(hx)
         if not spots:  # he steps to one side first
-            scene.director.step_aside(kind, hero.aside_spot())
+            step_to_a_spot(scene, kind, lambda at: bool(spots_from(at)))
             return None
         x = random.choice(spots)
         return cls(

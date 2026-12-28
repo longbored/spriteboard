@@ -241,6 +241,10 @@ class LevelCatalog:
         have = self.sheets.get(sheet) or {}
         return {k: have[k] for k in MAP_FACTS if have.get(k) is not None}
 
+    def in_front(self, sheet):
+        """[[x, y, w, h], ...]: what on the map is drawn in front of everyone."""
+        return (self.sheets.get(sheet) or {}).get("in_front") or []
+
     def moving_part(self, sheet):
         """{"sheet": the part's sheet ID, **its motion}, or None. A map has at most one: the
         first, by ID, if two say they are its."""

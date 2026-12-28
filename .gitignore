@@ -11,6 +11,7 @@ sheets.json
 sprites.json
 tuning.json
 .env
+.env.tmp
 games.json
 # the sprite sheets and level maps: bring your own
 spriteboard/sprites/**/*.png

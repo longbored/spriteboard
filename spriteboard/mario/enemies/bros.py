@@ -100,14 +100,13 @@ class Thrower(Enemy):
         if self.state in ("enter", "pace", "throw", "aim", "leave", "juggle"):
             return "dodge"
         if self.state == "walk":
-            # a shot still on this panel but already past him is no reason to wait: on a wider
-            # panel it takes longer to leave
+            # a shot still on this panel but already past him is no reason to wait
             return "dodge" if self.shots_coming(hero) else ("go_for" if self.on_screen else "dodge")
         return None
 
     def shots_coming(self, hero):
-        """Whether something it threw is still to pass him (on a wider panel it can still be
-        on the panel after that)."""
+        """Whether something it threw is still to pass him (it can still be on the panel after
+        that)."""
         for m in self.missiles:
             if not m.hurts:
                 continue

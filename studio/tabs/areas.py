@@ -29,6 +29,7 @@ from spriteboard.mario.levels import (
 )
 from spriteboard.mario.scene_sets import piece_parts, piece_walk, size_key
 from spriteboard.mario.stage import EXITS
+from spriteboard.mario.tracks import is_loop, is_track
 from spriteboard.panel import LEAST_H, LEAST_W
 from spriteboard.scene import H, W
 from studio.tabs.files import (
@@ -45,7 +46,7 @@ from studio.tabs.files import (
 
 TOGGLES = ("underwater", "slippery", "night", "indoor")  # an area's true / false facts
 AREA_KEYS = ("rect", "level", "part", "group", *FACTS)  # in the order they're written
-SHEET_KEYS = ("level", "name", "role", "size", *MAP_FACTS, "motion")
+SHEET_KEYS = ("level", "name", "role", "size", *MAP_FACTS, "motion", "in_front")
 
 
 def _area_line(area):
@@ -538,7 +539,8 @@ def sheet_levels(cat=None):
 #                                      he leaves from
 #   nets      [[x0, x1, y, tall], ...] fences to climb; y the mesh's bottom row
 #   net_doors [[x, y], ...]            the swivel doors in them, each one's top left
-#   lines     [[x0, x1, y], ...]       guides a Grinder or Fuzzy rides
+#   lines     [[x0, x1, y], ...]       guides a Grinder or Fuzzy rides; or, of any shape, the points
+#                                      one goes through, [[x, y], [x, y, 1], ...] (1: a rounded corner)
 MARK_KEYS = ("exits", "nets", "net_doors", "lines")
 
 
@@ -555,8 +557,25 @@ def clean_marks(marks):
         out["nets"].append([a, b, int(y), max(1, int(tall))])
     for x, y in marks.get("net_doors", ()):
         out["net_doors"].append([int(x), int(y)])
-    for a, b, y in marks.get("lines", ()):
+    for line in marks.get("lines", ()):
+        if is_track(line):
+            out["lines"].append(clean_track(line))
+            continue
+        a, b, y = line
         out["lines"].append([*sorted((int(a), int(b))), int(y)])
+    return out
+
+
+def clean_track(points):
+    """A track's points, whole numbers, less any on top of the one before; rounded only where there's
+    a corner (not at its ends, but where a loop starts)."""
+    out = []
+    for x, y, *bent in points:
+        if not out or [int(x), int(y)] != out[-1][:2]:
+            out.append([int(x), int(y), *([1] if bent and bent[0] else [])])
+    if len(out) < 2:
+        raise ValueError("a track needs at least two points")
+    out[0], out[-1] = out[0] if is_loop(out) else out[0][:2], out[-1][:2]
     return out
 
 

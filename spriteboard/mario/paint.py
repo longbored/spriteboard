@@ -69,6 +69,9 @@ def draw(scene, now):
         pose.draw(scene.hero, img)
     for e in cast:
         e.draw_over_hero(img)
+    for box in stage.in_front:
+        near = im.crop(box)
+        img.paste(near, box[:2], near)
     _draw_water_fx(scene, img)
     shake = next((e.shake for e in cast if e.shake), 0)
     if shake:
