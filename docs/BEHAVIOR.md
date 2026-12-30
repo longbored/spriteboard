@@ -91,5 +91,8 @@ On a taller display, hops go as high as the game's, and fliers use the whole hei
 - His jumps start only as fast as gets him the height he needs. The game starts them all alike, and cuts them short when you
   let go.
 - He hops higher over things on the floor than the game would need, as they take longer to pass under him.
+- SMB1's Blooper makes half pushes on its way in, 16 px up and not the game's 32, so it sinks as far as it rose by the time
+  it pushes again. On a 32-row panel they're about 8 px, so its eyes stay in view. It comes down beside him rather than
+  stopping over his head, and leaves on a full push, over him and off the top.
 - SMB3's two grades of ice are one here, and its jump's two gravities are their average.
 - SMB3's flying Paratroopas fly on from a side. In the game they stay on their path, and the camera brings them into view.

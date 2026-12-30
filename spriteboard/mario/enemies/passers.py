@@ -6,13 +6,14 @@ import random
 
 from PIL import ImageOps
 
-from ...scene import GROUND_Y, H, W
+from ...scene import ABOVE, GROUND_Y, H, W
 from .. import dice
 from ..climbing import KOOPA_CHANCE
 from ..common import (
     FPS,
     PANEL_FRAME,
     SLOWDOWN,
+    UP_SLOWDOWN,
     _check,
     _touches,
     art_height,
@@ -32,6 +33,7 @@ from ..planners import (
     plan_beetle,
     plan_big_bubble,
     plan_blooper,
+    plan_blooper_push,
     plan_boo,
     plan_bubble,
     plan_doze,
@@ -468,6 +470,106 @@ class Blooper(Passer):
             f = seq[int((self.anim + k * 0.3) / self.step_time) % len(seq)]
             im = f.get((d > 0) if self.faces_left else (d < 0))
             img.paste(im, (int(x + (w - f.w) / 2), round(GROUND_Y - lift - f.h)), im)
+
+
+class PushingBlooper(Passer):
+    """SMB1's Blooper: pushes up and across, sinks straight down, and so on up to him; then over
+    his head and off the top. In the water he can't stomp it."""
+
+    BEHAVIORS = ("blooper_push",)
+    FLAGS = (
+        Setting(
+            "swims", True, "flag", "it swims: it only comes where all the scene is water (a seabed)"
+        ),
+    )
+    # smbdis MoveBloober, ProcSwimmingB: BlooperMoveSpeed goes 1, 2, 1 px a frame, 8 frames each, up
+    # and across alike; then down 1/2 px a frame till EnemyIntervalTimer has run from 2 to 0 and it's
+    # no higher than just over his head. EnemyGfxHandler bunches it up while that timer is 1, so
+    # it's out of the bunch that it pushes. (With him far below, it'd open again and go on down
+    # first: there's no room for that here.) The times are the game's, slowed as anything going up
+    # and down, and as measured by running its code: 63 frames from push to push.
+    SLOWED = "Slowed as everything that goes up and down is."
+    SETTINGS = (
+        Setting(
+            "rise",
+            32,
+            "px",
+            "up on the full push that takes it away; those before are half as long and high, or as "
+            "high as keeps two thirds of it on the panel",
+        ),
+        Setting(
+            "across",
+            slowed(32),
+            "px",
+            "across on each push",
+            game=32,
+            why="Slowed as everything across is, so it steps up to him instead of crossing in two.",
+        ),
+        Setting("push", 24 / FPS / UP_SLOWDOWN, "s", "a full push", game=24 / FPS, why=SLOWED),
+        Setting(
+            "sink",
+            14 / FPS / UP_SLOWDOWN,
+            "s",
+            "sinking after a push with its tentacles still out",
+            game=14 / FPS,
+            why=SLOWED,
+        ),
+        Setting(
+            "bunch",
+            21 / FPS / UP_SLOWDOWN,
+            "s",
+            "then sinking bunched up",
+            game=21 / FPS,
+            why=SLOWED,
+        ),
+        Setting(
+            "wait",
+            4 / FPS / UP_SLOWDOWN,
+            "s",
+            "open again, still, before the next push",
+            game=4 / FPS,
+            why=SLOWED,
+        ),
+    )
+
+    @classmethod
+    def _plan(cls, scene, frames, d=None):
+        numbers = {s.key: cls.set(frames, scene, s.key) for s in cls.SETTINGS}
+        hero = scene.hero
+        return plan_blooper_push(
+            hero.x, frames["walk"][0].h, art_height(hero.look.stand), d=d, **numbers
+        )
+
+    @classmethod
+    def plan(cls, scene, frames, behavior):
+        plan = cls._plan(scene, frames)
+        return plan and plan[:3]
+
+    @classmethod
+    def sync_rank(cls, behavior):
+        return 5
+
+    @classmethod
+    def takes(cls, spec, tune):
+        return 9.5 if ABOVE else 8.0  # (the longest, measured: up to him from the far side)
+
+    @classmethod
+    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
+        """Beside him on the minute, bunching up; then it's away."""
+        hero = scene.hero
+        plan = cls._plan(scene, frames, 1 if hero.x + 8 > W / 2 else -1)
+        if plan is None:
+            return SKIP if left <= 0 else None
+        path, end, d, beside = plan
+        if left > beside:
+            return None
+        if hero.state != "idle":
+            if hero.state == "walk":
+                hero.step_to(round(hero.x))
+            return SKIP if left <= 0 else None
+        e = cls(kind, frames, faces_left, 0, d, behavior, tune=own_tune(scene, frames))
+        e.follow(path, end)
+        return e
 
 
 class Flier(Passer):

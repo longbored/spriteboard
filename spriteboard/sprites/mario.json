@@ -4002,6 +4002,22 @@
                 ]
             }
         },
+        "smb1_blooper": {
+            "_comment": "Blooper: pushes up and across with its tentacles out, sinks straight down, bunched up for part of it, up to the hero and away over his head (smbdis MoveBloober, ProcSwimmingB); never touches him. Drawn front on, so it doesn't turn; the sheet's Underwater column, the only colors it's seen in",
+            "sheet": "smb1/enemies/enemies-bosses",
+            "size": [16, 24],
+            "transparent": [
+                [146, 144, 255],
+                [0, 41, 140]
+            ],
+            "behavior": "blooper_push",
+            "frames": {
+                "walk": [
+                    [222, 52],
+                    [240, 52, 16, 16]
+                ]
+            }
+        },
         "smb1_koopa_red": {
             "_comment": "red Koopa Troopa: as the green one (in the game it turns round at a ledge rather than walking off; here the ground is flat); one palette everywhere",
             "family": "koopa",
@@ -5996,9 +6012,9 @@
                 "name": "SMB1 2-2",
                 "sheet": "smb1/stages/2-2",
                 "enemies": {
-                    "smb1_goomba": 3,
-                    "smb1_koopa": 1,
-                    "smb1_beetle": 0.5
+                    "smb1_cheep_swim_green": 2,
+                    "smb1_cheep_swim": 1,
+                    "smb1_blooper": 2
                 },
                 "top": 391,
                 "pieces": [

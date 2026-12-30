@@ -220,6 +220,73 @@ def plan_blooper(hx, h, d=None):
     return None
 
 
+def plan_blooper_push(hx, h, hh, rise, across, push, sink, bunch, wait, d=None):
+    """SMB1's Blooper: a push up and across, straight down, bunching up, and out of that into the
+    next push, over and over, up to the hero (hh tall); then a push of the game's full height past
+    him and off the top. The path also gives the frame (0 open, 1 bunched). rise, across: px a
+    push; push, sink, bunch, wait: s of the push, of sinking open, of sinking bunched up, and still
+    before the next; d: from the left (1) or the right (-1), else either. Returns (path, seconds,
+    d, when it's beside him)."""
+    fall = sink + bunch
+    low = random.uniform(1, 3)
+    # across as fast as up, so how far off he has to be for it to be over his head when it gets there
+    gap = CLEAR + 1 + across * (hh + CLEAR - low) / rise
+    ways = []
+    for way in (d,) if d is not None else (-1, 1):
+        x0 = -16.0 if way > 0 else float(W)
+        far = (hx - way * (16 + gap) - x0) * way
+        if far >= across:
+            ways.append((far, way, x0))
+    if not ways:
+        return None
+    # not from a side with so little room that it's never all in view
+    far, d, x0 = random.choice([w for w in ways if w[0] >= min(14, max(ways)[0])])
+    # never in fewer than 3 pushes: the panel's too short for them at their full size
+    n = max(3, round(far / across))
+    step = far / n
+    # Half a push goes up just what it then sinks (32 px in 24 frames, 1/2 px a frame for 35), so it
+    # keeps its height. On a short panel, less: two thirds of it stays in view, its eyes with them
+    # (fit_height's half would cut them off)
+    up = min(rise / 2, GROUND_Y - h * 2 / 3 - low)
+    # (along, up, down, s of the push) for each. From close by, once back out and in again: the
+    # game's goes on the way it's going till it next turns to him (about 1 frame in 65)
+    moves = [(step, up, up, push / 2)] * n
+    if n < 4:
+        moves += [(-step, up, up, push / 2), (step, up, up, push / 2)]
+    near = len(moves) - 1
+    # The full push takes it off the top of a short panel, and there it stays. On a taller one it
+    # sinks over his head, no lower than 5 px off it (the game's stops there wherever he is), nor
+    # than the next push can take it off the top from
+    over = low + rise
+    drop = max(0.0, min(rise / 2, over - hh - 5, over + rise - GROUND_Y - 1))
+    if over > GROUND_Y:
+        drop = 0.0
+    moves += [(across, rise, drop, push), (across, rise, 0.0, push)]
+    starts = []  # (when, x, lift) each begins
+    t0, x, lift = 0.0, x0, low
+    for along, rises, sinks, takes in moves:
+        starts.append((t0, x, lift))
+        t0, x, lift = t0 + takes + fall + wait, x + d * along, lift + rises - sinks
+    beside = starts[near][0] + push / 2 + sink
+
+    def path(t):
+        k = max(i for i, s in enumerate(starts) if s[0] <= max(t, 0.0))
+        (begun, x, lift), (along, rises, sinks, takes) = starts[k], moves[k]
+        f = t - begun
+        if f < takes:  # 1, 2, then 1 px a frame, a third of it each
+            third = 3 * f / takes
+            g = (third + max(0.0, third - 1) - max(0.0, third - 2)) / 4
+            return x + d * along * g, lift + rises * g, 0
+        f -= takes
+        x, lift = x + d * along, lift + rises - sinks * min(1.0, f / fall)
+        if sink <= f < fall:
+            return x, lift + 3, 1  # its head drops 5 px, its tentacles' tips come up 3
+        return x, lift, 0
+
+    end = _check(path, h, hx, t_max=t0, hh=hh)
+    return (path, end, d, beside) if end else None
+
+
 def hop_side(hx):
     return random.choice((-1, 1))
 
