@@ -134,24 +134,24 @@ def minute_of(t):
     return (t.year, t.month, t.day, t.hour, t.minute)
 
 
-def _visible(x, lift, h, w=16):
+def in_view_at(x, lift, h, w=16):
     return -w < x < W and -(H - GROUND_Y) - h < lift < GROUND_Y
 
 
-def _touches(x, lift, h, hx, clear=CLEAR, w=16, hh=16):
+def path_touches(x, lift, h, hx, clear=CLEAR, w=16, hh=16):
     """Would a w-by-h sprite at (x, lift) come within `clear` px of the hero (hh tall) at hx?"""
     return x < hx + 16 + clear and x + w > hx - clear and lift < hh + clear and lift + h > -clear
 
 
-def _check(path, h, hx, t_max=6.0, step=0.02, clear=CLEAR, w=16, hh=16):
+def check_path(path, h, hx, t_max=6.0, step=0.02, clear=CLEAR, w=16, hh=16):
     """Seconds until the path has left the panel for good (it may come back from off the top), or
     None if it touches the hero or never shows."""
     t, last_seen = 0.0, None
     while t < t_max:
         x, lift = path(t)[:2]
-        if _touches(x, lift, h, hx, clear, w, hh):
+        if path_touches(x, lift, h, hx, clear, w, hh):
             return None
-        if _visible(x, lift, h, w):
+        if in_view_at(x, lift, h, w):
             last_seen = t
         t += step
     return None if last_seen is None else last_seen + step

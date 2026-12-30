@@ -29,11 +29,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import smw
-import stages
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from spriteboard.sheets import open_sheet
+from tools import smw, stages
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "spriteboard" / "sprites"

@@ -181,7 +181,7 @@ def test_a_prop_stays_where_it_was_picked(high):
 
 def test_how_many_rows_the_build_finds_over_a_scene():
     pytest.importorskip("numpy")  # (the build's own need: the board and the checks do without)
-    import build_scenes
+    from tools import build_scenes
 
     assert build_scenes.rows_above(100) == 32
     assert build_scenes.rows_above(8) == 8
@@ -190,7 +190,7 @@ def test_how_many_rows_the_build_finds_over_a_scene():
 
 def test_the_build_leaves_the_waters_surface_out_over_the_seabed():
     np = pytest.importorskip("numpy")
-    import build_scenes
+    from tools import build_scenes
 
     sky, water = 1, 2
     level_map = np.full((160, 64), water)

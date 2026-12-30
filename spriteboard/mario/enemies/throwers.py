@@ -11,6 +11,7 @@ from .base import (
     PUFF_FRAME,
     THROWING,
     Enemy,
+    hold_if_busy,
     over_floor,
     own_tune,
     spots_a_way_off,
@@ -95,8 +96,7 @@ class Magikoopa(Enemy):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         hx, w = hero.x, frames["walk"][0].w
@@ -268,8 +268,7 @@ class Chuck(Enemy):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         hx, w = hero.x, frames["walk"][0].w

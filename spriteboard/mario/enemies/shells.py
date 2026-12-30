@@ -26,7 +26,7 @@ from ..common import (
     slowed,
 )
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import SKIP, arrive_a_way_off, on_floor, own_tune
+from .base import SKIP, arrive_a_way_off, hold_if_busy, on_floor, own_tune
 from .walkers import Walker
 
 
@@ -137,7 +137,7 @@ class Shelled(Walker):
 
     @property
     def frame(self):
-        if self.state == "fall" and getattr(self, "star_shell", False):
+        if self.state == "fall" and self.star_shell:
             return self.frames["shell"]
         if self.state == "slide" and "spin" in self.frames:
             spin = self.frames["spin"]
@@ -154,10 +154,10 @@ class Shelled(Walker):
 DISCO_TOP = slowed(2 * FPS)
 DISCO_ACCEL = slowed(2 / 16 * FPS * FPS)
 DISCO_TURN = 32 / FPS
-DISCO_HUES = (0, 90, 180, 270)
+DISCO_HUES = (0, 90, 180, 270)  # (the game goes through all its sprite palettes)
 # The panel is too short for his usual jump over it: px over its top he jumps, and bounces
 DISCO_OVER, DISCO_RISE = 2, 3
-DISCO_ROOM = 30  # px (left edge to left edge) he needs from it as he lands, to time his next stomp  # (the game goes through all its sprite palettes)
+DISCO_ROOM = 30  # px (left edge to left edge) he needs from it as he lands, to time his next stomp
 
 
 def _hue_turned(im, degrees):
@@ -616,8 +616,7 @@ class MechaKoopa(Galoomba):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         hx, w = hero.x, frames["walk"][0].w
         spots = [float(x) for x in range(0, int(W - w) + 1, 2) if edge_gap(hx, x, w) >= 4]
@@ -780,7 +779,7 @@ class Parachuting:
     )
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         return None
 
     @classmethod

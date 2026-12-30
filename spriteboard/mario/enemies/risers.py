@@ -7,7 +7,7 @@ from ...scene import GROUND_Y, W
 from .. import dice
 from ..common import HERO_W, KICK_GAP, SAFE_GAP, frames, slowed
 from ..settings import PANEL, Frames, Setting
-from .base import SKIP, Enemy, own_tune, spots_a_way_off, step_to_a_spot
+from .base import SKIP, Enemy, hold_if_busy, own_tune, spots_a_way_off, step_to_a_spot
 
 HIT_FRAME = 4  # frames each of a Koopaling's hit frames shows (SMWDisX CODE_03CE2F)
 WRENCH_LIFT = 2  # px of the wrench cell's bottom above the ground (its art sits 4 px up)
@@ -102,8 +102,7 @@ class RockyWrench(RisesUp):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         hx = hero.x
@@ -285,8 +284,7 @@ class Koopaling(RisesUp):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        if scene.hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         pipes = scene.stage.free_pipes(scene.hero.x)
@@ -300,19 +298,24 @@ class Koopaling(RisesUp):
                 return None
             scene.director.step_aside(kind, spot)
             return None
-        x, w = random.choice(pipes)
+        return cls._out_of(scene, kind, frames, random.choice(pipes))
+
+    @classmethod
+    def _out_of(cls, scene, kind, frames, pipe):
+        """One in the middle of this pipe (x, w), facing him."""
+        middle = pipe[0] + pipe[1] / 2
         return cls(
             kind,
             frames,
             False,
-            x + w / 2 - frames["walk"][0].w / 2,
-            cls._toward(scene, x + w / 2),
+            middle - frames["walk"][0].w / 2,
+            cls._toward(scene, middle),
             "pipe",
             tune=own_tune(scene, frames),
         )
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         return 2
 
     @classmethod
@@ -338,16 +341,7 @@ class Koopaling(RisesUp):
             or hero.state != "idle"
         ):
             return None
-        x, w = random.choice(pipes)
-        e = cls(
-            kind,
-            frames,
-            False,
-            x + w / 2 - frames["walk"][0].w / 2,
-            cls._toward(scene, x + w / 2),
-            "pipe",
-            tune=own_tune(scene, frames),
-        )
+        e = cls._out_of(scene, kind, frames, random.choice(pipes))
         e.plan = "stomp"
         return e
 

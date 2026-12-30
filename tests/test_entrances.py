@@ -99,7 +99,7 @@ def test_smb1s_blooper_never_jumps_or_touches_him_or_the_floor():
                 for k in range(int(seconds / 0.02)):
                     x, lift, frame = path(k * 0.02)
                     assert lift >= 1
-                    assert not common._touches(x, lift, (24, 16)[frame], hx, clear=0, hh=hh)
+                    assert not common.path_touches(x, lift, (24, 16)[frame], hx, clear=0, hh=hh)
                     now = x, lift - 3 * frame
                     if was:
                         assert abs(now[0] - was[0]) < 1 and abs(now[1] - was[1]) < 2

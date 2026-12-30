@@ -27,10 +27,8 @@ import sys
 from multiprocessing import get_context
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import numpy as np
-import smw
 from PIL import Image
 
 from spriteboard.mario import levels as maps
@@ -47,6 +45,7 @@ from spriteboard.sheets import (
     sprites_dir,
     use_config,
 )
+from tools import smw
 
 HERE = Path(__file__).resolve().parent.parent
 SPRITES = HERE / "spriteboard" / "sprites"

@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from spriteboard.catalog import GAMES, game_of
+from spriteboard.config import load_config
 from spriteboard.mario.levels import LevelCatalog
 from spriteboard.sheets import (
     BUILT,
@@ -207,9 +208,8 @@ def main():
     op.add_argument("games", nargs="*", metavar="GAME", help="SMB1, SMB3, SMW (all three if none)")
     args = ap.parse_args()
 
+    use_sheets(load_config(args.config).get("sprites_dir"))
     if args.command == "open":
-        cfg = json.loads(args.config.read_text()) if args.config.exists() else {}
-        use_sheets(cfg.get("sprites_dir"))
         page = pages()
         games = [g.upper() for g in args.games] or list(GAMES)
         if set(games) - set(page):
@@ -218,8 +218,6 @@ def main():
             print(f"opening {page[game]}")
             webbrowser.open(page[game])
         return
-    cfg = json.loads(args.config.read_text()) if args.config.exists() else {}
-    use_sheets(cfg.get("sprites_dir"))
     status(Uses(), args.all)
 
 

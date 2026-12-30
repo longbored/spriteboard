@@ -6,8 +6,8 @@ hero goes partly off the top for a moment.
 """
 
 from ..scene import W
-from .common import _visible, art_height, minute_of
+from .common import art_height, in_view_at, minute_of
 from .scene import MarioScene
 from .theme import THEME_FILE
 
-__all__ = ["THEME_FILE", "MarioScene", "W", "_visible", "art_height", "minute_of"]
+__all__ = ["THEME_FILE", "MarioScene", "W", "art_height", "in_view_at", "minute_of"]

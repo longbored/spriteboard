@@ -6,10 +6,8 @@ Grass Land - 1-01'). Shared by the Scenes tab and lunar_magic.py.
 """
 
 import re
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from spriteboard.sheets import find_sheet, sheet_ids, sheet_map
 
 # Not stages to pick from: moving parts of a level ("role": "moving" in games.example.json;
@@ -41,7 +39,8 @@ def stage_files(game):
     return sorted(out, key=lambda t: str(sheet_map()[t[0]]))
 
 
-def _natural(text):
+def natural(text):
+    """A sort key: as text, but numbers by their size (1-2 before 1-10)."""
     return [(0, int(t), "") if t.isdigit() else (1, 0, t.lower()) for t in re.split(r"(\d+)", text)]
 
 
@@ -67,9 +66,7 @@ def stages_in_order(game, level_of=None, cat=None):
 
     def key(t):
         n = place.get(level_of.get(t[0]))
-        return (
-            (0, n, [], _natural(t[2])) if n is not None else (1, 0, _natural(t[1]), _natural(t[2]))
-        )
+        return (0, n, [], natural(t[2])) if n is not None else (1, 0, natural(t[1]), natural(t[2]))
 
     return sorted(stage_files(game), key=key)
 

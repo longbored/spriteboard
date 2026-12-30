@@ -12,10 +12,13 @@ else (use_config); without it, 64x32, which the checks and tests always use.
 """
 
 import json
+import logging
 import os
 import re
 import sys
 from pathlib import Path
+
+log = logging.getLogger("spriteboard")
 
 VAR = "SPRITEBOARD_PANEL"
 LEAST_W, LEAST_H = 64, 32  # px of the smallest scene
@@ -140,3 +143,26 @@ def on_panel(img, size=None, by=None):
     out = Image.new("RGB", (w, h))
     out.paste(big, ((w - big.width) // 2, (h - big.height) // 2))
     return out
+
+
+def make_matrix(cfg):
+    """The display itself, set up as the config says: the panel, or the emulator."""
+    try:
+        from rgbmatrix import RGBMatrix, RGBMatrixOptions
+    except ImportError as e:
+        try:
+            from RGBMatrixEmulator import RGBMatrix, RGBMatrixOptions
+        except ImportError:
+            sys.exit(f"no panel driver ({e}), and no emulator either: see docs/SETUP.md")
+        log.info("no panel driver (%s): showing it in the emulator", e)
+    have = cfg.get("panel", {})
+    o = RGBMatrixOptions()
+    o.rows, o.cols = int(have.get("rows") or ROWS), int(have.get("cols") or COLS)
+    o.chain_length = int(have.get("chain_length") or 1)
+    o.parallel = int(have.get("parallel") or 1)
+    if have.get("pixel_mapper"):
+        o.pixel_mapper_config = have["pixel_mapper"]
+    o.hardware_mapping = have.get("gpio_mapping", "adafruit-hat")
+    o.gpio_slowdown = have.get("gpio_slowdown", 4)
+    o.brightness = have.get("brightness", 60)
+    return RGBMatrix(options=o)

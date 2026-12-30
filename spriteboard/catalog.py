@@ -14,7 +14,7 @@ from PIL import Image
 from .sheets import (
     SPRITES_DIR,
     Look,
-    _cut,
+    cut_frame,
     find_sheet,
     load_characters,
     load_theme,
@@ -129,9 +129,9 @@ class Catalog:
         src, size, key = self.source(spec), spec["size"], spec.get("transparent")
         return {
             fname: (
-                [_cut(src, o, size, key) for o in origins]
+                [cut_frame(src, o, size, key) for o in origins]
                 if isinstance(origins[0], list)
-                else _cut(src, origins, size, key)
+                else cut_frame(src, origins, size, key)
             )
             for fname, origins in spec[variant].items()
         }
@@ -182,6 +182,4 @@ class Catalog:
                 s: one(f"climbing_punch_{s}") for s in SIDES if f.get(f"climbing_punch_{s}")
             },
             climb_turn=many("climbing_door_turn"),
-            walk_frame_time=spec.get("walk_frame_time", 0.1),
-            speed=spec.get("speed", 7.0),
         )

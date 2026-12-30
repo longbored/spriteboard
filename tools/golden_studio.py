@@ -171,7 +171,6 @@ def look(st):
     for path in ("sprites", "games", "impact", "settings", "state", "tour"):
         st.get("/api/" + path)
     for game in GAMES:
-        st.get(f"/api/levels?game={game}")
         st.get(f"/api/catalog?game={game}")
         images = st.get(f"/api/images?game={game}")
         path = images["files"][0]

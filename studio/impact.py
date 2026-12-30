@@ -7,7 +7,7 @@ import subprocess
 import sys
 import threading
 
-from main import HERE
+from spriteboard.config import ROOT
 from studio.tabs import moves, sprites
 
 
@@ -23,7 +23,7 @@ class Impact:
         if "tune" in change:
             change["tune"] = moves.checked_change(change["tune"])
         elif "enemy" in change:
-            sprites._check("enemy", change["enemy"]["name"], change["enemy"]["spec"])
+            sprites.check_entry("enemy", change["enemy"]["name"], change["enemy"]["spec"])
         else:
             raise ValueError("a change is a game's value (tune) or an enemy's entry (enemy)")
         with self.lock:
@@ -32,7 +32,7 @@ class Impact:
             self.id += 1
             self.state = {"id": self.id, "done": 0, "of": 0, "report": None, "error": None}
             self.proc = subprocess.Popen(
-                [sys.executable, str(HERE / "tools" / "impact.py")],
+                [sys.executable, str(ROOT / "tools" / "impact.py")],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,

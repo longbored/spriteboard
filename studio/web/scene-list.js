@@ -18,7 +18,7 @@
 // Each page says what a click does: onLevel(key) for a level, onImage(key) for one of its
 // images, onPiece(key) for a scene (or for an image, in the Sheets tab's list: see pieces).
 (() => {
-  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const { esc } = window.studioUtil;
 
   // levels: [{key, world, name, count, title?, images?: [{key, label, count, title?}]}] in order;
   // open: the key of the level that's open, openImage: the key of its image that is (when it has

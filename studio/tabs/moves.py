@@ -9,13 +9,12 @@ SMW's, and follows SMW's override.
 import json
 import math
 
+from spriteboard.catalog import GAMES
 from spriteboard.mario import games as g
 from spriteboard.mario.enemies import enemy_class
 from spriteboard.mario.settings import Tune, settings_of
 from spriteboard.sheets import load_theme
 from studio.tabs.files import THEME, dump, write
-
-GAMES = ("SMB1", "SMB3", "SMW")
 
 
 def _plain(v):

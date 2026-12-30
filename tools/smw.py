@@ -13,8 +13,6 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-PREFIX = "SNES - Super Mario World - "
-
 STILL = "smw/backgrounds/backgrounds"
 ANIMATED = "smw/backgrounds/backgrounds-animated"
 PLACEHOLDER = (0, 132, 132)
@@ -250,7 +248,7 @@ def stage_png(sheet, path):
 
 
 # the game screen, in stage pixels (the background moves with this camera)
-TV_W, TV_H = 256, 224
+TV_H = 224
 
 
 def tall_span(bg, y0, w, h, repeat=False):
@@ -266,7 +264,7 @@ def window(level, x, top, bg, span=None):
     down, from the top of the stage or "bg_y" rows down (smw_levels.json). "bg_shift" [dx, dy]
     moves it.
     In a tall place (span = tall_span()) it doesn't repeat down but moves with the camera
-    (parallax): a TV screen, TV_W x TV_H, centered on the scene (kept inside the place), whose top
+    (parallax): a TV screen, 256 x TV_H, centered on the scene (kept inside the place), whose top
     shows the background from row round((camera top - y0) / (height - TV_H) * (panel height -
     TV_H)); the scene is that far below it."""
     w, h = bg["frames"][0][2:]
@@ -501,8 +499,12 @@ def fallback_enemies(title):
 SLIPPERY = {"10B", "12D", "1BF", "1C2", "1C3"}
 
 
+def _one_of(sheet, levels):
+    return (LEVELS.get(sheet, {}).get("level") or "").upper() in levels
+
+
 def slippery(sheet):
-    return (LEVELS.get(sheet, {}).get("level") or "").upper() in SLIPPERY
+    return _one_of(sheet, SLIPPERY)
 
 
 # The underwater levels whose layer 3 is the fish (SMWDisX Layer3Ptr: tileset 9 with
@@ -517,7 +519,7 @@ FISH_DRIFT = 15.0
 
 
 def fish_layer(sheet):
-    return (LEVELS.get(sheet, {}).get("level") or "").upper() in FISH_LEVELS
+    return _one_of(sheet, FISH_LEVELS)
 
 
 # The Sunken Ghost Ship's deck has mist drifting over everything, as the fish do. It's added to the
@@ -527,7 +529,7 @@ MIST = "S80"
 
 
 def mist_layer(sheet):
-    return (LEVELS.get(sheet, {}).get("level") or "").upper() in MIST_LEVELS
+    return _one_of(sheet, MIST_LEVELS)
 
 
 def front_layer(sheet):
@@ -544,7 +546,7 @@ SEE_THROUGH_LEVELS = {"004", "114", "1EA", "1FA", "0F8"}
 
 
 def see_through(sheet):
-    return (LEVELS.get(sheet, {}).get("level") or "").upper() in SEE_THROUGH_LEVELS
+    return _one_of(sheet, SEE_THROUGH_LEVELS)
 
 
 REX_LEVELS = (
@@ -621,7 +623,6 @@ TILE_STEPS = 8  # every animation's cycle divides this
 def find_tiles(stage, tiles):
     """Where the animated tiles are on a stage sheet: [[x, y, name], ...]. stage: RGBA array of the
     stage sheet; tiles: RGB array of TILES."""
-    import numpy as np
 
     def pack(a):
         return (a[..., 0].astype(np.int32) << 16) | (a[..., 1].astype(np.int32) << 8) | a[..., 2]
@@ -665,8 +666,6 @@ def animate(window, at, found, tiles):
     """TILE_STEPS frames of a stage window (RGBA array) whose top-left is `at` on the stage, with
     the animated tiles in it (found: find_tiles) cycling; None if it has none. tiles: RGB array of
     TILES."""
-    import numpy as np
-
     X, Y = at
     H, W = window.shape[:2]
     mine = []

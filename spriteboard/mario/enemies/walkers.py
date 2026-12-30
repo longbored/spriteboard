@@ -19,7 +19,16 @@ from ..common import (
 )
 from ..dodge import GAME_FRAME, Body
 from ..settings import PANEL, Frames, Setting, Tune
-from .base import SKIP, THROWING, Enemy, arrive_a_way_off, on_floor, own_tune, stand_spots
+from .base import (
+    SKIP,
+    THROWING,
+    Enemy,
+    arrive_a_way_off,
+    hold_if_busy,
+    on_floor,
+    own_tune,
+    stand_spots,
+)
 
 MOLE_DIRT_UP = (11, 4)  # px the bits of dirt fly up: upper pair, lower pair
 
@@ -120,7 +129,7 @@ class Walker(Enemy):
             self.dropping, self.vy = True, 0.0
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         return 0  # the first choice for the minute
 
     @classmethod
@@ -526,16 +535,13 @@ class LilSparky(Enemy):
 
     @classmethod
     def available(cls, scene):
+        """Only where the floor goes right across: it'd go down a gap."""
         return scene.stage.ground == (-math.inf, math.inf)
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
-            return None
-        if scene.stage.ground != (-math.inf, math.inf):
-            scene.director.try_later()  # no floor right across: it'd go down a gap
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         w = frames["walk"][0].w

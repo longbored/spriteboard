@@ -70,7 +70,7 @@ def _layers(change, theme):
     return (repo, mine), (repo2, mine2)
 
 
-def _init(games, change):
+def _init(change):
     global _sc, _before, _after
     from spriteboard.mario import THEME_FILE
     from spriteboard.sheets import load_theme
@@ -230,7 +230,7 @@ def _apart(a, b):
     return first, hero, it
 
 
-def judge(sc, job, before, after):
+def judge(job, before, after):
     worse, better = [], []
     if job[0] == "minute":
         a, b = before["pop"], after["pop"]
@@ -303,9 +303,9 @@ def run(change, progress=None):
     games, jobs, sc = plan(change)
     found = []
     procs = max(1, min(len(jobs), (os.cpu_count() or 2) - 1))
-    with get_context("spawn").Pool(procs, initializer=_init, initargs=(games, change)) as pool:
+    with get_context("spawn").Pool(procs, initializer=_init, initargs=(change,)) as pool:
         for n, (job, (before, after)) in enumerate(pool.imap_unordered(_job, jobs, chunksize=2), 1):
-            j = judge(sc, job, before, after)
+            j = judge(job, before, after)
             if j:
                 found.append(
                     {

@@ -190,6 +190,7 @@
 <script src="panel.js"></script>
 <script>window.PANEL ||= { w: 64, h: 32, display: [64, 32], scale: 1 };</script>
 <script src="../requests.js"></script>
+<script src="../util.js"></script>
 <script src="../scene-list.js"></script>
 <script src="../marks.js"></script>
 <script>
@@ -212,7 +213,7 @@ let marksData = { exits: [], nets: [], net_doors: [], lines: [] };   // the map'
 let donuts = [];                   // SMB3: [[x0, x1, y]] where the last build found donut lifts (read only)
 let partSurface = 0;               // ...and the first row of its image with any water, where its surface is at rest
 
-const $ = id => document.getElementById(id);
+const { $ } = window.studioUtil;
 const TILE = 16;
 const snapTile = v => Math.max(0, Math.min(WALK, Math.round(+v / TILE) * TILE));
 const allTiles = () => { const t = []; for (let x = 0; x <= WALK; x += TILE) t.push(x); return t; };
@@ -805,6 +806,9 @@ async function tileFrames() {        // the animated tiles sheet, magenta see-th
   return tileSheet = c;
 }
 
+// whether the preview can be seen: the studio hides this page's frame while another tab is up
+const onScreen = () => !document.hidden && pctx.canvas.getClientRects().length > 0;
+
 function smwPreview(p) {
   const bg = S.smw.backgrounds[bgId], panelSky = sky;
   const frames = bg.frames.map((_, f) => bgFrame(bgId, f));
@@ -842,7 +846,7 @@ function smwPreview(p) {
     marks(p);
   };
   paint();
-  if (bg.fps || mine.length) anim = setInterval(paint, 1000 / 30);
+  if (bg.fps || mine.length) anim = setInterval(() => { if (onScreen()) paint(); }, 1000 / 30);
 }
 
 function list() {

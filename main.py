@@ -11,19 +11,17 @@ Preview examples:
 """
 
 import argparse
-import json
 import logging
-import sys
 import time
 from datetime import datetime
 from pathlib import Path
 
 from spriteboard import panel
 from spriteboard.clock import Clock, clock_options, local_zone
+from spriteboard.config import CONFIG, ROOT, load_config
 
-HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":  # the display's size, before anything takes it
-    panel.from_args(HERE / "config.json")
+    panel.from_args(CONFIG)
 
 from spriteboard.mario import MarioScene
 from spriteboard.mario.theme import NotEnough
@@ -31,32 +29,6 @@ from spriteboard.scene import ClockScene
 from spriteboard.sheets import cast_names, load_cast, sprites_dir, use_sheets
 
 log = logging.getLogger("spriteboard")
-
-
-def load_config(path):
-    return json.loads(path.read_text()) if path.exists() else {}
-
-
-def make_matrix(cfg):
-    try:
-        from rgbmatrix import RGBMatrix, RGBMatrixOptions
-    except ImportError as e:
-        try:
-            from RGBMatrixEmulator import RGBMatrix, RGBMatrixOptions
-        except ImportError:
-            sys.exit(f"no panel driver ({e}), and no emulator either: see docs/SETUP.md")
-        log.info("no panel driver (%s): showing it in the emulator", e)
-    have = cfg.get("panel", {})
-    o = RGBMatrixOptions()
-    o.rows, o.cols = int(have.get("rows") or panel.ROWS), int(have.get("cols") or panel.COLS)
-    o.chain_length = int(have.get("chain_length") or 1)
-    o.parallel = int(have.get("parallel") or 1)
-    if have.get("pixel_mapper"):
-        o.pixel_mapper_config = have["pixel_mapper"]
-    o.hardware_mapping = have.get("gpio_mapping", "adafruit-hat")
-    o.gpio_slowdown = have.get("gpio_slowdown", 4)
-    o.brightness = have.get("brightness", 60)
-    return RGBMatrix(options=o)
 
 
 def hhmm(s):
@@ -67,7 +39,7 @@ def main():
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--config", type=Path, default=HERE / "config.json")
+    ap.add_argument("--config", type=Path, default=CONFIG)
     ap.add_argument("--panel", help="the display's size, e.g. 64x64 (default: the config's)")
     ap.add_argument("--time", help="start the clock at HH:MM (preview)")
     ap.add_argument("--date", help="pretend it's YYYY-MM-DD (preview)")
@@ -95,7 +67,7 @@ def main():
     try:
         scene = MarioScene(
             cast=[looks[n] for n in names],
-            playlist_file=HERE / ".playlist.json",
+            playlist_file=ROOT / ".playlist.json",
             games=cfg.get("games"),
             chaos=bool(cfg.get("chaos")),
             **clock_kw,
@@ -130,7 +102,7 @@ def main():
         start, end = dark
         return start <= t < end if start < end else (t >= start or t < end)
 
-    matrix = make_matrix(cfg)
+    matrix = panel.make_matrix(cfg)
     canvas = matrix.CreateFrameCanvas()
     last_real = time.monotonic()
     while True:

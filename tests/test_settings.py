@@ -5,7 +5,8 @@ import shlex
 import stat
 
 import pytest
-import site_settings as st
+
+from tools import site_settings as st
 
 ENV = {"PI_HOST": "pi.example", "PI_USER": "pi"}
 BOARD = {

@@ -34,11 +34,12 @@ from datetime import datetime
 
 from PIL import Image, ImageDraw
 
-from main import HERE, load_config, local_zone, make_matrix
 from spriteboard import font, panel
+from spriteboard.clock import local_zone
+from spriteboard.config import CONFIG, load_config
 
 if __name__ == "__main__":  # the display's size, before anything takes it
-    panel.from_args(HERE / "config.json")
+    panel.from_args(CONFIG)
 
 from spriteboard.mario import MarioScene
 from spriteboard.mario.theme import NotEnough
@@ -120,7 +121,7 @@ def main():
     ap.add_argument(
         "--index", help="with --sheet: also write which level and piece each cell is, as JSON"
     )
-    ap.add_argument("--config", default=str(HERE / "config.json"))
+    ap.add_argument("--config", default=str(CONFIG))
     ap.add_argument("--panel", help="the display's size, e.g. 64x64 (default: the config's)")
     args = ap.parse_args()
 
@@ -178,7 +179,7 @@ def main():
     keys = queue.Queue()
     if sys.stdin.isatty():
         threading.Thread(target=keyboard, args=(keys,), daemon=True).start()
-    matrix = make_matrix(cfg)
+    matrix = panel.make_matrix(cfg)
     canvas = matrix.CreateFrameCanvas()
     i, paused = max(0, min(args.start - 1, len(items) - 1)), False
     next_enemy = None  # when the next one arrives, while paused on a character test

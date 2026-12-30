@@ -10,7 +10,7 @@ from spriteboard import sheets
 
 @pytest.fixture
 def builder():
-    import build_scenes
+    from tools import build_scenes
 
     return build_scenes
 

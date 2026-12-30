@@ -17,10 +17,8 @@
 // over their map: edited here, saved to games.json or games.example.json). A moving part is shown over
 // its map at an offset set with a slider; a map that has one can draw it at its start (the Moving part box).
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const { $, esc, clone, sheetUrl, postJson } = window.studioUtil;
   const fileUrl = (path) => window.studioImages.fileUrl(path);
-  const sheetUrl = (id) => "sheets/" + id.split("/").map(encodeURIComponent).join("/");
 
   let S = null;                  // /api/sheets
   let GAME = window.studioShared.game("SMW");       // (the studio's one choice, kept from page to page)
@@ -224,7 +222,7 @@
   const MOTION_KEYS = ["of", "kind", "layer", "axis", "range", "start", "path", "drift", "about"];
   const ordered = (m) => Object.fromEntries(MOTION_KEYS.filter((k) => m[k] !== undefined).map((k) => [k, m[k]]));
   function motionDraft(s) {
-    if (s.motion) return JSON.parse(JSON.stringify(s.motion));
+    if (s.motion) return clone(s.motion);
     const mine = S.sheets.find((x) => x.game === s.game && x.kind === "stages" && !moving(x) && x.level === s.level);
     return { of: mine ? mine.id : "", kind: "slide", layer: "behind", axis: "y", range: [0, 0], start: 0, about: "" };
   }
@@ -324,8 +322,7 @@
   async function motionSave() {
     const to = $("mv-to").value;
     localStorage.setItem("levelsSaveTo", to);
-    const out = await (await fetch("api/sheets/motion/save", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sheet: sel, motion: motionOut(), to }) })).json();
+    const out = await postJson("api/sheets/motion/save", { sheet: sel, motion: motionOut(), to });
     note = out.ok ? `Saved its motion to ${to === "mine" ? "games.json" : "games.example.json"}.${out.rebuild ? " Build scenes (Scenes tab) to put it in the built scenes." : ""}${out.note ? " " + out.note : ""}` : out.error;
     if (out.ok) await load(); else renderForm();
   }
@@ -375,10 +372,7 @@
   window.sheetsRedraw = paint;
 
   async function choose(file) {
-    const r = await fetch(file ? "api/sheets/choose" : "api/images/unassociate", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(file ? { id: sel, file } : { sheet: sel }),
-    });
-    const out = await r.json();
+    const out = await (file ? postJson("api/sheets/choose", { id: sel, file }) : postJson("api/images/unassociate", { sheet: sel }));
     note = out.ok ? (file ? `Saved: ${sel} is ${file}.` : `${sel} has no image now.`) : out.error;
     shown = null;
     await load();
@@ -452,8 +446,7 @@
     if (e.target.id === "sh-name-save") {
       const to = $("sh-name-to").value;
       localStorage.setItem("levelsSaveTo", to);
-      const out = await (await fetch("api/sheets/name/save", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sheet: sel, name: $("sh-name").value, to }) })).json();
+      const out = await postJson("api/sheets/name/save", { sheet: sel, name: $("sh-name").value, to });
       note = out.ok ? `Saved the name to ${to === "mine" ? "games.json" : "games.example.json"}.` : out.error;
       return load();
     }

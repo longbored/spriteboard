@@ -6,8 +6,8 @@ purpose, its comment says so. `Tuning` is SMW's; SMB1 and SMB3 override what dif
 
 import json
 from dataclasses import dataclass
-from pathlib import Path
 
+from ..config import ROOT
 from .common import (
     FPS,
     UP_SLOWDOWN,
@@ -579,12 +579,12 @@ def use_overrides(repo, mine):
             setattr(t, v.name, found)
 
 
-TUNING_LOCAL = Path(__file__).resolve().parents[2] / "tuning.json"
+TUNING_LOCAL = ROOT / "tuning.json"
 
 
-def local_overrides(path=None):
+def local_overrides():
     """Your tuning ({game: {name: value}}), tuning.json's (not committed)."""
-    f = Path(path or TUNING_LOCAL)
+    f = TUNING_LOCAL
     return (
         {g: v for g, v in json.loads(f.read_text()).items() if not g.startswith("_")}
         if f.exists()

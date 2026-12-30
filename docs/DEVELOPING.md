@@ -28,8 +28,10 @@ so teach the enemy something new, not the hero.
 A plain web server (`studio/server.py`), a Python file for each tab (`studio/tabs/`) and a script for each page
 (`studio/web/`). No framework, no build step.
 
-- **Never load `mario.json` or an example file and write it back whole.** They're laid out by hand. Save through
-  `studio/tabs/files.py`, which changes one value and leaves the rest.
+- **Never write `mario.json` or an example file with a plain `json.dump`.** They're laid out by hand. Save through
+  `studio/tabs/files.py`: `dump` keeps `mario.json`'s layout, and `set_path` changes one value of the others and leaves
+  the rest.
+- What the pages' scripts share (finding elements, escaping, posting JSON) is in `studio/web/util.js`.
 - Every change has to pass `SettingsPage.refused`, which says who may change things.
 
 ## Adding an enemy

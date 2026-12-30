@@ -6,7 +6,7 @@ import math
 import random
 
 from ..scene import ABOVE, GROUND_Y, H, W
-from .common import CLEAR, SAFE_GAP, _check, air_time, fit_height, frames, launch, pull, slowed
+from .common import CLEAR, SAFE_GAP, air_time, check_path, fit_height, frames, launch, pull, slowed
 
 BALL_SPEED = slowed(90)  # 21: a Puntin' Chuck's football
 # A Thwimp's hop (SMW: 6 px a frame up and 1 across, gravity 3/16 up and 8/16 down)
@@ -35,7 +35,7 @@ def plan_arc(hx, h, gravity, speed):
         def path(t, x0=x0, vx=vx, lift0=lift0, vy0=vy0):
             return x0 + vx * t, lift0 + vy0 * t - gravity * t * t / 2
 
-        end = _check(path, h, hx)
+        end = check_path(path, h, hx)
         if end and end > 0.4:
             return path, end, (1 if vx > 0 else -1)
     return None
@@ -54,7 +54,7 @@ def plan_swim(hx, h, speed, bob=0.0, speed_left=None):
     def path(t):
         return x0 + d * speed * t, lift + bob * math.sin(phase + t * 3.5)
 
-    end = _check(path, h, hx, t_max=(W + 32) / speed + 1, clear=1)
+    end = check_path(path, h, hx, t_max=(W + 32) / speed + 1, clear=1)
     return (path, end, d) if end else None
 
 
@@ -109,7 +109,7 @@ def plan_doze(hx, h, w, hh, speed, doze_time):
     while -w < path(t_in + doze + t_out)[0] < W:
         t_out += 0.1
     end = t_in + doze + t_out
-    return (path, end, d) if _check(path, h, hx, t_max=end + 0.1, w=w, hh=hh) else None
+    return (path, end, d) if check_path(path, h, hx, t_max=end + 0.1, w=w, hh=hh) else None
 
 
 def plan_football(x0, d, hx, hh):
@@ -150,7 +150,7 @@ def plan_flame(hx, h, w, speed):
     def path(t):
         return W - speed * t, lift + 0.6 * math.sin(t * 9)  # a slight flicker up and down
 
-    end = _check(path, h, hx, t_max=(W + w) / speed + 0.5, clear=1, w=w)
+    end = check_path(path, h, hx, t_max=(W + w) / speed + 0.5, clear=1, w=w)
     return (path, end, -1) if end else None
 
 
@@ -177,7 +177,7 @@ def plan_boo(hx, hero_dir, speed, gap, freeze):
         t3 = t2 - freeze  # away up, still hiding its face
         return stop - d * 6 * t3, lift0 + 1.5 * math.sin(t * 2.5) + 14 * t3 + 6 * t3 * t3, 1
 
-    end = _check(path, 16, hx, t_max=arrive + freeze + 6)
+    end = check_path(path, 16, hx, t_max=arrive + freeze + 6)
     return (path, end, d) if end else None
 
 
@@ -214,7 +214,7 @@ def plan_blooper(hx, h, d=None):
                 return x + d * along * g, lift + up * g, 0
             return x + d * along, lift + up - down * (f - push) / sink, 1
 
-        end = _check(path, h, hx, t_max=len(moves) * cycle)
+        end = check_path(path, h, hx, t_max=len(moves) * cycle)
         if end:
             return path, end, d
     return None
@@ -283,23 +283,17 @@ def plan_blooper_push(hx, h, hh, rise, across, push, sink, bunch, wait, d=None):
             return x, lift + 3, 1  # its head drops 5 px, its tentacles' tips come up 3
         return x, lift, 0
 
-    end = _check(path, h, hx, t_max=t0, hh=hh)
+    end = check_path(path, h, hx, t_max=t0, hh=hh)
     return (path, end, d, beside) if end else None
 
 
-def hop_side(hx):
+def hop_side():
     return random.choice((-1, 1))
 
 
-def hop_spot(d):
-    """Where the hero stands so the Paratroopa's bounces land just either side of him."""
-    return W / 2 - 8
-
-
-def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16, floor=(-math.inf, math.inf)):
+def plan_hops(hx, h, gravity, bounce, d, w=16, hh=16, floor=(-math.inf, math.inf)):
     """bounce = (length, height) px; all its bounces are alike. floor (x0, x1): it lands only where
     its middle is over floor."""
-    d = d or hop_side(hx)
     length, height = bounce
     dur = air_time(height, gravity)
     span = (w + 16) / 2 + CLEAR  # center to center, while over him
@@ -333,7 +327,7 @@ def plan_hops(hx, h, gravity, bounce, d=None, w=16, hh=16, floor=(-math.inf, mat
         f = t / dur - i
         return x0 + d * length * (i + f), height * 4 * f * (1 - f)
 
-    end = _check(path, h, hx, t_max=before + n * dur + after + 0.1, w=w, hh=hh)
+    end = check_path(path, h, hx, t_max=before + n * dur + after + 0.1, w=w, hh=hh)
     return (path, end, d) if end else None
 
 
@@ -351,7 +345,7 @@ def plan_zigzag(hx, h, hh, speed, top):
             y %= span
             return x0 + d * speed * t, (y if y <= top else span - y)
 
-        end = _check(path, h, hx, t_max=(W + 32) / speed + 0.5, hh=hh)
+        end = check_path(path, h, hx, t_max=(W + 32) / speed + 0.5, hh=hh)
         if end:
             return path, end, d
     return None
@@ -384,7 +378,7 @@ def plan_overhead(hx, h, w, low, speed, bob=0.0, after=0.0, accel=0.0, tail=0, t
         t_max = (-speed + math.sqrt(speed * speed + 2 * accel * span)) / accel
         if t_max > t_top:
             t_max = t_top + (span - gone_by(t_top)) / top
-    end = _check(path, h, hx, t_max=t_max + 0.05, clear=1, w=w, hh=low)
+    end = check_path(path, h, hx, t_max=t_max + 0.05, clear=1, w=w, hh=low)
     if end and tail:
         end = t_max  # it's past, but its trail is still going by
     return (path, end + after, d) if end else None
@@ -428,7 +422,7 @@ def plan_big_bubble(hx, h, w, low, speed):
         n = int(n_low + (x - xc) * d) % 256  # game frames (px across) from its low
         return x, rest + wave[n]
 
-    end = _check(path, h, hx, t_max=(W + w + 8) / speed, clear=1, w=w, hh=low)
+    end = check_path(path, h, hx, t_max=(W + w + 8) / speed, clear=1, w=w, hh=low)
     return (path, end, d) if end else None
 
 
@@ -450,7 +444,7 @@ def plan_wave(hx, h, w, low, speed, wavelength, clear=1):
         x = x0 + d * speed * t
         return x, crest / 2 * (1 + math.cos(k * (x - xc)))
 
-    end = _check(path, h, hx, t_max=(W + w) / speed + 0.05, clear=clear, w=w, hh=low)
+    end = check_path(path, h, hx, t_max=(W + w) / speed + 0.05, clear=clear, w=w, hh=low)
     return (path, end, d) if end else None
 
 
@@ -511,11 +505,11 @@ def plan_thwimp(hx, h, low, hop):
                     return a + (b - a) * f, thwimp_lift(t - t0, hgt) if hgt else 0.0
             return segs[-1][3], 0.0
 
-        end = _check(path, h, hx, t_max=segs[-1][1] + 0.1, hh=low)
+        end = check_path(path, h, hx, t_max=segs[-1][1] + 0.1, hh=low)
         if not end and len(segs) > len(landing):  # couldn't clear him: back the way it came
             del segs[len(landing) :]
             hops(x1, x0, height)
-            end = _check(path, h, hx, t_max=segs[-1][1] + 0.1, hh=low)
+            end = check_path(path, h, hx, t_max=segs[-1][1] + 0.1, hh=low)
         if end:
             return path, segs[-1][1], d
     return None
@@ -551,7 +545,7 @@ def plan_fly(hx, h, w, speed):
                 return stop, bob, None, d
             return stop - d * speed * (t - arrive - wait), bob, None, -d
 
-        end = _check(path, h, hx, t_max=2 * arrive + wait + 1, w=w)
+        end = check_path(path, h, hx, t_max=2 * arrive + wait + 1, w=w)
         if end:
             return path, end, d
     return None

@@ -11,7 +11,6 @@ import urllib.error
 import urllib.request
 
 import pytest
-import site_settings
 from blank import blank_theme
 
 from spriteboard.mario import scene as scenes
@@ -20,6 +19,7 @@ from spriteboard.sheets import sheet_map
 from studio import server as studio
 from studio.board import FPS
 from studio.settings_page import SettingsPage
+from tools import site_settings
 
 
 class Client:
@@ -98,7 +98,15 @@ def live(serve, monkeypatch):
 
 # --- without sheets ---
 
-PAGES = ("/", "/live.js", "/base.css", "/scenes/", "/scenes/base.css", "/scenes/scene-list.js")
+PAGES = (
+    "/",
+    "/live.js",
+    "/base.css",
+    "/scenes/",
+    "/scenes/base.css",
+    "/scenes/scene-list.js",
+    "/scenes/util.js",
+)
 READS = (
     "/api/state",
     "/api/tour",
@@ -107,7 +115,6 @@ READS = (
     "/api/sheets",
     "/api/sheets/detail?id=smb1/characters/mario-luigi",
     "/api/sheets/areas?id=smb3/stages/1-1",
-    "/api/levels?game=SMB3",
     "/api/catalog?game=SMW",
     "/api/images?game=SMB1",
     "/api/games",

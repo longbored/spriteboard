@@ -107,7 +107,7 @@ def _enemy_run(li, pi, kind, flags):
         if e is not None:
             if e.state not in ("path",) and e.in_view:
                 seen_on = True
-            if e.state == "path" and m._visible(e.x, e.lift, e.frame.h, e.frame.w):
+            if e.state == "path" and m.in_view_at(e.x, e.lift, e.frame.h, e.frame.w):
                 seen_on = True
             hh = m.art_height(h.look.duck) if h.ducking else m.art_height(h.look.stand)
             # what a thrower threw (and the thrower itself, while it's not to be stomped)

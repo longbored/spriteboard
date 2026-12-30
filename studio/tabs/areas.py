@@ -11,8 +11,6 @@ keys of the map's level entries in mario.json, as text.
 import json
 import re
 
-import smw
-
 from spriteboard.catalog import game_of
 from spriteboard.mario.levels import (
     EXAMPLE,
@@ -43,6 +41,7 @@ from studio.tabs.files import (
     target,
     write,
 )
+from tools import smw
 
 TOGGLES = ("underwater", "slippery", "night", "indoor")  # an area's true / false facts
 AREA_KEYS = ("rect", "level", "part", "group", *FACTS)  # in the order they're written
@@ -237,6 +236,21 @@ def _fact_key(areas):
     )
 
 
+def save_sheets(path, game, sheets):
+    """Write a game's "sheets" to this catalog file."""
+    write(path, set_path(read(path), ["games", game, "sheets"], render_sheets(sheets)))
+
+
+def save_sheet(path, game, sheet, entry):
+    """The same with one sheet's entry as this, or gone if there's nothing in it."""
+    sheets = own_sheets(path, game)
+    if entry:
+        sheets[sheet] = entry
+    else:
+        sheets.pop(sheet, None)
+    save_sheets(path, game, sheets)
+
+
 def clean_sky(sky):
     sky = [max(0, min(255, int(c))) for c in sky]
     if len(sky) != 3:
@@ -251,7 +265,7 @@ def first_sky(sheet, sky):
     game = game_of(sheet)
     sheets = own_sheets(EXAMPLE, game)
     sheets[sheet] = {**sheets.get(sheet, {}), "sky": clean_sky(sky)}
-    write(EXAMPLE, set_path(read(EXAMPLE), ["games", game, "sheets"], render_sheets(sheets)))
+    save_sheets(EXAMPLE, game, sheets)
 
 
 def _clean(area, cat, game, size):
@@ -321,13 +335,9 @@ def save_areas(req):
         new = None
     else:
         new = {**keep, "size": list(size), "areas": areas}
-    if new:
-        sheets[sheet] = new
-    else:
-        sheets.pop(sheet, None)
     if to == "repo" and sheet in other and "areas" in other[sheet]:
         note = "Your games.json has areas for this image too, and they're read over these."
-    path.write_text(set_path(read(path), ["games", game, "sheets"], render_sheets(sheets)))
+    save_sheet(path, game, sheet, new)
     after = LevelCatalog().areas(sheet)
     return {
         "ok": True,
@@ -382,13 +392,7 @@ def save_map(req):
             entry.pop(key, None)
         else:
             entry[key] = value
-    if entry:
-        sheets[sheet] = entry
-    else:
-        sheets.pop(sheet, None)
-    text = set_path(read(path), ["games", game, "sheets"], render_sheets(sheets))
-    json.loads(text)
-    path.write_text(text)
+    save_sheet(path, game, sheet, entry)
     after = map_facts(sheet, LevelCatalog())
     other = own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
     note = (
@@ -413,13 +417,7 @@ def save_name(req):
         entry.pop("name", None)
     else:
         entry["name"] = name
-    if entry:
-        sheets[sheet] = entry
-    else:
-        sheets.pop(sheet, None)
-    text = set_path(read(path), ["games", game, "sheets"], render_sheets(sheets))
-    json.loads(text)
-    path.write_text(text)
+    save_sheet(path, game, sheet, entry)
     return {"ok": True, "name": (LevelCatalog().sheets.get(sheet) or {}).get("name", "")}
 
 
@@ -504,13 +502,7 @@ def save_motion(req):
         entry.pop("motion", None)
     else:
         entry["motion"] = motion
-    if entry:
-        sheets[sheet] = entry
-    else:
-        sheets.pop(sheet, None)
-    text = set_path(read(path), ["games", game, "sheets"], render_sheets(sheets))
-    json.loads(text)
-    path.write_text(text)
+    save_sheet(path, game, sheet, entry)
     after = (LevelCatalog().sheets.get(sheet) or {}).get("motion")
     other = own_sheets(EXAMPLE if to == "mine" else LOCAL, game).get(sheet, {})
     note = (

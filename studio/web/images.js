@@ -8,7 +8,7 @@
 //
 // Paths are the files' paths inside the sprites folder, as api/sheets/file takes them.
 (() => {
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const { esc } = window.studioUtil;
   const fileUrl = (path) => "api/sheets/file?path=" + encodeURIComponent(path);
   const thumbUrl = (path) => fileUrl(path) + "&thumb=96";
 
@@ -136,5 +136,5 @@
     return { close };
   }
 
-  window.studioImages = { browser, viewer, modal, fileUrl, thumbUrl };
+  window.studioImages = { browser, viewer, modal, fileUrl };
 })();

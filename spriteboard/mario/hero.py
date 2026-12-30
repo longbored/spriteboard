@@ -309,10 +309,10 @@ class Hero:
             t_down,
         )
 
-    def in_reach(self, e, slack=1.0):
+    def in_reach(self, e):
         return (
             edge_gap(self.x, e.x, e.frame.w)
-            <= self.takeoff_gap(e.lift + e.height, e.frame.w, self.approach(e)) + slack
+            <= self.takeoff_gap(e.lift + e.height, e.frame.w, self.approach(e)) + 1.0
         )
 
     def approach(self, e):
@@ -355,16 +355,13 @@ class Hero:
     def stand_min(self):
         """How far left he can be: some of him off the panel's side, or past his walk if it's
         floor there; not out over a drop."""
-        return STAND_MIN if self.lo <= 0 else self.lo + STAND_MIN
+        return self.stretch_stand(self.lo, self.hi)[0]
 
     @property
     def stand_max(self):
         """How far right he can be: just past his clear walk, some of him off this panel's side,
         or short of a drop."""
-        most = min(STAND_MAX, self.hi - STAND_MIN)
-        if self.floor_end is None or self.hi != self.stretches[-1][1]:
-            return most
-        return min(most, self.floor_end - HERO_W + 8)
+        return self.stretch_stand(self.lo, self.hi)[1]
 
     @property
     def stand_span(self):
@@ -625,15 +622,15 @@ class Hero:
         ahead = (enemy.x + enemy.frame.w / 2 - self.mid) * carried > 0
         return ahead and edge_gap(self.x, enemy.x, enemy.frame.w) < SAFE_GAP
 
-    def belt_drift(self, t, x=None, walking=False):
+    def belt_drift(self, t, walking=False):
         """How far (px, across) a belt (or SMW's water: a current) carries him standing on the floor
-        for t s, from x (default: where he is; walking: a walk or swim in the current, not
+        for t s, from where he is (walking: a walk or swim in the current, not
         standing): none off a belt or out of the water or in the air, and held at the floor's ends,
         as on ice."""
         v = self._carried(walking)
         if not v:
             return 0.0
-        x = self.x if x is None else x
+        x = self.x
         lo, hi = self.walk_span()
         to = x + v * t
         to = max(to, min(lo, x)) if v < 0 else min(to, max(hi, x))
@@ -717,12 +714,16 @@ class Hero:
             self.vx = 0.0
         return near
 
+    def _brake(self, by, dt):
+        """Slides on, slowing by `by` px/s/s."""
+        step = by * dt
+        self.vx = 0.0 if abs(self.vx) <= step else self.vx - math.copysign(step, self.vx)
+        self.x += self.vx * dt
+
     def _skid_ice(self, dt, enemy):
         """On ice, a skid is him sliding on through the turn, braking as he goes (not frozen)."""
         if not self._heels_in(enemy):
-            step = self.tune.ICE_ACCEL * dt
-            self.vx = 0.0 if abs(self.vx) <= step else self.vx - math.copysign(step, self.vx)
-            self.x += self.vx * dt
+            self._brake(self.tune.ICE_ACCEL, dt)
         self._held_to_floor()
 
     def _slide(self, dt, enemy):
@@ -733,9 +734,7 @@ class Hero:
             return
         if self._heels_in(enemy):
             return
-        step = self.tune.ICE_FRICTION * dt
-        self.vx = 0.0 if abs(self.vx) <= step else self.vx - math.copysign(step, self.vx)
-        self.x += self.vx * dt
+        self._brake(self.tune.ICE_FRICTION, dt)
         self._held_to_floor()
 
     # --- a frame of him --------------------------------------------------------------
@@ -880,10 +879,14 @@ class Hero:
     def _at_door(self, dt, enemy):
         self.exit_t += dt
 
+    def _stop_shifting(self):
+        self.state, self.timer, self.shift_to = "idle", 0.6, None
+        self.gap_land = False
+
     def _shift(self, dt, enemy):
         if self.strolling and enemy is not None and self._on_stretch(self.x):
-            self.state, self.timer, self.shift_to = "idle", 0.6, None
-            self.strolling = self.gap_land = False
+            self.strolling = False
+            self._stop_shifting()
             return
         self.shift_to = self._stand_toward(self.shift_to)
         if not self._on_stretch(self.shift_to):
@@ -897,22 +900,20 @@ class Hero:
                 return
             nxt = self._next_stretch(1 if self.shift_to > self.x else -1)
             if nxt is None:
-                self.state, self.timer, self.shift_to = "idle", 0.6, None
-                self.gap_land = False
+                self._stop_shifting()
                 return
             from_left = self.shift_to > self.x
             left, right = ((self.lo, self.hi), nxt) if from_left else (nxt, (self.lo, self.hi))
             land = self._jump_land(left, right, from_left)
             if land is None:
-                self.state, self.timer, self.shift_to = "idle", 0.6, None
-                self.gap_land = False
+                self._stop_shifting()
                 return
             self.hop_to(land, 8)
             return
         gap = self.shift_to - self.x
         if abs(gap) <= 0.5:
-            self.state, self.timer, self.x, self.shift_to = "idle", 0.6, self.shift_to, None
-            self.gap_land = False
+            self.x = self.shift_to
+            self._stop_shifting()
         else:
             self.face(1 if gap > 0 else -1)
             speed = self.tune.WALK_SPEED

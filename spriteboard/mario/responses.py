@@ -21,9 +21,11 @@ from .dodge import (
     HOPS,
     LATER,
     RUN_SHARE,
+    ahead,
     choose,
     delayed,
     first_hit,
+    first_touch,
     plans,
     run_distance,
 )
@@ -235,8 +237,8 @@ class Responses:
         if self.star_touch(prey):
             h.state = "hunt"
             return "starkill"
-        target = _Box(prey.star_box)
-        ways = [(first_hit(how, [target]), n, name) for n, (name, how) in enumerate(plans(h))]
+        coming = list(ahead([_Box(prey.star_box)]))
+        ways = [(first_touch(how, coming), n, name) for n, (name, how) in enumerate(plans(h))]
         # on his feet if that meets it at all (it comes to him, or he runs to it); else a hop
         on_foot = [w for w in ways if w[2] in ("stand", "duck") or w[2][0] in ("step", "run")]
         t, _, name = min(
@@ -628,7 +630,7 @@ class Responses:
             gap = walking.x - h.x
             h.face(1 if gap > 0 else -1)
             edge = edge_gap(h.x, walking.x, walking.frame.w)
-            top = getattr(walking, "top_max", walking.lift + walking.height)
+            top = walking.top_max
             gap, *_, t_down = h.takeoff(top, walking.frame.w, h.approach(walking))
             lands = self._lands_on_floor(walking, t_down)
             if edge <= gap and (walking.turns_in < t_down or not lands):
@@ -692,7 +694,7 @@ class Responses:
         h = self.hero
         if h.notes is None:
             return
-        top = getattr(e, "top_max", e.lift + e.height)
+        top = e.top_max
         _gap, middle, side, closing, t_up, t_down = h.takeoff(top, e.frame.w, h.approach(e))
         approach = h.approach(e)
         comes = (
@@ -738,12 +740,12 @@ class Responses:
     def _cross_to(self, enemy):
         """If it's on another stretch he can reach, hop over to it."""
         h = self.hero
-        if enemy is None or getattr(enemy, "dropping", False) or h.airborne:
+        if enemy is None or enemy.dropping or h.airborne:
             return False
         there = h.stretch_at(enemy.x + enemy.frame.w / 2)
         if there is None or there == (h.lo, h.hi) or there not in h.reachable():
             return False
-        if getattr(enemy, "hover", None) is not None and not enemy.still:
+        if enemy.hover is not None and not enemy.still:
             return False
         coming_in = enemy.walked < enemy.depth and enemy.state != "shell"
         if not enemy.still and (enemy.lift > 1 or coming_in):
@@ -929,7 +931,7 @@ class Responses:
         # a still shell he kicks from KICK_REACH, and walks the last of the way once it's on
         # the floor. A flop is kicked only when their art touches: he closes in while it's
         # still, or hopping in place, and waits out a hop that's moving so he doesn't walk into it
-        flop = getattr(shell, "flop", False)
+        flop = shell.flop
         parked = flop and getattr(shell, "hop_vx", 0.0) == 0.0
         if abs(gap) > KICK_REACH or shell.lift <= 0 or parked:
             toward = 1 if gap > 0 else -1
@@ -1053,15 +1055,7 @@ class Responses:
                 return True
         if enemy.state != "path" or enemy.hops_over or not enemy.ducked_under:
             return False
-        if enemy.spec.get("followers"):
-            if hasattr(enemy, "kids"):  # a Blooper's babies, along its trail
-                lifts = [(enemy.x, enemy.lift), *((x, lift) for x, lift, _ in enemy.kids())]
-            else:
-                lifts = [
-                    enemy.path(enemy.t - k * enemy.setting("lag"))[:2]
-                    for k in range(enemy.setting("followers") + 1)
-                ]
-            return any(
-                edge_gap(h.x, x, enemy.frame.w) < 4 and low <= lift < high for x, lift in lifts
-            )
-        return edge_gap(h.x, enemy.x, enemy.frame.w) < 4 and low <= enemy.lift < high
+        return any(
+            edge_gap(h.x, x, enemy.frame.w) < 4 and low <= lift < high
+            for x, lift in enemy.path_parts()
+        )

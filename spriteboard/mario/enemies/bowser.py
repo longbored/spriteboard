@@ -5,7 +5,7 @@ import random
 from ...scene import GROUND_Y, W
 from ..common import frames
 from ..settings import Frames, Setting
-from .base import Enemy, own_tune
+from .base import Enemy, hold_if_busy, own_tune
 
 FLAME_STEP = 32  # px from one to the next, wrapping round the room (SMW: X + $20)
 FLAME_ROOM = 256  # px wide: one screen
@@ -41,8 +41,7 @@ class BowserFlames(Enemy):
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         """He stands in the 16 px gap between two flames, so the hero first steps there."""
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         room_x = -scene.stage.x
         if scene.director.flame_start is None:

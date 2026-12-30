@@ -8,7 +8,8 @@ import random
 from ...scene import ABOVE, REACH, W
 from ..common import SLOWDOWN, UP_SLOWDOWN, edge_gap, frames, game_rise, hop_height, pull, slowed
 from ..settings import PANEL, Frames, Setting
-from .base import SKIP, on_floor, over_floor, own_tune, step_to_a_spot
+from .base import on_floor, own_tune
+from .flying_in import FliesIn, side_to_hang
 from .goombas import WingedMixin
 from .shells import Shelled
 
@@ -53,11 +54,21 @@ def flier_swing(tau):
     return d / 112
 
 
+class FlyingIn(FliesIn, OneWing, Shelled):
+    """A Paratroopa that stays up, not hopping, while it has its wing."""
+
+    def mind_the_edge(self):
+        """Airborne while it has its wing: it doesn't walk off a drop."""
+        if self.wings:
+            return
+        super().mind_the_edge()
+
+
 # px more it swings per px the panel is taller than 32
 SWING_MORE = 5 / 8
 
 
-class FlyingTroopa(OneWing, Shelled):
+class FlyingTroopa(FlyingIn):
     """SMB3's red Paratroopa (OBJ_FLYINGREDPARATROOPA, $6F): flies in from a side, then hangs
     a way off, swinging up and down with no gravity (prg004:3939-3985) on the game's ramp,
     hold and period (352 frames), but `swing` px rather than the game's 112, from the floor
@@ -97,26 +108,11 @@ class FlyingTroopa(OneWing, Shelled):
         self.lift = self._swing_at(self.t)
 
     @classmethod
-    def hang_plan(cls, scene, frames, hx=None):
-        """(direction, stop): where it comes in from and hangs, as far short of him as he takes
-        off from; None if neither side has room. hx: a stand to plan from, else where he is."""
-        hero = scene.hero
-        hx = hero.x if hx is None else hx
-        w = frames["walk"][0].w
+    def spot_for(cls, scene, frames, hx=None):
         swing = cls.setting_in(frames, own_tune(scene, frames), "swing")
         if ABOVE:
             swing += REACH * SWING_MORE
-        gap = hero.takeoff_gap(frames["walk"][0].h + swing, w, 0.0)
-        sides = [(d, hx - gap - w if d > 0 else hx + 16 + gap) for d in (1, -1)]
-        here = hero.stretch_at(hx + 8)
-        sides = [
-            (d, stop)
-            for d, stop in sides
-            if 0 <= stop <= W - w
-            and over_floor(scene, stop, w)
-            and (here is None or hero.stretch_at(stop + w / 2) == here)
-        ]
-        return random.choice(sides) if sides else None
+        return side_to_hang(scene, frames, frames["walk"][0].h + swing, hx)
 
     @classmethod
     def flying_in(cls, scene, kind, frames, faces_left, behavior, d, stop):
@@ -132,46 +128,6 @@ class FlyingTroopa(OneWing, Shelled):
         )
         e.hover = [stop]
         return e
-
-    @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behavior):
-        hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
-            return None
-        scene.director.pending = None
-        plan = cls.hang_plan(scene, frames)
-        if plan is None:  # step to a stand where a hang fits over the floor
-            step_to_a_spot(scene, kind, lambda x: cls.hang_plan(scene, frames, x) is not None)
-            return None
-        return cls.flying_in(scene, kind, frames, faces_left, behavior, *plan)
-
-    @classmethod
-    def sync_rank(cls, behavior):
-        return 1  # after the walkers, which are in every level
-
-    @classmethod
-    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        # Flying in to hang short of him, there in time for him to come down on it on the minute.
-        hero = scene.hero
-        if hero.state != "idle":
-            return None
-        plan = cls.hang_plan(scene, frames)
-        if plan is None:
-            if not step_to_a_spot(
-                scene,
-                kind,
-                lambda x: cls.hang_plan(scene, frames, x) is not None,
-                on_time=True,
-            ):
-                return SKIP
-            return None
-        d, stop = plan
-        x0 = -float(frames["walk"][0].w) if d > 0 else float(W)
-        speed = cls.setting_in(frames, own_tune(scene, frames), "fly_speed")
-        if left > abs(stop - x0) / max(speed, 0.1) + 1.5:
-            return None
-        return cls.flying_in(scene, kind, frames, faces_left, behavior, d, stop)
 
     @classmethod
     def takes(cls, spec, tune):
@@ -197,12 +153,6 @@ class FlyingTroopa(OneWing, Shelled):
         half = int(g // GAME_SWING)
         up = flier_swing(g - half * GAME_SWING)
         return self.swing * (up if half % 2 == 0 else 1 - up)
-
-    def mind_the_edge(self):
-        """Airborne while it has its wing: it doesn't walk off a drop."""
-        if self.wings:
-            return
-        super().mind_the_edge()
 
     def act(self, dt):
         super().act(dt)
@@ -293,7 +243,7 @@ class HoppingTroopa(OneWing, Shelled):
         super()._stomped()
 
 
-class SweepingTroopa(OneWing, Shelled):
+class SweepingTroopa(FlyingIn):
     """SMB3's green flying Paratroopa (OBJ_FLYINGGREENPARATROOPA, $80): flies in from a side,
     then sweeps side to side 112 px in the game (prg004:3865-3937: speed ramps 1/16 px a
     frame every 4 frames to 1 px a frame, holds 48, reverses: 352 frames there and back),
@@ -349,7 +299,7 @@ class SweepingTroopa(OneWing, Shelled):
         self._place()
 
     @classmethod
-    def sweep_plan(cls, scene, frames, hx=None):
+    def spot_for(cls, scene, frames, hx=None):
         """(direction, cx): where it comes in from and the middle of its sweep; None if
         neither side has room. hx: a stand to plan from, else where he is."""
         hero = scene.hero
@@ -394,44 +344,9 @@ class SweepingTroopa(OneWing, Shelled):
         return e
 
     @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behavior):
-        hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
-            return None
-        scene.director.pending = None
-        plan = cls.sweep_plan(scene, frames)
-        if plan is None:  # step to a stretch with room for its sweep
-            step_to_a_spot(scene, kind, lambda x: cls.sweep_plan(scene, frames, x) is not None)
-            return None
-        return cls.flying_in(scene, kind, frames, faces_left, behavior, *plan)
-
-    @classmethod
-    def sync_rank(cls, behavior):
-        return 1
-
-    @classmethod
-    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        hero = scene.hero
-        if hero.state != "idle":
-            return None
-        plan = cls.sweep_plan(scene, frames)
-        if plan is None:
-            if not step_to_a_spot(
-                scene,
-                kind,
-                lambda x: cls.sweep_plan(scene, frames, x) is not None,
-                on_time=True,
-            ):
-                return SKIP
-            return None
-        d, cx = plan
-        speed = cls.setting_in(frames, own_tune(scene, frames), "fly_speed")
+    def way_in(cls, scene, frames, d, cx):
         half = cls.setting_in(frames, own_tune(scene, frames), "sweep") / 2
-        dist = abs(cx - (-half if d > 0 else W + half))
-        if left > dist / max(speed, 0.1) + 1.5:
-            return None
-        return cls.flying_in(scene, kind, frames, faces_left, behavior, d, cx)
+        return abs(cx - (-half if d > 0 else W + half))
 
     @classmethod
     def takes(cls, spec, tune):
@@ -444,12 +359,6 @@ class SweepingTroopa(OneWing, Shelled):
         if self.state == "walk" and self.wings:
             return self.height + self.setting("bob")
         return self.lift + self.height
-
-    def mind_the_edge(self):
-        """Airborne while it has its wing: it doesn't walk off a drop."""
-        if self.wings:
-            return
-        super().mind_the_edge()
 
     def v_over(self, t):
         if self.state != "walk" or not self.wings or t <= 0:

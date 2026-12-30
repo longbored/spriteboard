@@ -14,14 +14,14 @@ from ..common import (
     PANEL_FRAME,
     SLOWDOWN,
     UP_SLOWDOWN,
-    _check,
-    _touches,
     art_height,
+    check_path,
     edge_gap,
     fit_height,
     frames,
     game_rise,
     launch,
+    path_touches,
     pull,
     rising,
     slowed,
@@ -47,7 +47,7 @@ from ..planners import (
     plan_zigzag,
 )
 from ..settings import PANEL, Frames, Setting, Tune, value
-from .base import SKIP, Enemy, own_tune, stand_spots, step_to_a_spot
+from .base import SKIP, Enemy, hold_if_busy, own_tune, stand_spots, step_to_a_spot
 
 
 class Passer(Enemy):
@@ -68,8 +68,7 @@ class Passer(Enemy):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         plan = cls.plan(scene, frames, behavior)
@@ -150,7 +149,7 @@ class Swimmer(Passer):
         )
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         return 5
 
     @classmethod
@@ -195,7 +194,6 @@ class Beetle(Swimmer):
     PULL = pull(1)  # px/s/s DIP loses (SMB3: 1/16 px a frame, each frame)
     # px/s up at most, climbing with him on (SMB3: -16/16 px a frame for small Mario)
     CLIMB = rising(16)
-    rideable = False
     ridden = False
     LANDED = (
         "Lands on the Para-Beetle: it dips under him, then climbs, carrying him across; he hops "
@@ -222,7 +220,7 @@ class Beetle(Swimmer):
         return super().plan(scene, frames, behavior)
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         return None
 
     @classmethod
@@ -320,6 +318,16 @@ class Dozer(Passer):
             return seq[self.path_frame % 2 % len(seq)]
         return super().frame
 
+    def _draw_behind(self, img):
+        if self.state != "path" or "zs" not in self.frames or self.path_frame not in (0, 1):
+            return
+        # asleep: its Z's drifting up over its head
+        zs = self.frames["zs"]
+        ph = (self.t / frames(32)) % len(zs)  # (SMW: each size for 32 frames)
+        z = zs[int(ph)]
+        zx = self.x + (self.frame.w - 6 if self.dir > 0 else -2) + (ph % 1) * 2 * self.dir
+        img.paste(z.get(), (int(zx), round(self.top_y - z.h - 1 - (ph % 1) * 3)), z.get())
+
 
 class Flame(Passer):
     """One of Bowser's flames (SMB1) roaring past over his head."""
@@ -370,7 +378,7 @@ class Blooper(Passer):
         return plan_blooper(scene.hero.x, frames["walk"][0].h)
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         return 5
 
     @classmethod
@@ -398,29 +406,19 @@ class Blooper(Passer):
             return SKIP if left <= 0 else None
         e = cls(kind, frames, faces_left, 0, d, behavior, tune=own_tune(scene, frames))
         e.follow(path, end)
-        if e.spec.get("followers"):
-            e.own_end = e.path_end
-            e.path_end += cls.TRAIL_TIME
-            back = -1 if e.path(0.5)[0] > e.x else 1
-            e.crumbs = [
-                (e.x + back * e.setting("spacing") * k, e.lift)
-                for k in range(e.spec["followers"] + 1, -1, -1)
-            ]
         return e
 
-    @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behavior):
-        # With babies, it's not gone till the last one is off the panel.
-        e = super().arrive(scene, kind, frames, faces_left, behavior)
-        if e is not None and e.spec.get("followers"):
-            e.own_end = e.path_end
-            e.path_end += cls.TRAIL_TIME
-            back = -1 if e.path(0.5)[0] > e.x else 1
-            e.crumbs = [
-                (e.x + back * e.setting("spacing") * k, e.lift)
-                for k in range(e.spec["followers"] + 1, -1, -1)
+    def follow(self, path, seconds):
+        super().follow(path, seconds)
+        if self.spec.get("followers"):
+            # with babies, it's not gone till the last one is off the panel
+            self.own_end = self.path_end
+            self.path_end += self.TRAIL_TIME
+            back = -1 if self.path(0.5)[0] > self.x else 1
+            self.crumbs = [
+                (self.x + back * self.setting("spacing") * k, self.lift)
+                for k in range(self.spec["followers"] + 1, -1, -1)
             ]
-        return e
 
     def update(self, dt):
         super().update(dt)
@@ -461,9 +459,14 @@ class Blooper(Passer):
             )
         return super().gone
 
-    def _draw_path_extras(self, img):
+    def path_parts(self):
+        """Itself, and its babies along its trail."""
+        kids = self.kids() if self.spec.get("followers") else ()
+        return [*super().path_parts(), *((x, lift) for x, lift, _ in kids)]
+
+    def _draw_behind(self, img):
         if self.state != "path" or not self.spec.get("followers"):
-            return super()._draw_path_extras(img)
+            return
         seq = self.frames.get("kid") or self.frames["walk"]
         w = self.frames["walk"][0].w
         for k, (x, lift, d) in enumerate(self.kids(), 1):
@@ -546,7 +549,7 @@ class PushingBlooper(Passer):
         return plan and plan[:3]
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         return 5
 
     @classmethod
@@ -631,6 +634,29 @@ class Overhead(Passer):
             s("top"),
         )
 
+    def path_parts(self):
+        n, lag = self.setting("followers"), self.setting("lag")
+        return (
+            [self.path(self.t - k * lag)[:2] for k in range(n + 1)] if n else super().path_parts()
+        )
+
+    def _draw_behind(self, img):
+        if self.state != "path":
+            return
+        w = self.frames["walk"][0].w
+        for k in range(1, self.setting("followers") + 1):
+            x, lift = self.path(max(self.t - k * self.setting("lag"), 0.0))[:2]
+            own = self._own_frames(self.frames["walk"], k)
+            f = own[int((self.anim + k * 0.3) / self.step_time) % len(own)]
+            im = f.get(self._flipped())
+            img.paste(im, (int(x + (w - f.w) / 2), round(GROUND_Y - lift - f.h)), im)
+        trail = self.frames.get("trail", ())
+        for k in range(2 if trail else 0):
+            t = trail[(int(self.anim / frames(4)) + k) % len(trail)]  # (SMW: 4 frames a puff)
+            tx = self.x + (w + k * t.w if self.dir < 0 else -(k + 1) * t.w)
+            im = t.get(self.dir > 0)
+            img.paste(im, (int(tx), round(self.top_y + (self.frame.h - t.h) / 2)), im)
+
 
 class BigBubble(Passer):
     """A big green bubble (SMW's ghost houses): drifts toward him on its slow wave."""
@@ -713,7 +739,6 @@ class FireSnake(Thwimp):
     def start(self):
         super().start()
         self.flames = []
-        self.landed = True
 
     def update(self, dt):
         was = self.lift
@@ -829,7 +854,7 @@ class Thwomp(Passer):
 # A Fishbone (SMW, castle water): swims in spurts, speeding up for 48 frames (by 1/16
 # px a frame every other frame, to 1 px a frame), then easing off for 48 (by 1/16 every
 # 4); its tail wags (a frame every 2) as it speeds up, and now and then it blinks.
-def fishbone_path(x0, d, lift, seconds):
+def fishbone_path(x0, d, seconds):
     """[(x, frame)] a game frame, its spurts slowed like every speed across."""
     out, x, v, t, speeding, blink = [], x0, 0, 0, True, 0
     for n in range(int(seconds * 60)):
@@ -862,7 +887,7 @@ class Fishbone(Swimmer):
         d = random.choice((-1, 1))
         x0 = -float(w) if d > 0 else float(W)
         lift = pass_at(16 + 1, frames["walk"][0].h)
-        steps = fishbone_path(x0, d, lift, 30)
+        steps = fishbone_path(x0, d, 30)
         end = (
             next((n for n, (x, _) in enumerate(steps) if not -w - 1 < x < W + 1), len(steps) - 1)
             / 60
@@ -874,12 +899,12 @@ class Fishbone(Swimmer):
 
         return (
             (path, end, d)
-            if _check(path, frames["walk"][0].h, hx, t_max=end, clear=1, w=w)
+            if check_path(path, frames["walk"][0].h, hx, t_max=end, clear=1, w=w)
             else None
         )
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         return None
 
     @property
@@ -942,7 +967,7 @@ class FishinBoo(Passer):
 
         return (
             (path, end, d)
-            if _check(path, h, hero.x, t_max=end, clear=1, w=w, hh=hero.low)
+            if check_path(path, h, hero.x, t_max=end, clear=1, w=w, hh=hero.low)
             else None
         )
 
@@ -1158,7 +1183,7 @@ class Hopper(Passer):
     def plan(cls, scene, frames, behavior, hx=None):
         hero = scene.hero
         hx = hero.x if hx is None else hx
-        d = hop_side(hx)
+        d = hop_side()
         # (the other way, if one lands over a drop)
         ways = (d,) if scene.stage.ground == (-math.inf, math.inf) else (d, -d)
         for way in ways:
@@ -1229,7 +1254,7 @@ class Boo(Passer):
         return plan
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         return 6
 
     @classmethod
@@ -1385,7 +1410,9 @@ class Bubble(Passer):
         if self.hero_x is None:
             return False
         f = self.frames["walk"][0]
-        return _touches(self.x, self.lift - self.hero_lift, f.h, self.hero_x, 0, f.w, self.hero_h)
+        return path_touches(
+            self.x, self.lift - self.hero_lift, f.h, self.hero_x, 0, f.w, self.hero_h
+        )
 
     def _pop(self):
         w = self.frames["walk"][0].w
@@ -1502,8 +1529,7 @@ class Leaper(Enemy):
 
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
-        if scene.hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         return cls(
@@ -1517,7 +1543,7 @@ class Leaper(Enemy):
         )
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         return 3
 
     @classmethod

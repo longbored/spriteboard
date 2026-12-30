@@ -18,9 +18,10 @@ from collections import Counter
 
 from PIL import Image
 
-from spriteboard.catalog import VARIANTS, Catalog, game_of, prefix
+from spriteboard.catalog import GAMES, VARIANTS, Catalog, game_of, prefix
 from spriteboard.mario.levels import LevelCatalog
 from spriteboard.sheets import (
+    SPRITES_DIR,
     find_sheet,
     load_theme,
     set_sprite,
@@ -28,9 +29,9 @@ from spriteboard.sheets import (
     sprite_diff,
     sprite_overrides,
 )
-from studio.tabs.files import SPRITES, THEME, dump, set_path, write
+from studio.tabs.files import THEME, dump, set_path, write
 
-CHARACTERS = SPRITES / "characters.json"
+CHARACTERS = SPRITES_DIR / "characters.json"
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 # the rest of an entry is its class's settings (spriteboard/mario/settings.py) and other keys
 FORM_KEYS = (
@@ -163,7 +164,7 @@ def _save_effect(req, to):
     if effect not in EFFECTS:
         raise ValueError(f"an effect is one of {', '.join(EFFECTS)}")
     spec = req["spec"]
-    _check("effect", (prefix(game_of(spec.get("sheet", ""))) or "x") + effect, spec)
+    check_entry("effect", (prefix(game_of(spec.get("sheet", ""))) or "x") + effect, spec)
     out = _effect_spec(effect, spec)
     raw, seen = json.loads(THEME.read_text()), load_theme(THEME)
 
@@ -389,11 +390,13 @@ def _element_spec(effect, old, page):
     return _rebuild(old, put, drop=own)
 
 
-def _check_element(page):
-    sheet = find_sheet(page.get("sheet", ""))
+def _frame_check(spec):
+    """check(frame, where, which=where): that a frame of this entry is well-formed and on its sheet.
+    where, which: what the two errors call it."""
+    sheet = find_sheet(spec.get("sheet", ""))
     if sheet is None:
-        raise ValueError(f"no sheet {page.get('sheet')!r}")
-    size = page.get("size")
+        raise ValueError(f"no sheet {spec.get('sheet')!r}")
+    size = spec.get("size")
     if not (
         isinstance(size, list)
         and len(size) == 2
@@ -401,16 +404,23 @@ def _check_element(page):
     ):
         raise ValueError("size is [width, height]")
     sw, sh = Image.open(sheet).size
+
+    def check(o, where, which=None):
+        if not (isinstance(o, list) and len(o) in (2, 4) and all(isinstance(v, int) for v in o)):
+            raise ValueError(f"{where}: a frame is [x, y] or [x, y, w, h]")
+        x, y, w, h = o if len(o) == 4 else (*o, *size)
+        if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > sw or y + h > sh:
+            raise ValueError(f"{which or where}: {o} is off the sheet ({sw}x{sh})")
+
+    return check
+
+
+def _check_element(page):
+    check_frame = _frame_check(page)
     for gname, v in page["frames"].items():
         many = isinstance(v, list) and v and isinstance(v[0], list)
         for i, o in enumerate(v if many else [v]):
-            if not (
-                isinstance(o, list) and len(o) in (2, 4) and all(isinstance(n, int) for n in o)
-            ):
-                raise ValueError(f"{gname}: a frame is [x, y] or [x, y, w, h]")
-            x, y, w, h = o if len(o) == 4 else (*o, *size)
-            if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > sw or y + h > sh:
-                raise ValueError(f"{gname} {i + 1}: {o} is off the sheet ({sw}x{sh})")
+            check_frame(o, gname, f"{gname} {i + 1}")
 
 
 def _save_element(req, to):
@@ -463,7 +473,7 @@ def state():
             "key": e.name,
             "settings": settings({"kind": e.kind, "spec": e.spec, "game": e.game}),
         }
-        for e in Catalog(SPRITES).entries()
+        for e in Catalog(SPRITES_DIR).entries()
     ]
     effects = _effects(theme) + _element_entries(theme)
     for e in entries + effects:
@@ -487,7 +497,7 @@ def state():
             "puff": PUFF_FRAME,
             "smoke": PUFF_FRAME,
         }
-        for g in ("SMB1", "SMB3", "SMW")
+        for g in GAMES
     }
     cat = LevelCatalog()
     return {
@@ -554,7 +564,7 @@ def _used_in(theme):
     return out
 
 
-def _check(kind, name, spec):
+def check_entry(kind, name, spec):
     if not NAME.match(name or ""):
         raise ValueError("a name is lower case letters, digits and _ (starting with a letter)")
     p = prefix(game_of(spec.get("sheet", "")))
@@ -564,24 +574,7 @@ def _check(kind, name, spec):
         raise ValueError(f"a name says what it is after {p} (e.g. {p}goomba)")
     if "family" in spec and not NAME.match(spec["family"] or ""):
         raise ValueError("a family is lower case letters, digits and _ (starting with a letter)")
-    sheet = find_sheet(spec.get("sheet", ""))
-    if sheet is None:
-        raise ValueError(f"no sheet {spec.get('sheet')!r}")
-    size = spec.get("size")
-    if not (
-        isinstance(size, list)
-        and len(size) == 2
-        and all(isinstance(v, int) and v > 0 for v in size)
-    ):
-        raise ValueError("size is [width, height]")
-    sw, sh = Image.open(sheet).size
-
-    def box(o, where):
-        if not (isinstance(o, list) and len(o) in (2, 4) and all(isinstance(v, int) for v in o)):
-            raise ValueError(f"{where}: a frame is [x, y] or [x, y, w, h]")
-        x, y, w, h = o if len(o) == 4 else (*o, *size)
-        if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > sw or y + h > sh:
-            raise ValueError(f"{where}: {o} is off the sheet ({sw}x{sh})")
+    check_frame = _frame_check(spec)
 
     for variant in ["frames"] + [v for v in VARIANTS if v in spec]:
         frames = spec[variant]
@@ -592,9 +585,9 @@ def _check(kind, name, spec):
                 raise ValueError(f"frame name {fname!r}: lower case letters, digits and _")
             if isinstance(origins, list) and origins and isinstance(origins[0], list):
                 for i, o in enumerate(origins):
-                    box(o, f"{variant} {fname} {i + 1}")
+                    check_frame(o, f"{variant} {fname} {i + 1}")
             else:
-                box(origins, f"{variant} {fname}")
+                check_frame(origins, f"{variant} {fname}")
     if kind == "character" and "stand" not in spec["frames"]:
         raise ValueError("a character needs a stand frame")
     if kind == "enemy" and "walk" not in spec["frames"]:
@@ -640,8 +633,8 @@ def save(req):
     kind, name, spec, new = req["kind"], req["name"], req["spec"], bool(req.get("new"))
     if kind not in ("character", "enemy"):
         raise ValueError(f"unknown kind {kind!r}")
-    _check(kind, name, spec)
-    other = Catalog(SPRITES).get(name)
+    check_entry(kind, name, spec)
+    other = Catalog(SPRITES_DIR).get(name)
     if new and other:
         raise ValueError(f"there's already a {other.kind} called {name}")
     if not new and not other:
@@ -695,7 +688,7 @@ def replay(sc, req):
     from spriteboard.scene import H, W
 
     kind, spec = req["name"], req["spec"]
-    _check("enemy", kind, spec)
+    check_entry("enemy", kind, spec)
     game = game_of(spec["sheet"])
     sc.use_enemy(kind, spec)
     used = [

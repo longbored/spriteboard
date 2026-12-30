@@ -4,8 +4,7 @@
 // (impact.js: what gets worse, what gets better, what only moves); Save puts it in
 // yours (tuning.json) or the repo's (mario.json), and Live is rebuilt with it.
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const { $, esc, post } = window.studioUtil;
   let G = null, active = false, group = localStorage.getItem("gamesGroup") || "Mario", open = new Set();
   let pending = null;                     // a change not saved yet: {game, name, value, save, was}
   const saveTo = () => $("gm-to").value;
@@ -126,10 +125,7 @@
   async function save({ game, name, save: value, to }) {
     const st = $("gm-status");
     try {
-      const r = await fetch("api/games/save", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ game, name, value, to }),
-      });
+      const r = await post("api/games/save", { game, name, value, to });
       const res = await r.json();
       if (!r.ok || !res.ok) throw new Error(res.error || r.statusText);
     } catch (e) {
@@ -210,7 +206,6 @@
     const el = document.querySelector(`.gm-row[data-name="${name}"]`);
     if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1500); }
   }
-  window.studioGames = { focus };
 
   function onTab() {
     const was = active;

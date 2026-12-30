@@ -22,9 +22,7 @@
 // fills #ar-root and #ar-actions. An SMW map is see-through where its background shows:
 // drawBackground() paints that behind it (the map's, and each area's own over it) first.
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const sheetUrl = (id) => "sheets/" + id.split("/").map(encodeURIComponent).join("/");
+  const { $, esc, clone, sheetUrl, postJson, edgesNear, edgeCursor, dragEdges } = window.studioUtil;
   const TOGGLES = [["underwater", "Under water"], ["slippery", "Ice"], ["night", "Night"], ["indoor", "Indoor"]];
   const canvas = $("sh-canvas");
 
@@ -43,7 +41,7 @@
   const levelOf = (id) => cat().levels.find((l) => l.id === id);
   const mapOf = () => {                                      // (this map's, as saved; no nudge: none, or 0, 0)
     const m = {}, v = A.S.map || {};
-    for (const k of ["background", "sky", "bg_shift", "bg_repeat"]) if (v[k] && !(k === "bg_shift" && !v[k][0] && !v[k][1])) m[k] = JSON.parse(JSON.stringify(v[k]));
+    for (const k of ["background", "sky", "bg_shift", "bg_repeat"]) if (v[k] && !(k === "bg_shift" && !v[k][0] && !v[k][1])) m[k] = clone(v[k]);
     return m;
   };
   const mapChanged = () => !!A && !!A.map && JSON.stringify(A.map) !== JSON.stringify(mapOf());
@@ -304,8 +302,8 @@
     const S = await (await fetch("api/sheets/areas?id=" + encodeURIComponent(id))).json();
     if (S.error) return;
     mouse = tracing = null;
-    A = { id, S, areas: JSON.parse(JSON.stringify(S.areas)), sel: -1, dirty: false, live: true, map: null, name: S.name || "",
-          marks: S.marks ? JSON.parse(JSON.stringify(S.marks)) : null, mark: null };
+    A = { id, S, areas: clone(S.areas), sel: -1, dirty: false, live: true, map: null, name: S.name || "",
+          marks: S.marks ? clone(S.marks) : null, mark: null };
     A.map = mapOf();
     picking = null;
     status = { text: "", kind: "" };
@@ -513,20 +511,7 @@
     const a = A.areas[A.sel];
     if (!a) return null;
     const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, z = zoom();
-    const [x, y, w, h] = a.rect.map((v) => v * z), near = 6;
-    if (mx < x - near || mx > x + w + near || my < y - near || my > y + h + near) return null;
-    const e = { l: Math.abs(mx - x) <= near, r: Math.abs(mx - (x + w)) <= near,
-                t: Math.abs(my - y) <= near, b: Math.abs(my - (y + h)) <= near };
-    if (e.l && e.r) e.l = false;
-    if (e.t && e.b) e.t = false;
-    return e.l || e.r || e.t || e.b ? e : null;
-  }
-
-  function edgeCursor(e) {
-    if (!e) return "";
-    if ((e.l && e.t) || (e.r && e.b)) return "nwse-resize";
-    if ((e.r && e.t) || (e.l && e.b)) return "nesw-resize";
-    return e.l || e.r ? "ew-resize" : "ns-resize";
+    return edgesNear(a.rect.map((v) => v * z), mx, my, 6);
   }
 
   const clampRect = ([x, y, w, h]) => {
@@ -575,7 +560,7 @@
         A.point = hit.part === "point" ? hit.point : null;
         renderMarks(); redraw();
       }
-      if (!hit.known) drag = { kind: "mark", mk: { kind: hit.kind, i: hit.i, known: false }, part: hit.part, point: hit.point, from: [fx, fy], orig: JSON.parse(JSON.stringify(markOf(hit))), moved: false };
+      if (!hit.known) drag = { kind: "mark", mk: { kind: hit.kind, i: hit.i, known: false }, part: hit.part, point: hit.point, from: [fx, fy], orig: clone(markOf(hit)), moved: false };
       ev.preventDefault();
       return;
     }
@@ -627,14 +612,8 @@
       return;
     }
     if (drag.kind === "resize") {
-      const [x, y, w, h] = drag.start, e = drag.edges;
       const gx = Math.max(0, Math.min(Math.round(fx), W)), gy = Math.max(0, Math.min(Math.round(fy), H));
-      let x0 = x, y0 = y, x1 = x + w, y1 = y + h;
-      if (e.l) x0 = Math.min(gx, x1 - 1);
-      if (e.r) x1 = Math.max(gx, x0 + 1);
-      if (e.t) y0 = Math.min(gy, y1 - 1);
-      if (e.b) y1 = Math.max(gy, y0 + 1);
-      A.areas[A.sel].rect = [x0, y0, x1 - x0, y1 - y0];
+      A.areas[A.sel].rect = dragEdges(drag.start, drag.edges, gx, gy);
       drag.moved = true;
     } else if (drag.kind === "move") {
       const a = A.areas[A.sel];
@@ -1031,7 +1010,6 @@
     const small = document.createElement("canvas"); small.width = SCENE_W; small.height = SCENE_H;
     const cx = small.getContext("2d"), w = panel.width, h = panel.height;
     cx.fillStyle = `rgb(${sky})`; cx.fillRect(0, 0, SCENE_W, SCENE_H);
-    const mod = (v, m) => ((v % m) + m) % m;
     const bx = mod(spot.x + (shift[0] || 0), w);
     const by = span ? mod(spanRow(span, spot.top, h, bgRow(id)) + (shift[1] || 0), h) : mod(spot.top - (smw.bg_y || 0) + (shift[1] || 0), h);
     for (let oy = -by; oy < SCENE_H; oy += h) for (let ox = -bx; ox < SCENE_W; ox += w) cx.drawImage(panel, ox, oy);
@@ -1115,8 +1093,7 @@
 
   async function post(url, body) {
     try {
-      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      return await r.json();
+      return await postJson(url, body);
     } catch (err) {
       return { ok: false, error: String(err) };
     }
@@ -1197,8 +1174,8 @@
     if (t.id === "ar-save") return save();
     if (t.id === "ar-build") return runBuild();
     if (t.id === "ar-discard") {
-      A.areas = JSON.parse(JSON.stringify(A.S.areas)); A.sel = -1; A.dirty = false; picking = null; A.map = mapOf(); A.name = A.S.name || "";
-      A.marks = A.S.marks ? JSON.parse(JSON.stringify(A.S.marks)) : null; A.mark = A.point = tracing = null;
+      A.areas = clone(A.S.areas); A.sel = -1; A.dirty = false; picking = null; A.map = mapOf(); A.name = A.S.name || "";
+      A.marks = A.S.marks ? clone(A.S.marks) : null; A.mark = A.point = tracing = null;
       status = { text: "", kind: "" };
       render(); redraw();
       return;

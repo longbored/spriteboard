@@ -14,7 +14,7 @@ from .. import font
 from ..catalog import VARIANTS, Catalog, game_of
 from ..panel import LEAST_H, LEAST_W
 from ..scene import ABOVE, H, W
-from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme, recolor
+from ..sheets import SPRITES_DIR, MissingSheet, cut_frame, load_cast, load_theme, recolor
 from ..sprites import Sprite, keyed_pixels, pixels
 from .enemies import enemy_class
 from .enemies.fliers import Fuzzy, Grinder
@@ -177,7 +177,7 @@ class Theme:
         return made
 
     def _cell(self, spec, box, size=None):
-        return _cut(self.catalog.source(spec), box, size, spec.get("transparent"))
+        return cut_frame(self.catalog.source(spec), box, size, spec.get("transparent"))
 
     def _load_extras(self, data):
         self.smoke = self._of_theme(
@@ -253,7 +253,7 @@ class Theme:
             },
             "game": game_of(spec["sheet"]),
             "spec": spec,
-            "label": _cut(
+            "label": cut_frame(
                 self.catalog.source(label if label["sheet"] else spec),
                 spec["label"],
                 None,

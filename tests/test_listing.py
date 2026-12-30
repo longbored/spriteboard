@@ -2,9 +2,8 @@
 
 from types import SimpleNamespace
 
-import stages
-
 from studio import listing
+from tools import stages
 
 SHEET = "smb3/stages/5-3"
 

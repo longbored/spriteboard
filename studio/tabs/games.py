@@ -14,15 +14,15 @@ which makes a new sheet ID and records the level in the catalog.
 import json
 import re
 
-from sheets import Uses, pages, unlocks
-
 from spriteboard.catalog import Catalog, game_of, prefix
 from spriteboard.mario.levels import DETAILS, EXAMPLE, LOCAL, SMW_SKY, LevelCatalog, image_size
 from spriteboard.sheets import SPRITES_DIR, local_map, set_sheet, sheet_map, sheet_path, sprites_dir
 from studio.tabs import areas
 from studio.tabs import sheets as sheet_tab
-from studio.tabs.areas import render_sheets, render_worlds
-from studio.tabs.files import THEME, own_sheets, read, set_path, target
+from studio.tabs.areas import render_worlds, save_sheets
+from studio.tabs.files import THEME, own_sheets, read, set_path, target, write
+from tools.sheets import Uses, pages, unlocks
+from tools.stages import natural
 
 GROUP_KEYS = ("name", "indoor", "about", "enemies")
 ID = re.compile(r"[a-z0-9][a-z0-9-]*")
@@ -50,7 +50,7 @@ def _frame(spec):
     }
 
 
-def _people(game, cat, kind):
+def _people(game, kind):
     return [
         {"name": e.name, "short": e.short, "frame": _frame(e.spec)}
         for e in sorted(Catalog(SPRITES_DIR).entries(), key=lambda e: e.name)
@@ -110,7 +110,7 @@ def state(game):
         images.setdefault(lid, []).append(sid)
     users = level_users(game, cat)
     gusers = group_users(game, cat)
-    enemies = _people(game, cat, "enemy")
+    enemies = _people(game, "enemy")
     pools = {
         e["name"]: [gid for gid, g in spec["groups"].items() if e["name"] in g.get("enemies", {})]
         for e in enemies
@@ -156,7 +156,7 @@ def state(game):
             for gid, g in spec["groups"].items()
         },
         "enemies": enemies,
-        "heroes": _people(game, cat, "character"),
+        "heroes": _people(game, "character"),
         "prefix": prefix(game),
         "sheets": [
             s for s in (sheet_tab.state()["sheets"]) if s["game"] == game and s["kind"] != "built"
@@ -328,7 +328,7 @@ def save(req):
         text = set_path(text, ["games", game, "worlds"], render_worlds(worlds))
         text = set_path(text, ["games", game, "arranged"], "true")
     if path.exists() or text != read(path):
-        path.write_text(text)
+        write(path, text)
     note = ""
     if to == "repo" and _raw(LOCAL, game):
         note = "Your games.json has this game too, and it's read over the repo's."
@@ -343,10 +343,6 @@ def _folder(folder):
     root = sprites_dir().resolve()
     p = (root / folder).resolve()
     return p if p.is_dir() and (p == root or root in p.parents) else None
-
-
-def _natural(s):
-    return [(0, int(p), "") if p.isdigit() else (1, 0, p.lower()) for p in re.split(r"(\d+)", s)]
 
 
 def _files_of():
@@ -371,7 +367,7 @@ def images(game):
                 for p in base.rglob("*.png")
                 if not p.name.startswith(".")
             ),
-            key=_natural,
+            key=natural,
         )
         if base.is_dir()
         else []
@@ -473,7 +469,7 @@ def associate(req):
             "sky": list(SMW_SKY),
             "areas": [],
         }
-    file.write_text(set_path(read(file), ["games", game, "sheets"], render_sheets(sheets)))
+    save_sheets(file, game, sheets)
     return {"ok": True, "sheet": sid}
 
 
@@ -492,5 +488,5 @@ def unassociate(req):
         sheets = own_sheets(file, game)
         if sid in sheets:
             del sheets[sid]
-            file.write_text(set_path(read(file), ["games", game, "sheets"], render_sheets(sheets)))
+            save_sheets(file, game, sheets)
     return {"ok": True, "sheet": sid}

@@ -3,7 +3,7 @@
 // studio/server.py's /api/impact), and shows what got worse, what got better and what only
 // moves differently. The Moves and Sprites tabs use it.
 (() => {
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const { esc, post } = window.studioUtil;
   let state = null, want = 0, where = null, timer = 0;
 
   // start one; `el` gives the element to show it in (looked up each time: tabs redraw)
@@ -13,7 +13,7 @@
     state = { done: 0, of: 0, report: null, error: null, starting: true };
     show();
     try {
-      const r = await fetch("api/impact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });
+      const r = await post("api/impact", change);
       const res = await r.json();
       if (!r.ok || !res.ok) throw new Error(res.error || r.statusText);
       want = res.id;
@@ -106,5 +106,5 @@
       a.dataset.seed ? +a.dataset.seed : null);
   });
 
-  window.studioImpact = { start, clear, html, busy: () => !!state && !state.report && !state.error };
+  window.studioImpact = { start, clear, html };
 })();

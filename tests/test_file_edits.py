@@ -321,7 +321,7 @@ def test_saving_snaps_walk_to_the_tile_grid(repo):
 def test_a_sprite_needs_a_name_after_its_game():
     spec = {"sheet": "smw/enemies/rex-blargg-dino-rhino", "size": [16, 16], "frames": {}}
     with pytest.raises(ValueError, match="after smw_"):
-        sprites._check("enemy", "smw_", spec)
+        sprites.check_entry("enemy", "smw_", spec)
 
 
 def test_a_scenes_mist_is_placed_and_let_go(repo):

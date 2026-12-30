@@ -25,24 +25,23 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-import site_settings  # tools/
-import smw
-import stages
-
+from spriteboard import config
+from spriteboard.catalog import GAMES
+from spriteboard.config import ROOT
 from spriteboard.mario.levels import SMW_SKY, LevelCatalog, known_marks
 from spriteboard.mario.scene_sets import foot_top, from_foot, size_key, tiles_of, with_walk
 from spriteboard.panel import LEAST_H, LEAST_W
 from spriteboard.scene import H, W
-from spriteboard.sheets import find_sheet, open_sheet
+from spriteboard.sheets import SPRITES_DIR, find_sheet, open_sheet
 from studio.tabs import areas
-from studio.tabs.files import ROOT, SPRITES, THEME, dump
+from studio.tabs.files import THEME, dump, write
+from tools import site_settings, smw, stages
 
 PAGE = ROOT / "studio" / "web" / "scenes.html"
 PORT = 8765
-CONFIG = ROOT / "config.json"  # the studio's --config, once it runs
+CONFIG = config.CONFIG  # the studio's --config, once it runs
 BUILDING = threading.Lock()  # one build at a time
 
-GAMES = ("SMB1", "SMB3", "SMW")
 DEFAULT_ENEMIES = {
     "SMB1": {"smb1_goomba": 3, "smb1_koopa": 1, "smb1_beetle": 0.5},
     # SMW: smw.default_enemies(), per level
@@ -102,7 +101,7 @@ def state():
         "panel": {"w": W, "h": H},
         "scene_sizes": bool(site_settings.board_settings(CONFIG).get("scene_sizes")),
     }
-    chars = json.loads((SPRITES / "characters.json").read_text())
+    chars = json.loads((SPRITES_DIR / "characters.json").read_text())
     cat = LevelCatalog()
     level_of, known = areas.sheet_levels(cat), known_marks()
     for game in GAMES:
@@ -201,7 +200,7 @@ def donut_marks(level_name):
     from spriteboard.mario.tiles import donut_lifts
     from spriteboard.scene import ABOVE
 
-    f = SPRITES / "scenes.json"
+    f = SPRITES_DIR / "scenes.json"
     if not f.exists():
         return []
     theme = json.loads(THEME.read_text())
@@ -254,7 +253,7 @@ def save(req):
     if not pieces:
         if i is not None:
             del levels[i]
-        THEME.write_text(dump(theme))
+        write(THEME, dump(theme))
         return {"ok": True, "removed": i is not None}
     # The most common top becomes the level's; the rest keep their own as a 4th number.
     tops = [p[3] for p in pieces]
@@ -354,10 +353,9 @@ def save(req):
         level["slippery"] = True
     else:
         level.pop("slippery", None)
-    level.pop("day_sky", None)
     for k in ("surface", "waterfall", "ice"):
         level.pop(k, None)  # each scene says its own
-    THEME.write_text(dump(theme))
+    write(THEME, dump(theme))
     return {"ok": True, "level": level}
 
 
@@ -416,9 +414,11 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
     def _json(self, obj, code=200):
-        body = json.dumps(obj).encode()
+        self._send(json.dumps(obj).encode(), "application/json", code)
+
+    def _send(self, body, kind, code=200):
         self.send_response(code)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -426,36 +426,19 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = unquote(urlparse(self.path).path)
         if path == "/":
-            body = PAGE.read_bytes()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            self._send(PAGE.read_bytes(), "text/html; charset=utf-8")
         elif path in (
             "/base.css",
             "/scene-list.js",
             "/marks.js",
             "/requests.js",
+            "/util.js",
         ):
-            body = (PAGE.parent / path[1:]).read_bytes()
-            self.send_response(200)
-            self.send_header(
-                "Content-Type",
-                "text/css; charset=utf-8"
-                if path.endswith(".css")
-                else "text/javascript; charset=utf-8",
-            )
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            kind = "text/css" if path.endswith(".css") else "text/javascript"
+            self._send((PAGE.parent / path[1:]).read_bytes(), f"{kind}; charset=utf-8")
         elif path == "/panel.js":
             says = f"window.PANEL = {{w:{W},h:{H},display:[{W},{H}],scale:1}};\n".encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/javascript")
-            self.send_header("Content-Length", str(len(says)))
-            self.end_headers()
-            self.wfile.write(says)
+            self._send(says, "text/javascript")
         elif path == "/api/state":
             self._json(state())
         elif path == "/api/scenes":
@@ -469,12 +452,7 @@ class Handler(SimpleHTTPRequestHandler):
             f = find_sheet(sheet)
             if f is None:
                 return self.send_error(404)
-            body = smw.stage_png(sheet, f)
-            self.send_response(200)
-            self.send_header("Content-Type", "image/png")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            self._send(smw.stage_png(sheet, f), "image/png")
         else:
             self.send_error(404)
 

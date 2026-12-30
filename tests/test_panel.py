@@ -3,11 +3,11 @@
 import json
 
 import pytest
-import site_settings as st
 from PIL import Image
 from test_settings import BOARD
 
 from spriteboard import panel
+from tools import site_settings as st
 
 
 @pytest.mark.parametrize(
