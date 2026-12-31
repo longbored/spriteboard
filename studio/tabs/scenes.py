@@ -433,6 +433,7 @@ class Handler(SimpleHTTPRequestHandler):
             "/marks.js",
             "/requests.js",
             "/util.js",
+            "/smw-background.js",
         ):
             kind = "text/css" if path.endswith(".css") else "text/javascript"
             self._send((PAGE.parent / path[1:]).read_bytes(), f"{kind}; charset=utf-8")

@@ -106,6 +106,7 @@ PAGES = (
     "/scenes/base.css",
     "/scenes/scene-list.js",
     "/scenes/util.js",
+    "/scenes/smw-background.js",
 )
 READS = (
     "/api/state",

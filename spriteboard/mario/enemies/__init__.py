@@ -4,7 +4,7 @@ class (`BEHAVIORS`, listed in `CLASSES` below); `make_enemy` builds it."""
 from .base import SKIP, Enemy
 from .bass import BossBass
 from .bowser import BowserFlames
-from .bros import Bro, BusterBeetle, Ptooie, Spike
+from .bros import BoomerangBro, FireBro, HammerBro
 from .dinos import DinoRhino, DinoTorch
 from .fliers import Bullet, Fuzzy, Grinder, Paratroopa, SuperKoopa, Swooper
 from .giants import MegaMole, Porcupuffer
@@ -36,6 +36,7 @@ from .passers import (
 )
 from .risers import Koopaling, RockyWrench
 from .shells import BobOmb, Galoomba, Koopa, MechaKoopa, ParaBobOmb, ParaGaloomba, Rex, Shelled
+from .smb3_throwers import BusterBeetle, Ptooie, Spike
 from .stretch import Stretch
 from .throwers import Chuck, Magikoopa
 from .troopas import FlyingTroopa, HoppingTroopa, SweepingTroopa
@@ -83,7 +84,9 @@ CLASSES = (
     Climber,
     ParaGaloomba,
     Wave,
-    Bro,
+    HammerBro,
+    BoomerangBro,
+    FireBro,
     Spike,
     BusterBeetle,
     Ptooie,

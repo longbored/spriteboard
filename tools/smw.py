@@ -266,7 +266,8 @@ def window(level, x, top, bg, span=None):
     In a tall place (span = tall_span()) it doesn't repeat down but moves with the camera
     (parallax): a TV screen, 256 x TV_H, centered on the scene (kept inside the place), whose top
     shows the background from row round((camera top - y0) / (height - TV_H) * (panel height -
-    TV_H)); the scene is that far below it."""
+    TV_H)); the scene is that far below it.
+    (The studio's previews: place, in studio/web/smw-background.js.)"""
     w, h = bg["frames"][0][2:]
     dx, dy = level.get("bg_shift", [0, 0])
     if span:

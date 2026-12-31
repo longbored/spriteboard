@@ -18,8 +18,8 @@ from ..common import edge_gap, slowed
 from ..dodge import GAME_FRAME, Missile, gf
 from ..settings import PANEL, Frames, Setting
 from .base import own_tune
-from .bros import REFUSED_LIMIT, Thrower
 from .shells import Rex
+from .thrower import REFUSED_LIMIT, Thrower
 
 # flame size (0: none, 1-4: its frames) per 8 frames of a breath (DinoFlameTable)
 FLAME_SIZES = (0,) * 6 + (1, 2, 3) + (4,) * 17 + (3, 2, 1) + (0,) * 3

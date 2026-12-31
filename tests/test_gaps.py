@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from spriteboard.mario.enemies.bros import Bro
+from spriteboard.mario.enemies.bros import BoomerangBro
 from spriteboard.mario.enemies.shells import Shelled
 from spriteboard.mario.enemies.troopas import HoppingTroopa
 from spriteboard.mario.enemies.walkers import Ninji, Walker
@@ -137,7 +137,9 @@ def test_he_goes_for_a_bro_that_leaves_him_no_room(stretch, way, then):
     one = hero(stretch)
     one.lo, one.hi = stretch
     one.x = float(one.stand_max)
-    bro = Bro("bro", {"walk": [BLOCK]}, True, -8.0, 1, "boomerang_bro", tune=tuning("SMB3"))
+    bro = BoomerangBro(
+        "bro", {"walk": [BLOCK]}, True, -8.0, 1, "boomerang_bro", tune=tuning("SMB3")
+    )
     bro.hero, bro.stand = one, 2.0
     assert bro.response(one) == way
     bro.x = bro.stand
