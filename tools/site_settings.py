@@ -24,7 +24,7 @@ sudoers rule for just that one command).
 
 Also a command line, for deploying from a terminal with the same settings:
 
-    .venv/bin/python tools/site_settings.py deploy [--dry-run] [--config-too] [--restart]
+    uv run tools/site_settings.py deploy [--dry-run] [--config-too] [--restart]
 """
 
 import hmac

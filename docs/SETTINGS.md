@@ -53,7 +53,7 @@ The games are built of 16×16 blocks. A scene is 64 across and 32 to 64 tall, wi
 | 128×64 | 64×64, black either side | 64×32, filling it |
 | 128×128 | 64×64, black round it | 64×64, filling it |
 
-To try one without saving it: `.venv/bin/python studio.py --panel 64x64`, or `--panel 128x64@2` for scale 2. `main.py` and
+To try one without saving it: `uv run studio.py --panel 64x64`, or `--panel 128x64@2` for scale 2. `main.py` and
 `demo.py` take it too.
 
 ## The Pi: `.env`

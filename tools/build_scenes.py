@@ -5,7 +5,7 @@ game's tileset sheet, so the board needs no level maps.
 Run on your computer after changing the scenes in mario.json (the level maps must be in each
 game's Stages/ folder; the Pi doesn't need them):
 
-    .venv/bin/python tools/build_scenes.py
+    uv run tools/build_scenes.py
 
 It builds the levels whose sheets are here and leaves the others' scenes as they are. Each tile
 is found on its game's tileset: SMB1's and SMB3's by pattern (tools/building/nes.py), SMW's

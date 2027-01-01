@@ -1,7 +1,7 @@
 """The studio's Scenes tab, the scene picker: choosing a level's scenes at this panel's size by dragging boxes
 over its map (its page: web/scenes.html). It also runs on its own:
 
-    .venv/bin/python tools/scene_picker.py        # then open http://localhost:8765
+    uv run tools/scene_picker.py        # then open http://localhost:8765
 
 It reads and writes spriteboard/sprites/mario.json (only the "pieces", "top",
 "underwater" and "slippery" of the level being saved, adding the level if it's new) and can run

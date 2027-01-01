@@ -1,7 +1,7 @@
 """What a change would do, before it's made: every run it reaches, as things are and with the
 change, side by side, and what differs.
 
-    .venv/bin/python tools/impact.py < change.json
+    uv run tools/impact.py < change.json
 
 The change is one of
     {"tune": {"game": "SMW", "name": "CLEARANCE", "value": 9}}    a game's value (null: reset)

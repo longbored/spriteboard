@@ -1,8 +1,8 @@
 """What the studio answers, with your sprite sheets: for checking that a change meant only to
 move its code around changes nothing (golden.py does the same for what the board draws).
 
-    .venv/bin/python tools/golden_studio.py record     # before the change
-    .venv/bin/python tools/golden_studio.py compare    # after it: lists any answer that differs
+    uv run tools/golden_studio.py record     # before the change
+    uv run tools/golden_studio.py compare    # after it: lists any answer that differs
 
 It copies the repo and the sheets to a temporary folder (so your own files are never touched, nor
 read), runs studio.py there with the commands only said, and asks it over HTTP for everything its

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Sprite Board Studio: a local web app for watching and steering the board.
 
-    .venv/bin/python studio.py                  # then open http://localhost:8890
-    .venv/bin/python studio.py --config config.preview.json
+    uv run studio.py                  # then open http://localhost:8890
+    uv run studio.py --config config.preview.json
 
 The Live tab shows the panel as the Pi draws it, with controls to pause, step, slow down or
 fast-forward, jump to any scene, send in an enemy, and set the time. The other tabs change

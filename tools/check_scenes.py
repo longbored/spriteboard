@@ -7,7 +7,7 @@ are checked on their own, with nothing about: one falls only once he's let it go
 him hopping off it as it starts; he's never on foot over one that's falling or gone; and
 no enemy comes in while one is out.
 
-    .venv/bin/python tools/check_scenes.py [--game SMB1] [--kind a,b] [trials per scene and enemy, default 3]
+    uv run tools/check_scenes.py [--game SMB1] [--kind a,b] [trials per scene and enemy, default 3]
 
 Prints the number of runs, then one line per (level, enemy) with anything flagged.
 "Never really on screen" goes by what the enemy draws (`in_view`): for Bowser's

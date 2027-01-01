@@ -4,8 +4,8 @@ SMW stage sheets, which level it is, which background the game really draws
 behind it and the level's sky color. Writes tools/smw_levels.json, which
 smw.py uses for each stage's first-guess background and sky.
 
-    .venv/bin/python tools/lunar_magic.py "/path/to/SMW Lunar Magic Data/Exported"
-    .venv/bin/python tools/lunar_magic.py --levels "/path/to/SMW Lunar Magic Data/Levels"
+    uv run tools/lunar_magic.py "/path/to/SMW Lunar Magic Data/Exported"
+    uv run tools/lunar_magic.py --levels "/path/to/SMW Lunar Magic Data/Levels"
 
 The second adds each stage's enemies, where the game places them, from Lunar
 Magic's saved levels ("a 105.mwl"...): "enemies_at" [[x, y, sprite number], ...]

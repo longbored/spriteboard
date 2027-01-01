@@ -2,7 +2,7 @@
 spriteboard/sprites/marks.json, which is in the repo: run it again only if a map is redrawn or a
 new one added (a map that isn't here keeps what it has).
 
-  .venv/bin/python tools/find_marks.py
+  uv run tools/find_marks.py
 
 A tile is known by the pattern of its pixels, whatever its colors: each pixel as the place of its
 color in the order the colors turn up, hashed."""

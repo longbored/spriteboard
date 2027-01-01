@@ -32,8 +32,8 @@ With less than a scene, a hero and an enemy, the board shows only the clock.
 To see what's missing and what each would add, open the studio's **Sheets** tab, or run:
 
 ```bash
-.venv/bin/python tools/sheets.py status          # --all for every sheet
-.venv/bin/python tools/sheets.py open SMW        # the game's page, in your browser
+uv run tools/sheets.py status          # --all for every sheet
+uv run tools/sheets.py open SMW        # the game's page, in your browser
 ```
 
 ## Where to put them

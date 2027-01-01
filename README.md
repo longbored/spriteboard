@@ -19,16 +19,14 @@ need a panel to try it. [How it fits together](docs/ARCHITECTURE.md) has the who
 
 ## Quick start
 
-You need Python 3.11 or newer. No panel and no Pi: it plays in your browser.
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which gets Python and the rest. No panel and no Pi: it plays in your browser.
 
 **1. Get it running.** This takes a minute or so:
 
 ```bash
 git clone https://github.com/longbored/spriteboard.git
 cd spriteboard
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python main.py
+uv run main.py
 ```
 
 Open <http://localhost:8888>. You have a clock, and nothing else yet: the games' art **isn't included**.
@@ -45,12 +43,12 @@ While it runs, anyone on the same network can watch it too, at your computer's a
 
 They're found by those names, the ones they download with.
 
-**3. Start it again.** Stop it with Ctrl+C and run `.venv/bin/python main.py`. Mario and Luigi take turns
+**3. Start it again.** Stop it with Ctrl+C and run `uv run main.py`. Mario and Luigi take turns
 walking through Super Mario Bros., stomping Goombas and Koopas to change the time.
 
 ## Then what
 
-**Open the studio** to see every scene, send in enemies and change things: `.venv/bin/python studio.py`, then
+**Open the studio** to see every scene, send in enemies and change things: `uv run studio.py`, then
 <http://localhost:8890>.
 
 **Add more of the games.** Each image you add brings more levels or enemies. The studio's **Sheets** tab shows what's

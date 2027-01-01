@@ -1,8 +1,8 @@
 """Golden traces: a fingerprint of exactly what the Mario theme draws, for checking
 that a change meant only to move code around changes nothing.
 
-    .venv/bin/python tools/golden.py record [file]     # before the change
-    .venv/bin/python tools/golden.py compare [file]    # after it: lists any run that differs
+    uv run tools/golden.py record [file]     # before the change
+    uv run tools/golden.py compare [file]    # after it: lists any run that differs
 
 The file defaults to .golden.json (not kept in git). Each run is seeded, so the same
 code always draws the same frames:
@@ -24,7 +24,7 @@ enemy's state, place and lift every frame), and of the notes (what the studio's 
 says he's doing and why). A state that differs while the frames don't is a rounding
 change too small to show; a frame or a note that differs is a real change.
 
-    .venv/bin/python tools/golden.py trace "SMW | Donut Plains 1 | 0 | galoomba_smw" out.txt
+    uv run tools/golden.py trace "SMW | Donut Plains 1 | 0 | galoomba_smw" out.txt
 
 writes one run's state, a line a frame, to diff against the same run on the old code
 (git stash, trace, git stash pop) to find where they part."""

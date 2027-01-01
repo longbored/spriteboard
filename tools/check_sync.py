@@ -3,7 +3,7 @@ hour and a half twice over (two seeds), and count each minute change
 as landed by a stomp (with how long after the minute) or caught up late (nothing could
 be timed to it: ghost houses, and the scene after one).
 
-    .venv/bin/python tools/check_sync.py [--game SMB1]"""
+    uv run tools/check_sync.py [--game SMB1]"""
 
 import collections
 import os

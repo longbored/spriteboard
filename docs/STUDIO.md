@@ -3,7 +3,7 @@
 The web app for watching the board and changing what it shows.
 
 ```bash
-.venv/bin/python studio.py          # then open http://localhost:8890
+uv run studio.py          # then open http://localhost:8890
 ```
 
 It runs on your computer. What you see in it is its own copy of the board, not the panel: to change the panel,

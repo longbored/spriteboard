@@ -78,13 +78,19 @@ Keep per-enemy differences on the enemy (`Setting.game` and `why`, or `DIFFERS` 
 Keep clock display policy in `clock.py`, separate from the arrival schedule in `mario/director.py`.
 The panel's size is fixed for a run (`spriteboard/scene.py`: `W`, `H`, `ABOVE`). The board loads the scene set for that size (`mario.json` `levels` for 64×32, else `scenes_by_size`). If that size has no set, it uses the lower rows of a taller one. A scene is never more than 64×64; `panel.on_panel` puts it on a bigger display. Where he can stand is `hero.stand_min`/`stand_max`, from this panel's edges and the stretch he is on, on every size; send him with `step_to`, `aside_spot` or `far_stand`. `step_to` hops a gap to another stretch he can reach. Who can come, and from which side, follows `stage.ground` on this panel. His walk is the 16 px tiles of clear floor (`walk` on the scene; `lo`, `hi` the stretch he is on). A gap is a drop: he walks on the stretch he's on and jumps to another he can reach, hanging 4 px over a no-walk tile. Behavioral checks that should not depend on chosen scenes belong on a synthetic matrix of floors, fixtures, enemies, and sizes.
 
+## Packages
+
+[uv](https://docs.astral.sh/uv/) runs everything: `uv run` installs what `pyproject.toml` lists, at the versions in `uv.lock`.
+`uv add` and `uv remove` change both files: commit them together. The Pi is the exception: its `.venv` is made by hand, with the
+panel's driver in it ([SETUP.md](SETUP.md#setting-up-the-pi)).
+
 ## Running it without a panel
 
 ```bash
-.venv/bin/python main.py --time 11:58                  # in your browser, at http://localhost:8888
-.venv/bin/python main.py --snapshot out.png            # draw one frame and stop
-.venv/bin/python demo.py scenes                        # every scene in turn
-.venv/bin/python demo.py characters                    # every enemy in turn
+uv run main.py --time 11:58                  # in your browser, at http://localhost:8888
+uv run main.py --snapshot out.png            # draw one frame and stop
+uv run demo.py scenes                        # every scene in turn
+uv run demo.py characters                    # every enemy in turn
 ```
 
 `--help` has the rest. `demo.py` works on the panel too: stop the board's service first, and run it with `sudo`.
@@ -93,7 +99,7 @@ The panel's size is fixed for a run (`spriteboard/scene.py`: `W`, `H`, `ABOVE`).
 
 | After changing | Run |
 |---|---|
-| Anything | `.venv/bin/pytest`, `.venv/bin/ruff check .` and `.venv/bin/ruff format .` |
+| Anything | `uv run pytest`, `uv run ruff check .` and `uv run ruff format .` |
 | Floors, fixtures, enemies, panel size | The synthetic matrix in `tests/test_matrix.py`; size cases set `SPRITEBOARD_PANEL` in a child process. `check_scenes.py` and `check_sync.py` still check the loaded scenes |
 | How something moves | `tools/check_scenes.py` (nothing touches him or gets stuck) and `tools/check_sync.py` (the stomps land on the minute), with `--game` for each game it reaches |
 | Code that should play the same | `tools/golden.py record` before, `compare` after |

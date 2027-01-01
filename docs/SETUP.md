@@ -36,7 +36,7 @@ computer without a password.
    `.env` ([SETTINGS.md](SETTINGS.md#the-pi-env)). Then copy everything over. It makes `~/spriteboard` on the Pi:
 
    ```bash
-   .venv/bin/python tools/site_settings.py deploy
+   uv run tools/site_settings.py deploy
    ```
 
 4. **Python.** On the Pi, make a virtualenv with Pillow and the panel's driver,
@@ -86,9 +86,9 @@ computer without a password.
 After a change, **Deploy to Pi** on the Settings page, or:
 
 ```bash
-.venv/bin/python tools/site_settings.py deploy --dry-run      # only say what would be copied
-.venv/bin/python tools/site_settings.py deploy --restart      # copy it, and restart the board
-.venv/bin/python tools/site_settings.py status                # is it running, and its log
+uv run tools/site_settings.py deploy --dry-run      # only say what would be copied
+uv run tools/site_settings.py deploy --restart      # copy it, and restart the board
+uv run tools/site_settings.py status                # is it running, and its log
 ```
 
 It copies the repo with your own files (`sheets.json`, `sprites.json`, `games.json`, `tuning.json`) and the sprite sheets.
