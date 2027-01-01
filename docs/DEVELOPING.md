@@ -81,8 +81,8 @@ The panel's size is fixed for a run (`spriteboard/scene.py`: `W`, `H`, `ABOVE`).
 ## Packages
 
 [uv](https://docs.astral.sh/uv/) runs everything: `uv run` installs what `pyproject.toml` lists, at the versions in `uv.lock`.
-`uv add` and `uv remove` change both files: commit them together. The Pi is the exception: its `.venv` is made by hand, with the
-panel's driver in it ([SETUP.md](SETUP.md#setting-up-the-pi)).
+`uv add` and `uv remove` change both files: commit them together. On the Pi, `uv sync` adds the
+panel's driver, the `pi` group ([SETUP.md](SETUP.md#setting-up-the-pi)).
 
 ## Running it without a panel
 

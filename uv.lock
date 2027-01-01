@@ -324,6 +324,11 @@ wheels = [
 ]
 
 [[package]]
+name = "rgbmatrix"
+version = "0.0.1+20260125"
+source = { git = "https://github.com/hzeller/rpi-rgb-led-matrix?rev=41809e40e912b7f278ad34046f20abf5609b2b07#41809e40e912b7f278ad34046f20abf5609b2b07" }
+
+[[package]]
 name = "rgbmatrixemulator"
 version = "0.20.0"
 source = { registry = "https://pypi.org/simple" }
@@ -379,6 +384,9 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+pi = [
+    { name = "rgbmatrix" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -392,6 +400,7 @@ dev = [
     { name = "pytest", specifier = "==8.4.2" },
     { name = "ruff", specifier = "==0.17.7" },
 ]
+pi = [{ name = "rgbmatrix", git = "https://github.com/hzeller/rpi-rgb-led-matrix?rev=41809e40e912b7f278ad34046f20abf5609b2b07" }]
 
 [[package]]
 name = "tornado"

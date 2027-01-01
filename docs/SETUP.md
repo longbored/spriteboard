@@ -23,10 +23,10 @@ You need [Raspberry Pi OS](https://www.raspberrypi.com/documentation/computers/g
 newer (Bookworm or later), on your network, and an SSH key that lets you in from your
 computer without a password.
 
-1. **Tools.** On the Pi:
+1. **Tools.** On the Pi, these and [uv](https://docs.astral.sh/uv/getting-started/installation/):
 
    ```bash
-   sudo apt install git rsync build-essential python3-dev python3-venv
+   sudo apt install git rsync build-essential python3-dev
    ```
 
 2. **The scenes.** On your computer, [build the scenes](BUILDING.md#running-it). The level maps don't go to the Pi, so it
@@ -39,14 +39,13 @@ computer without a password.
    uv run tools/site_settings.py deploy
    ```
 
-4. **Python.** On the Pi, make a virtualenv with Pillow and the panel's driver,
+4. **Python.** On the Pi, install the packages and the panel's driver,
    [rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix). The driver is built as it installs, which takes
    several minutes:
 
    ```bash
    cd ~/spriteboard
-   python3 -m venv .venv
-   .venv/bin/pip install pillow git+https://github.com/hzeller/rpi-rgb-led-matrix
+   uv sync --locked --no-dev --group pi --python /usr/bin/python3
    cp config.example.json config.json
    ```
 
@@ -83,6 +82,9 @@ computer without a password.
 
 ## Deploying
 
+If `uv.lock` changed, run step 4's `uv sync` on the Pi before restarting the board. On the Pi, start things with
+`.venv/bin/python`, not `uv run`, which would add the development tools and could hold up a start.
+
 After a change, **Deploy to Pi** on the Settings page, or:
 
 ```bash
@@ -117,7 +119,6 @@ You can run the studio there too, and change things from any browser on your net
 
 ```bash
 cd ~/spriteboard
-.venv/bin/pip install numpy          # once: the studio needs it, the board doesn't
 .venv/bin/python studio.py --host 0.0.0.0
 ```
 
