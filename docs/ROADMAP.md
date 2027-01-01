@@ -32,6 +32,12 @@ the hops, bounces and fliers use the height ([BEHAVIOR.md](BEHAVIOR.md#bigger-di
 - **Power-ups:** mushrooms, flowers and feathers, with him growing and shrinking.
   That would let him stomp the flashing-caped Super Koopa and take its feather.
 
+## Short panels
+
+- **One rule for height:** hops and pops share one (`fit_height` in `spriteboard/mario/common.py`). Some flight paths set
+  limits of their own (`planners.py`), and boomerangs have none. Bring them under it one at a time, looking at each on a
+  32-row panel: it should still feel like the game's.
+
 ## Limits we live with
 
 Known, and not planned to change:
@@ -42,6 +48,8 @@ Known, and not planned to change:
   Koopa, Rex or Dry Bones, and a green Paratroopa is mostly out of view as it
   bounces over him: the panel's 25 rows above the ground can't fit more. A
   Ptooie's ball is above the panel too.
+- **A Hammer Bro's lob** goes off the top of a 32-row panel and comes down behind Mario. Flattened to stay in view, it lost
+  what makes it a lob: that he can walk in under it.
 - **Cheep-Cheeps** bob 1 px each way, not the game's 4 (more would take them off
   the top). SMB3's green one turns back 48 px either side of where it started;
   here it swims straight across, as the panel's too narrow for that.
