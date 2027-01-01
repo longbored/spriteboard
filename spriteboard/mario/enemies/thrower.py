@@ -37,6 +37,7 @@ class Thrower(Enemy):
     LONG = True
     PLANS = ("stomp", "leave")  # done, it waits to be stomped, or walks off
     ON_FOOT = True
+    come_under = False  # what it throws goes over him close to it: he comes in
     SETTINGS = (
         Setting(
             "keep_away", SAFE_GAP, "px", "the hero keeps at least this far from it", game=PANEL

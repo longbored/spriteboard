@@ -814,6 +814,9 @@ class Responses:
             ):
                 h.state, h.dir = "hunt", away
                 h.walk(dt, walk)
+            elif self._comes_under(enemy, away, threats):
+                h.state, h.dir = "hunt", -away
+                h.walk(dt, walk)
             else:
                 h.state = "watch"
                 h.face(-away, skid=False)
@@ -839,6 +842,21 @@ class Responses:
                 ("tune", "JUMP_GRAVITY"),
             )
         return None
+
+    def _comes_under(self, enemy, away, threats):
+        """Whether he walks in at a Hammer Bro, to where its hammers go over his head."""
+        h = self.hero
+        if not getattr(enemy, "come_under", False):
+            return False
+        # once coming in, right up to it, rather than a step at a time
+        more = 3 if h.state == "hunt" and h.dir == -away else 9
+        gap = edge_gap(h.x, enemy.x, enemy.frame.w) - enemy.keep_away
+        to = h.x - away * (gap - 2)
+        if gap <= more or not h.stand_min < to < h.stand_max:
+            return False
+        speed, stand = h.tune.WALK_SPEED, art_height(h.look.stand)
+        way = lambda t: (h.x - away * min(speed * t, gap - 2), 0.0, stand)  # noqa: E731
+        return first_hit(way, threats) == math.inf
 
     def meet_lunge(self, dt, fish):
         """A Boss Bass, swimming after him under the water and leaping out at him: he watches for

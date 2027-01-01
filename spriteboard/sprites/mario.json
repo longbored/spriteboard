@@ -97,7 +97,10 @@
             "pieces": [
                 [380, 0, 48],
                 [1284, 0, 48, 361]
-            ]
+            ],
+            "enemies": {
+                "smb1_hammer_bro": 1.5
+            }
         },
         {
             "name": "SMB1 3-3",
@@ -370,7 +373,10 @@
             "top": 423,
             "pieces": [
                 [640, 0, 48]
-            ]
+            ],
+            "enemies": {
+                "smb1_hammer_bro": 1.5
+            }
         },
         {
             "name": "SMW Yoshi's Island 1",
@@ -4018,6 +4024,45 @@
                 ]
             }
         },
+        "smb1_hammer_bro": {
+            "_comment": "Hammer Bro: as SMB3's, but holds his hammer up over his head (smbdis ProcHammerBro, SpawnHammerObj, ProcHammerObj). Only the overworld colors: that's where he lives",
+            "sheet": "smb1/enemies/enemies-bosses",
+            "transparent": [
+                [146, 144, 255],
+                [0, 41, 140]
+            ],
+            "size": [16, 24],
+            "faces": "left",
+            "behavior": "hammer_bro",
+            "frames": {
+                "walk": [
+                    [0, 182],
+                    [18, 182]
+                ],
+                "throw": [
+                    [36, 182],
+                    [54, 182]
+                ],
+                "hammer": [
+                    [4, 78, 8, 16],
+                    [18, 82, 16, 8],
+                    [40, 78, 8, 16],
+                    [54, 82, 16, 8]
+                ]
+            },
+            "pace_speed": 3.5,
+            "throw_every": 33,
+            "hop": 19,
+            "across": 0.9,
+            "hand": 14,
+            "_why": {
+                "pace_speed": "the game's 4/16 px a frame, slowed",
+                "throw_every": "the game's 48 frames from one throw to the next, less the 15 it holds the hammer",
+                "hop": "the game's low hop (3 px a frame up); its high one, 75 px, is for getting up to a row of blocks",
+                "across": "the game's 16/16 px a frame, against SMB3's 18/16",
+                "hand": "the game's: the hammer's 6 px in from the front of its 16 px"
+            }
+        },
         "smb1_koopa_red": {
             "_comment": "red Koopa Troopa: as the green one (in the game it turns round at a ledge rather than walking off; here the ground is flat); one palette everywhere",
             "family": "koopa",
@@ -6040,7 +6085,8 @@
                 "enemies": {
                     "smb1_goomba": 3,
                     "smb1_koopa": 1,
-                    "smb1_beetle": 0.5
+                    "smb1_beetle": 0.5,
+                    "smb1_hammer_bro": 1
                 },
                 "top": 152,
                 "pieces": [
@@ -6118,7 +6164,8 @@
                 "enemies": {
                     "smb1_goomba": 3,
                     "smb1_koopa": 1,
-                    "smb1_beetle": 0.5
+                    "smb1_beetle": 0.5,
+                    "smb1_hammer_bro": 1
                 },
                 "top": 391,
                 "pieces": [

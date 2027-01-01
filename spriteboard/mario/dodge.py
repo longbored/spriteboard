@@ -115,7 +115,7 @@ def simulate(x, y, vx, vy, gravity, frames_, cap=None, floor=None, bounce=None, 
 
 def to_panel(points, x0, lift0, across=ACROSS):
     """A path from `simulate` as the panel's, across scaled by `across` (1 for what goes the
-    game's distances: a hammer, a boomerang)."""
+    game's distances: a boomerang)."""
     gx, gy = points[0]
     return [(x0 + (x - gx) * across, lift0 + (y - gy)) for x, y in points]
 

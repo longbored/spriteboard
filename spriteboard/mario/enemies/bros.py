@@ -350,20 +350,45 @@ class HammerBro(Bro):
 
     BEHAVIORS = ("hammer_bro",)
     FRAMES = (Frames("hammer", "its hammer, in its hand and thrown", many=True),)
-    DIFFERS = (
-        "Its hammers go the game's distance across, not a third of it as everything else here "
-        "does (so there's room under one close to him).",
+    SETTINGS = (
+        *(s for s in Bro.SETTINGS if s.key != "keep_away"),
+        Setting(
+            "keep_away",
+            10,
+            "px",
+            "the hero keeps at least this far from it, and comes in to about this far: its hammers "
+            "go over his head there",
+            game=PANEL,
+        ),
+        Setting(
+            "across",
+            0.75,
+            "",
+            "how far its hammers go, of SMB3's distance: as far as still comes down on the panel",
+            game=1,
+        ),
+        Setting("hand", 6, "px", "how far back from its front edge the hammer it holds reaches"),
     )
+    DIFFERS = (
+        "Its hammers go most of the game's distance across, not a third of it as everything else "
+        "here does (so there's room under one close to him).",
+    )
+
+    @property
+    def come_under(self):
+        return self.state == "pace"
 
     def _missile(self):
         d, w = self.dir, self.frame.w
-        return hammer(self.x + (w - 8 if d > 0 else -8), self.lift + self.height - 6, d)
+        x = self.x + (w - 8 if d > 0 else -8) - d * (self.setting("hand") - 6)
+        return hammer(x, self.lift + self.height - 6, d, self.setting("across"))
 
     def _draw_front(self, img):
         if self.holding > 0 and "hammer" in self.frames:
             f = self.frames["hammer"][0]
             im = f.get(self.dir > 0)
-            x = self.x + (self.frame.w - 6 if self.dir > 0 else -f.w + 6)
+            hand = self.setting("hand")
+            x = self.x + (self.frame.w - hand if self.dir > 0 else hand - f.w)
             img.paste(im, (round(x), round(self.top_y - f.h + 6)), im)
 
 
@@ -425,12 +450,12 @@ class FireBro(Bro):
         return fireball(self.x + (w - 4 if d > 0 else -4), self.lift + 12, d)
 
 
-def hammer(x, lift, d):
+def hammer(x, lift, d, across):
     """A Hammer Bro's hammer (SMB3): up at 3 px a frame, pulled down 2/16 a frame, across
-    at 18/16. It goes the game's distance across, not a third of it, so it comes down
-    50-odd px out, well over the head of anyone close to him."""
+    at 18/16, `across` of that here (not a third, as everything else), so it comes down 40 to
+    50 px out, well over the head of anyone close to him."""
     pts = simulate(0, 0, 0x12 * d, 0x30, 2, 140, cap=0x6E)
-    return Missile(to_panel(pts, x, lift, 1), 12, 12, "hammer", frames(4), flip=d > 0)
+    return Missile(to_panel(pts, x, lift, across), 12, 12, "hammer", frames(4), flip=d > 0)
 
 
 def boomerang(x, lift, d):
