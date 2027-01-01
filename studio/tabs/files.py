@@ -9,14 +9,11 @@ import json
 import re
 from pathlib import Path
 
+from spriteboard.config import replace_text
 from spriteboard.mario.levels import EXAMPLE, LOCAL
-from spriteboard.mario.scene_sets import size_key
-from spriteboard.panel import LEAST_H, LEAST_W
-from spriteboard.scene import H, W
+from spriteboard.sheets import SPRITES_DIR
 
-ROOT = Path(__file__).resolve().parents[2]
-SPRITES = ROOT / "spriteboard" / "sprites"
-THEME = SPRITES / "mario.json"
+THEME = SPRITES_DIR / "mario.json"
 
 
 def target(to):
@@ -109,23 +106,13 @@ def _items(t, start):
         i = end
 
 
-def _level_arrays(text, size=None):
-    """The "[" of each scene set: this panel's if size is (W, H), else every stored set.
-    64×32 is "levels"; another size is scenes_by_size["WxH"]."""
-    obj = text.index("{")
-    members = _members(text, obj)[0]
-    arrays = []
-    want = size_key(*size) if size else None
-    if want in (None, size_key(LEAST_W, LEAST_H)):
-        found = next((m for m in members if m[0] == "levels"), None)
-        if found:
-            arrays.append(found[1])
-    if want != size_key(LEAST_W, LEAST_H):
-        found = next((m for m in members if m[0] == "scenes_by_size"), None)
-        if found is not None:
-            for key, start, _end in _members(text, found[1])[0]:
-                if want is None or key == want:
-                    arrays.append(start)
+def _level_arrays(text):
+    """The "[" of each stored scene set: 64×32's is "levels", another size's
+    scenes_by_size["WxH"]."""
+    top = {key: start for key, start, _end in _members(text, text.index("{"))[0]}
+    arrays = [top["levels"]] if "levels" in top else []
+    if "scenes_by_size" in top:
+        arrays += [start for _key, start, _end in _members(text, top["scenes_by_size"])[0]]
     return arrays
 
 
@@ -133,16 +120,6 @@ def _sheet_in(text, array, sheet):
     for start, end in _items(text, array):
         if text[start] == "{" and json.loads(text[start:end]).get("sheet") == sheet:
             return start
-    return None
-
-
-def level_object(text, sheet):
-    """The index of the "{" of the first entry of this panel's scene set whose "sheet" is this one,
-    or None. 64×32 is "levels"; another size is scenes_by_size["WxH"]."""
-    for array in _level_arrays(text, (W, H)):
-        found = _sheet_in(text, array, sheet)
-        if found is not None:
-            return found
     return None
 
 
@@ -213,6 +190,4 @@ def dump(theme):
 
 def write(path, text):
     json.loads(text)  # never write a file that won't load
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text)
-    tmp.replace(path)
+    replace_text(path, text)

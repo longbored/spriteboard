@@ -2,7 +2,7 @@
 // (.env), and deploying to the Pi or restarting the service, depending on where the
 // studio runs. The server says whether this browser may change anything, and why.
 (function () {
-  const $ = (id) => document.getElementById(id);
+  const { $, post } = window.studioUtil;
   const MODES = { dev: "on your computer", pi: "on the Pi" };
   const LABELS = { SPRITEBOARD_MODE: "Mode", PI_HOST: "Pi host", PI_USER: "Pi user", PI_PATH: "Folder on the Pi",
                    PI_SSH_HOST_KEY_ALIAS: "Host key alias", SERVICE_NAME: "Service", DEPLOY_EXCLUDE: "Also leave out",
@@ -20,13 +20,7 @@
   const chip = (id, text, kind) => { const c = $(id); c.textContent = text; c.className = "st-chip" + (kind ? " " + kind : ""); c.title = text; };
 
   async function api(path, body) {
-    const opts = body === undefined ? {} : {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Studio-Request": "1",
-                 "X-Studio-Token": sessionStorage.getItem("studioToken") || "" },
-      body: JSON.stringify(body),
-    };
-    const r = await fetch(path, opts);
+    const r = await (body === undefined ? fetch(path) : post(path, body));
     const out = await r.json().catch(() => ({ ok: false, error: `the studio answered ${r.status}` }));
     if (!r.ok && out.ok === undefined) out.ok = false;
     if (r.status === 404 && !out.error) out.error = "this studio is older than the page: restart it";

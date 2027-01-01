@@ -9,8 +9,7 @@
 //
 // The Moves tab keeps the "gm-" prefix and /api/games (tuning); this one is "ga-" and /api/catalog.
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const { $, esc, postJson } = window.studioUtil;
   const SECTIONS = [["details", "Details"], ["worlds", "Worlds & levels"], ["groups", "Groups"], ["enemies", "Enemies & heroes"], ["images", "Images"]];
   const EDITED = ["details", "worlds", "groups"];       // the sections that are saved
 
@@ -22,7 +21,6 @@
   let status = { text: "", kind: "" };
   let images = null, shown = null, info = null;       // the image browser, the image picked and what it's for
   const saveTo = () => localStorage.getItem("levelsSaveTo") || "mine";
-  const clone = (o) => JSON.parse(JSON.stringify(o));
   const dirty = () => !!D && JSON.stringify(D) !== saved;
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
@@ -305,11 +303,6 @@
       <div id="ga-assoc" class="status"></div>`;
   }
 
-  async function post(url, body) {
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    return r.json();
-  }
-
   async function refreshAfter(msg, kind = "ok") {
     const was = D, wasSaved = saved;
     const r = await (await fetch("api/catalog?game=" + encodeURIComponent(GAME))).json();
@@ -323,7 +316,7 @@
   }
 
   async function associate(body, what) {
-    const out = await post("api/images/associate", { path: shown, to: saveTo(), ...body });
+    const out = await postJson("api/images/associate", { path: shown, to: saveTo(), ...body });
     if (!out.ok) { $("ga-assoc").textContent = out.error; $("ga-assoc").className = "status err"; return; }
     await refreshAfter(`${what} ${out.sheet || body.sheet}.`);
   }
@@ -377,7 +370,7 @@
     if (t.dataset.open) { e.preventDefault(); return window.studioSprites ? window.studioSprites.open(t.dataset.open) : (location.hash = "#sprites"); }
     if (t.dataset.sheet) return window.studioSheets.open(t.dataset.sheet);
     if (t.dataset.off) {
-      return post("api/images/unassociate", { sheet: t.dataset.off }).then((out) =>
+      return postJson("api/images/unassociate", { sheet: t.dataset.off }).then((out) =>
         out.ok ? refreshAfter(`${t.dataset.off} has no image now.`) : ($("ga-assoc").textContent = out.error));
     }
     if (t.id === "ga-use") {
@@ -402,7 +395,7 @@
   $("ga-revert").onclick = () => { if (confirm("Throw away what you changed here?")) { status = { text: "", kind: "" }; load(); } };
   $("ga-save").onclick = async () => {
     say("Saving…", "");
-    const out = await post("api/catalog/save", { game: GAME, to: saveTo(), ...D });
+    const out = await postJson("api/catalog/save", { game: GAME, to: saveTo(), ...D });
     if (!out.ok) return say(out.error);
     status = { text: `Saved to ${saveTo() === "mine" ? "games.json" : "games.example.json"}. The board has it now.${out.note ? " " + out.note : ""}`, kind: "ok" };
     await load();

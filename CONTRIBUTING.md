@@ -19,9 +19,9 @@ Leave out your `.env`, which can have your studio's token in it.
 [Working on the code](docs/DEVELOPING.md) says where things are. Before you open a pull request:
 
 ```bash
-.venv/bin/ruff format .
-.venv/bin/ruff check .
-.venv/bin/pytest
+uv run ruff format .
+uv run ruff check .
+uv run pytest
 ```
 
 These need no sprite sheets, and GitHub runs them too. If you change how something moves, say where the number came from:

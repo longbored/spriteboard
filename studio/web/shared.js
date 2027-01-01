@@ -9,7 +9,7 @@
   const KEY = "studioGame", GAMES = ["SMB1", "SMB3", "SMW"];
 
   function game(fallback = "SMB3") {
-    const g = localStorage.getItem(KEY) || localStorage.getItem("pickerGame") || localStorage.getItem("sheetsGame");
+    const g = localStorage.getItem(KEY) || localStorage.getItem("pickerGame");
     return GAMES.includes(g) ? g : fallback;
   }
 
@@ -62,5 +62,5 @@
   }
   drawWordmarks();
 
-  window.studioShared = { game, setGame, GAMES, wordmark, drawWordmarks };
+  window.studioShared = { game, setGame, GAMES };
 })();

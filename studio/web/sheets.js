@@ -17,10 +17,8 @@
 // over their map: edited here, saved to games.json or games.example.json). A moving part is shown over
 // its map at an offset set with a slider; a map that has one can draw it at its start (the Moving part box).
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const { $, esc, clone, sheetUrl, postJson } = window.studioUtil;
   const fileUrl = (path) => window.studioImages.fileUrl(path);
-  const sheetUrl = (id) => "sheets/" + id.split("/").map(encodeURIComponent).join("/");
 
   let S = null;                  // /api/sheets
   let GAME = window.studioShared.game("SMW");       // (the studio's one choice, kept from page to page)
@@ -131,8 +129,10 @@
     D = await (await fetch("api/sheets/detail?id=" + encodeURIComponent(id))).json();
     const s = S.sheets.find((x) => x.id === id);
     if (s && s.level && imagesOf(s.level).length > 1) openLevel = s.level;
-    M = s && moving(s) ? motionDraft(s) : null;
-    mvOff = M && M.start || 0;
+    if (!keepShown || !motionTouched()) {
+      M = s && moving(s) ? motionDraft(s) : null;
+      mvOff = M && M.start || 0;
+    }
     if (!keepShown || !shown) shown = s && s.here ? { src: sheetUrl(id), label: s.file, file: null } : null;
     if (isStage(id) && s && s.here && !moving(s)) { if (!areas.active || !keepShown) await areas.open(id); } else areas.close();
     $("sh-canvas").hidden = false;
@@ -143,7 +143,7 @@
 
   // a level that has no image: say so, and where to give it one
   function pickNone(lid) {
-    sel = null; D = null; shown = null; img = null; noImage = lid;
+    sel = null; D = null; M = null; shown = null; img = null; noImage = lid;
     areas.close();
     const lv = levelOf(lid);
     $("sh-title").textContent = lv ? lv.name : "Pick a sheet";
@@ -224,13 +224,13 @@
   const MOTION_KEYS = ["of", "kind", "layer", "axis", "range", "start", "path", "drift", "about"];
   const ordered = (m) => Object.fromEntries(MOTION_KEYS.filter((k) => m[k] !== undefined).map((k) => [k, m[k]]));
   function motionDraft(s) {
-    if (s.motion) return JSON.parse(JSON.stringify(s.motion));
+    if (s.motion) return clone(s.motion);
     const mine = S.sheets.find((x) => x.game === s.game && x.kind === "stages" && !moving(x) && x.level === s.level);
     return { of: mine ? mine.id : "", kind: "slide", layer: "behind", axis: "y", range: [0, 0], start: 0, about: "" };
   }
   // the draft as it would be saved (a still has no axis, range or start)
-  function motionOut() {
-    const m = { ...M };
+  function motionOut(draft = M) {
+    const m = { ...draft };
     if (m.kind === "still") { delete m.axis; delete m.range; delete m.start; delete m.path; }
     if (!m.path || !m.path.length) delete m.path;
     if (m.layer !== "front" || !Number.isFinite(m.drift) || m.drift === 0) delete m.drift;      // (only a front part's texture drifts)
@@ -238,6 +238,8 @@
     return ordered(m);
   }
   const motionDirty = () => { const s = sheetOf(sel); return !!M && JSON.stringify(motionOut()) !== JSON.stringify(ordered(s.motion || {})); };
+  // edited since it was picked (a part with no motion saved yet starts dirty)
+  const motionTouched = () => !!M && JSON.stringify(motionOut()) !== JSON.stringify(motionOut(motionDraft(sheetOf(sel))));
   function motionError() {
     if (!M.of) return "Pick the map it moves over.";
     if (M.drift !== undefined && !Number.isFinite(M.drift)) return "The drift is a number of px a game frame.";
@@ -324,10 +326,9 @@
   async function motionSave() {
     const to = $("mv-to").value;
     localStorage.setItem("levelsSaveTo", to);
-    const out = await (await fetch("api/sheets/motion/save", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sheet: sel, motion: motionOut(), to }) })).json();
+    const out = await postJson("api/sheets/motion/save", { sheet: sel, motion: motionOut(), to });
     note = out.ok ? `Saved its motion to ${to === "mine" ? "games.json" : "games.example.json"}.${out.rebuild ? " Build scenes (Scenes tab) to put it in the built scenes." : ""}${out.note ? " " + out.note : ""}` : out.error;
-    if (out.ok) await load(); else renderForm();
+    if (out.ok) { M = null; await load(); } else renderForm();
   }
 
   async function drawShown() {
@@ -375,10 +376,7 @@
   window.sheetsRedraw = paint;
 
   async function choose(file) {
-    const r = await fetch(file ? "api/sheets/choose" : "api/images/unassociate", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(file ? { id: sel, file } : { sheet: sel }),
-    });
-    const out = await r.json();
+    const out = await (file ? postJson("api/sheets/choose", { id: sel, file }) : postJson("api/images/unassociate", { sheet: sel }));
     note = out.ok ? (file ? `Saved: ${sel} is ${file}.` : `${sel} has no image now.`) : out.error;
     shown = null;
     await load();
@@ -405,7 +403,8 @@
   $("sh-missing").onchange = renderList;
   $("sh-bg").checked = localStorage.getItem("sheetsBackground") !== "0";
   $("sh-bg").onchange = () => { localStorage.setItem("sheetsBackground", $("sh-bg").checked ? "1" : "0"); paint(); };
-  const leaving = (id) => !(areas.dirty && id !== sel) || confirm("Leave without saving this map's changes (its areas, name, background or marks)?");
+  const leaving = (id) => id === sel || !(areas.dirty || motionTouched()) || confirm("Leave without saving this image's changes (its areas, name, background, marks or motion)?");
+  window.addEventListener("beforeunload", (e) => { if (motionTouched()) { e.preventDefault(); e.returnValue = ""; } });
   $("sh-items").onclick = (e) => {
     const it = e.target.closest(".sh-item");
     if (!it || !leaving(it.dataset.id)) return;
@@ -444,7 +443,7 @@
     if (e.target.id === "mv-save") return motionSave();
     if (e.target.id === "mv-revert") { M = motionDraft(sheetOf(sel)); mvOff = M.start || 0; await loadView(); renderForm(); return paint(); }
     if (e.target.id === "mv-tostart") { mvOff = M.start || 0; renderForm(); return paint(); }
-    if (e.target.id === "mv-goto") { e.preventDefault(); const to = M.of; note = ""; return pick(to); }
+    if (e.target.id === "mv-goto") { e.preventDefault(); const to = M.of; if (leaving(to)) { note = ""; pick(to); } return; }
     if (e.target.id === "sh-choose") {
       const s = S.sheets.find((x) => x.id === sel);
       return window.studioImages.modal({ game: s ? s.game : GAME, title: `An image for ${sel}`, onPick: tryFile });
@@ -452,8 +451,7 @@
     if (e.target.id === "sh-name-save") {
       const to = $("sh-name-to").value;
       localStorage.setItem("levelsSaveTo", to);
-      const out = await (await fetch("api/sheets/name/save", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sheet: sel, name: $("sh-name").value, to }) })).json();
+      const out = await postJson("api/sheets/name/save", { sheet: sel, name: $("sh-name").value, to });
       note = out.ok ? `Saved the name to ${to === "mine" ? "games.json" : "games.example.json"}.` : out.error;
       return load();
     }
@@ -472,13 +470,13 @@
     async open(id) {
       if (!S) await load();
       const s = S.sheets.find((x) => x.id === id);
-      if (!s) return;
+      if (!s || !leaving(id)) return;
       GAME = s.game;
       window.studioShared.setGame(GAME);
       renderGames(); renderHave();
       note = "";
       location.hash = "#sheets";
-      await pick(id);
+      await pick(id, id === sel);
     },
   };
 

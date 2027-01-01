@@ -5,13 +5,13 @@ gets an error it can show, and the Live tab's controls and tour work (on a board
 import base64
 import json
 import random
+import socket
 import threading
 import time
 import urllib.error
 import urllib.request
 
 import pytest
-import site_settings
 from blank import blank_theme
 
 from spriteboard.mario import scene as scenes
@@ -20,6 +20,7 @@ from spriteboard.sheets import sheet_map
 from studio import server as studio
 from studio.board import FPS
 from studio.settings_page import SettingsPage
+from tools import site_settings
 
 
 class Client:
@@ -98,7 +99,16 @@ def live(serve, monkeypatch):
 
 # --- without sheets ---
 
-PAGES = ("/", "/live.js", "/base.css", "/scenes/", "/scenes/base.css", "/scenes/scene-list.js")
+PAGES = (
+    "/",
+    "/live.js",
+    "/base.css",
+    "/scenes/",
+    "/scenes/base.css",
+    "/scenes/scene-list.js",
+    "/scenes/util.js",
+    "/scenes/smw-background.js",
+)
 READS = (
     "/api/state",
     "/api/tour",
@@ -107,7 +117,6 @@ READS = (
     "/api/sheets",
     "/api/sheets/detail?id=smb1/characters/mario-luigi",
     "/api/sheets/areas?id=smb3/stages/1-1",
-    "/api/levels?game=SMB3",
     "/api/catalog?game=SMW",
     "/api/images?game=SMB1",
     "/api/games",
@@ -535,3 +544,12 @@ def test_his_reasoning_is_shown_on_a_tour_that_asks(live):
     assert said and all(isinstance(note, str) for note in said)
     live.do("tour_stop")
     assert live.play(1)["notes"] == []
+
+
+def test_half_a_request_doesnt_hold_up_the_board(bare):
+    host, port = bare.url.removeprefix("http://").split(":")
+    with socket.create_connection((host, int(port))) as s:
+        head = f"POST /api/control HTTP/1.0\r\nHost: {host}:{port}\r\nContent-Length: 50\r\n"
+        s.sendall((head + "".join(f"{k}: {v}\r\n" for k, v in OURS.items()) + "\r\n{").encode())
+        time.sleep(0.2)
+        assert bare.ask("/api/state")[0] == 200

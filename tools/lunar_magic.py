@@ -4,8 +4,8 @@ SMW stage sheets, which level it is, which background the game really draws
 behind it and the level's sky color. Writes tools/smw_levels.json, which
 smw.py uses for each stage's first-guess background and sky.
 
-    .venv/bin/python tools/lunar_magic.py "/path/to/SMW Lunar Magic Data/Exported"
-    .venv/bin/python tools/lunar_magic.py --levels "/path/to/SMW Lunar Magic Data/Levels"
+    uv run tools/lunar_magic.py "/path/to/SMW Lunar Magic Data/Exported"
+    uv run tools/lunar_magic.py --levels "/path/to/SMW Lunar Magic Data/Levels"
 
 The second adds each stage's enemies, where the game places them, from Lunar
 Magic's saved levels ("a 105.mwl"...): "enemies_at" [[x, y, sprite number], ...]
@@ -29,14 +29,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import smw
-import stages
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from spriteboard.sheets import open_sheet
+from tools import smw, stages
 
-ROOT = Path(__file__).resolve().parent.parent
-SPRITES = ROOT / "spriteboard" / "sprites"
 OUT = Path(__file__).with_name("smw_levels.json")
 SURE = 0.9  # below this the background match is a guess: leave it out
 STEP = 3  # compare every 3rd pixel each way: plenty, and 9x quicker

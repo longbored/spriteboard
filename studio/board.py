@@ -4,15 +4,16 @@ import base64
 import threading
 from datetime import datetime
 
-from main import load_config
-from spriteboard.catalog import Catalog
+from spriteboard.catalog import GAMES, Catalog
 from spriteboard.clock import advance, clock_options, local_zone
+from spriteboard.config import load_config
 from spriteboard.mario import THEME_FILE, MarioScene
 from spriteboard.mario.games import TUNING_LOCAL
 from spriteboard.mario.levels import EXAMPLE as LEVELS_EXAMPLE
 from spriteboard.mario.levels import LOCAL as LEVELS_LOCAL
 from spriteboard.mario.theme import NotEnough
 from spriteboard.sheets import (
+    BUILT,
     MAP_EXAMPLE,
     MAP_LOCAL,
     SPRITES_LOCAL,
@@ -29,7 +30,6 @@ from studio.tour import Tour
 
 FPS = 20
 STEP = 1 / FPS  # a fixed step of game time per frame, the panel's
-GAMES = listing.GAMES
 TOUR_HALTS = (
     "goto",
     "next_scene",
@@ -39,12 +39,6 @@ TOUR_HALTS = (
     "leave",
     "auto",
 )  # by hand: stop a tour
-BUILT = (
-    "smw/built/scenes",
-    "smw/built/scene-tiles",
-    "smw/built/scene-water",
-    "smb3/built/scene-tiles",
-)
 
 
 def files_stamp():
@@ -79,9 +73,9 @@ class Board:
         self._build()
 
     def _cast(self, default):
+        """The config's cast, else `default`: those whose sheets are here."""
         looks = load_cast()
-        names = cast_names(self.cfg.get("cast") or [n for n in default if n in looks])
-        return [looks[n] for n in names if n in looks]
+        return [looks[n] for n in cast_names(self.cfg.get("cast") or default) if n in looks]
 
     def _scene(self, **more):
         return MarioScene(
@@ -123,12 +117,8 @@ class Board:
         when the theme's files change."""
         if self.replay_scene is None or self.replay_stamp != files_stamp():
             self.replay_stamp = files_stamp()
-            self.replay_scene = self._scene(cast=self._cast_named(["smb1_mario"]))
+            self.replay_scene = self._scene(cast=self._cast(["smb1_mario"]))
         return sprites.replay(self.replay_scene, req)
-
-    def _cast_named(self, default):
-        looks = load_cast()
-        return [looks[n] for n in cast_names(self.cfg.get("cast") or default) if n in looks]
 
     # --- frames ---------------------------------------------------------------------
 

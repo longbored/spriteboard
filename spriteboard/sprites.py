@@ -21,10 +21,6 @@ class Sprite:
         self.w, self.h = self.image.size
         self._flipped = None
 
-    @classmethod
-    def from_image(cls, image):
-        return cls(image)
-
     def get(self, flip=False):
         if not flip:
             return self.image

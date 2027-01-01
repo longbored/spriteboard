@@ -13,12 +13,12 @@ from pathlib import Path
 
 from PIL import Image
 
+from .config import CONFIG, ROOT, replace_text
 from .sprites import Sprite, keyed_pixels
 
 SPRITES_DIR = Path(__file__).resolve().parent / "sprites"
 MANIFEST = SPRITES_DIR / "characters.json"
 
-ROOT = SPRITES_DIR.parent.parent
 # The JSON calls each sheet by an ID ("smw/characters/mario"); only these maps name files.
 # sheets.json (yours) is read over sheets.example.json; paths are relative to sprites_dir.
 MAP_EXAMPLE = ROOT / "sheets.example.json"
@@ -62,7 +62,7 @@ def use_sheets(sprites_dir=None, local=MAP_LOCAL, sprites=SPRITES_LOCAL):
     )
 
 
-def use_config(path=ROOT / "config.json"):
+def use_config(path=CONFIG):
     """use_sheets() with the folder a config names, for a tool run by itself (one the studio
     started has the studio's already)."""
     if VAR not in os.environ:
@@ -177,7 +177,7 @@ def set_sheet(sheet, name):
     ):
         del data["sheets"][sheet]
     data["sheets"] = dict(sorted(data["sheets"].items()))
-    local.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+    replace_text(local, json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     _where["map"] = None
 
 
@@ -280,13 +280,14 @@ def set_sprite(name, entry):
     data["sprites"] = dict(sorted(sprites.items()))
     # number lists on one line, as in mario.json
     text = json.dumps(data, indent=1, ensure_ascii=False)
-    f.write_text(
+    replace_text(
+        f,
         re.sub(
             r"\[\s*([-0-9.,\s]+?)\s*\]",
             lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + "]",
             text,
         )
-        + "\n"
+        + "\n",
     )
 
 
@@ -328,12 +329,9 @@ class Look:
     climb: dict = field(default_factory=dict)  # {side: [hand over hand, ...]}
     climb_punch: dict = field(default_factory=dict)  # {side: Sprite}
     climb_turn: list = field(default_factory=list)  # round with a net door, from away to towards
-    walk_frame_time: float = 0.15
-    speed: float = 6.0
-    umbrella: bool = False
 
 
-def _cut(sheet, origin, size, key):
+def cut_frame(sheet, origin, size, key):
     """A frame at origin [x, y] (frame size from `size`) or [x, y, w, h]; key: see-through
     color(s)."""
     x, y, w, h = origin if len(origin) == 4 else (*origin, *size)
@@ -341,7 +339,7 @@ def _cut(sheet, origin, size, key):
     if key:  # one color or a list
         keys = {tuple(k) for k in key} if isinstance(key[0], (list, tuple)) else {tuple(key)}
         img.putdata(keyed_pixels(img, keys))
-    return Sprite.from_image(img)
+    return Sprite(img)
 
 
 # Old names, so an old config's "cast" (or --cast) still finds them.
@@ -363,7 +361,7 @@ def load_cast(manifest=MANIFEST):
     """{name: Look} for every character in the manifest whose sheet is here."""
     if not manifest.exists():
         return {}
-    from .catalog import Catalog  # it builds on this module's Look and _cut
+    from .catalog import Catalog  # it builds on this module's Look and cut_frame
 
     cat = Catalog(manifest.parent)
     return {name: cat.look(name) for name in cat.names(kind="character") if cat.available(name)}

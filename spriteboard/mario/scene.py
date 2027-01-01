@@ -57,6 +57,7 @@ class MarioScene(Scene):
         self.shown = None  # the time on the clock (it turns over on a stomp)
         self.float_t = 0.0
         self.float_rise = "under"
+        self.hero = None
         self._start_stage()
 
     @property
@@ -92,7 +93,7 @@ class MarioScene(Scene):
             self.theme.cast_weights[i] if i < len(self.theme.cast_weights) else 1
             for i in range(len(looks))
         ]
-        star = getattr(getattr(self, "hero", None), "star", 0.0)
+        star = self.hero.star if self.hero else 0.0
         stretches = stretches_of(list(stage.walk)) if stage.walk else [(stage.lo, stage.hi)]
         # a gap in the floor is a drop: he comes on to one stretch, and can jump to another
         stage.lo, stage.hi = stretches[0] if self.heading > 0 else stretches[-1]
@@ -255,19 +256,7 @@ class MarioScene(Scene):
         self.shown = displayed_time(now, self.shown, self.clock_max_delay) if self.auto else now
         return advance(now, self.to_change)
 
-    def _update_cast(self, dt, now):
-        cast_mod.update(self, dt, now)
-
-    def _bring_one_in(self, dt, now, change, syncing, leaving):
-        cast_mod.bring_one_in(self, dt, now, change, syncing, leaving)
-
-    def _act_on(self, event, now):
-        cast_mod.act_on(self, event, now)
-
-    def _let_walk_off(self):
-        cast_mod.let_walk_off(self)
-
     def render(self, now, dt):
         self.t += dt
-        self._update_cast(dt, now)
+        cast_mod.update(self, dt, now)
         return paint.draw(self, now)

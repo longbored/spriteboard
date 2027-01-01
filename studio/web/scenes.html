@@ -190,6 +190,8 @@
 <script src="panel.js"></script>
 <script>window.PANEL ||= { w: 64, h: 32, display: [64, 32], scale: 1 };</script>
 <script src="../requests.js"></script>
+<script src="../util.js"></script>
+<script src="../smw-background.js"></script>
 <script src="../scene-list.js"></script>
 <script src="../marks.js"></script>
 <script>
@@ -212,7 +214,7 @@ let marksData = { exits: [], nets: [], net_doors: [], lines: [] };   // the map'
 let donuts = [];                   // SMB3: [[x0, x1, y]] where the last build found donut lifts (read only)
 let partSurface = 0;               // ...and the first row of its image with any water, where its surface is at rest
 
-const $ = id => document.getElementById(id);
+const { $ } = window.studioUtil, BG = window.studioBackground;
 const TILE = 16;
 const snapTile = v => Math.max(0, Math.min(WALK, Math.round(+v / TILE) * TILE));
 const allTiles = () => { const t = []; for (let x = 0; x <= WALK; x += TILE) t.push(x); return t; };
@@ -323,7 +325,7 @@ async function switchGame(name, then) {
     setDirty(false);
     GAME = name; localStorage.setItem("pickerGame", name); localStorage.setItem("studioGame", name);
     document.body.classList.toggle("smw", isSMW());
-    cur = null; openLevel = null; img = null; pieces = []; sel = -1;
+    cur = opening = null; openLevel = null; img = null; pieces = []; sel = -1;
     ctx.clearRect(0, 0, map.width, map.height); map.width = map.height = 0;
     $("title").textContent = "Pick a map"; $("add").disabled = true; list(); preview();
     await load();
@@ -369,21 +371,15 @@ function movingTag(p) {
 // as the scene comes on, or nothing = wherever it has drifted to ----
 let frontImg = null;                 // its panel, clear where nothing is
 async function loadFront(f) {
-  const bg = S.smw.backgrounds[f.id], [x, y, w, h] = bg.frames[0], ph = S.smw.placeholder;
-  const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const cc = c.getContext("2d"); cc.drawImage(await bgSheet(bg.sheet), x, y, w, h, 0, 0, w, h);
-  const d = cc.getImageData(0, 0, w, h);
-  for (let i = 0; i < d.data.length; i += 4)
-    if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) d.data[i + 3] = 0;
-  cc.putImageData(d, 0, 0);
-  return c;
+  const bg = S.smw.backgrounds[f.id];
+  return BG.panel(await bgSheet(bg.sheet), bg, bg.frames[0], S.smw.placeholder, null);
 }
 // drawn on a canvas context over a w x h picture of the map from (x, y), as scene p starts it
 function drawFront(c, p, x, y, w, h, z = 1) {
   if (!frontImg) return;
   c.save();
   if (cur.front.adds) c.globalCompositeOperation = "lighter";   // (the mist's colors are added to what's under it)
-  tileAt(c, frontImg, mod(x - ((p && p.drift) || 0), frontImg.width), mod(y, frontImg.height), 0, 0, w, h, z);
+  BG.tile(c, frontImg, [x - ((p && p.drift) || 0), y], [0, 0, w, h], z);
   c.restore();
 }
 function frontForm(p) {
@@ -473,54 +469,14 @@ async function bgSheet(path) { return bgImages[path] ||= await image(spriteUrl(p
 // one frame of a background as a canvas, its placeholder sky filled with the level's sky
 const bgCache = {};
 async function bgFrame(id, f) {
-  const k = id + ":" + f + ":" + sky;
-  if (bgCache[k]) return bgCache[k];
-  const bg = S.smw.backgrounds[id], [x, y, w, h] = bg.frames[f];
-  const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const img = await bgSheet(bg.sheet);
-  const cc = c.getContext("2d"); cc.drawImage(img, x, y, w, h, 0, 0, w, h);
-  const d = cc.getImageData(0, 0, w, h), ph = S.smw.placeholder;
-  if (bg.under) {                 // drawn over another panel, showing through its placeholder (the Arches' flames)
-    const [ux, uy] = bg.under, u = document.createElement("canvas"); u.width = w; u.height = h;
-    const uc = u.getContext("2d"); uc.drawImage(img, ux, uy, w, h, 0, 0, w, h);
-    const ud = uc.getImageData(0, 0, w, h).data;
-    for (let i = 0; i < d.data.length; i += 4)
-      if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) {
-        d.data[i] = ud[i]; d.data[i + 1] = ud[i + 1]; d.data[i + 2] = ud[i + 2];
-      }
-  }
-  let n = 0;
-  for (let i = 0; i < d.data.length; i += 4)
-    if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) {
-      d.data[i] = sky[0]; d.data[i + 1] = sky[1]; d.data[i + 2] = sky[2]; n++;
-    }
-  cc.putImageData(d, 0, 0);
-  c.skyShare = n / (w * h);              // how much of it is sky (none: the sky color never shows)
-  return bgCache[k] = c;
+  const bg = S.smw.backgrounds[id];
+  return bgCache[id + ":" + f + ":" + sky] ||= BG.panel(await bgSheet(bg.sheet), bg, bg.frames[f], S.smw.placeholder, sky);
 }
-// as tools/smw.py's window(): where a scene's window sits on the background. It lies on the
-// stage pixel for pixel (repeating across and down), from cur.bg_y rows down, plus the nudge.
 const mod = (a, n) => ((a % n) + n) % n;
-// A map taller than its background (and no wider) doesn't repeat it down, unless it says "bg_repeat": it moves with
-// the camera, a 256x224 TV screen centered on the scene (kept on the map): the camera's top shows the background from
-// row round(camera top / (map height - 224) * (background height - 224)); the scene is that far below it.
+// where a scene's window sits on the map's background
 function bgWindow(p) {
-  const [, , w, h] = S.smw.backgrounds[bgId].frames[0];
-  const mw = img.width, mh = img.height;
-  if (mh > h && mw <= w && !cur.bg_repeat) {
-    const cam = Math.max(0, Math.min(mh - 224, Math.round(p.top + 16 - 112)));
-    const off = Math.max(0, Math.min(h - 224, Math.floor((2 * cam * (h - 224) + (mh - 224)) / (2 * (mh - 224)))));
-    return [mod(p.x + bgShift[0], w), mod(off + p.top - cam + bgShift[1], h)];
-  }
-  return [mod(p.x + bgShift[0], w), mod(p.top - (cur.bg_y || 0) + bgShift[1], h)];
-}
-// draw a background frame repeated so that panel point (bx, by) lands at (dx, dy), clipped to dw x dh
-function tileAt(c, fr, bx, by, dx, dy, dw, dh, z = 1) {
-  const w = fr.width, h = fr.height;
-  c.save(); c.beginPath(); c.rect(dx * z, dy * z, dw * z, dh * z); c.clip();
-  for (let y = dy - by; y < dy + dh; y += h)          // (0 <= bx < w, 0 <= by < h)
-    for (let x = dx - bx; x < dx + dw; x += w) c.drawImage(fr, x * z, y * z, w * z, h * z);
-  c.restore();
+  const bg = S.smw.backgrounds[bgId];
+  return BG.place(bg, p.x, p.top, { span: BG.tallSpan(bg, img.width, 0, img.height, cur.bg_repeat), shift: bgShift, bgY: cur.bg_y || 0 });
 }
 function smwPanel() {
   const bg = S.smw.backgrounds[bgId];
@@ -561,20 +517,22 @@ function renderMaps() {
   });
 }
 
+let opening = null;        // the map being loaded: till it's all here, the one before stays
 async function open(m) {
   if (dirty && !confirm("Discard unsaved changes to " + cur.name + "?")) return;
+  opening = m;
+  const newImg = await image(spriteUrl(m.sheet));
+  const moving = isSMW() && m.moving ? m.moving : null;
+  const movingImg = moving && await image(spriteUrl(moving.sheet)).catch(() => null);
+  const front = isSMW() && m.front ? await loadFront(m.front).catch(() => null) : null;
+  const tiles = isSMW() ? await (await fetch("api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];
+  if (opening !== m) return;                     // another was clicked meanwhile
   cur = m; openLevel = null;
-  renderMaps(); sceneList.reveal($("mapList"));
-  img = await image(spriteUrl(m.sheet));
-  part = isSMW() && m.moving ? m.moving : null;
-  partImg = part ? await image(spriteUrl(part.sheet)).catch(() => null) : null;
-  if (!partImg) part = null;
+  img = newImg; partImg = movingImg; part = partImg ? moving : null; frontImg = front; stageTiles = tiles;
   partSurface = part ? firstRow(partImg) : 0;
   $("movingOnLbl").hidden = !part;
-  frontImg = isSMW() && m.front ? await loadFront(m.front).catch(() => null) : null;
   $("frontOnLbl").hidden = !frontImg;
   if (frontImg) $("frontOnLbl").querySelector("span").textContent = m.front.name;
-  stageTiles = isSMW() ? await (await fetch("api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
   const cc = c.getContext("2d"); cc.drawImage(img, 0, 0);
   px = cc.getImageData(0, 0, img.width, img.height).data;
@@ -605,6 +563,7 @@ async function open(m) {
   sel = pieces.length ? 0 : -1;
   setDirty(false);
   showSky(); resize(); draw(); list(); markInfo();
+  sceneList.reveal($("mapList"));
   if (sel >= 0) scrollTo(sel);
   status(L ? `${pieces.length} scenes from mario.json` : "No scenes yet: double-click the map to add one.");
 }
@@ -738,8 +697,7 @@ function drawBackdrop(z) {
   const f = bgCache[bgId + ":0:" + sky];
   if (!f) { const want = bgId; bgFrame(bgId, 0).then(() => { if (bgId === want) draw(); }); return; }
   // one placement for the whole map, so every scene's box shows just what's around it
-  const [bx, by] = bgWindow({ x: 0, top: 0 });
-  tileAt(ctx, f, bx, by, 0, 0, img.width, img.height, z);
+  BG.tile(ctx, f, bgWindow({ x: 0, top: 0 }), [0, 0, img.width, img.height], z);
 }
 
 function preview() {
@@ -805,6 +763,9 @@ async function tileFrames() {        // the animated tiles sheet, magenta see-th
   return tileSheet = c;
 }
 
+// whether the preview can be seen: the studio hides this page's frame while another tab is up
+const onScreen = () => !document.hidden && pctx.canvas.getClientRects().length > 0;
+
 function smwPreview(p) {
   const bg = S.smw.backgrounds[bgId], panelSky = sky;
   const frames = bg.frames.map((_, f) => bgFrame(bgId, f));
@@ -819,9 +780,8 @@ function smwPreview(p) {
     const t = (performance.now() - t0) / 1000;
     const fr = await frames[Math.floor(t * (bg.fps || 0)) % frames.length], ts = mine.length && await tileFrames();
     if (pieces[sel] !== p) return;
-    const [bx, by] = bgWindow(p);
     pctx.fillStyle = `rgb(${panelSky})`; pctx.fillRect(0, 0, W, H);
-    tileAt(pctx, fr, bx, by, 0, 0, W, H);
+    BG.tile(pctx, fr, bgWindow(p), [0, 0, W, H]);
     const mv = partOffset(p);
     if (part && part.layer !== "front") drawPart(pctx, mv, -p.x, -p.top);      // (behind the stage, over the background)
     // the stage: each animated tile fills its cell, so clear the still frame and draw this step's
@@ -842,7 +802,7 @@ function smwPreview(p) {
     marks(p);
   };
   paint();
-  if (bg.fps || mine.length) anim = setInterval(paint, 1000 / 30);
+  if (bg.fps || mine.length) anim = setInterval(() => { if (onScreen()) paint(); }, 1000 / 30);
 }
 
 function list() {

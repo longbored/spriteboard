@@ -3,11 +3,13 @@ level's water. Pictures are as big as this run's scene (scene.W, H): 64x32, and 
 over it. Where the map has fewer (the scene's "above"), the rest is clear or black, as its
 background is."""
 
+import functools
+
 from PIL import Image, ImageChops
 
 from ..panel import LEAST_H, LEAST_W
 from ..scene import ABOVE, GROUND_Y, H, W
-from ..sheets import _cut
+from ..sheets import cut_frame
 from ..sprites import Sprite, keyed_pixels, pixels
 from .common import SLOWDOWN, frames
 
@@ -56,15 +58,15 @@ def scene_art(sc, data, sheet, donut_tiles):
             "underwater": sc["underwater"],
             "dark": sc["background"] == "black",
             "see_through": sc.get("see_through", False),
-            "backdrop": ([Sprite.from_image(cut(b)) for b in sc["bg"]], sc.get("fps", 0)),
+            "backdrop": ([Sprite(cut(b)) for b in sc["bg"]], sc.get("fps", 0)),
         }
         if steps:
-            art["steps"] = ([Sprite.from_image(f) for f in steps], sc["fg_fps"])
+            art["steps"] = ([Sprite(f) for f in steps], sc["fg_fps"])
         if "drift" in sc:
             band = Image.new("RGBA", (cw * len(sc["drift"]), H))
             for i, xy in enumerate(sc["drift"]):
                 band.paste(cut(xy, cw), (i * cw, 0))
-            art["drift"] = (Sprite.from_image(band), sc["drift_speed"] * DRIFT_SCALE)
+            art["drift"] = (Sprite(band), sc["drift_speed"] * DRIFT_SCALE)
             art["drift_adds"] = sc.get("drift_adds", False)
         if "water" in sc:
             w = sc["water"]
@@ -82,7 +84,7 @@ def scene_art(sc, data, sheet, donut_tiles):
     if sc["level"].startswith("SMB3"):
         later = [from_tiles(tiles, sc, sheet, water_step=k) for k in range(1, SMB3_WATER_STEPS)]
         if any(f.tobytes() != img.tobytes() for f in later):
-            steps = ([Sprite.from_image(f) for f in [img, *later]], 1 / frames(8))
+            steps = ([Sprite(f) for f in [img, *later]], 1 / frames(8))
     return {
         "image": img,
         "underwater": sc["underwater"],
@@ -126,7 +128,7 @@ def from_tiles(tiles, sc, sheet, black=None, see_through=(TILE_CLEAR,), water_st
             for qy in range(0, size, 8):
                 for qx in range(0, size, 8):
                     q = tile.crop((qx, qy, qx + 8, qy + 8))
-                    if _falling_water(q):
+                    if _falling_water(tuple(pixels(q))):
                         rows = [q.crop((0, y, 8, y + 1)) for y in range(8)]
                         for y in range(8):
                             tile.paste(rows[(y - 2 * water_step) % 8], (qx, qy + y))
@@ -226,10 +228,10 @@ def water_band(spec, src):
         for x in range(width):
             band.putpixel((x, 0), (*WATER_GREEN, 255))
         return [band], 1.0
-    body = _cut(src, spec["body"], (16, 16), None).get()
+    body = cut_frame(src, spec["body"], (16, 16), None).get()
     steps = []
     for xy in spec["wave"]:
-        wave = _cut(src, xy, (16, 16), spec["transparent"]).get()
+        wave = cut_frame(src, xy, (16, 16), spec["transparent"]).get()
         band = Image.new("RGBA", (width, WATER_ROWS))
         for x in range(0, width, 16):
             band.paste(wave, (x, 0))
@@ -239,10 +241,10 @@ def water_band(spec, src):
     return steps, frames(spec.get("step", 8))
 
 
-def _falling_water(q):
+@functools.lru_cache(maxsize=1024)  # (a scene's pieces are mostly the same few)
+def _falling_water(px):
     """Whether an 8x8 piece is SMB3's falling water (at any step: its two colors, in the tile's
     pattern rolled any way down)."""
-    px = pixels(q)
     if len(set(px)) != 2:
         return False
     first = {}

@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 import pytest
 from blank import NOTHING, WALKER, blank_theme, block
 
+from spriteboard.mario import cast
 from spriteboard.mario import scene as scenes
 from spriteboard.mario.climbing import (
     DOOR_HALF,
@@ -57,7 +58,7 @@ def board(monkeypatch):
 def run(board, start, seconds):
     for n in range(1, round(seconds / DT) + 1):
         now = start + timedelta(seconds=n * DT)
-        board._update_cast(DT, now)
+        cast.update(board, DT, now)
         yield now
 
 

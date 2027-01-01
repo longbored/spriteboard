@@ -7,7 +7,7 @@
 // frame. Saving turns the model back into the entry, keeping the order of the
 // keys it had, and anything the form doesn't edit, as it was.
 (() => {
-  const $ = (id) => document.getElementById(id);
+  const { $, esc, post, postJson, edgesNear, edgeCursor, dragEdges } = window.studioUtil;
   const VARIANTS = ["frames", "underground", "castle"];
   const VARIANT_LABEL = { frames: "Outdoors", underground: "Underground", castle: "Castle" };
   const HUES = [8, 200, 45, 130, 280, 330, 170, 25, 240, 90];
@@ -422,20 +422,7 @@
     const o = groups()[gi]?.frames[fi];
     if (!o) return null;
     const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
-    const [x, y, w, h] = box(o).map((v) => v * zoom), near = 5;
-    if (mx < x - near || mx > x + w + near || my < y - near || my > y + h + near) return null;
-    const e = { l: Math.abs(mx - x) <= near, r: Math.abs(mx - (x + w)) <= near,
-                t: Math.abs(my - y) <= near, b: Math.abs(my - (y + h)) <= near };
-    if (e.l && e.r) e.l = false;                 // (a tiny box: the right/bottom edge wins)
-    if (e.t && e.b) e.t = false;
-    return e.l || e.r || e.t || e.b ? e : null;
-  }
-
-  function edgeCursor(e) {
-    if (!e) return "";
-    if ((e.l && e.t) || (e.r && e.b)) return "nwse-resize";
-    if ((e.r && e.t) || (e.l && e.b)) return "nesw-resize";
-    return e.l || e.r ? "ew-resize" : "ns-resize";
+    return edgesNear(box(o).map((v) => v * zoom), mx, my, 5);
   }
 
   canvas.addEventListener("mousedown", (ev) => {
@@ -493,13 +480,7 @@
       // the edges dragged follow the pointer (a px boundary: the nearest one); the others stay
       const r = canvas.getBoundingClientRect();
       const gx = Math.round((ev.clientX - r.left) / zoom), gy = Math.round((ev.clientY - r.top) / zoom);
-      const [x, y, w, h] = drag.start, e = drag.edges;
-      let x0 = x, y0 = y, x1 = x + w, y1 = y + h;
-      if (e.l) x0 = Math.min(gx, x1 - 1);
-      if (e.r) x1 = Math.max(gx, x0 + 1);
-      if (e.t) y0 = Math.min(gy, y1 - 1);
-      if (e.b) y1 = Math.max(gy, y0 + 1);
-      const b = [x0, y0, x1 - x0, y1 - y0];
+      const b = dragEdges(drag.start, drag.edges, gx, gy);
       groups()[gi].frames[fi] = b[2] === M.size[0] && b[3] === M.size[1] ? b.slice(0, 2) : b;
       drag.moved = drag.moved || b.some((v, i) => v !== drag.start[i]);
       draw(); showFrame();
@@ -585,7 +566,6 @@
 
   // --- the form ---------------------------------------------------------------------
 
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   // a group's name goes to the Games tab's Groups (games.js reads this on arriving at #games)
   $("sp-form").addEventListener("click", (ev) => {
@@ -968,10 +948,8 @@
     const name = M.isNew ? (prefixOf(gameOf(M.sheet)) + "new_one") : M.name;
     let res;
     try {
-      const r = await fetch("api/sprites/replay", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, spec: toSpec(), at: replayAt, ...(replaySeed != null ? { seed: replaySeed } : {}) }),
-      });
+      const r = await post("api/sprites/replay",
+        { name, spec: toSpec(), at: replayAt, ...(replaySeed != null ? { seed: replaySeed } : {}) });
       res = await r.json();
       if (!r.ok || !res.ok) throw new Error(res.error || r.statusText);
     } catch (e) {
@@ -1239,10 +1217,7 @@
     if (!M || M.kind !== "enemy") return true;
     let res;
     try {
-      const r = await fetch("api/sprites/settings", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: M.kind, spec: toSpec(), game: M.game }),
-      });
+      const r = await post("api/sprites/settings", { kind: M.kind, spec: toSpec(), game: M.game });
       res = await r.json();
       if (!r.ok || !Array.isArray(res.settings)) return false;
     } catch (e) { return false; }
@@ -1546,12 +1521,9 @@
 
   async function save(andTry) {
     const spec = toSpec();
-    const r = await fetch("api/sprites/save", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: M.kind, name: M.name, spec, new: M.isNew, effect: M.effect, shared: M.shared, game: M.game,
-                             to: saveTo() }),
+    const res = await postJson("api/sprites/save", {
+      kind: M.kind, name: M.name, spec, new: M.isNew, effect: M.effect, shared: M.shared, game: M.game, to: saveTo(),
     });
-    const res = await r.json();
     if (!res.ok) { status(res.error, "err"); return; }
     const was = { kind: M.kind, name: M.name };
     S = await (await fetch("api/sprites")).json();
@@ -1567,9 +1539,7 @@
     const key = original.key, was = { kind: M.kind, name: M.name };
     if (!confirm(original.in_repo ? `Put ${M.name} back as the repo has it (and drop your changes to it)?`
       : `Remove ${M.name}? It's only in your sprites.json.`)) return;
-    const res = await (await fetch("api/sprites/revert", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }),
-    })).json();
+    const res = await postJson("api/sprites/revert", { key });
     if (!res.ok) { status(res.error, "err"); return; }
     S = await (await fetch("api/sprites")).json();
     original = S.entries.find((e) => e.kind === was.kind && e.name === was.name);

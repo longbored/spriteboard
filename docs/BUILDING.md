@@ -14,7 +14,7 @@ A scene that isn't built is cut from its map, if the map is here. So it shows in
 Press **Build scenes** in the Scenes tab, or:
 
 ```bash
-.venv/bin/python tools/build_scenes.py
+uv run tools/build_scenes.py
 ```
 
 Run it after changing a level's scenes, or an SMW map's background or moving part. It leaves alone the levels whose maps

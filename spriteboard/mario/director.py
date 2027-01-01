@@ -267,7 +267,7 @@ class Director:
         for k, w in self.weights.items():
             if self._spiky(k) and not self.scene.hero.can("spin"):
                 continue  # landing on one hurts him where he can't spin-jump (SMB3)
-            rank = self._cls(k).sync_rank(self.theme.enemy_kinds[k].behavior)
+            rank = self._cls(k).sync_rank()
             if self.scene.stage.climb:
                 rank = 0
             if rank is not None:

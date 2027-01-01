@@ -20,6 +20,7 @@ and compromises, including ones that aren't settings.
 - The board aims to avoid harmful contact. It plans paths for things flying by and checks for a way out before a throw.
   [Chaos mode](SETTINGS.md#the-board-configjson) can still produce accidental touches.
 - A Hammer, Boomerang or Fire Bro that leaves him no room to back off throws nothing: he goes for it as it comes in.
+- He comes in close to a Hammer Bro, where its hammers go over his head, and backs off as it paces at him.
 - A Spiny he can't stomp, with a gap ahead of it: he hops over the gap first if he has to, and lets it walk in.
 - A Grinder or Fuzzy on a track that climbs, drops or turns is tried against him before it comes: he stands under it, ducks,
   hops it or (a Grinder) spins off it, stepping over first to where that works. With no way past, it doesn't come.
@@ -91,5 +92,8 @@ On a taller display, hops go as high as the game's, and fliers use the whole hei
 - His jumps start only as fast as gets him the height he needs. The game starts them all alike, and cuts them short when you
   let go.
 - He hops higher over things on the floor than the game would need, as they take longer to pass under him.
+- SMB1's Blooper makes half pushes on its way in, 16 px up and not the game's 32, so it sinks as far as it rose by the time
+  it pushes again. On a 32-row panel they're about 8 px, so its eyes stay in view. It comes down beside him rather than
+  stopping over his head, and leaves on a full push, over him and off the top.
 - SMB3's two grades of ice are one here, and its jump's two gravities are their average.
 - SMB3's flying Paratroopas fly on from a side. In the game they stay on their path, and the camera brings them into view.

@@ -237,7 +237,7 @@ def test_the_donut_lifts_are_found_on_the_map(repo):
     row[1] = tile
     grid = [[None] * 5, [None] * 5, row]  # (row 2, dy 7: its top is the floor's, panel y 25)
     sc = {"level": "Made-up", "x": 160, "top": 40, "dx": 0, "dy": 7, "grid": grid}
-    (scenes.SPRITES / "scenes.json").write_text(json.dumps({"scenes": [sc]}))
+    (scenes.SPRITES_DIR / "scenes.json").write_text(json.dumps({"scenes": [sc]}))
     scenes._DONUTS.clear()
     assert scenes.donut_marks("Made-up") == [[176, 192, 65]]
     assert scenes.donut_marks("Another") == []

@@ -9,8 +9,8 @@ import re
 import threading
 from pathlib import Path
 
-from main import HERE
 from spriteboard.catalog import Catalog
+from spriteboard.config import CONFIG, ROOT
 from spriteboard.sheets import MANIFEST, cast_names
 
 log = logging.getLogger("studio")
@@ -30,7 +30,7 @@ def _characters():
 
 def _shown(path):
     try:
-        return str(path.resolve().relative_to(HERE))
+        return str(path.resolve().relative_to(ROOT))
     except ValueError:
         return str(path)
 
@@ -41,7 +41,7 @@ class SettingsPage:
 
     def __init__(self, site_settings, config_path=None, env_path=None, mock=False):
         self.site = site_settings
-        self.config_path = Path(config_path or HERE / "config.json")
+        self.config_path = Path(config_path or CONFIG)
         self.env_path = Path(env_path or site_settings.ENV_FILE)
         self.mock = mock
         self.running = threading.Lock()  # one deploy or restart at a time

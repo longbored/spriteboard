@@ -2,20 +2,19 @@
 docs/DATA.md has the format. games.json (yours) is read over games.example.json (the repo's).
 """
 
-import itertools
 import json
 import logging
 from pathlib import Path
 
-from ..sheets import find_sheet, open_sheet
+from ..config import ROOT
+from ..sheets import SPRITES_DIR, find_sheet, open_sheet
 
 log = logging.getLogger(__name__)
 
-ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "games.example.json"
 LOCAL = ROOT / "games.json"
 # every door, pipe, net and line on the maps: tools/find_marks.py writes it
-KNOWN_MARKS = ROOT / "spriteboard" / "sprites" / "marks.json"
+KNOWN_MARKS = SPRITES_DIR / "marks.json"
 
 DETAILS = ("name", "images", "page")
 
@@ -127,18 +126,6 @@ def tide_limits(part, opts):
     lo, hi = part.get("range", [-(10**6), 10**6])
     up, low = (max(min(lo, hi), min(max(lo, hi), round(v))) for v in sorted(have))
     return [up, low] if up < low else None
-
-
-def path_offset(path, cam_x):
-    """A moving part's offset at camera x, from its "path" [[camera x, offset], ...]: straight
-    lines between the points, the end ones held."""
-    pts = sorted(path)
-    if cam_x <= pts[0][0]:
-        return pts[0][1]
-    for (x0, v0), (x1, v1) in itertools.pairwise(pts):
-        if cam_x <= x1:
-            return round(v0 + (v1 - v0) * (cam_x - x0) / (x1 - x0))
-    return pts[-1][1]
 
 
 def image_size(sheet):

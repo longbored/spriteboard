@@ -9,7 +9,7 @@ import itertools
 import math
 import random
 
-from .common import FPS, SLOWDOWN, UP_SLOWDOWN, art_height, edge_gap
+from .common import FPS, SLOWDOWN, UP_SLOWDOWN, art_height
 
 GAME_FRAME = 1 / (FPS * UP_SLOWDOWN)  # s a game frame takes here (0.024)
 ACROSS = SLOWDOWN / UP_SLOWDOWN  # px a px across in the game is here (0.336)
@@ -35,34 +35,36 @@ BODY_IN = 2  # px in from each side of his frame that's him
 CLEAR = 1  # px kept between him and anything
 
 
+def gf(n):
+    """Seconds here of n of the game's frames (for what's timed with what's thrown)."""
+    return n * GAME_FRAME
+
+
+def along(points, f):
+    """The point f steps along `points`, between the two it's between; None past the last."""
+    i = int(f)
+    if i >= len(points) - 1:
+        return None
+    (x0, y0), (x1, y1) = points[i], points[i + 1]
+    u = f - i
+    return x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
+
+
 class Missile:
     """Something thrown: a path of (x of its left edge, bottom px off the floor) a game frame
     apart; w by h; drawn with frames[name]."""
 
-    def __init__(self, points, w, h, name, anim=0.1, flip=False, hurts=True):
-        self.points, self.w, self.h, self.name, self.anim, self.flip = (
-            points,
-            w,
-            h,
-            name,
-            anim,
-            flip,
-        )
+    def __init__(self, points, w, h, name, anim=0.1, flip=False):
+        self.points, self.w, self.h = points, w, h
+        self.name, self.anim, self.flip = name, anim, flip
         self.age = 0.0
-        self.hurts = hurts
 
     @property
     def done(self):
         return self.age >= (len(self.points) - 1) * GAME_FRAME
 
     def at(self, t=0.0):
-        f = (self.age + t) / GAME_FRAME
-        i = int(f)
-        if i >= len(self.points) - 1:
-            return None
-        (x0, y0), (x1, y1) = self.points[i], self.points[i + 1]
-        u = f - i
-        return x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
+        return along(self.points, (self.age + t) / GAME_FRAME)
 
     def box(self, t=0.0):
         p = self.at(t)
@@ -113,7 +115,7 @@ def simulate(x, y, vx, vy, gravity, frames_, cap=None, floor=None, bounce=None, 
 
 def to_panel(points, x0, lift0, across=ACROSS):
     """A path from `simulate` as the panel's, across scaled by `across` (1 for what goes the
-    game's distances: a hammer, a boomerang)."""
+    game's distances: a boomerang)."""
     gx, gy = points[0]
     return [(x0 + (x - gx) * across, lift0 + (y - gy)) for x, y in points]
 
@@ -199,33 +201,55 @@ def delayed(how, wait, x0, h):
     return lambda t: (x0, 0.0, h) if t < wait else how(t - wait)
 
 
-def first_hit(how, threats, horizon=HORIZON):
-    """When (s from now) the first of `threats` would touch him going `how`; math.inf if none."""
+def ahead(threats, horizon=HORIZON):
+    """Where `threats` are from now on, a STEP at a time: (t, [their boxes])."""
     t = 0.0
     while t <= horizon:
+        yield t, [box for th in threats if (box := th.box(t)) is not None]
+        t += STEP
+
+
+def first_touch(how, coming):
+    """When (s from now) he'd be touched going `how`, by what's `coming` (from `ahead`: a list of
+    it, to try many ways against); math.inf if never."""
+    for t, boxes in coming:
         hx, hl, hh = how(t)
         a, b = hx + BODY_IN - CLEAR, hx + 16 - BODY_IN + CLEAR
-        for th in threats:
-            box = th.box(t)
-            if box is None:
-                continue
-            x, lift, w, h = box
+        for x, lift, w, h in boxes:
             if x < b and x + w > a and lift < hl + hh + CLEAR and lift + h > hl - CLEAR:
                 return t
-        t += STEP
     return math.inf
+
+
+def first_hit(how, threats, horizon=HORIZON):
+    """When (s from now) the first of `threats` would touch him going `how`; math.inf if none."""
+    return first_touch(how, ahead(threats, horizon))
+
+
+def clear_after(hero, stand, coming):
+    """Whether waiting a while where he stands and then going keeps him clear: a function of
+    (how, wait)."""
+    standing = first_touch(lambda t: (hero.x, 0.0, stand), coming)
+
+    def clear(how, wait):
+        # (a wait past `standing` is no good whatever he does after it)
+        return (
+            wait <= standing and first_touch(delayed(how, wait, hero.x, stand), coming) == math.inf
+        )
+
+    return clear
 
 
 def dodgeable(hero, threats):
     """Whether he has a way out of all of these, from where he stands: now, or after waiting a while
     (a hop over something still on its way)."""
-    stand = art_height(hero.look.stand)
-    options = plans(hero)
-    if any(first_hit(how, threats) == math.inf for _, how in options):
+    options, coming = plans(hero), list(ahead(threats))
+    if any(first_touch(how, coming) == math.inf for _, how in options):
         return True
+    clear = clear_after(hero, art_height(hero.look.stand), coming)
     # two waits in a row that work, so it isn't a single moment
     for _, how in options[1:]:
-        ok = [first_hit(delayed(how, wait, hero.x, stand), threats) == math.inf for wait in LATER]
+        ok = [clear(how, wait) for wait in LATER]
         if any(a and b for a, b in itertools.pairwise(ok)):
             return True
     return False
@@ -235,17 +259,18 @@ def choose(hero, threats, away, close=False, still=False):
     """What he does now about `threats`: None, or the name of a way out. `away`: the direction
     away from the thrower (steps that way are tried first). Of hops, the lowest, drifting
     towards the thrower (to be placed to stomp it), or away if he's `close`; straight up last."""
-    options = plans(hero, still)
-    stand = art_height(hero.look.stand)
-    if first_hit(options[0][1], threats) == math.inf:
+    options, coming = plans(hero, still), list(ahead(threats))
+    standing = first_touch(options[0][1], coming)
+    if standing == math.inf:
         return None
+    clear = clear_after(hero, art_height(hero.look.stand), coming)
     # close to it, a hop towards it would come down on it: only away, or straight up
     hops = [
         o
         for o in options[1:]
         if not (close and o[0][0] == "hop" and o[0][2] and o[0][2] * away < 0)
     ]
-    safe = [(name, how) for name, how in hops if first_hit(how, threats) == math.inf]
+    safe = [(name, how) for name, how in hops if first_touch(how, coming) == math.inf]
     runs = random.random() < RUN_SHARE
     walk = hero.tune.WALK_SPEED
 
@@ -261,23 +286,15 @@ def choose(hero, threats, away, close=False, still=False):
         ran = abs(name[2]) > walk * hero.jump_of(name[1] + hero.clearance).time + 0.5
         return (2, name[1], 0 if (name[2] * away > 0) == close else 1, ran != runs, -abs(name[2]))
 
-    if not safe and any(
-        first_hit(delayed(how, wait, hero.x, stand), threats) == math.inf
-        for wait in LATER
-        for _, how in hops
-    ):
+    if not safe and any(clear(how, wait) for wait in LATER for _, how in hops):
         return None
     if not safe:
         # no way out of all of it: once it's close, the one that keeps him clear longest
-        if first_hit(options[0][1], threats) > ACT_WITHIN:
+        if standing > ACT_WITHIN:
             return None
-        return max(hops, key=lambda o: (round(first_hit(o[1], threats), 3), [-v for v in rank(o)]))[
-            0
-        ]
-    if any(first_hit(delayed(how, WAIT, hero.x, stand), threats) == math.inf for _, how in safe):
+        return max(
+            hops, key=lambda o: (round(first_touch(o[1], coming), 3), [-v for v in rank(o)])
+        )[0]
+    if any(clear(how, WAIT) for _, how in safe):
         return None
     return min(safe, key=rank)[0]
-
-
-def keep_off(hero, x, w, gap):
-    return edge_gap(hero.x, x, w) < gap

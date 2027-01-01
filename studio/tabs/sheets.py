@@ -5,9 +5,6 @@ image is which is picked in the image browser (games.py), not guessed from names
 
 import json
 
-import stages  # tools/stages.py
-from sheets import Uses, maps_pages, pages, unlocks
-
 from spriteboard.catalog import GAMES, game_of
 from spriteboard.mario.levels import LevelCatalog
 from spriteboard.scene import H, W
@@ -25,6 +22,8 @@ from spriteboard.sheets import (
 )
 from studio.tabs import areas
 from studio.tabs.scenes import current_levels
+from tools import stages
+from tools.sheets import Uses, maps_pages, pages, unlocks
 
 KINDS = {
     "characters": "Characters",

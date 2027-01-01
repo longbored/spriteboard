@@ -9,7 +9,8 @@ from ..common import HERO_W, frames, slowed
 from ..planners import plan_overhead
 from ..settings import PANEL, Frames, Setting, Tune
 from ..tracks import LAST, LONGEST, Ride, spot_to_wait, way_past
-from .base import SKIP, Enemy, over_floor, own_tune, step_to_a_spot
+from .base import Enemy, hold_if_busy, own_tune
+from .flying_in import FliesIn, side_to_hang
 from .shells import Koopa
 
 # s later than the minute a Bullet Bill aims to land (he times that jump himself)
@@ -28,7 +29,7 @@ class Bullet(Enemy):
         self.plan = dice.pick("plan", ("stomp", "over"))
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         return 4  # an airship: nothing on foot
 
     @classmethod
@@ -81,8 +82,7 @@ class Grinder(Enemy):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         """Starts well off the side, so he has time to see it and time his jump."""
-        if scene.hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         tracks = scene.stage.rides(cls.ACROSS / 2)
         if tracks and (scene.stage.grinder_lift() is None or random.random() < 0.5):
@@ -171,9 +171,8 @@ class Fuzzy(Grinder):
 TAKE_OFF = 30  # px off him a running Super Koopa takes off at
 
 
-LEVEL_ROOM = (
-    24  # px of ground a Super Koopa flying in level with him needs between him and the edge
-)
+# px of ground a Super Koopa flying in level with him needs between him and the edge
+LEVEL_ROOM = 24
 
 
 class SuperKoopa(Enemy):
@@ -182,6 +181,7 @@ class SuperKoopa(Enemy):
     it, or it takes off short of him. One with a "prize" (a feather) is never stomped."""
 
     BEHAVIORS = ("superkoopa",)
+    rising = False  # taking off from a run
     FRAMES = (
         Frames("fly", "flying (without them: its walk frames)", many=True),
         Frames("take_off", "taking off, after a run along the ground", many=True),
@@ -218,8 +218,7 @@ class SuperKoopa(Enemy):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         w, speed = frames["walk"][0].w, cls.setting_in(frames, own_tune(scene, frames), "speed")
@@ -313,7 +312,7 @@ class SuperKoopa(Enemy):
         self.rising = True
 
     def response(self, hero):
-        if self.state == "path" and getattr(self, "rising", False):
+        if self.state == "path" and self.rising:
             return "watch_it"
         return super().response(hero)
 
@@ -325,7 +324,7 @@ class SuperKoopa(Enemy):
         if self.running:
             walk = self.frames["walk"]
             return walk[n % len(walk)]
-        if getattr(self, "rising", False) and "take_off" in self.frames:
+        if self.rising and "take_off" in self.frames:
             seq = self.frames["take_off"]
             return seq[n % len(seq)]
         fly = self.frames.get("fly") or self.frames["walk"]
@@ -364,8 +363,7 @@ class Swooper(Enemy):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         near, far = cls.setting_in(frames, own_tune(scene, frames), "gap")
@@ -402,7 +400,7 @@ class Swooper(Enemy):
         return super().frame
 
 
-class Paratroopa(Koopa):
+class Paratroopa(FliesIn, Koopa):
     """A red Paratroopa (SMW): flies in low and hovers short of the hero. Three stomps: wings
     off (a red Koopa), out of its shell, the shell kicked."""
 
@@ -429,27 +427,12 @@ class Paratroopa(Koopa):
         ),
     )
 
-    @staticmethod
-    def hover_plan(scene, frames, hx=None):
-        """(direction, stop): where it comes in from and hovers, as far short of him as he takes
-        off from; None if neither side has room. hx: a stand to plan from, else where he is."""
-        hero = scene.hero
-        hx = hero.x if hx is None else hx
-        w = frames["walk"][0].w
-        gap = hero.takeoff_gap(frames["walk"][0].h + 5, w, 0.0)  # it hovers 3-5 px up
-        sides = [(d, hx - gap - w if d > 0 else hx + 16 + gap) for d in (1, -1)]
-        here = hero.stretch_at(hx + 8)
-        sides = [
-            (d, stop)
-            for d, stop in sides
-            if 0 <= stop <= W - w
-            and over_floor(scene, stop, w)
-            and (here is None or hero.stretch_at(stop + w / 2) == here)
-        ]
-        return random.choice(sides) if sides else None
+    @classmethod
+    def spot_for(cls, scene, frames, hx=None):
+        return side_to_hang(scene, frames, frames["walk"][0].h + 5, hx)  # it hovers 3-5 px up
 
     @classmethod
-    def flying_in(cls, scene, kind, frames, faces_left, d, stop):
+    def flying_in(cls, scene, kind, frames, faces_left, behavior, d, stop):
         w = frames["walk"][0].w
         e = cls(
             kind,
@@ -457,7 +440,7 @@ class Paratroopa(Koopa):
             faces_left,
             -float(w) if d > 0 else float(W),
             d,
-            "hover",
+            behavior,
             tune=own_tune(scene, frames),
         )
         e.state, e.speed = "walk", cls.setting_in(frames, own_tune(scene, frames), "fly_speed")
@@ -466,49 +449,6 @@ class Paratroopa(Koopa):
         wf, wl, _ = scene.director.frames_of(frames["_spec"]["wingless"])
         e.wingless = (wf, wl)
         return e
-
-    @classmethod
-    def arrive(cls, scene, kind, frames, faces_left, behavior):
-        hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
-            return None
-        scene.director.pending = None
-        plan = cls.hover_plan(scene, frames)
-        if plan is None:  # step to a stand where a hover fits over the floor
-            step_to_a_spot(scene, kind, lambda x: cls.hover_plan(scene, frames, x) is not None)
-            return None
-        return cls.flying_in(scene, kind, frames, faces_left, *plan)
-
-    @classmethod
-    def sync_rank(cls, behavior):
-        return 1
-
-    @classmethod
-    def arrive_on_time(cls, scene, kind, frames, faces_left, behavior, left):
-        # There in time for him to come down on it on the minute (that first stomp, taking its
-        # wings, turns the clock).
-        hero = scene.hero
-        if hero.state != "idle":
-            return None
-        plan = cls.hover_plan(scene, frames)
-        if plan is None:
-            if not step_to_a_spot(
-                scene,
-                kind,
-                lambda x: cls.hover_plan(scene, frames, x) is not None,
-                on_time=True,
-            ):
-                return SKIP
-            return None
-        d, stop = plan
-        x0 = -float(frames["walk"][0].w) if d > 0 else float(W)
-        if (
-            left
-            > abs(stop - x0) / cls.setting_in(frames, own_tune(scene, frames), "fly_speed") + 1.5
-        ):
-            return None
-        return cls.flying_in(scene, kind, frames, faces_left, d, stop)
 
     def act(self, dt):
         if self.hover and self.state == "walk":
@@ -533,14 +473,8 @@ class Paratroopa(Koopa):
     def stomped_by(self, hero):
         if not self.wingless:
             return super().stomped_by(hero)
-        # he bounces back the way he came
         self.lose_wings()
-        hero.rebound = False
-        side = 1 if hero.ground_x > self.x else -1
-        self.dir = side
-        # lands just far enough off to take off again for it as it comes at him
-        gap = hero.takeoff_gap(self.height, self.frame.w, self.tune.ENEMY_SPEED) + 2
-        hero.away = self.x + self.frame.w + gap if side > 0 else self.x - 16 - gap
+        self.dir = self._send_him_back(hero)
         return "now"
 
     def lose_wings(self):

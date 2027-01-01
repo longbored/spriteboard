@@ -10,7 +10,7 @@ from blank import WALKER, blank_theme, block
 from spriteboard.mario import scene as scenes
 from spriteboard.mario.director import Director
 from spriteboard.mario.enemies.base import own_tune
-from spriteboard.mario.enemies.bros import BALL_LIFT, Spike
+from spriteboard.mario.enemies.smb3_throwers import BALL_LIFT, Spike
 from spriteboard.mario.enemies.troopas import SweepingTroopa
 from spriteboard.mario.games import tuning
 from spriteboard.mario.planners import plan_bubble

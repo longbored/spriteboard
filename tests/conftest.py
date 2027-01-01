@@ -31,7 +31,7 @@ for name in filter(None, listed.split("\0")):
     if (REPO / name).is_file():
         (COPY / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO / name, COPY / name)
-sys.path[:0] = [str(COPY), str(COPY / "tools")]
+sys.path.insert(0, str(COPY))
 
 from spriteboard import sheets  # noqa: E402
 from spriteboard.mario import games  # noqa: E402

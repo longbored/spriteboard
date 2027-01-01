@@ -14,7 +14,7 @@ from .. import font
 from ..catalog import VARIANTS, Catalog, game_of
 from ..panel import LEAST_H, LEAST_W
 from ..scene import ABOVE, H, W
-from ..sheets import SPRITES_DIR, MissingSheet, _cut, load_cast, load_theme, recolor
+from ..sheets import SPRITES_DIR, MissingSheet, cut_frame, load_cast, load_theme, recolor
 from ..sprites import Sprite, keyed_pixels, pixels
 from .enemies import enemy_class
 from .enemies.fliers import Fuzzy, Grinder
@@ -79,7 +79,7 @@ def recolored(frames, old, new):
     def one(s):
         img = s.image.copy()
         img.putdata([new + p[3:] if p[:3] == old and p[3] else p for p in pixels(img)])
-        return Sprite.from_image(img)
+        return Sprite(img)
 
     return {k: [one(s) for s in v] if isinstance(v, list) else one(v) for k, v in frames.items()}
 
@@ -94,11 +94,11 @@ def in_colors_of(scene, x, y, steps):
             if was[3] and now[3] and any(was[:3]):
                 seen.setdefault(was[:3], Counter())[now[:3]] += 1
     pairs = [(was, now.most_common(1)[0][0]) for was, now in seen.items()]
-    return [Sprite.from_image(recolor(s.image, pairs)) for s in steps]
+    return [Sprite(recolor(s.image, pairs)) for s in steps]
 
 
 def upside_down(sprites):
-    return [Sprite.from_image(s.image.transpose(Image.FLIP_TOP_BOTTOM)) for s in sprites]
+    return [Sprite(s.image.transpose(Image.FLIP_TOP_BOTTOM)) for s in sprites]
 
 
 class Theme:
@@ -177,7 +177,7 @@ class Theme:
         return made
 
     def _cell(self, spec, box, size=None):
-        return _cut(self.catalog.source(spec), box, size, spec.get("transparent"))
+        return cut_frame(self.catalog.source(spec), box, size, spec.get("transparent"))
 
     def _load_extras(self, data):
         self.smoke = self._of_theme(
@@ -253,7 +253,7 @@ class Theme:
             },
             "game": game_of(spec["sheet"]),
             "spec": spec,
-            "label": _cut(
+            "label": cut_frame(
                 self.catalog.source(label if label["sheet"] else spec),
                 spec["label"],
                 None,
@@ -427,7 +427,7 @@ class Theme:
             hi=hi,
             walk=tuple(tiles),
             pick_h=pick_h,
-            image=Sprite.from_image(self._with_props(art["image"], props)),
+            image=Sprite(self._with_props(art["image"], props)),
             sky=sky,
             backdrop=art.get("backdrop"),
             steps=art.get("steps"),

@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 import pytest
 from blank import WALKER, blank_theme
 
+from spriteboard.mario import cast
 from spriteboard.mario import scene as scenes
 from spriteboard.mario.enemies.items import OneUp, Star
 
@@ -32,7 +33,7 @@ def board(monkeypatch):
 def run(board, start, seconds):
     for n in range(1, round(seconds / DT) + 1):
         now = start + timedelta(seconds=n * DT)
-        board._update_cast(DT, now)
+        cast.update(board, DT, now)
         yield now
 
 
@@ -89,11 +90,11 @@ def test_he_stands_and_waits_for_the_minutes_enemy(board):
 def test_a_stomp_brings_the_clock_up_out_of_it_once(board):
     board = board()
     enemy = put(board)
-    board._act_on("stomp", NOON)
+    cast.act_on(board, "stomp", NOON)
     assert (enemy.hit, enemy.popped, board.shown) == (True, True, NOON)
     assert board.clock_pos
     put(board, hit=True)  # (a Rex, stomped again)
-    board._act_on("stomp", NOON + timedelta(minutes=1))
+    cast.act_on(board, "stomp", NOON + timedelta(minutes=1))
     assert board.shown == NOON
 
 
@@ -103,7 +104,7 @@ def test_a_stomp_brings_the_clock_up_out_of_it_once(board):
 def test_what_it_says_of_the_clock(board, says, popped, stays):
     board = board()
     enemy = put(board, stomped_by=lambda hero: says)
-    board._act_on("stomp", NOON)
+    cast.act_on(board, "stomp", NOON)
     assert bool(board.clock_pos) == popped
     assert enemy.clock_after == (says == "after")
     assert (board.enemy is enemy) == stays
@@ -115,7 +116,7 @@ def test_the_star_is_over_before_the_minutes_enemy_comes(board, to_change):
     board = board()
     put(board, of=Star)
     board.to_change = to_change
-    board._act_on("star", NOON)
+    cast.act_on(board, "star", NOON)
     assert board.enemy is None
     over = to_change - board.hero.star
     assert board.hero.star == 3 or over > board.director.quiet  # (3 s of it at least)
@@ -128,7 +129,7 @@ def test_run_into_with_the_star(board, walking_off):
     if walking_off:
         board.walking_off, board.enemy = [prey], None
     board.hero.responses.prey = prey
-    board._act_on("starkill", NOON)
+    cast.act_on(board, "starkill", NOON)
     assert prey.hit
     assert bool(board.clock_pos) == (not walking_off)
 
@@ -152,7 +153,7 @@ def test_he_gets_the_1up(board, on_the_hour):
 def test_one_thats_done_with_walks_off_and_goes(board):
     board = board()
     enemy = put(board, x=50, hit=True)
-    board._let_walk_off()
+    cast.let_walk_off(board)
     assert (board.enemy, board.walking_off) == (None, [enemy])
     enemy.dir = 1
     for _ in run(board, NOON, 10):
@@ -164,10 +165,10 @@ def test_the_one_waiting_for_him_comes_when_hes_still(board):
     board = board({"a": 1})
     board.director.pending = "a"
     board.hero.state = "walk"
-    board._bring_one_in(DT, NOON, NOON, False, False)
+    cast.bring_one_in(board, DT, NOON, NOON, False, False)
     assert board.enemy is None
     board.hero.state = "idle"
-    board._bring_one_in(DT, NOON, NOON, False, False)
+    cast.bring_one_in(board, DT, NOON, NOON, False, False)
     assert board.enemy.kind == "a"
 
 
@@ -175,7 +176,7 @@ def test_nobody_comes_while_a_donut_lift_is_out(board):
     board = board({"a": 1}, donuts=[(24, 40, 25)])
     board.director.pending = "a"
     board.hero.donuts.lifts[0].gone = 0.0
-    board._bring_one_in(DT, NOON, NOON, False, False)
+    cast.bring_one_in(board, DT, NOON, NOON, False, False)
     assert board.enemy is None
 
 

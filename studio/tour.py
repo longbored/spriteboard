@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass, field, replace
 
 from spriteboard.catalog import GAMES
 from spriteboard.mario import dice
-from spriteboard.mario.common import _visible
+from spriteboard.mario.common import in_view_at
 from spriteboard.mario.touch import touching
 
 MODES = ("scenes", "enemies")
@@ -34,7 +34,7 @@ log = logging.getLogger("studio")
 
 def in_view(e):
     if e.state == "path":
-        return _visible(e.x, e.lift, e.frame.h, e.frame.w)
+        return in_view_at(e.x, e.lift, e.frame.h, e.frame.w)
     return bool(e.in_view)
 
 

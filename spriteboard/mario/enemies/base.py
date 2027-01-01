@@ -110,12 +110,19 @@ def own_tune(scene, frames):
     return tuning(game) if game else scene.tune
 
 
+def hold_if_busy(scene, kind):
+    """Whether he's busy: then this kind is held back, to come in once he's standing still."""
+    if scene.hero.state == "idle":
+        return False
+    scene.director.hold(kind)
+    return True
+
+
 def arrive_a_way_off(cls, scene, kind, frames, faces_left, behavior, gap):
     """One appearing gap (lo, hi) px from the hero, facing him; with no room either side,
     he steps over first."""
     hero = scene.hero
-    if hero.state != "idle":
-        scene.director.hold(kind)
+    if hold_if_busy(scene, kind):
         return None
     hx, w = hero.x, frames["walk"][0].w
 
@@ -206,6 +213,7 @@ class Enemy:
     wrench_speed = 0.0
     naked = None  # shells.Koopa
     small = False  # shells.Rex
+    star_shell = False  # an empty shell the star's knocked away: it falls as one
     upside = False  # shells.Galoomba
     # a red Paratroopa hovering: [where it stops, height, time there] (fliers.Paratroopa)
     hover = None
@@ -299,7 +307,7 @@ class Enemy:
         return cls(kind, frames, faces_left, x, d, behavior, tune=own_tune(scene, frames))
 
     @classmethod
-    def sync_rank(cls, behavior):
+    def sync_rank(cls):
         """How much the scene would rather send it timed to the minute (0 first); None if
         it can't be."""
         return None
@@ -646,6 +654,11 @@ class Enemy:
             return self.x > W + 1 if self.dir > 0 else self.x < -self.frame.w - 1
         return self.x < -self.frame.w - 1 or self.x > W + 1
 
+    @property
+    def top_max(self):
+        """Its top at its highest (px off the floor): what a jump onto it has to clear."""
+        return self.lift + self.height
+
     def stomp(self):
         if self.spec.get("stomped") == "fall":
             # knocked out: over and down off the bottom (SMW: a Monty Mole, a Swooper)
@@ -676,6 +689,15 @@ class Enemy:
         hero.rebound = False
         self._bounce_off(hero)
         return "now"
+
+    def _send_him_back(self, hero):
+        """He bounces back the way he came, landing just far enough off to take off again for it as
+        it comes at him. Returns the side of it he's on (1: its right)."""
+        hero.rebound = False
+        side = 1 if hero.ground_x > self.x else -1
+        gap = hero.takeoff_gap(self.height, self.frame.w, self.tune.ENEMY_SPEED) + 2
+        hero.away = self.x + self.frame.w + gap if side > 0 else self.x - 16 - gap
+        return side
 
     def _bounce_off(self, hero):
         if self.state == "shell" and hero.away is None:
@@ -751,37 +773,6 @@ class Enemy:
         n = self.spec.get("each")
         return seq[k * n :][:n] or seq if n else seq
 
-    def _draw_path_extras(self, img):
-        if self.state == "path" and self.spec.get("followers"):
-            # (a Blooper's babies: their own frames, smaller, along its middle)
-            seq = self.frames.get("kid") or self.frames["walk"]
-            for k in range(1, self.spec["followers"] + 1):
-                x, lift = self.path(max(self.t - k * self.spec["lag"], 0.0))[:2]
-                own = self._own_frames(seq, k)
-                f = own[int((self.anim + k * 0.3) / self.step_time) % len(own)]
-                im = f.get((self.dir > 0) if self.faces_left else (self.dir < 0))
-                img.paste(
-                    im,
-                    (int(x + (self.frames["walk"][0].w - f.w) / 2), round(GROUND_Y - lift - f.h)),
-                    im,
-                )
-        if self.state == "path" and "zs" in self.frames and self.path_frame in (0, 1):
-            # a Rip Van Fish asleep: its Z's drifting up over its head
-            zs = self.frames["zs"]
-            ph = (self.t / frames(32)) % len(zs)  # (SMW: each size for 32 frames)
-            z = zs[int(ph)]
-            zx = self.x + (self.frame.w - 6 if self.dir > 0 else -2) + (ph % 1) * 2 * self.dir
-            img.paste(z.get(), (int(zx), round(self.top_y - z.h - 1 - (ph % 1) * 3)), z.get())
-        if self.state == "path" and "trail" in self.frames:
-            trail = self.frames["trail"]
-            for k in range(2):
-                t = trail[(int(self.anim / frames(4)) + k) % len(trail)]  # (SMW: 4 frames a puff)
-                tx = self.x + (
-                    self.frames["walk"][0].w + k * t.w if self.dir < 0 else -(k + 1) * t.w
-                )
-                im = t.get(self.dir > 0)
-                img.paste(im, (int(tx), round(self.top_y + (self.frame.h - t.h) / 2)), im)
-
     def _draw_behind(self, img):
         """What it draws before its body (and before its thrown things)."""
 
@@ -799,6 +790,10 @@ class Enemy:
         """What it draws over its body."""
 
     shot_span = 6  # px either side of its middle a shot reaches across
+
+    def path_parts(self):
+        """Where each part of it passing by is, [(x, lift)]: itself, and what follows it."""
+        return [(self.x, self.lift)]
 
     def shot_hits(self, sx, slift, hx, hlift, hh):
         """Whether a shot at sx, slift px up would hurt the hero at hx, hlift px up, hh tall
@@ -822,7 +817,6 @@ class Enemy:
             self._draw(img)
 
     def _draw(self, img):
-        self._draw_path_extras(img)
         self._draw_behind(img)
         for sx, slift, sd, age in self.shots:
             self._draw_shot(img, sx, slift, sd, age)

@@ -6,7 +6,7 @@
 // plays fast. Every control bumps the server's "gen"; frames from an older gen
 // are dropped, so a change shows at once.
 (() => {
-  const $ = (id) => document.getElementById(id);
+  const { $, esc, postJson } = window.studioUtil;
   const { w: W, h: H } = window.PANEL, FPS = 20;
   const QUEUE_SECONDS = 0.4, BATCH = 8;
 
@@ -123,12 +123,16 @@
   const skip = () => Math.max(1, Math.round(speed));
   const interval = () => 1000 / (FPS * Math.min(speed, 1));
 
-  async function fetchFrames(n) {
+  async function fetchFrames(n, skip) {
+    const atGen = gen;
     inFlight = true;
     try {
-      const r = await fetch(`/api/frames?n=${n}&skip=${skip()}`);
+      const r = await fetch(`/api/frames?n=${n}&skip=${skip}`);
       const data = await r.json();
-      if (data.gen !== gen) return [];           // drawn before the last change
+      if (data.gen !== gen) {                    // drawn before the last change...
+        if (gen === atGen) await refresh();      // ...or after one made elsewhere (another tab, a restart)
+        return [];
+      }
       return data.frames.map((f) => ({ rgb: decode(f.px), info: f.info }));
     } catch (err) {
       console.warn("frames:", err);
@@ -144,7 +148,7 @@
     const want = Math.ceil(QUEUE_SECONDS * 1000 / interval());
     if (queue.length >= want) return;
     const atGen = gen;
-    const frames = await fetchFrames(BATCH);
+    const frames = await fetchFrames(BATCH, skip());
     if (atGen === gen) queue.push(...frames);
   }
 
@@ -176,12 +180,8 @@
     if (playing) setPlaying(false);
     if (queue.length) return draw(queue.shift());
     if (inFlight) return;
-    const atGen = gen;
-    inFlight = true;
-    try {
-      const data = await (await fetch("/api/frames?n=1&skip=1")).json();
-      if (data.gen === atGen && atGen === gen) draw({ rgb: decode(data.frames[0].px), info: data.frames[0].info });
-    } finally { inFlight = false; }
+    const atGen = gen, [frame] = await fetchFrames(1, 1);
+    if (frame && atGen === gen) draw(frame);
   }
 
   function setPlaying(on) {
@@ -204,7 +204,7 @@
       ["On scene", `${i.on_scene.toFixed(0)} s  (moves on after ${i.leaves_after} s)`],
     ];
     if (i.floor) rows.push(["Floor", i.floor]);
-    $("readout").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${escape(v)}</dd>`).join("");
+    $("readout").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
     showTour(i.tour);
     showReasons(i.tour, i.notes);
     if (i.scene !== curScene) showScene(i.scene, i.game);
@@ -335,15 +335,11 @@
   // the bar's title: the list goes to the scene playing (its game, its level open)
   $("lv-title").onclick = () => { if (curGame) setListGame(curGame); window.sceneList.reveal($("lv-scenes")); };
 
-  const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   // --- controls ---------------------------------------------------------------------
 
   async function control(body) {
-    const r = await fetch("/api/control", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    });
-    const data = await r.json();
+    const data = await postJson("/api/control", body);
     if (data.error) { console.warn(data.error); $("note").textContent = data.error; return; }
     if (data.changed === false && data.gen === gen) return;   // (a reload with nothing new, and nothing missed)
     applyState(data);
@@ -380,8 +376,8 @@
   // then the characters (one walks the scene in place of the hero)
   function fillEnemies() {
     const was = $("enemy").value;
-    const opt = (k, label = k) => `<option value="${escape(k)}">${escape(label)}</option>`;
-    const group = (label, items) => (items.length ? `<optgroup label="${escape(label)}">${items.join("")}</optgroup>` : "");
+    const opt = (k, label = k) => `<option value="${esc(k)}">${esc(label)}</option>`;
+    const group = (label, items) => (items.length ? `<optgroup label="${esc(label)}">${items.join("")}</optgroup>` : "");
     const byGame = {};
     for (const k of state.all_enemies) (byGame[k.split("_")[0].toUpperCase()] ||= []).push(k);
     let html = group("This level", state.enemies.map((k) => opt(k === "oneup" ? "oneup" : k, k === "oneup" ? "1-up" : k)));
@@ -449,7 +445,7 @@
     const key = list.join("\n");
     if (key === reasonsKey) return;
     reasonsKey = key;
-    box.innerHTML = list.map((n) => `<li>${escape(n)}</li>`).join("");
+    box.innerHTML = list.map((n) => `<li>${esc(n)}</li>`).join("");
   }
 
   // a result's cells, as the table and the copy show them
@@ -490,7 +486,7 @@
     $("tour-rows").innerHTML = t.results.map((r) => {
       // (red: an enemy that didn't come in, or came in and wasn't seen)
       const missed = [r.kind && r.came_in === false, r.kind && r.came_in && r.seen === false];
-      const cells = resultCells(r).map((c, k) => `<td class="${k === 2 && missed[0] || k === 3 && missed[1] ? "no" : ""}">${escape(c)}</td>`);
+      const cells = resultCells(r).map((c, k) => `<td class="${k === 2 && missed[0] || k === 3 && missed[1] ? "no" : ""}">${esc(c)}</td>`);
       return `<tr class="${r.flagged ? "flag" : ""}">${cells.join("")}</tr>`;
     }).join("");
   }

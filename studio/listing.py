@@ -1,15 +1,12 @@
 """What the studio's tabs list from the board's scene: scenes (Live), enemy uses and 1-ups
 (Sprites)."""
 
-import re
-
-import stages  # tools/stages.py
-
+from spriteboard.catalog import GAMES
 from spriteboard.mario.levels import LevelCatalog
 from spriteboard.mario.scene_sets import all_levels
 from studio.tabs import areas
+from tools import stages
 
-GAMES = ("SMB1", "SMB3", "SMW")
 ONEUP_PLACES = ("overground", "underground", "underwater")  # where a 1-up's colors differ
 
 
@@ -57,10 +54,6 @@ def map_order(scene, games, theme):
     return trees, places
 
 
-def _natural(text):
-    return [(0, int(t), "") if t.isdigit() else (1, 0, t.lower()) for t in re.split(r"(\d+)", text)]
-
-
 def scene_list(scene, places):
     """Every scene, as the Live list has them: [(level, piece, label, x, tags)], by game, then its
     map's place (places: map_order's), then level, then x."""
@@ -78,7 +71,7 @@ def scene_list(scene, places):
         return (
             order.get(lv.game, len(order)),
             places[li][0],
-            _natural(lv.name or ""),
+            stages.natural(lv.name or ""),
             lv.stages[pi].x,
         )
 

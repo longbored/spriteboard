@@ -14,12 +14,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-import site_settings  # tools/
-import smw  # tools/
 from PIL import Image
 
-from main import HERE, load_config
 from spriteboard import panel
+from spriteboard.config import CONFIG, ROOT, load_config
 from spriteboard.mario.theme import NotEnough
 from spriteboard.scene import H, W
 from spriteboard.sheets import find_sheet, use_sheets
@@ -28,8 +26,9 @@ from studio.board import FPS, Board
 from studio.impact import Impact
 from studio.settings_page import MAX_BODY, SettingsPage
 from studio.tabs import areas, games, moves, scenes, sheets, sprites
+from tools import site_settings, smw
 
-PAGE_DIR = HERE / "studio" / "web"
+PAGE_DIR = ROOT / "studio" / "web"
 PORT = 8890
 MAX_BATCH = 40  # frames in one answer
 MAX_SKIP = 16  # game steps per frame sent (fast-forward)
@@ -92,6 +91,7 @@ class Change:
 
 
 class Handler(SimpleHTTPRequestHandler):
+    timeout = 30  # s: a connection that stops halfway is dropped
     board: Board = None
     impact = Impact()
     settings = SettingsPage(site_settings)
@@ -167,7 +167,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _with_board(self, ask):
         with self.board.lock:
-            return self._json(ask(self.board))
+            body = json.dumps(ask(self.board)).encode()
+        self._send(body, "application/json")
 
     def _frames(self, q):
         n = max(1, min(int(q.get("n", "10")), MAX_BATCH))
@@ -175,7 +176,7 @@ class Handler(SimpleHTTPRequestHandler):
         with self.board.lock:
             gen = self.board.gen
             frames = self.board.frames(n, skip)
-            return self._json({"gen": gen, "w": W, "h": H, "fps": FPS, "frames": frames})
+        return self._json({"gen": gen, "w": W, "h": H, "fps": FPS, "frames": frames})
 
     def _panel(self, q):
         """The scene's size, and the display's, for the pages that draw them: a script, run
@@ -285,12 +286,14 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _control(self):
         b = self.board
-        with b.lock:
-            try:
-                changed = b.control(json.loads(self._read() or b"{}"))
-            except BAD as err:
-                return self._json({"error": str(err)}, 400)
-            return self._json(dict(b.state(), changed=changed))
+        try:
+            req = json.loads(self._read() or b"{}")  # before the lock: it may be slow to come
+            with b.lock:
+                changed = b.control(req)
+                out = dict(b.state(), changed=changed)
+        except BAD as err:
+            return self._json({"error": str(err)}, 400)
+        return self._json(out)
 
 
 def _games_tab(ask):
@@ -325,8 +328,7 @@ GETS = {
     "/api/sheets/detail": lambda h, q: h._json(sheets.detail(q.get("id", ""))),
     "/api/sheets/areas": Handler._areas,
     "/api/sheets/file": Handler._image,
-    # the Games tab, and its levels
-    "/api/levels": lambda h, q: h._json(areas.catalog_state(q.get("game", "SMB1"))),
+    # the Games tab
     "/api/catalog": _games_tab(lambda q: games.state(q.get("game", "SMB1"))),
     "/api/images": _games_tab(lambda q: games.images(q.get("game", "SMB1"))),
     "/api/images/info": _games_tab(lambda q: games.image_info(q.get("path", ""))),
@@ -378,7 +380,7 @@ def main(about=__doc__):
     ap = argparse.ArgumentParser(
         description=about, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--config", type=Path, default=HERE / "config.json")
+    ap.add_argument("--config", type=Path, default=CONFIG)
     ap.add_argument("--panel", help="the display's size, e.g. 64x64 (default: the config's)")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to open it to the network")

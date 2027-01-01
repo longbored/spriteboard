@@ -10,7 +10,7 @@ from spriteboard import sheets
 
 @pytest.fixture
 def builder():
-    import build_scenes
+    from tools import build_scenes
 
     return build_scenes
 
@@ -70,7 +70,7 @@ def test_a_game_that_isnt_built_keeps_the_sheets_made_for_it(builder):
 
 def test_building_with_no_sheets_says_so_and_changes_nothing(builder, tmp_path, monkeypatch):
     sheets.use_sheets(tmp_path)
-    monkeypatch.setattr(builder, "save", lambda *a, **kw: pytest.fail("saved a sheet"))
+    monkeypatch.setattr(builder, "write", lambda *a: pytest.fail("wrote the scenes"))
     with pytest.raises(SystemExit, match="nothing to build"):
         builder.main()
 

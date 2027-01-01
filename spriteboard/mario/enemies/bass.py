@@ -27,19 +27,15 @@ import random
 from ...scene import GROUND_Y, H, W
 from .. import dice
 from ..common import HERO_W, edge_gap, frames, pull, rising
-from ..dodge import GAME_FRAME, HORIZON, STEP
+from ..dodge import GAME_FRAME, HORIZON, STEP, along, gf
 from ..settings import PANEL, Frames, Setting
-from .base import Enemy, own_tune
+from .base import Enemy, hold_if_busy, own_tune
 
 # the water's surface, as a lift: the panel's bottom edge (the game's is 32+ px under him)
 SURFACE = -(H - GROUND_Y)
 # s before it leaps it sets on where he is then (dodge.ACT_WITHIN), so his getting out of the
 # way doesn't move it
 LOCK = 0.8
-
-
-def gf(n):
-    return n * GAME_FRAME
 
 
 class Lunge:
@@ -50,13 +46,7 @@ class Lunge:
         self.points, self.w, self.h = points, w, h
 
     def at(self, t=0.0):
-        f = t / STEP
-        i = int(f)
-        if i >= len(self.points) - 1:
-            return None
-        (x0, l0), (x1, l1) = self.points[i], self.points[i + 1]
-        u = f - i
-        return x0 + (x1 - x0) * u, l0 + (l1 - l0) * u
+        return along(self.points, t / STEP)
 
     def box(self, t=0.0):
         p = self.at(t)
@@ -210,8 +200,7 @@ class BossBass(Enemy):
     def arrive(cls, scene, kind, frames_, faces_left, behavior):
         """Under the water, 64 px off him (the game's), either side, coming his way."""
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         d = random.choice((-1, 1))

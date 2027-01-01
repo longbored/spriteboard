@@ -1,11 +1,11 @@
 """Telling doors and pipes on a map by the pattern of their tiles, whatever their colors."""
 
-import find_marks
 import numpy as np
 
 from spriteboard.mario.levels import known_marks
 from spriteboard.mario.stage import EXITS
 from studio.tabs.areas import MARK_KEYS
+from tools import find_marks
 
 
 def a_map(at, colors):

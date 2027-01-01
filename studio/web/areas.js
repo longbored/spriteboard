@@ -22,9 +22,8 @@
 // fills #ar-root and #ar-actions. An SMW map is see-through where its background shows:
 // drawBackground() paints that behind it (the map's, and each area's own over it) first.
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const sheetUrl = (id) => "sheets/" + id.split("/").map(encodeURIComponent).join("/");
+  const BG = window.studioBackground;
+  const { $, esc, clone, sheetUrl, postJson, edgesNear, edgeCursor, dragEdges } = window.studioUtil;
   const TOGGLES = [["underwater", "Under water"], ["slippery", "Ice"], ["night", "Night"], ["indoor", "Indoor"]];
   const canvas = $("sh-canvas");
 
@@ -43,7 +42,7 @@
   const levelOf = (id) => cat().levels.find((l) => l.id === id);
   const mapOf = () => {                                      // (this map's, as saved; no nudge: none, or 0, 0)
     const m = {}, v = A.S.map || {};
-    for (const k of ["background", "sky", "bg_shift", "bg_repeat"]) if (v[k] && !(k === "bg_shift" && !v[k][0] && !v[k][1])) m[k] = JSON.parse(JSON.stringify(v[k]));
+    for (const k of ["background", "sky", "bg_shift", "bg_repeat"]) if (v[k] && !(k === "bg_shift" && !v[k][0] && !v[k][1])) m[k] = clone(v[k]);
     return m;
   };
   const mapChanged = () => !!A && !!A.map && JSON.stringify(A.map) !== JSON.stringify(mapOf());
@@ -304,8 +303,8 @@
     const S = await (await fetch("api/sheets/areas?id=" + encodeURIComponent(id))).json();
     if (S.error) return;
     mouse = tracing = null;
-    A = { id, S, areas: JSON.parse(JSON.stringify(S.areas)), sel: -1, dirty: false, live: true, map: null, name: S.name || "",
-          marks: S.marks ? JSON.parse(JSON.stringify(S.marks)) : null, mark: null };
+    A = { id, S, areas: clone(S.areas), sel: -1, dirty: false, live: true, map: null, name: S.name || "",
+          marks: S.marks ? clone(S.marks) : null, mark: null };
     A.map = mapOf();
     picking = null;
     status = { text: "", kind: "" };
@@ -317,7 +316,6 @@
 
   // --- the background behind a see-through SMW map -----------------------------------------------
 
-  const mod = (v, m) => ((v % m) + m) % m;
   const panels = new Map();                 // "id|sky" -> a background's first frame, its sky filled in (a promise)
   const tvPanels = new Map();               // "tv|id|sky" -> the panel (canvas), once loaded
   const tiles = new Map();                  // "id|sky|shift|WxH" -> the panel repeated over a whole image (canvas, or null while it's made)
@@ -328,10 +326,8 @@
   const frontOf = () => (on() && A.S.smw && A.S.smw.front) || null;
   function putFront(cx, z, x0, y0, w, h, p) {
     cx.save();
-    cx.imageSmoothingEnabled = false;
-    cx.beginPath(); cx.rect(0, 0, w * z, h * z); cx.clip();
     if (frontOf().adds) cx.globalCompositeOperation = "lighter";
-    for (let oy = -mod(y0, p.height); oy < h; oy += p.height) for (let ox = -mod(x0, p.width); ox < w; ox += p.width) cx.drawImage(p, ox * z, oy * z, p.width * z, p.height * z);
+    BG.tile(cx, p, [x0, y0], [0, 0, w, h], z);
     cx.restore();
   }
   function drawFront(cx, z, img) {
@@ -348,21 +344,11 @@
     return panels.get(k);
   };
 
-  // a tall place (a map, or an area with a background of its own) doesn't repeat its background down: the
-  // span [y0, height] where it's taller than the background, no wider, and not "bg_repeat"; else null
-  const bgSize = (id) => ((A.S.smw.backgrounds[id] || {}).frames || [[0, 0, 512, 432]])[0].slice(2);
-  const tallSpan = (id, w, y0, h, repeat) => { const [bw, bh] = bgSize(id); return h > bh && w <= bw && !repeat ? [y0, h] : null; };
+  const bgOf = (id) => A.S.smw.backgrounds[id] || A.S.smw.backgrounds.S00;
+  const tallSpan = (id, w, y0, h, repeat) => BG.tallSpan(bgOf(id), w, y0, h, repeat);
   const mapSize = () => A.S.size || [stage.width, stage.height];
   const mapSpan = () => { const m = A.map, [W, H] = mapSize(); return tallSpan(m.background || "S00", W, 0, H, m.bg_repeat); };
   const areaSpan = (a) => a.background ? tallSpan(a.background, a.rect[2], a.rect[1], a.rect[3], a.bg_repeat) : mapSpan();
-  // the TV screen (the game camera) a tall place's background moves with, 256 x 224: its top for a camera centered at
-  // map row cy (kept inside the span), the panel row that top shows, and the panel row a scene at `top` starts on (as smw.window())
-  const TV = [256, 224];
-  const camTop = ([y0, sh], cy) => Math.max(y0, Math.min(y0 + sh - TV[1], Math.round(cy - TV[1] / 2)));
-  const camRow = ([y0, sh], cam, bh, row) => row ?? Math.max(0, Math.min(bh - TV[1], Math.floor((2 * (cam - y0) * (bh - TV[1]) + (sh - TV[1])) / (2 * (sh - TV[1])))));
-  const bgRow = (id) => (A.S.smw.backgrounds[id] || {}).row;   // (one that stays put on the screen)
-  const spanRow = (span, top, bh, row) => { const cam = camTop(span, top + 16); return camRow(span, cam, bh, row) + top - cam; };
-
   // the background as it lies on a W x H map (as smw.window(): pixel for pixel, repeating, from bg_y down, plus the
   // nudge); in a tall span only the sky (the background is drawn in a TV window: drawTV); null (and a redraw when
   // it's ready) the first time
@@ -375,10 +361,9 @@
       if (!panel) { tiles.delete(k); return; }
       const c = document.createElement("canvas");
       c.width = W; c.height = H;
-      const cx = c.getContext("2d"), w = panel.width, h = panel.height;
+      const cx = c.getContext("2d");
       cx.fillStyle = `rgb(${sky})`; cx.fillRect(0, 0, W, H);
-      const bx = mod(shift[0] || 0, w), by = mod((shift[1] || 0) - bgY, h);
-      if (!span) for (let oy = -by; oy < H; oy += h) for (let ox = -bx; ox < W; ox += w) cx.drawImage(panel, ox, oy);
+      if (!span) BG.tile(cx, panel, BG.place(bgOf(id), 0, 0, { shift, bgY }), [0, 0, W, H]);
       tiles.set(k, c);
       while (tiles.size > KEEP) tiles.delete(tiles.keys().next().value);
       if (A && A.id === sheet) redraw();
@@ -432,16 +417,12 @@
     const panel = panelFor(info.id, info.sky);
     const key = "tv|" + info.id + "|" + info.sky;
     if (!tvPanels.has(key)) { panel.then((p) => { if (p) { tvPanels.set(key, p); if (A) redraw(); } }); return; }
-    const p = tvPanels.get(key), [W, H] = [img.width, img.height], [y0, sh] = info.span;
-    const left = Math.max(0, Math.min(W - TV[0], Math.round(at[0] - TV[0] / 2))), top = camTop(info.span, at[1]);
-    const bx = mod(left + (info.shift[0] || 0), p.width), row = mod(camRow(info.span, top, p.height, bgRow(info.id)) + (info.shift[1] || 0), p.height);
-    cx.save();
-    cx.imageSmoothingEnabled = false;
-    cx.beginPath(); cx.rect(left * z, top * z, TV[0] * z, TV[1] * z); cx.clip();
-    cx.fillStyle = `rgb(${info.sky})`; cx.fillRect(left * z, top * z, TV[0] * z, TV[1] * z);
-    for (let oy = top - row; oy < top + TV[1]; oy += p.height) for (let ox = left - bx; ox < left + TV[0]; ox += p.width) cx.drawImage(p, ox * z, oy * z, p.width * z, p.height * z);
-    cx.restore();
-    A.tv = [left, top, TV[0], TV[1]];
+    const p = tvPanels.get(key), [w, h] = BG.TV;
+    const left = Math.max(0, Math.min(img.width - w, Math.round(at[0] - w / 2))), top = BG.camTop(info.span, at[1]);
+    const row = BG.camRow(info.span, top, bgOf(info.id));
+    cx.fillStyle = `rgb(${info.sky})`; cx.fillRect(left * z, top * z, w * z, h * z);
+    BG.tile(cx, p, [left + info.shift[0], row + info.shift[1]], [left, top, w, h], z);
+    A.tv = [left, top, w, h];
   }
 
   function draw(cx, z, img) {
@@ -513,20 +494,7 @@
     const a = A.areas[A.sel];
     if (!a) return null;
     const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, z = zoom();
-    const [x, y, w, h] = a.rect.map((v) => v * z), near = 6;
-    if (mx < x - near || mx > x + w + near || my < y - near || my > y + h + near) return null;
-    const e = { l: Math.abs(mx - x) <= near, r: Math.abs(mx - (x + w)) <= near,
-                t: Math.abs(my - y) <= near, b: Math.abs(my - (y + h)) <= near };
-    if (e.l && e.r) e.l = false;
-    if (e.t && e.b) e.t = false;
-    return e.l || e.r || e.t || e.b ? e : null;
-  }
-
-  function edgeCursor(e) {
-    if (!e) return "";
-    if ((e.l && e.t) || (e.r && e.b)) return "nwse-resize";
-    if ((e.r && e.t) || (e.l && e.b)) return "nesw-resize";
-    return e.l || e.r ? "ew-resize" : "ns-resize";
+    return edgesNear(a.rect.map((v) => v * z), mx, my, 6);
   }
 
   const clampRect = ([x, y, w, h]) => {
@@ -575,7 +543,7 @@
         A.point = hit.part === "point" ? hit.point : null;
         renderMarks(); redraw();
       }
-      if (!hit.known) drag = { kind: "mark", mk: { kind: hit.kind, i: hit.i, known: false }, part: hit.part, point: hit.point, from: [fx, fy], orig: JSON.parse(JSON.stringify(markOf(hit))), moved: false };
+      if (!hit.known) drag = { kind: "mark", mk: { kind: hit.kind, i: hit.i, known: false }, part: hit.part, point: hit.point, from: [fx, fy], orig: clone(markOf(hit)), moved: false };
       ev.preventDefault();
       return;
     }
@@ -627,14 +595,8 @@
       return;
     }
     if (drag.kind === "resize") {
-      const [x, y, w, h] = drag.start, e = drag.edges;
       const gx = Math.max(0, Math.min(Math.round(fx), W)), gy = Math.max(0, Math.min(Math.round(fy), H));
-      let x0 = x, y0 = y, x1 = x + w, y1 = y + h;
-      if (e.l) x0 = Math.min(gx, x1 - 1);
-      if (e.r) x1 = Math.max(gx, x0 + 1);
-      if (e.t) y0 = Math.min(gy, y1 - 1);
-      if (e.b) y1 = Math.max(gy, y0 + 1);
-      A.areas[A.sel].rect = [x0, y0, x1 - x0, y1 - y0];
+      A.areas[A.sel].rect = dragEdges(drag.start, drag.edges, gx, gy);
       drag.moved = true;
     } else if (drag.kind === "move") {
       const a = A.areas[A.sel];
@@ -992,27 +954,7 @@
   async function bgPanel(id, sky) {
     const bg = A.S.smw.backgrounds[id], im = await loadImage(sheetUrl(bg.sheet));
     if (!im) return null;
-    const [x, y, w, h] = bg.frames[0], c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    const cx = c.getContext("2d", { willReadFrequently: true });
-    cx.drawImage(im, x, y, w, h, 0, 0, w, h);
-    const d = cx.getImageData(0, 0, w, h), ph = A.S.smw.placeholder;
-    let under = null;
-    if (bg.under) {
-      const u = document.createElement("canvas"); u.width = w; u.height = h;
-      u.getContext("2d").drawImage(im, bg.under[0], bg.under[1], w, h, 0, 0, w, h);
-      under = u.getContext("2d").getImageData(0, 0, w, h).data;
-    }
-    for (let i = 0; i < d.data.length; i += 4) {
-      if (d.data[i] === ph[0] && d.data[i + 1] === ph[1] && d.data[i + 2] === ph[2]) {
-        const from = under && !(under[i] === ph[0] && under[i + 1] === ph[1] && under[i + 2] === ph[2]) ? under : null;
-        if (!from && !sky) { d.data[i + 3] = 0; continue; }
-        const c3 = from ? [from[i], from[i + 1], from[i + 2]] : sky;
-        d.data[i] = c3[0]; d.data[i + 1] = c3[1]; d.data[i + 2] = c3[2]; d.data[i + 3] = 255;
-      } else if (bg.half) for (let j = i; j < i + 3; j++) d.data[j] >>= 1;
-    }
-    cx.putImageData(d, 0, 0);
-    return c;
+    return BG.panel(im, bg, bg.frames[0], A.S.smw.placeholder, sky);
   }
 
   async function preview() {
@@ -1029,12 +971,9 @@
     const smw = A.S.smw, panel = await bgPanel(id, sky);
     if (!panel || !still() || !c.isConnected) return;
     const small = document.createElement("canvas"); small.width = SCENE_W; small.height = SCENE_H;
-    const cx = small.getContext("2d"), w = panel.width, h = panel.height;
+    const cx = small.getContext("2d");
     cx.fillStyle = `rgb(${sky})`; cx.fillRect(0, 0, SCENE_W, SCENE_H);
-    const mod = (v, m) => ((v % m) + m) % m;
-    const bx = mod(spot.x + (shift[0] || 0), w);
-    const by = span ? mod(spanRow(span, spot.top, h, bgRow(id)) + (shift[1] || 0), h) : mod(spot.top - (smw.bg_y || 0) + (shift[1] || 0), h);
-    for (let oy = -by; oy < SCENE_H; oy += h) for (let ox = -bx; ox < SCENE_W; ox += w) cx.drawImage(panel, ox, oy);
+    BG.tile(cx, panel, BG.place(bgOf(id), spot.x, spot.top, { span, shift, bgY: smw.bg_y || 0 }), [0, 0, SCENE_W, SCENE_H]);
     cx.drawImage(stage, spot.x, spot.top, SCENE_W, SCENE_H, 0, 0, SCENE_W, SCENE_H);
     const f = frontOf(), over = f && frontShown && await panelFor(f.id, null);
     if (over && still() && c.isConnected) putFront(cx, 1, spot.x, spot.top, SCENE_W, SCENE_H, over);
@@ -1115,8 +1054,7 @@
 
   async function post(url, body) {
     try {
-      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      return await r.json();
+      return await postJson(url, body);
     } catch (err) {
       return { ok: false, error: String(err) };
     }
@@ -1197,8 +1135,8 @@
     if (t.id === "ar-save") return save();
     if (t.id === "ar-build") return runBuild();
     if (t.id === "ar-discard") {
-      A.areas = JSON.parse(JSON.stringify(A.S.areas)); A.sel = -1; A.dirty = false; picking = null; A.map = mapOf(); A.name = A.S.name || "";
-      A.marks = A.S.marks ? JSON.parse(JSON.stringify(A.S.marks)) : null; A.mark = A.point = tracing = null;
+      A.areas = clone(A.S.areas); A.sel = -1; A.dirty = false; picking = null; A.map = mapOf(); A.name = A.S.name || "";
+      A.marks = A.S.marks ? clone(A.S.marks) : null; A.mark = A.point = tracing = null;
       status = { text: "", kind: "" };
       render(); redraw();
       return;

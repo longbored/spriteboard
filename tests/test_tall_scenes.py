@@ -181,29 +181,32 @@ def test_a_prop_stays_where_it_was_picked(high):
 
 def test_how_many_rows_the_build_finds_over_a_scene():
     pytest.importorskip("numpy")  # (the build's own need: the board and the checks do without)
-    import build_scenes
+    from tools.building.pieces import Pick
 
-    assert build_scenes.rows_above(100) == 32
-    assert build_scenes.rows_above(8) == 8
-    assert build_scenes.rows_above(250, 240) == 10
+    pick = Pick(64, 32)
+    assert pick.rows_above(100) == 32
+    assert pick.rows_above(8) == 8
+    assert pick.rows_above(250, 240) == 10
 
 
 def test_the_build_leaves_the_waters_surface_out_over_the_seabed():
     np = pytest.importorskip("numpy")
-    import build_scenes
+    from tools.building.nes import water_from
+    from tools.building.pieces import Pick, Piece
 
     sky, water = 1, 2
     level_map = np.full((160, 64), water)
     level_map[:50] = sky  # (the surface is in the tile row at 48)
 
-    def first(top, level=None, row=()):
+    def first(top, level=None, says=None):
         gy0 = (top - 32) // 16 * 16
-        return build_scenes.water_from(level_map, level or {}, row, top, 32, gy0, sky)
+        piece = Piece(level or {}, Pick(64, 32), 0, top, says or {})
+        return water_from(level_map, piece, 32, gy0, sky)
 
     assert first(80) == 64
     assert first(100) == 64  # (none over it has any sky)
     assert first(80, {"surface": 12}) == 48  # wading: it's all there
-    assert first(80, {}, [80, {"waterfall": True}]) == 48
+    assert first(80, says={"waterfall": True}) == 48
     assert first(82) == 48  # its tiles' row is, but the sky in it isn't
     assert first(40) == 0  # the surface is in view
 

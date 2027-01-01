@@ -1,7 +1,7 @@
 """The scene picker on its own, outside the studio (where it's the Scenes tab):
 studio/tabs/scenes.py, which says what it does.
 
-    .venv/bin/python tools/scene_picker.py        # then open http://localhost:8765
+    uv run tools/scene_picker.py        # then open http://localhost:8765
 """
 
 import sys

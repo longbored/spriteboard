@@ -1,3 +1,26 @@
+[project]
+name = "spriteboard"
+version = "0"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pillow>=10.4,<14",
+    "RGBMatrixEmulator==0.20.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==8.4.2",
+    "ruff==0.17.7",
+]
+# the panel's driver: on the Pi, uv sync --no-dev --group pi
+pi = [
+    "rgbmatrix",
+]
+
+[tool.uv.sources]
+rgbmatrix = { git = "https://github.com/hzeller/rpi-rgb-led-matrix", rev = "41809e40e912b7f278ad34046f20abf5609b2b07" }
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

@@ -1,13 +1,15 @@
 """The display's size: what a config says it is, and how a scene fits it."""
 
 import json
+import sys
+import types
 
 import pytest
-import site_settings as st
 from PIL import Image
 from test_settings import BOARD
 
 from spriteboard import panel
+from tools import site_settings as st
 
 
 @pytest.mark.parametrize(
@@ -134,3 +136,11 @@ def test_the_settings_page_saves_the_size(tmp_path):
 def test_a_size_no_scene_fits_isnt_saved(tmp_path, bad):
     with pytest.raises(ValueError, match="panel"):
         saved(tmp_path, bad)
+
+
+def test_the_driver_gives_up_root_for_the_folders_owner(monkeypatch):
+    """(as its default, "daemon", the board can't keep its place in the shuffle)"""
+    options = type("Options", (), {"drop_priv_user": "daemon"})
+    made = types.SimpleNamespace(RGBMatrixOptions=options, RGBMatrix=lambda options: options)
+    monkeypatch.setitem(sys.modules, "rgbmatrix", made)
+    assert panel.make_matrix({}).drop_priv_user == panel.ROOT.owner()

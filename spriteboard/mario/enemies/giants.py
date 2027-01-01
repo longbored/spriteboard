@@ -7,7 +7,7 @@ from ...scene import GROUND_Y, H, W
 from .. import dice
 from ..common import SLOWDOWN, art_height, edge_gap, slowed
 from ..settings import PANEL, Setting
-from .base import Enemy, own_tune
+from .base import Enemy, hold_if_busy, own_tune
 
 
 class MegaMole(Enemy):
@@ -70,8 +70,7 @@ class MegaMole(Enemy):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         w, h = frames["walk"][0].w, frames["walk"][0].h

@@ -3,7 +3,7 @@
 The web app for watching the board and changing what it shows.
 
 ```bash
-.venv/bin/python studio.py          # then open http://localhost:8890
+uv run studio.py          # then open http://localhost:8890
 ```
 
 It runs on your computer. What you see in it is its own copy of the board, not the panel: to change the panel,
@@ -38,7 +38,8 @@ go to the next and previous scene.
 - **Size** is how big the display is drawn: to fit the window with the text under it, to fit on its own, or a set size.
 - **Export** saves a frame or a GIF.
 
-It picks up what the other tabs save when you come back to it.
+It picks up what the other tabs save when you come back to it. There's one board: two Live pages open at once share
+its frames, so each skips some.
 
 ## Scenes
 

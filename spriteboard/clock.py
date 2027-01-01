@@ -39,6 +39,15 @@ def local_zone(name=None):
     return datetime.now().astimezone().tzinfo
 
 
+def is_dark(t, dark):
+    """Whether the panel's off at this time of day. dark: (from, to), over midnight if to is the
+    earlier; None, or the two the same, is never."""
+    if not dark:
+        return False
+    start, end = dark
+    return start <= t < end if start <= end else (t >= start or t < end)
+
+
 def advance(now, seconds):
     """Advance by elapsed seconds, not by local wall-clock arithmetic."""
     delta = timedelta(seconds=seconds)

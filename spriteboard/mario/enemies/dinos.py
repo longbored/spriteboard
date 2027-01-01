@@ -15,11 +15,11 @@ import random
 from ...scene import GROUND_Y, W
 from .. import dice
 from ..common import edge_gap, slowed
-from ..dodge import GAME_FRAME, Missile
+from ..dodge import GAME_FRAME, Missile, gf
 from ..settings import PANEL, Frames, Setting
 from .base import own_tune
-from .bros import REFUSED_LIMIT, Thrower, gf
 from .shells import Rex
+from .thrower import REFUSED_LIMIT, Thrower
 
 # flame size (0: none, 1-4: its frames) per 8 frames of a breath (DinoFlameTable)
 FLAME_SIZES = (0,) * 6 + (1, 2, 3) + (4,) * 17 + (3, 2, 1) + (0,) * 3
@@ -240,18 +240,6 @@ class DinoTorch(Thrower):
     def response(self, hero):
         if self.state in ("breathe", "rest"):
             return "dodge"
-        if self.state == "walk":
-            coming = False
-            for m in self.missiles:
-                p, q = m.at(), m.at(GAME_FRAME)
-                if p is None:
-                    continue
-                going = 1 if (q[0] if q else p[0]) >= p[0] else -1
-                if going > 0 and p[0] <= hero.x + 14:
-                    coming = True
-                if going < 0 and p[0] + m.w >= hero.x + 2:
-                    coming = True
-            return "go_for" if self.on_screen and not coming else "dodge"
         return super().response(hero)
 
     @property

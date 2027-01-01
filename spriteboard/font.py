@@ -1,5 +1,9 @@
 """The clock's digits: our own, 3x5, and each game's, cut from its font sheet."""
 
+import functools
+
+from PIL import Image
+
 TINY = {  # 3x5 digits: the clock's where there are no game's own, and score pop-ups
     "0": ["###", "#.#", "#.#", "#.#", "###"],
     "1": [".#.", "##.", ".#.", ".#.", "###"],
@@ -64,6 +68,7 @@ def add_hud(game, cells, fill, outline=None):
     HUD[game] = ({**HUD_EXTRAS.get(height, {}), **glyphs}, height, bool(outline))
     OUTLINED[game] = drawn
     HUD_WHITE[game] = fill
+    _hud_text.cache_clear()
 
 
 def _pixels(glyphs, text, x, y):
@@ -90,32 +95,31 @@ def hud_width(game, text):
 def draw_hud(game, img, text, x, y, color, outline=None):
     """A game's own digits, top-left at (x, y), in their own outline where the sheet gives
     one (OUTLINED), and none where the game has none (SMB1's), whatever outline is asked for."""
-    glyphs, drawn = HUD[game][0], OUTLINED.get(game, {})
-    if not outline or not HUD[game][2]:
-        _plot(img, _pixels(glyphs, text, x, y), color, None)
-        return
-    fill, own, cx = [], [], x
+    drawn = _hud_text(game, text, tuple(color), tuple(outline) if outline else None)
+    img.paste(drawn, (x - 1, y - 1), drawn)
+
+
+@functools.lru_cache(maxsize=8)  # (it's drawn every frame, and changes once a second)
+def _hud_text(game, text, color, outline):
+    """The digits on a clear image, 1 px in from each side (their outline's)."""
+    glyphs, height, outlined = HUD[game]
+    drawn = OUTLINED.get(game, {})
+    img = Image.new("RGBA", (hud_width(game, text) + 2, height + 2))
+    fill = _pixels(glyphs, text, 1, 1)
+    if not outline or not outlined:
+        _plot(img, fill, color, None)
+        return img
+    own, cx = [], 1
     for ch in text:
         if ch in drawn:
             for gy, row in enumerate(drawn[ch]):
-                for gx, bit in enumerate(row):
-                    if bit == "x":
-                        own.append((cx + gx - 1, y + gy - 1))
+                own += [(cx + gx - 1, gy) for gx, bit in enumerate(row) if bit == "x"]
         else:
-            fill_ch = _pixels(glyphs, ch, cx, y)
-            lit = set(fill_ch)
-            own += [
-                (px + dx, py + dy)
-                for px, py in fill_ch
-                for dx in (-1, 0, 1)
-                for dy in (-1, 0, 1)
-                if (px + dx, py + dy) not in lit
-            ]
-        fill += _pixels(glyphs, ch, cx, y)
+            _plot(img, _pixels(glyphs, ch, cx, 1), color, outline)
         cx += len(glyphs[ch][0]) + 1
-    lit = set(fill)
-    _plot(img, [p for p in own if p not in lit], outline, None)
+    _plot(img, own, outline, None)
     _plot(img, fill, color, None)
+    return img
 
 
 def draw_tiny(img, text, x, y, color, outline=None):

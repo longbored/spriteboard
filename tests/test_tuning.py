@@ -3,11 +3,11 @@
 import json
 
 import pytest
-from impact import _layers
 
 from spriteboard.mario import games
 from spriteboard.mario.settings import PANEL
 from studio.tabs import moves
+from tools.impact import _layers
 
 
 def row(name):

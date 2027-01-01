@@ -19,14 +19,9 @@ from ..common import (
     rising,
     slowed,
 )
-from ..dodge import GAME_FRAME, Body
+from ..dodge import Body, gf
 from ..settings import PANEL, Frames, Setting
-from .base import Enemy, on_floor, own_tune
-
-
-def gf(n):
-    return n * GAME_FRAME
-
+from .base import Enemy, hold_if_busy, on_floor, own_tune
 
 COMMITTED = 1.5  # s a Paragoomba rests on at least, while the hero's on his way to it
 WING_ROW = (2, 7)  # px down its 16-px wing sprite where the art starts: up ($CD), down ($CF)
@@ -211,11 +206,7 @@ class ParaGoomba(WingedMixin, Enemy):
         if not self.wings:
             return super().stomped_by(hero)
         self.stomp()
-        hero.rebound = False
-        side = 1 if hero.ground_x > self.x else -1
-        self.dir = -side
-        gap = hero.takeoff_gap(self.height, self.frame.w, self.tune.ENEMY_SPEED) + 2
-        hero.away = self.x + self.frame.w + gap if side > 0 else self.x - 16 - gap
+        self.dir = -self._send_him_back(hero)
         return "now"
 
     def draw(self, img):
@@ -286,8 +277,7 @@ class Bomber(WingedMixin, Enemy):
     @classmethod
     def arrive(cls, scene, kind, frames, faces_left, behavior):
         hero = scene.hero
-        if hero.state != "idle":
-            scene.director.hold(kind)
+        if hold_if_busy(scene, kind):
             return None
         scene.director.pending = None
         d = 1 if scene.stage.from_left(hero.x) else -1

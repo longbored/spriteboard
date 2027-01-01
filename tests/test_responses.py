@@ -141,6 +141,22 @@ def test_ducking_is_what_keeps_him_clear():
     assert not hero.responses.ducks_under(thrower)  # (only while he says so)
 
 
+@pytest.mark.parametrize(
+    "lobs, low_shot, comes", ((True, False, True), (False, False, False), (True, True, False))
+)
+def test_he_comes_in_under_a_hammer_bros_lob_unless_something_is_in_the_way(lobs, low_shot, comes):
+    hero = standing()
+    threats = [thrown(38, 0, 0)] if low_shot else []
+    bro = SimpleNamespace(
+        x=62, frame=block(), threats=lambda: threats, keep_away=10, on_screen=True, come_under=lobs
+    )
+    for _ in range(round(2 / DT)):
+        hero.responses.dodge(DT, bro)
+    gap = 62 - (hero.x + 16)
+    assert gap >= 10
+    assert (gap <= 14) == comes
+
+
 def test_with_the_star_he_runs_into_it_once_its_there():
     hero, enemy = standing(), walker(22)
     hero.star = 5.0
