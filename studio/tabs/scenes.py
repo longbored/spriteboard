@@ -371,7 +371,7 @@ def build():
             cwd=ROOT,
             capture_output=True,
             text=True,
-            timeout=600,
+            timeout=3600,  # (about 25 minutes on a Pi 4)
         )
     return {"ok": run.returncode == 0, "output": (run.stdout + run.stderr)[-4000:]}
 

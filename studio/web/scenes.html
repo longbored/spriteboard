@@ -325,7 +325,7 @@ async function switchGame(name, then) {
     setDirty(false);
     GAME = name; localStorage.setItem("pickerGame", name); localStorage.setItem("studioGame", name);
     document.body.classList.toggle("smw", isSMW());
-    cur = null; openLevel = null; img = null; pieces = []; sel = -1;
+    cur = opening = null; openLevel = null; img = null; pieces = []; sel = -1;
     ctx.clearRect(0, 0, map.width, map.height); map.width = map.height = 0;
     $("title").textContent = "Pick a map"; $("add").disabled = true; list(); preview();
     await load();
@@ -517,20 +517,22 @@ function renderMaps() {
   });
 }
 
+let opening = null;        // the map being loaded: till it's all here, the one before stays
 async function open(m) {
   if (dirty && !confirm("Discard unsaved changes to " + cur.name + "?")) return;
+  opening = m;
+  const newImg = await image(spriteUrl(m.sheet));
+  const moving = isSMW() && m.moving ? m.moving : null;
+  const movingImg = moving && await image(spriteUrl(moving.sheet)).catch(() => null);
+  const front = isSMW() && m.front ? await loadFront(m.front).catch(() => null) : null;
+  const tiles = isSMW() ? await (await fetch("api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];
+  if (opening !== m) return;                     // another was clicked meanwhile
   cur = m; openLevel = null;
-  renderMaps(); sceneList.reveal($("mapList"));
-  img = await image(spriteUrl(m.sheet));
-  part = isSMW() && m.moving ? m.moving : null;
-  partImg = part ? await image(spriteUrl(part.sheet)).catch(() => null) : null;
-  if (!partImg) part = null;
+  img = newImg; partImg = movingImg; part = partImg ? moving : null; frontImg = front; stageTiles = tiles;
   partSurface = part ? firstRow(partImg) : 0;
   $("movingOnLbl").hidden = !part;
-  frontImg = isSMW() && m.front ? await loadFront(m.front).catch(() => null) : null;
   $("frontOnLbl").hidden = !frontImg;
   if (frontImg) $("frontOnLbl").querySelector("span").textContent = m.front.name;
-  stageTiles = isSMW() ? await (await fetch("api/tiles?sheet=" + encodeURIComponent(m.sheet))).json() : [];
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
   const cc = c.getContext("2d"); cc.drawImage(img, 0, 0);
   px = cc.getImageData(0, 0, img.width, img.height).data;
@@ -561,6 +563,7 @@ async function open(m) {
   sel = pieces.length ? 0 : -1;
   setDirty(false);
   showSky(); resize(); draw(); list(); markInfo();
+  sceneList.reveal($("mapList"));
   if (sel >= 0) scrollTo(sel);
   status(L ? `${pieces.length} scenes from mario.json` : "No scenes yet: double-click the map to add one.");
 }

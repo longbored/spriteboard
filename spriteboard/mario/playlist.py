@@ -2,8 +2,11 @@
 restarts, or in order."""
 
 import json
+import logging
 import random
 from pathlib import Path
+
+log = logging.getLogger("spriteboard")
 
 
 class Playlist:
@@ -16,6 +19,7 @@ class Playlist:
         self.scenes = [(li, si) for li, lv in enumerate(levels) for si in range(len(lv.stages))]
         self.left = []  # this run's scenes still to come, drawn from the end
         self.seen = set()
+        self.warned = False
         self._load()
 
     def first(self):
@@ -73,5 +77,7 @@ class Playlist:
         try:
             tmp.write_text(json.dumps(run))
             tmp.replace(self.file)
-        except OSError:
-            pass  # only means a restart reshuffles
+        except OSError as e:  # only means a restart reshuffles
+            if not self.warned:
+                log.warning("can't keep the place in the shuffle: %s", e)
+            self.warned = True

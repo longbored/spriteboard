@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from .config import CONFIG, ROOT
+from .config import CONFIG, ROOT, replace_text
 from .sprites import Sprite, keyed_pixels
 
 SPRITES_DIR = Path(__file__).resolve().parent / "sprites"
@@ -177,7 +177,7 @@ def set_sheet(sheet, name):
     ):
         del data["sheets"][sheet]
     data["sheets"] = dict(sorted(data["sheets"].items()))
-    local.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+    replace_text(local, json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     _where["map"] = None
 
 
@@ -280,13 +280,14 @@ def set_sprite(name, entry):
     data["sprites"] = dict(sorted(sprites.items()))
     # number lists on one line, as in mario.json
     text = json.dumps(data, indent=1, ensure_ascii=False)
-    f.write_text(
+    replace_text(
+        f,
         re.sub(
             r"\[\s*([-0-9.,\s]+?)\s*\]",
             lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + "]",
             text,
         )
-        + "\n"
+        + "\n",
     )
 
 
@@ -338,7 +339,7 @@ def cut_frame(sheet, origin, size, key):
     if key:  # one color or a list
         keys = {tuple(k) for k in key} if isinstance(key[0], (list, tuple)) else {tuple(key)}
         img.putdata(keyed_pixels(img, keys))
-    return Sprite.from_image(img)
+    return Sprite(img)
 
 
 # Old names, so an old config's "cast" (or --cast) still finds them.

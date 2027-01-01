@@ -9,6 +9,7 @@ import json
 import re
 from pathlib import Path
 
+from spriteboard.config import replace_text
 from spriteboard.mario.levels import EXAMPLE, LOCAL
 from spriteboard.sheets import SPRITES_DIR
 
@@ -189,6 +190,4 @@ def dump(theme):
 
 def write(path, text):
     json.loads(text)  # never write a file that won't load
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text)
-    tmp.replace(path)
+    replace_text(path, text)

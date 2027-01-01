@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 
 from spriteboard import panel
-from spriteboard.clock import Clock, clock_options, local_zone
+from spriteboard.clock import Clock, clock_options, is_dark, local_zone
 from spriteboard.config import CONFIG, ROOT, load_config
 
 if __name__ == "__main__":  # the display's size, before anything takes it
@@ -96,12 +96,6 @@ def main():
 
     dark = [hhmm(t) for t in cfg["dark"]] if cfg.get("dark") else None
 
-    def is_dark(t):
-        if not dark:
-            return False
-        start, end = dark
-        return start <= t < end if start < end else (t >= start or t < end)
-
     matrix = panel.make_matrix(cfg)
     canvas = matrix.CreateFrameCanvas()
     last_real = time.monotonic()
@@ -110,7 +104,7 @@ def main():
         dt = min(real - last_real, 0.25)
         last_real = real
         img = scene.render(now, dt)
-        if is_dark(now.time()):
+        if is_dark(now.time(), dark):
             canvas.Clear()
             canvas = matrix.SwapOnVSync(canvas)
             time.sleep(1)

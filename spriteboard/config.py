@@ -11,3 +11,10 @@ CONFIG = ROOT / "config.json"
 def load_config(path=CONFIG):
     path = Path(path)
     return json.loads(path.read_text()) if path.exists() else {}
+
+
+def replace_text(path, text):
+    """Write beside the file, then rename, so a crash leaves the old file intact."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)

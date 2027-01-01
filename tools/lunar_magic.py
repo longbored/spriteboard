@@ -33,8 +33,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from spriteboard.sheets import open_sheet
 from tools import smw, stages
 
-ROOT = Path(__file__).resolve().parent.parent
-SPRITES = ROOT / "spriteboard" / "sprites"
 OUT = Path(__file__).with_name("smw_levels.json")
 SURE = 0.9  # below this the background match is a guess: leave it out
 STEP = 3  # compare every 3rd pixel each way: plenty, and 9x quicker

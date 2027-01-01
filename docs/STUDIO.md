@@ -38,7 +38,8 @@ go to the next and previous scene.
 - **Size** is how big the display is drawn: to fit the window with the text under it, to fit on its own, or a set size.
 - **Export** saves a frame or a GIF.
 
-It picks up what the other tabs save when you come back to it.
+It picks up what the other tabs save when you come back to it. There's one board: two Live pages open at once share
+its frames, so each skips some.
 
 ## Scenes
 

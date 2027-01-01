@@ -1,6 +1,6 @@
 """The clock's text, preview time and minute rollover."""
 
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -10,6 +10,7 @@ from spriteboard.clock import (
     advance,
     clock_options,
     displayed_time,
+    is_dark,
     local_zone,
     seconds_until,
 )
@@ -59,3 +60,13 @@ def test_preview_and_deadlines_cross_daylight_saving(monkeypatch, date, hour, fo
 def test_unknown_zone_falls_back_to_the_machine(monkeypatch):
     monkeypatch.setenv("TZ", "UTC")
     assert local_zone("Mars/Olympus") == ZoneInfo("UTC")
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "dark_at"),
+    [(23, 6, {23, 0, 1, 5}), (1, 6, {1, 5}), (0, 0, set()), (7, 7, set())],
+)
+def test_dark_hours(start, end, dark_at):
+    hours = (time(start), time(end))
+    assert {h for h in (0, 1, 5, 6, 7, 12, 23) if is_dark(time(h), hours)} == dark_at
+    assert not is_dark(time(0), None)

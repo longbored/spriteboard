@@ -91,6 +91,7 @@ class Change:
 
 
 class Handler(SimpleHTTPRequestHandler):
+    timeout = 30  # s: a connection that stops halfway is dropped
     board: Board = None
     impact = Impact()
     settings = SettingsPage(site_settings)
@@ -285,12 +286,14 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _control(self):
         b = self.board
-        with b.lock:
-            try:
-                changed = b.control(json.loads(self._read() or b"{}"))
-            except BAD as err:
-                return self._json({"error": str(err)}, 400)
-            return self._json(dict(b.state(), changed=changed))
+        try:
+            req = json.loads(self._read() or b"{}")  # before the lock: it may be slow to come
+            with b.lock:
+                changed = b.control(req)
+                out = dict(b.state(), changed=changed)
+        except BAD as err:
+            return self._json({"error": str(err)}, 400)
+        return self._json(out)
 
 
 def _games_tab(ask):

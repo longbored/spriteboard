@@ -145,7 +145,7 @@ class Catalog:
         mirror = spec.get("faces") == "left"  # the SMB3 sheet draws them facing left
 
         def right(s):
-            return Sprite.from_image(s.image.transpose(Image.FLIP_LEFT_RIGHT)) if mirror else s
+            return Sprite(s.image.transpose(Image.FLIP_LEFT_RIGHT)) if mirror else s
 
         f = {
             k: ([right(s) for s in v] if isinstance(v, list) else right(v))

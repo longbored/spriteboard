@@ -16,7 +16,10 @@ import logging
 import os
 import re
 import sys
+from contextlib import suppress
 from pathlib import Path
+
+from .config import ROOT
 
 log = logging.getLogger("spriteboard")
 
@@ -165,4 +168,9 @@ def make_matrix(cfg):
     o.hardware_mapping = have.get("gpio_mapping", "adafruit-hat")
     o.gpio_slowdown = have.get("gpio_slowdown", 4)
     o.brightness = have.get("brightness", 60)
+    if hasattr(o, "drop_priv_user"):  # (the emulator has none)
+        # once set up, the driver gives up root for this user, "daemon" if not said: it has to be
+        # one who can write .playlist.json here
+        with suppress(KeyError):  # (an owner with no name on this machine)
+            o.drop_priv_user = ROOT.owner()
     return RGBMatrix(options=o)

@@ -58,15 +58,15 @@ def scene_art(sc, data, sheet, donut_tiles):
             "underwater": sc["underwater"],
             "dark": sc["background"] == "black",
             "see_through": sc.get("see_through", False),
-            "backdrop": ([Sprite.from_image(cut(b)) for b in sc["bg"]], sc.get("fps", 0)),
+            "backdrop": ([Sprite(cut(b)) for b in sc["bg"]], sc.get("fps", 0)),
         }
         if steps:
-            art["steps"] = ([Sprite.from_image(f) for f in steps], sc["fg_fps"])
+            art["steps"] = ([Sprite(f) for f in steps], sc["fg_fps"])
         if "drift" in sc:
             band = Image.new("RGBA", (cw * len(sc["drift"]), H))
             for i, xy in enumerate(sc["drift"]):
                 band.paste(cut(xy, cw), (i * cw, 0))
-            art["drift"] = (Sprite.from_image(band), sc["drift_speed"] * DRIFT_SCALE)
+            art["drift"] = (Sprite(band), sc["drift_speed"] * DRIFT_SCALE)
             art["drift_adds"] = sc.get("drift_adds", False)
         if "water" in sc:
             w = sc["water"]
@@ -84,7 +84,7 @@ def scene_art(sc, data, sheet, donut_tiles):
     if sc["level"].startswith("SMB3"):
         later = [from_tiles(tiles, sc, sheet, water_step=k) for k in range(1, SMB3_WATER_STEPS)]
         if any(f.tobytes() != img.tobytes() for f in later):
-            steps = ([Sprite.from_image(f) for f in [img, *later]], 1 / frames(8))
+            steps = ([Sprite(f) for f in [img, *later]], 1 / frames(8))
     return {
         "image": img,
         "underwater": sc["underwater"],

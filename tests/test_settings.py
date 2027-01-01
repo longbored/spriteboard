@@ -103,6 +103,13 @@ def test_a_token_is_never_shown_and_only_yours_to_read(tmp_path):
     assert stat.S_IMODE(f.stat().st_mode) == 0o600
 
 
+def test_a_value_comes_back_as_it_was_saved(tmp_path):
+    f = tmp_path / ".env"
+    for value in ('echo "hi" && ls', r"a\b \"c\" \\", "it's", '"'):
+        st.write_env({"DEPLOY_AFTER": value}, f)
+        assert st.read_env(f)["DEPLOY_AFTER"] == value
+
+
 def test_the_example_env_has_every_setting():
     assert set(st.read_env(st.ENV_EXAMPLE)) == set(st.ENV_KEYS)
 

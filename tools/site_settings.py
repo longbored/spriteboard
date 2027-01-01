@@ -43,6 +43,7 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 from spriteboard import panel
 from spriteboard.clock import DEFAULT_HOURS, DEFAULT_MAX_DELAY, clock_options
+from spriteboard.config import replace_text
 
 ENV_FILE = HERE / ".env"
 ENV_EXAMPLE = HERE / ".env.example"
@@ -148,16 +149,10 @@ def read_env(path=None):
             if m:
                 v = m.group(2).strip()
                 if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
-                    v = v[1:-1]
+                    # (in double quotes, quote()'s \\ and \" are undone)
+                    v = re.sub(r'\\(["\\])', r"\1", v[1:-1]) if v[0] == '"' else v[1:-1]
                 out[m.group(1)] = v
     return out
-
-
-def replace_text(path, text):
-    """Write beside the file, then rename, so a crash leaves the old file intact."""
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text)
-    tmp.replace(path)
 
 
 def write_env(changes, path=None):

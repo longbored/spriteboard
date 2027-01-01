@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from spriteboard.config import replace_text
 from spriteboard.mario.scene_sets import all_levels
 from spriteboard.sheets import BUILT, SPRITES_DIR, find_sheet, sprites_dir, use_config
 from tools import smw
@@ -104,7 +105,7 @@ def write(scenes):
         },
         "scenes": scenes,
     }
-    OUT.write_text(json.dumps(out, separators=(",", ":")) + "\n")
+    replace_text(OUT, json.dumps(out, separators=(",", ":")) + "\n")
 
 
 def main():

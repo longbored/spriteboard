@@ -123,12 +123,16 @@
   const skip = () => Math.max(1, Math.round(speed));
   const interval = () => 1000 / (FPS * Math.min(speed, 1));
 
-  async function fetchFrames(n) {
+  async function fetchFrames(n, skip) {
+    const atGen = gen;
     inFlight = true;
     try {
-      const r = await fetch(`/api/frames?n=${n}&skip=${skip()}`);
+      const r = await fetch(`/api/frames?n=${n}&skip=${skip}`);
       const data = await r.json();
-      if (data.gen !== gen) return [];           // drawn before the last change
+      if (data.gen !== gen) {                    // drawn before the last change...
+        if (gen === atGen) await refresh();      // ...or after one made elsewhere (another tab, a restart)
+        return [];
+      }
       return data.frames.map((f) => ({ rgb: decode(f.px), info: f.info }));
     } catch (err) {
       console.warn("frames:", err);
@@ -144,7 +148,7 @@
     const want = Math.ceil(QUEUE_SECONDS * 1000 / interval());
     if (queue.length >= want) return;
     const atGen = gen;
-    const frames = await fetchFrames(BATCH);
+    const frames = await fetchFrames(BATCH, skip());
     if (atGen === gen) queue.push(...frames);
   }
 
@@ -176,12 +180,8 @@
     if (playing) setPlaying(false);
     if (queue.length) return draw(queue.shift());
     if (inFlight) return;
-    const atGen = gen;
-    inFlight = true;
-    try {
-      const data = await (await fetch("/api/frames?n=1&skip=1")).json();
-      if (data.gen === atGen && atGen === gen) draw({ rgb: decode(data.frames[0].px), info: data.frames[0].info });
-    } finally { inFlight = false; }
+    const atGen = gen, [frame] = await fetchFrames(1, 1);
+    if (frame && atGen === gen) draw(frame);
   }
 
   function setPlaying(on) {
